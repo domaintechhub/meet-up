@@ -1,0 +1,6 @@
+{
+  "name": "ThirdPlace",
+  "description": "Kenyan neighborhood meetup directory for coffee, chai, walks, and real-world hangouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
