@@ -62,7 +62,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [viewport, setViewport] = useState<'wide' | 'desktop' | 'tablet' | 'mobile'>('wide');
 
   const prevRelMapRef = useRef<Record<string, number>>({});
 
@@ -110,7 +110,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
     const updateViewport = () => {
       const w = window.innerWidth;
-      if (w >= 1024) setViewport('desktop');
+      if (w >= 1280) setViewport('wide');
+      else if (w >= 1024) setViewport('desktop');
       else if (w >= 768) setViewport('tablet');
       else setViewport('mobile');
     };
@@ -147,6 +148,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   };
 
   const activeSlide = slides[activeIndex] || slides[0];
+  const isWide = viewport === 'wide';
   const isDesktop = viewport === 'desktop';
 
   return (
@@ -172,7 +174,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
       />
 
-      <div className="relative z-10 max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center">
+      <div className="relative z-10 max-w-[1440px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center">
         {/* Centered Kicker + Headline */}
         <div className="flex flex-col items-center text-center gap-2.5 max-w-2xl mb-8 md:mb-10">
           <p
@@ -193,31 +195,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
         {/* Desktop & Tablet: Expanding Accordion Stage */}
         {viewport !== 'mobile' ? (
-          <div className="relative w-full h-[336px] lg:h-[372px] flex items-center justify-center">
-            {/* Left Arrow */}
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous neighbor story"
-              className="absolute left-0 lg:left-4 z-40 w-11 h-11 rounded-full bg-white/20 hover:bg-white/35 text-white border border-white/30 backdrop-blur-md flex items-center justify-center shadow-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                chevron_left
-              </span>
-            </button>
-
-            {/* Right Arrow */}
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next neighbor story"
-              className="absolute right-0 lg:right-4 z-40 w-11 h-11 rounded-full bg-white/20 hover:bg-white/35 text-white border border-white/30 backdrop-blur-md flex items-center justify-center shadow-sm transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                chevron_right
-              </span>
-            </button>
-
+          <div className="relative w-full h-[346px] lg:h-[386px] flex items-center justify-center">
             {/* Centered Absolute Stage Track */}
             <div className="relative w-full h-full flex items-center justify-center">
               {slides.map((slide, idx) => {
@@ -229,63 +207,89 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 const isActive = rel === 0;
                 const absRel = Math.abs(rel);
 
-                // Responsive slot geometry
+                // Responsive slot geometry (wide desktop fills up to 1440px cleanly)
                 let width = 48;
                 let height = 140;
-                let x = rel * 580;
+                let x = rel * 680;
                 let opacity = 0;
                 let zIndex = 1;
 
-                if (isDesktop) {
+                if (isWide) {
                   if (rel === 0) {
-                    width = 680;
-                    height = 356;
+                    width = 860;
+                    height = 376;
                     x = 0;
                     opacity = 1;
                     zIndex = 30;
                   } else if (absRel === 1) {
-                    width = 104;
-                    height = 256;
-                    x = rel * 412;
+                    width = 128;
+                    height = 280;
+                    x = rel * 518;
                     opacity = 1;
                     zIndex = 20;
                   } else if (absRel === 2) {
-                    width = 68;
-                    height = 184;
-                    x = rel > 0 ? 516 : -516;
+                    width = 88;
+                    height = 204;
+                    x = rel > 0 ? 648 : -648;
+                    opacity = 0.72;
+                    zIndex = 10;
+                  } else {
+                    width = 56;
+                    height = 150;
+                    x = rel > 0 ? 730 : -730;
+                    opacity = 0;
+                    zIndex = 0;
+                  }
+                } else if (isDesktop) {
+                  if (rel === 0) {
+                    width = 720;
+                    height = 366;
+                    x = 0;
+                    opacity = 1;
+                    zIndex = 30;
+                  } else if (absRel === 1) {
+                    width = 106;
+                    height = 264;
+                    x = rel * 432;
+                    opacity = 1;
+                    zIndex = 20;
+                  } else if (absRel === 2) {
+                    width = 70;
+                    height = 190;
+                    x = rel > 0 ? 536 : -536;
                     opacity = 0.65;
                     zIndex = 10;
                   } else {
                     width = 48;
                     height = 140;
-                    x = rel > 0 ? 596 : -596;
+                    x = rel > 0 ? 610 : -610;
                     opacity = 0;
                     zIndex = 0;
                   }
                 } else {
-                  // Tablet layout: center card + 1 inner thumbnail on each side
+                  // Tablet layout: wider center card + 1 inner thumbnail on each side
                   if (rel === 0) {
-                    width = 520;
-                    height = 320;
+                    width = 568;
+                    height = 332;
                     x = 0;
                     opacity = 1;
                     zIndex = 30;
                   } else if (absRel === 1) {
-                    width = 84;
-                    height = 224;
-                    x = rel * 318;
+                    width = 78;
+                    height = 232;
+                    x = rel * 336;
                     opacity = 0.95;
                     zIndex = 20;
                   } else {
                     width = 56;
                     height = 160;
-                    x = rel > 0 ? 410 : -410;
+                    x = rel > 0 ? 420 : -420;
                     opacity = 0;
                     zIndex = 0;
                   }
                 }
 
-                const textPaneWidth = isDesktop ? 344 : 256;
+                const textPaneWidth = isWide ? 430 : isDesktop ? 360 : 278;
                 const transitionDuration = prefersReducedMotion || isWrapping ? 0 : 0.52;
 
                 return (
@@ -343,8 +347,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                       className="shrink-0 overflow-hidden h-full"
                     >
                       <div
-                        className={`h-full flex flex-col justify-between p-4 lg:p-6 text-left ${
-                          isDesktop ? 'w-[344px]' : 'w-[256px]'
+                        className={`h-full flex flex-col justify-between p-4 lg:p-6 xl:p-7 text-left ${
+                          isWide ? 'w-[430px]' : isDesktop ? 'w-[360px]' : 'w-[278px]'
                         }`}
                       >
                         <h2 className="font-headline text-[24px] leading-[30px] lg:text-[28px] lg:leading-[34px] font-medium text-[#231917] text-balance">
