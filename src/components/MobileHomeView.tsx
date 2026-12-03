@@ -1,6 +1,11 @@
 import React, { useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
+import { ArrowRight, ChevronRight, Coffee, MapPin, Puzzle, Trees, Users } from 'lucide-react';
+import { IMAGES } from '../assets/images';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
+import { getCitySlugByNeighborhood } from '../data/menuPages';
+import { SafeImage } from './SafeImage';
 
 interface MobileHomeViewProps {
   neighbors: Neighbor[];
@@ -31,28 +36,28 @@ const WHAT_WE_DO_STEPS = [
 const MOBILE_FORMATS = [
   {
     id: 'coffee',
-    icon: 'local_cafe',
+    Icon: Coffee,
     title: '1-on-1 Coffee',
     meta: '45 mins · Cafes',
     action: 'browse' as const,
   },
   {
     id: 'tables',
-    icon: 'groups',
+    Icon: Users,
     title: 'Open Tables',
     meta: '2 to 8 seats',
     action: 'tables' as const,
   },
   {
     id: 'walks',
-    icon: 'forest',
+    Icon: Trees,
     title: 'Forest Walks',
     meta: 'Karura & trails',
     action: 'browse' as const,
   },
   {
     id: 'games',
-    icon: 'extension',
+    Icon: Puzzle,
     title: 'Bao & Games',
     meta: 'Westlands & K1',
     action: 'tables' as const,
@@ -66,6 +71,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   onNavigatePost,
   onSelectNeighbor,
 }) => {
+  const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
@@ -106,9 +112,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                   <span className="font-mono text-[10px] text-white/80 block">Layer 03 · Place</span>
                   <span className="font-title text-title-sm">The Arbor · Kilimani</span>
                 </div>
-                <span className="material-symbols-outlined text-[18px] text-white/90" aria-hidden="true">
-                  location_on
-                </span>
+                <MapPin className="w-[18px] h-[18px] text-white/90" aria-hidden="true" />
               </motion.button>
 
               <motion.div
@@ -126,10 +130,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 style={prefersReducedMotion ? undefined : { y: mobileTopLayerY }}
                 className="absolute z-20 w-full max-w-[290px] rounded-xl overflow-hidden border-2 border-white shadow-xl h-[76px]"
               >
-                <img
-                  src="/src/assets/images/kenya_neighbor_wanjiku_1796143020971.jpg"
+                <SafeImage
+                  src={IMAGES.neighborWanjiku}
                   alt="Wanjiku at The Arbor Courtyard"
-                  referrerPolicy="no-referrer"
+                  width={580}
+                  height={152}
+                  fallbackInitials="WK"
                   className="w-full h-full object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent px-3.5 py-2 flex items-center justify-between text-white">
@@ -206,9 +212,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>See all</span>
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                arrow_forward
-              </span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -223,18 +227,14 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               >
                 <div>
                   <div className="relative aspect-[4/3] w-full bg-light-surface-container overflow-hidden">
-                    {person.avatarUrl ? (
-                      <img
-                        src={person.avatarUrl}
-                        alt={person.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-top"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center font-headline text-headline-lg text-light-primary">
-                        {person.initials}
-                      </div>
-                    )}
+                    <SafeImage
+                      src={person.avatarUrl}
+                      alt={person.name}
+                      width={520}
+                      height={390}
+                      fallbackInitials={person.initials || person.name.slice(0, 2).toUpperCase()}
+                      className="w-full h-full object-cover object-top"
+                    />
                     <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent">
                       <p className="font-title text-title-md text-white truncate">{person.name}</p>
                       <p className="font-mono text-[11px] text-white/85 truncate">
@@ -277,22 +277,23 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {MOBILE_FORMATS.map((fmt) => (
-              <button
-                key={fmt.id}
-                type="button"
-                onClick={() => (fmt.action === 'tables' ? onNavigateOpenTables() : onNavigateBrowse())}
-                className="min-h-[104px] p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-left flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] transition-transform"
-              >
-                <span className="material-symbols-outlined text-[22px] text-light-primary" aria-hidden="true">
-                  {fmt.icon}
-                </span>
-                <div>
-                  <h3 className="font-title text-title-md text-light-on-surface">{fmt.title}</h3>
-                  <p className="font-mono text-[11px] text-light-on-surface-variant mt-0.5">{fmt.meta}</p>
-                </div>
-              </button>
-            ))}
+            {MOBILE_FORMATS.map((fmt) => {
+              const Icon = fmt.Icon;
+              return (
+                <button
+                  key={fmt.id}
+                  type="button"
+                  onClick={() => (fmt.action === 'tables' ? onNavigateOpenTables() : onNavigateBrowse())}
+                  className="min-h-[104px] p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-left flex flex-col justify-between gap-2 cursor-pointer active:scale-[0.98] transition-transform"
+                >
+                  <Icon className="w-[22px] h-[22px] text-light-primary" aria-hidden="true" />
+                  <div>
+                    <h3 className="font-title text-title-md text-light-on-surface">{fmt.title}</h3>
+                    <p className="font-mono text-[11px] text-light-on-surface-variant mt-0.5">{fmt.meta}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </motion.section>
 
@@ -317,9 +318,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>All spots</span>
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                arrow_forward
-              </span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -329,25 +328,19 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 key={table.id}
                 type="button"
                 data-no-glass="true"
-                onClick={onNavigateOpenTables}
+                onClick={() => navigate(`/tables/${table.id}`)}
                 className="w-[76vw] max-w-[280px] shrink-0 snap-start rounded-2xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant text-left flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform"
               >
                 <div>
                   <div className="aspect-[16/10] w-full bg-light-surface-container overflow-hidden">
-                    {table.imageUrl ? (
-                      <img
-                        src={table.imageUrl}
-                        alt={table.placeName}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-light-primary">
-                        <span className="material-symbols-outlined text-[32px]" aria-hidden="true">
-                          park
-                        </span>
-                      </div>
-                    )}
+                    <SafeImage
+                      src={table.imageUrl}
+                      alt={table.placeName}
+                      width={560}
+                      height={350}
+                      fallbackLabel={table.placeName}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   <div className="p-3.5 flex flex-col gap-1">
                     <span className="font-mono text-[11px] text-light-tertiary truncate">
@@ -382,19 +375,20 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
-            {KENYA_NEIGHBORHOODS.map((hood) => (
-              <button
-                key={hood}
-                type="button"
-                onClick={() => onNavigateBrowse(hood)}
-                className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-left flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <span className="font-title text-label-lg text-light-on-surface truncate">{hood}</span>
-                <span className="material-symbols-outlined text-[16px] text-light-outline shrink-0" aria-hidden="true">
-                  chevron_right
-                </span>
-              </button>
-            ))}
+            {KENYA_NEIGHBORHOODS.map((hood) => {
+              const citySlug = getCitySlugByNeighborhood(hood);
+              return (
+                <button
+                  key={hood}
+                  type="button"
+                  onClick={() => (citySlug ? navigate(`/cities/${citySlug}`) : onNavigateBrowse(hood))}
+                  className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-left flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="font-title text-label-lg text-light-on-surface truncate">{hood}</span>
+                  <ChevronRight className="w-4 h-4 text-light-outline shrink-0" aria-hidden="true" />
+                </button>
+              );
+            })}
           </div>
         </motion.section>
 

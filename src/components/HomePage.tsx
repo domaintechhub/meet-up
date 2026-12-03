@@ -20,7 +20,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectNeighbor,
 }) => {
   return (
-    <main className="flex-1 flex flex-col">
+    <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
       {/* Full-Bleed Interactive Hero Showcase across all devices (matching reference video) */}
       <HeroShowcaseCarousel
         neighbors={neighbors}

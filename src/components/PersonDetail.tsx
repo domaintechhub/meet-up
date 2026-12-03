@@ -1,33 +1,100 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Calendar, CalendarPlus, CheckCircle2, Flag, Heart, MapPin, MessageCircle, ShieldBan, X } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
+import { formatMemberSince, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { downloadCalendarIcs } from '../lib/ics';
+import { Coordinates, MeetupRequest } from '../types';
+import { MeetSafelyCard } from './MeetSafelyCard';
+import { Modal } from './Modal';
+import { ReportBlockModal } from './ReportBlockModal';
+import { SafeImage } from './SafeImage';
+import { ShareButton } from './ShareButton';
 
 interface PersonDetailProps {
   person: Neighbor;
+  userCoords?: Coordinates | null;
+  isFavorite: boolean;
+  isBlocked: boolean;
+  existingRequest?: MeetupRequest | null;
+  onToggleFavorite: () => void;
+  onBlockPerson: () => void;
+  onUnblockPerson: () => void;
+  onReportPerson: (reason: string, note: string, alsoBlock: boolean) => void;
+  onSimulateAcceptRequest?: (requestId: string) => void;
   onBack: () => void;
+  onSendRequest: (request: MeetupRequest) => void;
+  onNotify: (message: string, variant?: 'success' | 'info') => void;
 }
 
-export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) => {
+export const PersonDetail: React.FC<PersonDetailProps> = ({
+  person,
+  userCoords = null,
+  isFavorite,
+  isBlocked,
+  existingRequest = null,
+  onToggleFavorite,
+  onBlockPerson,
+  onUnblockPerson,
+  onReportPerson,
+  onSimulateAcceptRequest,
+  onBack,
+  onSendRequest,
+  onNotify,
+}) => {
+  const t = useT();
   const firstName = person.name.split(' ')[0];
-  const initialSlot = person.openTimes[0]?.slot || person.nextTime;
+  const computedSlots = useMemo(
+    () =>
+      person.openTimes.map((item) => ({
+        ...item,
+        slot: item.iso ? formatRelativeSlot(item.iso, item.slot) : item.slot,
+      })),
+    [person.openTimes],
+  );
+  const computedNextTime = person.nextTimeIso
+    ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
+    : person.nextTime;
+  const computedFreeToday = person.nextTimeIso
+    ? isSameLocalDay(person.nextTimeIso)
+    : person.freeToday;
+  const computedDistance = formatDistanceKm(
+    computeNeighborDistanceKm(person.neighborhood, person.coords, userCoords),
+  );
+  const computedMemberSince = person.memberSinceIso
+    ? formatMemberSince(person.memberSinceIso)
+    : person.memberSince;
+
+  const initialSlotObj = computedSlots[0];
+  const initialSlot = initialSlotObj?.slot || computedNextTime;
+  const initialSlotIso = initialSlotObj?.iso || person.nextTimeIso;
   const initialSpot = person.favoriteSpots[0]?.name || person.defaultSpot;
 
   const [selectedSlot, setSelectedSlot] = useState(initialSlot);
+  const [selectedSlotIso, setSelectedSlotIso] = useState(initialSlotIso);
   const [selectedSpot, setSelectedSpot] = useState(initialSpot);
   const [introNote, setIntroNote] = useState(
     `Jambo ${firstName}, I'm nearby in ${person.neighborhood} and would love to meet at ${initialSpot} (${initialSlot}) if you're still free!`,
   );
-  const [requestSent, setRequestSent] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [lastSentRequest, setLastSentRequest] = useState<MeetupRequest | null>(null);
+  const [safetyModalMode, setSafetyModalMode] = useState<'report' | 'block' | null>(null);
 
   useEffect(() => {
-    const slot = person.openTimes[0]?.slot || person.nextTime;
+    const slotObj = computedSlots[0];
+    const slot = slotObj?.slot || computedNextTime;
     const spot = person.favoriteSpots[0]?.name || person.defaultSpot;
     setSelectedSlot(slot);
+    setSelectedSlotIso(slotObj?.iso || person.nextTimeIso);
     setSelectedSpot(spot);
     setIntroNote(
       `Jambo ${person.name.split(' ')[0]}, I'm nearby in ${person.neighborhood} and would love to meet at ${spot} (${slot}) if you're still free!`,
     );
-    setRequestSent(false);
-  }, [person]);
+    setIsConfirmOpen(false);
+    setLastSentRequest(null);
+  }, [person, computedSlots, computedNextTime]);
 
   const updateDefaultNote = (slot: string, spot: string) => {
     setIntroNote(
@@ -35,8 +102,9 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
     );
   };
 
-  const handleSelectSlot = (slot: string) => {
+  const handleSelectSlot = (slot: string, iso?: string) => {
     setSelectedSlot(slot);
+    setSelectedSlotIso(iso || person.nextTimeIso);
     updateDefaultNote(slot, selectedSpot);
   };
 
@@ -45,13 +113,37 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
     updateDefaultNote(selectedSlot, spot);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleOpenConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    setRequestSent(true);
+    if (!introNote.trim()) return;
+    setIsConfirmOpen(true);
+  };
+
+  const handleConfirmSend = () => {
+    const newRequest: MeetupRequest = {
+      id: `req-${person.id}-${Date.now()}`,
+      personId: person.id,
+      personName: person.name,
+      personAvatarUrl: person.avatarUrl,
+      neighborhood: person.neighborhood,
+      spot: selectedSpot,
+      slotLabel: selectedSlot,
+      slotIso: selectedSlotIso || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      note: introNote.trim(),
+      createdAtIso: new Date().toISOString(),
+      status: 'pending',
+    };
+    onSendRequest(newRequest);
+    setLastSentRequest(newRequest);
+    setIsConfirmOpen(false);
   };
 
   return (
-    <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
+    >
       {/* Back Navigation */}
       <div>
         <button
@@ -59,12 +151,36 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
           onClick={onBack}
           className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            arrow_back
-          </span>
-          <span data-design-text-token="label-lg">Back to all neighbors</span>
+          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+          <span data-design-text-token="label-lg">{t('person.backToNeighbors')}</span>
         </button>
       </div>
+
+      {isBlocked && (
+        <div
+          role="status"
+          className="bg-light-surface-container-low border border-light-error/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <ShieldBan className="w-5 h-5 text-light-error shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-title text-title-sm text-light-on-surface">
+                You blocked {person.name}
+              </p>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                This profile is hidden from your Browse directory.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onUnblockPerson}
+            className="min-h-[40px] px-4 py-1.5 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container font-label text-label-md cursor-pointer shrink-0"
+          >
+            Unblock profile
+          </button>
+        </div>
+      )}
 
       {/* Two-Column Detail Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-start">
@@ -74,23 +190,25 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
           <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
               <div className="flex items-center gap-3.5 sm:gap-gutter-md">
-                {person.avatarUrl ? (
-                  <img
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
+                  <SafeImage
                     src={person.avatarUrl}
                     alt={`Portrait of ${person.name}`}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover object-top shrink-0 border border-light-outline-variant"
-                  />
-                ) : (
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-lg shrink-0 border border-light-outline-variant">
-                    {person.initials ||
+                    width={160}
+                    height={160}
+                    eager
+                    fallbackInitials={
+                      person.initials ||
                       person.name
                         .split(/\s+/)
                         .map((w) => w[0])
                         .join('')
                         .slice(0, 2)
-                        .toUpperCase()}
-                  </div>
-                )}
+                        .toUpperCase()
+                    }
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
 
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -99,19 +217,40 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
                     </h1>
                     <span
                       className={`font-label text-label-md px-2.5 py-1 rounded-full shrink-0 ${
-                        person.freeToday
+                        computedFreeToday
                           ? 'text-light-tertiary bg-light-surface-container-low'
                           : 'text-light-on-surface-variant bg-light-surface-container'
                       }`}
                       data-design-text-token="label-md"
                     >
-                      {person.statusLabel}
+                      {computedFreeToday ? 'Free today' : person.statusLabel}
                     </span>
                   </div>
                   <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    {person.memberSince}
+                    {person.neighborhood} · {computedDistance} · {computedMemberSince}
                   </p>
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={isFavorite}
+                  onClick={onToggleFavorite}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer ${
+                    isFavorite
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+                  <span>{isFavorite ? 'Saved' : 'Save'}</span>
+                </button>
+                <ShareButton
+                  title={`Meet ${person.name} in ${person.neighborhood} · ThirdPlace Kenya`}
+                  text={`${person.name} is free for ${person.tags.slice(0, 2).join(', ')} (${computedNextTime}) around ${person.neighborhood}.`}
+                  onNotify={(msg) => onNotify(msg, 'info')}
+                />
               </div>
             </div>
 
@@ -142,6 +281,42 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
                 ))}
               </div>
             </div>
+
+            {/* Trust & Safety Actions */}
+            <div className="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                Something feel off with this profile?
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSafetyModalMode('report')}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:text-light-error hover:border-light-error/40 transition-colors font-label text-label-md cursor-pointer"
+                >
+                  <Flag className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('person.report')}</span>
+                </button>
+                {isBlocked ? (
+                  <button
+                    type="button"
+                    onClick={onUnblockPerson}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
+                  >
+                    <ShieldBan className="w-4 h-4" aria-hidden="true" />
+                    <span>Unblock</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSafetyModalMode('block')}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:text-light-error hover:border-light-error/40 transition-colors font-label text-label-md cursor-pointer"
+                  >
+                    <ShieldBan className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('person.block')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
           </section>
 
           {/* Availability & Favorite Meetup Spots */}
@@ -152,22 +327,20 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
                 <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
                   Open times this week
                 </h2>
-                <span className="material-symbols-outlined text-[20px] text-light-tertiary" aria-hidden="true">
-                  calendar_today
-                </span>
+                <Calendar className="w-5 h-5 text-light-tertiary" aria-hidden="true" />
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
                 Pick a slot to pre-fill your meetup note.
               </p>
               <div className="flex flex-col gap-gutter-sm" role="radiogroup" aria-label="Available meetup times">
-                {person.openTimes.map((item) => {
+                {computedSlots.map((item) => {
                   const isSelected = selectedSlot === item.slot;
                   return (
                     <button
-                      key={item.slot}
+                      key={item.iso || item.slot}
                       type="button"
                       aria-pressed={isSelected}
-                      onClick={() => handleSelectSlot(item.slot)}
+                      onClick={() => handleSelectSlot(item.slot, item.iso)}
                       className={`slot-btn min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
                         isSelected
                           ? 'bg-light-primary text-light-on-primary border-light-primary'
@@ -195,9 +368,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
                 <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
                   Favorite local spots
                 </h2>
-                <span className="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">
-                  location_on
-                </span>
+                <MapPin className="w-5 h-5 text-light-primary" aria-hidden="true" />
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
                 Easy public places around {person.neighborhood}.
@@ -225,14 +396,14 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
         <aside className="lg:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
-              Suggest a meetup
+              {t('person.suggestMeetup')}
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
               Send {firstName} a short intro note. Your contact details are only shared if they accept.
             </p>
           </div>
 
-          <form id="meetup-request-form" onSubmit={handleSubmit} className="flex flex-col gap-gutter-md">
+          <form id="meetup-request-form" onSubmit={handleOpenConfirm} className="flex flex-col gap-gutter-md">
             <label
               data-component-id="input-field-text"
               data-component-type="input-field"
@@ -283,15 +454,87 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
               />
             </label>
 
-            {requestSent && (
-              <div
-                id="request-sent-banner"
-                className="rounded-md bg-light-surface-container-lowest border border-light-tertiary p-3.5 text-light-tertiary font-body text-body-md"
-                data-design-text-token="body-md"
-              >
-                Meetup note sent to {firstName}. You will get a reply once they confirm the spot.
-              </div>
-            )}
+            {(existingRequest || lastSentRequest) && (() => {
+              const activeRequest = existingRequest || lastSentRequest!;
+              const whatsappDigits = (person.contactPhone || '').replace(/[^\d]/g, '');
+              const whatsappHref = whatsappDigits
+                ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+                    `Jambo ${firstName}, thanks for accepting my meetup request on ThirdPlace for ${activeRequest.slotLabel} at ${activeRequest.spot}!`,
+                  )}`
+                : null;
+
+              return (
+                <div
+                  id="request-sent-banner"
+                  role="status"
+                  className="rounded-lg bg-light-surface-container-lowest border border-light-tertiary p-4 flex flex-col gap-3"
+                >
+                  <div className="flex items-start gap-2.5 text-light-tertiary">
+                    <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="flex flex-col gap-1">
+                      <p className="font-title text-title-sm text-light-on-surface">
+                        {activeRequest.status === 'accepted'
+                          ? `${firstName} accepted your meetup request`
+                          : `Meetup request sent to ${firstName}`}
+                      </p>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        {activeRequest.status === 'accepted'
+                          ? 'You can coordinate final details on WhatsApp or add this hangout to your calendar.'
+                          : 'Saved to My activity. Add it to your calendar or test acceptance below.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {activeRequest.status === 'accepted' && whatsappHref && (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 font-label text-label-md"
+                      >
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                        <span>{t('person.messageWhatsApp')}</span>
+                      </a>
+                    )}
+
+                    {activeRequest.status !== 'accepted' && onSimulateAcceptRequest && (
+                      <button
+                        type="button"
+                        onClick={() => onSimulateAcceptRequest(activeRequest.id)}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-tertiary border border-light-tertiary/40 hover:bg-light-surface-container font-label text-label-md cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Demo: mark accepted</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCalendarIcs({
+                          id: activeRequest.id,
+                          title: `Meetup with ${person.name}`,
+                          location: `${activeRequest.spot}, ${person.neighborhood}`,
+                          description: activeRequest.note,
+                          startIso: activeRequest.slotIso,
+                        })
+                      }
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
+                    >
+                      <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                      <span>Add to calendar</span>
+                    </button>
+                    <Link
+                      to="/me"
+                      className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low font-label text-label-md"
+                    >
+                      {t('nav.myActivity')}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })()}
 
             <button
               id="submit-meetup-btn"
@@ -299,18 +542,93 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
               data-component-type="button"
               data-component-variant="primary"
               type="submit"
-              disabled={requestSent}
-              className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
-                requestSent ? 'opacity-50 pointer-events-none' : ''
+              disabled={Boolean(existingRequest || lastSentRequest)}
+              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
+                existingRequest || lastSentRequest ? 'opacity-50 pointer-events-none' : ''
               }`}
             >
               <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                Send meetup note
+                {existingRequest || lastSentRequest ? t('person.requestSent') : t('person.sendRequest')}
               </span>
             </button>
           </form>
         </aside>
       </div>
+
+      {/* Confirmation Step Modal */}
+      <Modal
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        titleId="confirm-request-title"
+        maxWidthClass="max-w-lg"
+        panelClassName="gap-4"
+      >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-mono text-mono-sm text-light-tertiary">Review meetup request</p>
+                <h2 id="confirm-request-title" className="font-headline text-headline-md text-light-on-surface mt-0.5">
+                  Confirm request to {firstName}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsConfirmOpen(false)}
+                aria-label="Close confirmation dialog"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-2.5">
+              <div>
+                <span className="font-label text-label-sm text-light-on-surface-variant block">Time</span>
+                <span className="font-mono text-mono-sm text-light-on-surface">{selectedSlot}</span>
+              </div>
+              <div>
+                <span className="font-label text-label-sm text-light-on-surface-variant block">Public spot</span>
+                <span className="font-body text-body-md text-light-on-surface">{selectedSpot}</span>
+              </div>
+              <div>
+                <span className="font-label text-label-sm text-light-on-surface-variant block">Your note</span>
+                <p className="font-body text-body-md text-light-on-surface mt-0.5">&ldquo;{introNote}&rdquo;</p>
+              </div>
+            </div>
+
+            <MeetSafelyCard compact />
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsConfirmOpen(false)}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer"
+              >
+                Edit details
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmSend}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+              >
+                Confirm &amp; send request
+              </button>
+            </div>
+      </Modal>
+      {safetyModalMode && (
+        <ReportBlockModal
+          mode={safetyModalMode}
+          personName={person.name}
+          onClose={() => setSafetyModalMode(null)}
+          onSubmitReport={(reason, note, alsoBlock) => {
+            onReportPerson(reason, note, alsoBlock);
+            setSafetyModalMode(null);
+          }}
+          onConfirmBlock={() => {
+            onBlockPerson();
+            setSafetyModalMode(null);
+          }}
+        />
+      )}
     </main>
   );
 };

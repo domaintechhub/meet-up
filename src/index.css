@@ -30,7 +30,7 @@
   --color-light-on-surface: #231917;
   --color-light-surface-variant: #FADCD5;
   --color-light-on-surface-variant: #56423D;
-  --color-light-outline: #8A726C;
+  --color-light-outline: #6E5852;
   --color-light-outline-variant: #DDC0BA;
   --color-light-inverse-surface: #392E2B;
   --color-light-inverse-on-surface: #FFEDE9;
@@ -152,21 +152,6 @@
   transition-duration: 150ms;
 }
 
-.material-symbols-outlined,
-.material-symbols-rounded,
-.material-symbols-sharp,
-.material-icons {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  line-height: 1 !important;
-  box-sizing: content-box;
-  overflow: hidden;
-  white-space: nowrap;
-  direction: ltr;
-  vertical-align: middle;
-}
-
 @keyframes thirdplace-marquee-left {
   0% {
     transform: translate3d(0, 0, 0);
@@ -204,6 +189,18 @@
   .animate-marquee-left,
   .animate-marquee-right {
     animation: none;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-light-primary);
+    outline-offset: 2px;
   }
 }
 

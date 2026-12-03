@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { Armchair, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { OpenTable } from '../data/neighbors';
+import { usePreferences } from '../contexts/AppPreferencesContext';
+import { SafeImage } from './SafeImage';
 
 interface OpenTablesJournalHeroProps {
   tables: OpenTable[];
@@ -63,10 +66,13 @@ const JournalLeftPage: React.FC<{
 
         {place.imageUrl && (
           <div className="hidden sm:block w-16 h-16 md:w-20 md:h-20 bg-white p-1 pb-3 rounded-[4px] shadow-md -rotate-3 shrink-0 border border-black/5">
-            <img
+            <SafeImage
               src={place.imageUrl}
               alt=""
-              referrerPolicy="no-referrer"
+              width={160}
+              height={160}
+              eager
+              wrapperClassName="w-full h-full overflow-hidden rounded-[2px] bg-light-surface-container"
               className="w-full h-full object-cover rounded-[2px]"
             />
           </div>
@@ -98,9 +104,7 @@ const JournalLeftPage: React.FC<{
         </div>
         <span className="hidden md:inline-flex items-center gap-1 font-label text-label-sm text-light-primary shrink-0">
           <span>Details</span>
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-            arrow_forward
-          </span>
+          <ArrowRight className="w-[14px] h-[14px]" aria-hidden="true" />
         </span>
       </div>
     </div>
@@ -125,21 +129,15 @@ const JournalRightPage: React.FC<{
         className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/25 via-black/5 to-transparent z-10"
       />
 
-      {place.imageUrl ? (
-        <img
-          src={place.imageUrl}
-          alt={`${place.placeName} in ${place.area}, ${place.city}`}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-6 bg-light-surface-container text-light-primary">
-          <span className="material-symbols-outlined text-[40px]" aria-hidden="true">
-            park
-          </span>
-          <span className="font-headline text-headline-md text-center">{place.placeName}</span>
-        </div>
-      )}
+      <SafeImage
+        src={place.imageUrl}
+        alt={`${place.placeName} in ${place.area}, ${place.city}`}
+        width={740}
+        height={820}
+        eager
+        fallbackLabel={place.placeName}
+        className="w-full h-full object-cover"
+      />
 
       {/* Subtle corner photo stamp */}
       <div className="absolute top-3 right-3 md:top-4 md:right-4 z-[2] bg-black/45 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
@@ -171,6 +169,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   onToggleJoinTable,
   onOpenHostModal,
 }) => {
+  const { dataSaver } = usePreferences();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipState, setFlipState] = useState<FlipState | null>(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -211,7 +210,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
 
   // Auto-flip pages automatically so visitors immediately notice the 3D page-turn motion
   useEffect(() => {
-    if (isPaused || prefersReducedMotion || total <= 1 || flipState !== null) return;
+    if (isPaused || prefersReducedMotion || dataSaver || total <= 1 || flipState !== null) return;
     const delayMs = hasDoneInitialFlipRef.current ? 3500 : 1200;
     const timer = window.setTimeout(() => {
       hasDoneInitialFlipRef.current = true;
@@ -222,7 +221,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
       });
     }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [isPaused, prefersReducedMotion, total, flipState, safeIndex]);
+  }, [isPaused, prefersReducedMotion, dataSaver, total, flipState, safeIndex]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -283,9 +282,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             Open Tables
           </h1>
           <div className="flex items-center gap-2 font-mono text-mono-sm text-white/75 tabular-nums">
-            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-              auto_stories
-            </span>
+            <BookOpen className="w-[15px] h-[15px]" aria-hidden="true" />
             <span>
               Page {safeIndex + 1} of {total} · {currentPlace.city}
             </span>
@@ -305,20 +302,15 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
               className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(8,12,24,0.5)] cursor-pointer text-left"
             >
               <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
-                {currentPlace.imageUrl ? (
-                  <img
-                    src={currentPlace.imageUrl}
-                    alt={`${currentPlace.placeName} in ${currentPlace.area}, ${currentPlace.city}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-light-surface-container text-light-primary">
-                    <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
-                      park
-                    </span>
-                  </div>
-                )}
+                <SafeImage
+                  src={currentPlace.imageUrl}
+                  alt={`${currentPlace.placeName} in ${currentPlace.area}, ${currentPlace.city}`}
+                  width={640}
+                  height={400}
+                  eager
+                  fallbackLabel={currentPlace.placeName}
+                  className="w-full h-full object-cover"
+                />
                 <div className="absolute top-3 right-3 bg-black/55 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
                   <span className="font-mono text-[10px] tracking-wide">{currentPlace.category}</span>
                 </div>
@@ -351,9 +343,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   </span>
                   <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary shrink-0">
                     <span>Details</span>
-                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                      arrow_forward
-                    </span>
+                    <ArrowRight className="w-[15px] h-[15px]" aria-hidden="true" />
                   </span>
                 </div>
               </div>
@@ -388,7 +378,10 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                     <img
                       src={stackPlace.imageUrl}
                       alt=""
-                      referrerPolicy="no-referrer"
+                      width={370}
+                      height={410}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover opacity-80"
                     />
                   ) : (
@@ -418,7 +411,10 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                     <img
                       src={stackPlace.imageUrl}
                       alt=""
-                      referrerPolicy="no-referrer"
+                      width={370}
+                      height={410}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -560,9 +556,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             title="Previous page"
             className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              chevron_left
-            </span>
+            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <button
@@ -572,9 +566,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             title="Visitor info"
             className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              menu_book
-            </span>
+            <BookOpen className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <button
@@ -589,9 +581,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 : 'bg-white/95 hover:bg-white text-[#231917]'
             }`}
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              {isCurrentJoined ? 'check' : 'event_seat'}
-            </span>
+            {isCurrentJoined ? <Check className="w-5 h-5" aria-hidden="true" /> : <Armchair className="w-5 h-5" aria-hidden="true" />}
           </button>
 
           <button
@@ -601,9 +591,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             title="Share a place or table"
             className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              add
-            </span>
+            <Plus className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <button
@@ -614,9 +602,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             title="Next page"
             className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
           >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              chevron_right
-            </span>
+            <ChevronRight className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -1,0 +1,249 @@
+import React, { useState } from 'react';
+import { Clock, LocateFixed, Search } from 'lucide-react';
+import { useT } from '../../contexts/AppPreferencesContext';
+import { KENYA_NEIGHBORHOODS } from '../../data/neighbors';
+import { GeolocationStatus } from '../../hooks/useGeolocation';
+
+export type BrowseSortOption = 'soonest' | 'nearest' | 'newest';
+
+const TOPIC_OPTIONS = [
+  { id: 'all', label: 'All topics' },
+  { id: 'Coffee', label: 'Coffee & chai' },
+  { id: 'Walks', label: 'Nature walks' },
+  { id: 'Board games', label: 'Board games & Bao' },
+  { id: 'Co-working', label: 'Co-working' },
+  { id: 'Books', label: 'Books & film' },
+];
+
+const NEIGHBORHOOD_OPTIONS = [
+  { value: 'all', label: 'All neighborhoods' },
+  ...KENYA_NEIGHBORHOODS.map((hood) => ({ value: hood, label: hood })),
+];
+
+interface BrowseFilterBarProps {
+  searchQuery: string;
+  selectedNeighborhood: string;
+  selectedTopics: string[];
+  freeTodayOnly: boolean;
+  sortBy: BrowseSortOption;
+  geoStatus: GeolocationStatus;
+  geoError: string | null;
+  onChangeSearch: (q: string) => void;
+  onChangeNeighborhood: (neighborhood: string) => void;
+  onChangeSort: (sort: BrowseSortOption) => void;
+  onToggleFreeToday: () => void;
+  onToggleTopic: (topicId: string) => void;
+  onRequestLocation: () => void;
+  onClearLocation: () => void;
+}
+
+export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
+  searchQuery,
+  selectedNeighborhood,
+  selectedTopics,
+  freeTodayOnly,
+  sortBy,
+  geoStatus,
+  geoError,
+  onChangeSearch,
+  onChangeNeighborhood,
+  onChangeSort,
+  onToggleFreeToday,
+  onToggleTopic,
+  onRequestLocation,
+  onClearLocation,
+}) => {
+  const t = useT();
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+
+  return (
+    <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+        <div className="md:col-span-6">
+          <label
+            data-component-id="input-field-icon"
+            data-component-type="input-field"
+            data-component-variant="search"
+            className="flex flex-col w-full"
+          >
+            <span className="sr-only font-label text-label-md" data-design-text-token="label-md">
+              Search people, interests, or spots
+            </span>
+            <div className="relative flex items-center">
+              <Search
+                className="w-5 h-5 text-light-outline absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="search-input"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => onChangeSearch(e.target.value)}
+                placeholder={t('browse.searchPlaceholder')}
+                className="w-full pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+              />
+            </div>
+          </label>
+        </div>
+
+        <div className="md:col-span-3">
+          <label className="sr-only font-label text-label-md" htmlFor="neighborhood-select" data-design-text-token="label-md">
+            Neighborhood
+          </label>
+          <select
+            id="neighborhood-select"
+            value={selectedNeighborhood}
+            onChange={(e) => onChangeNeighborhood(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+          >
+            {NEIGHBORHOOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.value === 'all' ? t('browse.allNeighborhoods') : opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-3">
+          <label className="sr-only" htmlFor="sort-select">
+            Sort neighbors
+          </label>
+          <select
+            id="sort-select"
+            value={sortBy}
+            onChange={(e) => onChangeSort(e.target.value as BrowseSortOption)}
+            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+          >
+            <option value="soonest">{t('browse.sortSoonest')}</option>
+            <option value="nearest">{t('browse.sortNearest')}</option>
+            <option value="newest">{t('browse.sortNewest')}</option>
+          </select>
+        </div>
+
+        <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible"
+            role="group"
+            aria-label="Filter by activity (multi-select)"
+          >
+            {TOPIC_OPTIONS.map((topic) => {
+              const isSelected =
+                topic.id === 'all' ? selectedTopics.length === 0 : selectedTopics.includes(topic.id);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => onToggleTopic(topic.id)}
+                  data-component-id={isSelected ? 'chip-filter-selected' : 'chip-action'}
+                  data-component-type="chip"
+                  data-component-variant="filter"
+                  className={`topic-chip inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+                    isSelected
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  <span className="font-label text-label-md" data-design-text-token="label-md">
+                    {topic.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              id="free-today-toggle"
+              data-component-id="chip-with-icon"
+              data-component-type="chip"
+              data-component-variant="with-icon"
+              aria-pressed={freeTodayOnly}
+              type="button"
+              onClick={onToggleFreeToday}
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
+                freeTodayOnly
+                  ? 'bg-light-primary text-light-on-primary border-light-primary'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+              }`}
+            >
+              <Clock
+                className={`w-[18px] h-[18px] ${
+                  freeTodayOnly ? 'text-light-on-primary' : 'text-light-tertiary'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">
+                {t('browse.freeToday')}
+              </span>
+            </button>
+
+            <button
+              id="near-me-btn"
+              type="button"
+              aria-expanded={showLocationPrompt}
+              onClick={() => {
+                if (geoStatus === 'granted') {
+                  onClearLocation();
+                } else {
+                  setShowLocationPrompt((prev) => !prev);
+                }
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer ${
+                geoStatus === 'granted'
+                  ? 'bg-light-tertiary text-light-on-tertiary border-light-tertiary'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+              }`}
+            >
+              <LocateFixed className="w-[17px] h-[17px]" aria-hidden="true" />
+              <span className="font-label text-label-md whitespace-nowrap">
+                {geoStatus === 'granted'
+                  ? t('browse.nearMeOn')
+                  : geoStatus === 'loading'
+                    ? t('browse.locating')
+                    : t('browse.nearMe')}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {showLocationPrompt && geoStatus !== 'granted' && (
+        <div
+          role="region"
+          aria-label="Location permission prompt"
+          className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Share your browser location to compute distances from where you are now. Your coordinates stay in your browser and are never saved.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowLocationPrompt(false)}
+              className="min-h-[40px] px-3 py-1.5 rounded-md border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
+            >
+              Not now
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowLocationPrompt(false);
+                onRequestLocation();
+              }}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
+            >
+              Use my location
+            </button>
+          </div>
+        </div>
+      )}
+
+      {geoError && (
+        <p role="status" className="font-body text-body-sm text-light-on-surface-variant bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-3.5 py-2">
+          {geoError}
+        </p>
+      )}
+    </div>
+  );
+};

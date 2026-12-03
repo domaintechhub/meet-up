@@ -1,0 +1,247 @@
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Calendar, PlusCircle, Sun } from 'lucide-react';
+import { KENYA_NEIGHBORHOODS, MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
+import { isSameLocalDay } from '../lib/dates';
+import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { Coordinates } from '../types';
+import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
+import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
+import { OpenTableCard } from './tables/OpenTableCard';
+
+interface FreeTodayPageProps {
+  neighbors: Neighbor[];
+  tables: OpenTable[];
+  userCoords: Coordinates | null;
+  joinedTableIds: string[];
+  waitlistTableIds: string[];
+  favoritePersonIds: string[];
+  favoriteTableIds: string[];
+  onSelectNeighbor: (person: Neighbor) => void;
+  onSendRequest: (request: MeetupRequest) => void;
+  onToggleFavoritePerson: (personId: string) => void;
+  onToggleJoinTable: (tableId: string) => void;
+  onToggleWaitlistTable: (tableId: string) => void;
+  onToggleFavoriteTable: (tableId: string) => void;
+}
+
+export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
+  neighbors,
+  tables,
+  userCoords,
+  joinedTableIds,
+  waitlistTableIds,
+  favoritePersonIds,
+  favoriteTableIds,
+  onSelectNeighbor,
+  onSendRequest,
+  onToggleFavoritePerson,
+  onToggleJoinTable,
+  onToggleWaitlistTable,
+  onToggleFavoriteTable,
+}) => {
+  const navigate = useNavigate();
+  const [selectedNeighborhood, setSelectedNeighborhood] = useState('all');
+  const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
+
+  const todayLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString('en-KE', {
+        weekday: 'long',
+        month: 'short',
+        day: 'numeric',
+      }),
+    [],
+  );
+
+  const freeTodayNeighbors: EnrichedNeighbor[] = useMemo(() => {
+    return neighbors
+      .filter((n) => {
+        const hasToday = n.freeToday || isSameLocalDay(n.nextTimeIso);
+        if (!hasToday) return false;
+        if (selectedNeighborhood !== 'all' && n.neighborhood !== selectedNeighborhood) return false;
+        return true;
+      })
+      .map((n) => {
+        const km = computeNeighborDistanceKm(n.neighborhood, n.coords, userCoords);
+        return {
+          ...n,
+          distanceKm: km,
+          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)}`,
+        };
+      });
+  }, [neighbors, selectedNeighborhood, userCoords]);
+
+  const todayTables = useMemo(() => {
+    return tables.filter((t) => {
+      if (!t.scheduleIso || !isSameLocalDay(t.scheduleIso)) return false;
+      if (selectedNeighborhood !== 'all') {
+        const areaMatch = selectedNeighborhood.toLowerCase().includes(t.area.toLowerCase()) ||
+          selectedNeighborhood.toLowerCase().includes(t.city.toLowerCase());
+        return areaMatch;
+      }
+      return true;
+    });
+  }, [tables, selectedNeighborhood]);
+
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-10 focus:outline-none"
+    >
+      <section className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="flex flex-col gap-2.5 max-w-2xl">
+          <p className="font-mono text-mono-sm text-light-tertiary inline-flex items-center gap-2">
+            <Sun className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            <span>{todayLabel} · Same-day meetups</span>
+          </p>
+          <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
+            Who is free today
+          </h1>
+          <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
+            Neighbors and open tables with open hours today across Kenya. Send a quick note to meet for afternoon chai, a walk, or a co-working hour.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            to="/post"
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
+          >
+            <PlusCircle className="w-4 h-4" aria-hidden="true" />
+            <span>Post your hours today</span>
+          </Link>
+          <Link
+            to="/browse"
+            className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-md"
+          >
+            <span>Full week directory</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section aria-label="Filter today by neighborhood" className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setSelectedNeighborhood('all')}
+          className={`min-h-[40px] px-4 py-1.5 rounded-full font-label text-label-md border transition-colors cursor-pointer ${
+            selectedNeighborhood === 'all'
+              ? 'bg-light-primary text-light-on-primary border-light-primary'
+              : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-light-primary'
+          }`}
+        >
+          All neighborhoods
+        </button>
+        {KENYA_NEIGHBORHOODS.map((hood) => (
+          <button
+            key={hood}
+            type="button"
+            onClick={() => setSelectedNeighborhood(hood)}
+            className={`min-h-[40px] px-4 py-1.5 rounded-full font-label text-label-md border transition-colors cursor-pointer ${
+              selectedNeighborhood === hood
+                ? 'bg-light-primary text-light-on-primary border-light-primary'
+                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-light-primary'
+            }`}
+          >
+            {hood}
+          </button>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
+            Neighbors free today ({freeTodayNeighbors.length})
+          </h2>
+        </div>
+
+        {freeTodayNeighbors.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {freeTodayNeighbors.map((person) => (
+              <NeighborCard
+                key={person.id}
+                person={person}
+                isFavorite={favoritePersonIds.includes(person.id)}
+                onSelectNeighbor={onSelectNeighbor}
+                onToggleFavorite={onToggleFavoritePerson}
+                onSayHello={(p) =>
+                  setHelloTarget({
+                    id: p.id,
+                    name: p.name,
+                    avatarUrl: p.avatarUrl,
+                    neighborhood: p.neighborhood,
+                    spot: p.defaultSpot,
+                    time: p.nextTime,
+                    nextTimeIso: p.nextTimeIso,
+                  })
+                }
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Calendar className="w-5 h-5 text-light-primary shrink-0 mt-0.5" aria-hidden="true" />
+              <div>
+                <h3 className="font-title text-title-md text-light-on-surface">
+                  No open slots in {selectedNeighborhood} today
+                </h3>
+                <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                  Check all neighborhoods or browse upcoming slots later this week.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {selectedNeighborhood !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedNeighborhood('all')}
+                  className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-low font-label text-label-md cursor-pointer"
+                >
+                  Show all areas
+                </button>
+              )}
+              <Link
+                to="/browse"
+                className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
+              >
+                Browse week
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {todayTables.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
+            Open tables meeting today ({todayTables.length})
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {todayTables.map((place) => (
+              <OpenTableCard
+                key={place.id}
+                place={place}
+                isJoined={joinedTableIds.includes(place.id)}
+                isWaitlisted={waitlistTableIds.includes(place.id)}
+                isFavorite={favoriteTableIds.includes(place.id)}
+                onOpenPlace={(p) => navigate(`/tables/${p.id}`)}
+                onToggleJoinTable={onToggleJoinTable}
+                onToggleWaitlistTable={onToggleWaitlistTable}
+                onToggleFavoriteTable={onToggleFavoriteTable}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <SayHelloModal
+        target={helloTarget}
+        onClose={() => setHelloTarget(null)}
+        onSendRequest={onSendRequest}
+      />
+    </main>
+  );
+};

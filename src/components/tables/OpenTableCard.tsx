@@ -1,0 +1,165 @@
+import React from 'react';
+import { Armchair, CheckCircle2, Heart } from 'lucide-react';
+import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
+import { OpenTable } from '../../data/neighbors';
+import { formatKesFee } from '../../lib/i18n';
+import { SafeImage } from '../SafeImage';
+
+interface OpenTableCardProps {
+  place: OpenTable;
+  isJoined: boolean;
+  isWaitlisted: boolean;
+  isFavorite: boolean;
+  onOpenPlace: (place: OpenTable) => void;
+  onToggleJoinTable: (tableId: string) => void;
+  onToggleWaitlistTable: (tableId: string) => void;
+  onToggleFavoriteTable: (tableId: string) => void;
+}
+
+export const OpenTableCard: React.FC<OpenTableCardProps> = ({
+  place,
+  isJoined,
+  isWaitlisted,
+  isFavorite,
+  onOpenPlace,
+  onToggleJoinTable,
+  onToggleWaitlistTable,
+  onToggleFavoriteTable,
+}) => {
+  const { locale } = usePreferences();
+  const t = useT();
+
+  const displayGoing = place.goingNum + (isJoined ? 1 : 0);
+  const capacity = place.capacity ?? 10;
+  const spotsLeft = Math.max(0, capacity - displayGoing);
+  const isFull = spotsLeft === 0 && !isJoined;
+
+  return (
+    <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden flex flex-col justify-between hover:border-light-outline transition-colors duration-state-change">
+      <div className="flex flex-col">
+        <div className="relative">
+          <button
+            type="button"
+            data-no-glass="true"
+            onClick={() => onOpenPlace(place)}
+            className="aspect-[4/3] w-full bg-light-surface-container-low overflow-hidden text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary block"
+          >
+            <SafeImage
+              src={place.imageUrl}
+              alt={`${place.placeName} in ${place.area}, ${place.city}`}
+              width={800}
+              height={600}
+              fallbackLabel={place.placeName}
+              className="w-full h-full object-cover hover:scale-[1.02] transition-transform duration-surface-enter"
+            />
+          </button>
+          <button
+            type="button"
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? `Remove ${place.placeName} from saved` : `Save ${place.placeName}`}
+            onClick={() => onToggleFavoriteTable(place.id)}
+            className={`absolute top-3 right-3 w-11 h-11 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors cursor-pointer ${
+              isFavorite
+                ? 'bg-light-primary text-light-on-primary border-light-primary'
+                : 'bg-light-surface-container-lowest/95 text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="p-5 flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-label text-label-md text-light-tertiary" data-design-text-token="label-md">
+              {place.area}, {place.city}
+            </span>
+            <span
+              className={`font-mono text-mono-sm px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
+                isFull ? 'bg-light-surface-container text-light-error' : 'text-light-on-surface-variant'
+              }`}
+              data-design-text-token="mono-sm"
+            >
+              {isFull ? t('tables.full') : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+            </span>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={() => onOpenPlace(place)}
+              className="text-left group cursor-pointer"
+            >
+              <h2
+                className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change"
+                data-design-text-token="title-lg"
+              >
+                {place.placeName}
+              </h2>
+            </button>
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">
+              Open table: {place.title} · {place.schedule}
+            </p>
+          </div>
+
+          <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+            {place.whyVisit}
+          </p>
+
+          <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            {place.highlights.join(' · ')}
+          </p>
+          <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+            {formatKesFee(place.entryFeeKes, locale)}
+          </p>
+        </div>
+      </div>
+
+      <footer className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-light-outline-variant flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => onOpenPlace(place)}
+          className="min-h-[44px] inline-flex items-center px-3 py-1.5 -ml-3 rounded-full font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap cursor-pointer"
+          data-design-text-token="label-md"
+        >
+          <span>{t('tables.visitorInfo')}</span>
+        </button>
+
+        {isFull ? (
+          <button
+            type="button"
+            onClick={() => onToggleWaitlistTable(place.id)}
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+              isWaitlisted
+                ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
+                : 'bg-light-on-surface text-light-surface border-light-on-surface hover:opacity-90'
+            }`}
+          >
+            <span className="font-label text-label-md">
+              {isWaitlisted ? t('tables.onWaitlist') : t('tables.joinWaitlist')}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onToggleJoinTable(place.id)}
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+              isJoined
+                ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
+                : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
+            }`}
+          >
+            {isJoined ? (
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Armchair className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span className="font-label text-label-md" data-design-text-token="label-md">
+              {isJoined ? t('tables.seatSaved') : t('tables.saveSeat')}
+            </span>
+          </button>
+        )}
+      </footer>
+    </article>
+  );
+};

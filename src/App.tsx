@@ -1,128 +1,406 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, UserSearch } from 'lucide-react';
+import { ActivityPage } from './components/ActivityPage';
 import { BrowseMeetups } from './components/BrowseMeetups';
+import { CitiesPage } from './components/CitiesPage';
+import { CityDetailPage } from './components/CityDetailPage';
 import { Footer } from './components/Footer';
-import { Header, PageView } from './components/Header';
+import { FreeTodayPage } from './components/FreeTodayPage';
+import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { MyActivityPage } from './components/MyActivityPage';
+import { NotFoundPage } from './components/NotFoundPage';
 import { OpenTablesPage } from './components/OpenTablesPage';
 import { PersonDetail } from './components/PersonDetail';
 import { PostDetails } from './components/PostDetails';
-import { INITIAL_NEIGHBORS, Neighbor, OPEN_TABLES, OpenTable } from './data/neighbors';
+import { TableDetailPage } from './components/TableDetailPage';
+import { ToastContainer, ToastItem } from './components/Toast';
+import {
+  getInitialNeighbors,
+  Neighbor,
+  OPEN_TABLES,
+  OpenTable,
+} from './data/neighbors';
+import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
+import { usePreferences, useT } from './contexts/AppPreferencesContext';
+import { useGeolocation } from './hooks/useGeolocation';
+import { clearAllDemoStorage, STORAGE_KEYS, useLocalStorage } from './hooks/useLocalStorage';
+import { Coordinates, MeetupRequest, SafetyReport } from './types';
+
+interface PersonRouteProps {
+  neighbors: Neighbor[];
+  userCoords: Coordinates | null;
+  favoritePersonIds: string[];
+  blockedIds: string[];
+  sentRequests: MeetupRequest[];
+  onToggleFavoritePerson: (personId: string) => void;
+  onBlockPerson: (personId: string, personName: string) => void;
+  onUnblockPerson: (personId: string, personName: string) => void;
+  onReportPerson: (personId: string, personName: string, reason: string, note: string, alsoBlock: boolean) => void;
+  onSimulateAcceptRequest: (requestId: string) => void;
+  onBack: () => void;
+  onSendRequest: (request: MeetupRequest) => void;
+  onNotify: (message: string, variant?: 'success' | 'info') => void;
+}
+
+function PersonDetailRoute({
+  neighbors,
+  userCoords,
+  favoritePersonIds,
+  blockedIds,
+  sentRequests,
+  onToggleFavoritePerson,
+  onBlockPerson,
+  onUnblockPerson,
+  onReportPerson,
+  onSimulateAcceptRequest,
+  onBack,
+  onSendRequest,
+  onNotify,
+}: PersonRouteProps) {
+  const { id } = useParams<{ id: string }>();
+  const person = neighbors.find((n) => n.id === id);
+
+  if (!person) {
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 flex flex-col items-center justify-center text-center gap-4 focus:outline-none"
+      >
+        <UserSearch className="w-10 h-10 text-light-outline" aria-hidden="true" />
+        <h1 className="font-headline text-headline-lg text-light-on-surface">
+          Neighbor profile not found
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+          This neighbor card may have been removed or the link may be incorrect.
+        </p>
+        <Link
+          to="/browse"
+          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Browse all neighbors</span>
+        </Link>
+      </main>
+    );
+  }
+
+  const existingRequest = sentRequests.find((r) => r.personId === person.id) ?? null;
+
+  return (
+    <PersonDetail
+      person={person}
+      userCoords={userCoords}
+      isFavorite={favoritePersonIds.includes(person.id)}
+      isBlocked={blockedIds.includes(person.id)}
+      existingRequest={existingRequest}
+      onToggleFavorite={() => onToggleFavoritePerson(person.id)}
+      onBlockPerson={() => onBlockPerson(person.id, person.name)}
+      onUnblockPerson={() => onUnblockPerson(person.id, person.name)}
+      onReportPerson={(reason, note, alsoBlock) =>
+        onReportPerson(person.id, person.name, reason, note, alsoBlock)
+      }
+      onSimulateAcceptRequest={onSimulateAcceptRequest}
+      onBack={onBack}
+      onSendRequest={onSendRequest}
+      onNotify={onNotify}
+    />
+  );
+}
 
 export default function App() {
-  const [neighbors, setNeighbors] = useState<Neighbor[]>(INITIAL_NEIGHBORS);
-  const [openTables, setOpenTables] = useState<OpenTable[]>(OPEN_TABLES);
-  const [joinedTableIds, setJoinedTableIds] = useState<string[]>([]);
-  const [currentView, setCurrentView] = useState<PageView>('home');
-  const [selectedPersonId, setSelectedPersonId] = useState<string>('wanjiku-kamau');
-  const [browseNeighborhood, setBrowseNeighborhood] = useState<string>('all');
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { resetPreferences } = usePreferences();
+  const t = useT();
 
-  const selectedPerson = neighbors.find((n) => n.id === selectedPersonId) || neighbors[0];
+  const [neighbors, setNeighbors] = useLocalStorage<Neighbor[]>(
+    STORAGE_KEYS.neighbors,
+    getInitialNeighbors(),
+  );
+  const [openTables, setOpenTables] = useLocalStorage<OpenTable[]>(
+    STORAGE_KEYS.openTables,
+    OPEN_TABLES,
+  );
+  const [joinedTableIds, setJoinedTableIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.joinedTables,
+    [],
+  );
+  const [waitlistTableIds, setWaitlistTableIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.waitlistTables,
+    [],
+  );
+  const [sentRequests, setSentRequests] = useLocalStorage<MeetupRequest[]>(
+    STORAGE_KEYS.sentRequests,
+    [],
+  );
+  const [favoritePersonIds, setFavoritePersonIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.favoritesPeople,
+    [],
+  );
+  const [favoriteTableIds, setFavoriteTableIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.favoritesTables,
+    [],
+  );
+  const [blockedIds, setBlockedIds] = useLocalStorage<string[]>(
+    STORAGE_KEYS.blockedIds,
+    [],
+  );
+  const [reports, setReports] = useLocalStorage<SafetyReport[]>(
+    STORAGE_KEYS.reports,
+    [],
+  );
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const {
+    coords: userCoords,
+    status: geoStatus,
+    errorMessage: geoError,
+    requestLocation,
+    clearLocation,
+  } = useGeolocation();
+
+  const addToast = useCallback((message: string, variant: 'success' | 'info' = 'success') => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, message, variant }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return;
+
     const activeTimers = new WeakMap<HTMLElement, number>();
+    let cleanupListeners: (() => void) | null = null;
 
-    const updateGlassCoords = (btn: HTMLButtonElement, clientX: number, clientY: number) => {
-      const rect = btn.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-      const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-      btn.style.setProperty('--glass-x', `${xPct.toFixed(1)}%`);
-      btn.style.setProperty('--glass-y', `${yPct.toFixed(1)}%`);
+    const attachListeners = () => {
+      const updateGlassCoords = (btn: HTMLButtonElement, clientX: number, clientY: number) => {
+        const rect = btn.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+        btn.style.setProperty('--glass-x', `${xPct.toFixed(1)}%`);
+        btn.style.setProperty('--glass-y', `${yPct.toFixed(1)}%`);
+      };
+
+      const triggerGlassFlash = (btn: HTMLButtonElement) => {
+        const prevTimer = activeTimers.get(btn);
+        if (prevTimer) window.clearTimeout(prevTimer);
+        btn.setAttribute('data-glass-active', 'true');
+        const timer = window.setTimeout(() => {
+          btn.removeAttribute('data-glass-active');
+          activeTimers.delete(btn);
+        }, 340);
+        activeTimers.set(btn, timer);
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+        if (btn && !btn.disabled) {
+          updateGlassCoords(btn, e.clientX, e.clientY);
+        }
+      };
+
+      const onPointerDown = (e: PointerEvent) => {
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+        if (btn && !btn.disabled) {
+          updateGlassCoords(btn, e.clientX, e.clientY);
+          triggerGlassFlash(btn);
+        }
+      };
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+        if (btn && !btn.disabled) {
+          btn.style.setProperty('--glass-x', '50%');
+          btn.style.setProperty('--glass-y', '70%');
+          triggerGlassFlash(btn);
+        }
+      };
+
+      document.addEventListener('pointermove', onPointerMove, { passive: true });
+      document.addEventListener('pointerdown', onPointerDown, { passive: true });
+      document.addEventListener('keydown', onKeyDown);
+
+      return () => {
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerdown', onPointerDown);
+        document.removeEventListener('keydown', onKeyDown);
+      };
     };
 
-    const triggerGlassFlash = (btn: HTMLButtonElement) => {
-      const prevTimer = activeTimers.get(btn);
-      if (prevTimer) window.clearTimeout(prevTimer);
-      btn.setAttribute('data-glass-active', 'true');
-      const timer = window.setTimeout(() => {
-        btn.removeAttribute('data-glass-active');
-        activeTimers.delete(btn);
-      }, 340);
-      activeTimers.set(btn, timer);
-    };
+    cleanupListeners = attachListeners();
 
-    const onPointerMove = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-      if (btn && !btn.disabled) {
-        updateGlassCoords(btn, e.clientX, e.clientY);
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches && cleanupListeners) {
+        cleanupListeners();
+        cleanupListeners = null;
+      } else if (!event.matches && !cleanupListeners) {
+        cleanupListeners = attachListeners();
       }
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      const target = e.target as HTMLElement | null;
-      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-      if (btn && !btn.disabled) {
-        updateGlassCoords(btn, e.clientX, e.clientY);
-        triggerGlassFlash(btn);
-      }
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const target = e.target as HTMLElement | null;
-      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-      if (btn && !btn.disabled) {
-        btn.style.setProperty('--glass-x', '50%');
-        btn.style.setProperty('--glass-y', '70%');
-        triggerGlassFlash(btn);
-      }
-    };
-
-    document.addEventListener('pointermove', onPointerMove, { passive: true });
-    document.addEventListener('pointerdown', onPointerDown, { passive: true });
-    document.addEventListener('keydown', onKeyDown);
+    mq.addEventListener('change', handleMotionChange);
 
     return () => {
-      document.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      mq.removeEventListener('change', handleMotionChange);
+      if (cleanupListeners) {
+        cleanupListeners();
+      }
     };
   }, []);
 
   useEffect(() => {
-    if (currentView === 'home') {
-      document.title = 'ThirdPlace Kenya · Neighborhood Meetups for Coffee, Chai & Walks';
-    } else if (currentView === 'browse') {
-      document.title = 'ThirdPlace Kenya · Browse People & Meetups';
-    } else if (currentView === 'open-tables') {
-      document.title = 'ThirdPlace Kenya · Open Tables & Places to Visit';
-    } else if (currentView === 'detail') {
-      document.title = `ThirdPlace · ${selectedPerson.name}`;
-    } else {
-      document.title = 'ThirdPlace · Post Your Details';
+    setIsPostModalOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const pathname = location.pathname;
+    let title = 'ThirdPlace Kenya · Neighborhood Meetups for Coffee, Chai & Walks';
+    let description =
+      'Kenyan neighborhood meetup directory for coffee, chai, walks, and real-world hangouts across Nairobi, Mombasa, and Kisumu.';
+
+    if (pathname === '/browse') {
+      title = 'ThirdPlace Kenya · Browse People & Meetups';
+      description = 'Filter neighbors by neighborhood, interest, and today’s availability to meet up in person.';
+    } else if (pathname === '/free-today') {
+      title = 'Free Today · ThirdPlace Kenya';
+      description = 'See neighbors and open tables free to meet today across Nairobi, Mombasa, and Kisumu.';
+    } else if (pathname.startsWith('/activities/')) {
+      const slug = pathname.replace('/activities/', '');
+      const activity = getActivityBySlug(slug);
+      if (activity) {
+        title = `${activity.label} · ThirdPlace Kenya`;
+        description = activity.subtitle;
+      } else {
+        title = 'Activity Guide Not Found · ThirdPlace Kenya';
+      }
+    } else if (pathname === '/cities') {
+      title = 'Cities & Neighborhoods · ThirdPlace Kenya';
+      description = 'Explore Kenyan neighborhood meetup chapters in Kilimani, Westlands, Lavington, Karen, Nyali, and Kisumu.';
+    } else if (pathname.startsWith('/cities/')) {
+      const slug = pathname.replace('/cities/', '');
+      const cityGuide = getCityGuideBySlug(slug);
+      if (cityGuide) {
+        title = `${cityGuide.menuLabel} · ThirdPlace Kenya`;
+        description = cityGuide.tagline;
+      } else {
+        title = 'Neighborhood Not Found · ThirdPlace Kenya';
+      }
+    } else if (pathname === '/tables') {
+      title = 'ThirdPlace Kenya · Open Tables & Places to Visit';
+      description = 'Explore friendly Kenyan cafes, forest trails, markets, and open tables welcoming newcomers this week.';
+    } else if (pathname.startsWith('/tables/')) {
+      const tableId = pathname.replace('/tables/', '');
+      const table = openTables.find((t) => t.id === tableId);
+      if (table) {
+        title = `${table.placeName} · ${table.title} · ThirdPlace Kenya`;
+        description = table.whyVisit;
+      } else {
+        title = 'Open Table Not Found · ThirdPlace Kenya';
+      }
+    } else if (pathname.startsWith('/people/')) {
+      const personId = pathname.replace('/people/', '');
+      const person = neighbors.find((n) => n.id === personId);
+      if (person) {
+        title = `${person.name} (${person.neighborhood}) · ThirdPlace Kenya`;
+        description = person.cardBio;
+      } else {
+        title = 'Neighbor Not Found · ThirdPlace Kenya';
+      }
+    } else if (pathname === '/post') {
+      title = 'Post Your Details · ThirdPlace Kenya';
+      description = 'Share when you are free for Kenyan coffee, chai, forest walks, or board games.';
+    } else if (pathname === '/me') {
+      title = 'My Activity · ThirdPlace Kenya';
+      description = 'View meetup requests sent, open tables joined, and neighbor cards you posted.';
+    } else if (pathname !== '/') {
+      title = 'Page Not Found · ThirdPlace Kenya';
+      description = 'The page you requested could not be found on ThirdPlace Kenya.';
     }
-  }, [currentView, selectedPerson]);
+
+    document.title = title;
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', description);
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', description);
+  }, [location.pathname, neighbors, openTables]);
 
   const navigateHome = () => {
     setIsPostModalOpen(false);
-    setCurrentView('home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate('/');
   };
 
-  const navigateBrowse = (neighborhood = 'all') => {
+  const navigateBrowse = (neighborhood = 'all', topic?: string, freeToday?: boolean) => {
     setIsPostModalOpen(false);
-    setBrowseNeighborhood(neighborhood);
-    setCurrentView('browse');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const params = new URLSearchParams();
+    if (neighborhood && neighborhood !== 'all') params.set('neighborhood', neighborhood);
+    if (topic && topic !== 'all') params.set('topic', topic);
+    if (freeToday) params.set('free', '1');
+    const qs = params.toString();
+    navigate(qs ? `/browse?${qs}` : '/browse');
   };
 
   const navigateOpenTables = () => {
     setIsPostModalOpen(false);
-    setCurrentView('open-tables');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate('/tables');
+  };
+
+  const navigateTableDetail = (tableId: string) => {
+    setIsPostModalOpen(false);
+    navigate(`/tables/${tableId}`);
+  };
+
+  const navigateActivityGuide = (slug: string) => {
+    setIsPostModalOpen(false);
+    navigate(`/activities/${slug}`);
+  };
+
+  const navigateFreeToday = () => {
+    setIsPostModalOpen(false);
+    navigate('/free-today');
+  };
+
+  const navigateCities = () => {
+    setIsPostModalOpen(false);
+    navigate('/cities');
+  };
+
+  const navigateCityDetail = (slug: string) => {
+    setIsPostModalOpen(false);
+    navigate(`/cities/${slug}`);
   };
 
   const navigateMyDetails = () => {
     setIsPostModalOpen(false);
-    setCurrentView('post');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate('/post');
+  };
+
+  const navigateActivity = () => {
+    setIsPostModalOpen(false);
+    navigate('/me');
   };
 
   const handleClickPostYourDetails = () => {
-    if (currentView === 'browse') {
+    if (location.pathname === '/browse') {
       setIsPostModalOpen(true);
     } else {
       navigateMyDetails();
@@ -130,87 +408,359 @@ export default function App() {
   };
 
   const handleSelectNeighbor = (person: Neighbor) => {
-    setSelectedPersonId(person.id);
-    setCurrentView('detail');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate(`/people/${person.id}`);
   };
 
   const handleAddNeighbor = (newNeighbor: Neighbor) => {
     setNeighbors((prev) => [newNeighbor, ...prev]);
+    addToast(`Published ${newNeighbor.name}'s card to ${newNeighbor.neighborhood}.`);
+  };
+
+  const handleSendRequest = (request: MeetupRequest) => {
+    setSentRequests((prev) => [request, ...prev]);
+    addToast(`Meetup request sent to ${request.personName}.`);
+  };
+
+  const handleCancelRequest = (requestId: string) => {
+    setSentRequests((prev) => prev.filter((r) => r.id !== requestId));
+    addToast('Meetup request cancelled.', 'info');
+  };
+
+  const handleSimulateAcceptRequest = (requestId: string) => {
+    setSentRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, status: 'accepted' } : r)),
+    );
+    addToast('Request marked accepted. You can now contact them on WhatsApp from their profile.');
   };
 
   const handleToggleJoinTable = (tableId: string) => {
+    const isCurrentlyJoined = joinedTableIds.includes(tableId);
+    const table = openTables.find((t) => t.id === tableId);
     setJoinedTableIds((prev) =>
-      prev.includes(tableId) ? prev.filter((id) => id !== tableId) : [...prev, tableId],
+      isCurrentlyJoined ? prev.filter((id) => id !== tableId) : [...prev, tableId],
+    );
+    if (table) {
+      addToast(
+        isCurrentlyJoined
+          ? `Left ${table.placeName} table.`
+          : `Seat saved at ${table.placeName}.`,
+        isCurrentlyJoined ? 'info' : 'success',
+      );
+    }
+  };
+
+  const handleToggleWaitlistTable = (tableId: string) => {
+    const isWaitlisted = waitlistTableIds.includes(tableId);
+    const table = openTables.find((t) => t.id === tableId);
+    setWaitlistTableIds((prev) =>
+      isWaitlisted ? prev.filter((id) => id !== tableId) : [...prev, tableId],
+    );
+    if (table) {
+      addToast(
+        isWaitlisted
+          ? `Removed from waitlist for ${table.placeName}.`
+          : `Added to waitlist for ${table.placeName}.`,
+        isWaitlisted ? 'info' : 'success',
+      );
+    }
+  };
+
+  const handleToggleFavoritePerson = (personId: string) => {
+    const isFav = favoritePersonIds.includes(personId);
+    const person = neighbors.find((n) => n.id === personId);
+    setFavoritePersonIds((prev) =>
+      isFav ? prev.filter((id) => id !== personId) : [...prev, personId],
+    );
+    if (person) {
+      addToast(
+        isFav ? `Removed ${person.name} from saved.` : `Saved ${person.name} to My activity.`,
+        isFav ? 'info' : 'success',
+      );
+    }
+  };
+
+  const handleToggleFavoriteTable = (tableId: string) => {
+    const isFav = favoriteTableIds.includes(tableId);
+    const table = openTables.find((t) => t.id === tableId);
+    setFavoriteTableIds((prev) =>
+      isFav ? prev.filter((id) => id !== tableId) : [...prev, tableId],
+    );
+    if (table) {
+      addToast(
+        isFav ? `Removed ${table.placeName} from saved.` : `Saved ${table.placeName} to My activity.`,
+        isFav ? 'info' : 'success',
+      );
+    }
+  };
+
+  const handleBlockPerson = (personId: string, personName: string) => {
+    setBlockedIds((prev) => (prev.includes(personId) ? prev : [...prev, personId]));
+    addToast(`${personName} was blocked and hidden from your directory.`, 'info');
+  };
+
+  const handleUnblockPerson = (personId: string, personName: string) => {
+    setBlockedIds((prev) => prev.filter((id) => id !== personId));
+    addToast(`${personName} was unblocked.`);
+  };
+
+  const handleReportPerson = (
+    personId: string,
+    personName: string,
+    reason: string,
+    note: string,
+    alsoBlock: boolean,
+  ) => {
+    const entry: SafetyReport = {
+      id: `rep-${personId}-${Date.now()}`,
+      personId,
+      personName,
+      reason,
+      note,
+      createdAtIso: new Date().toISOString(),
+    };
+    setReports((prev) => [entry, ...prev]);
+    if (alsoBlock) {
+      setBlockedIds((prev) => (prev.includes(personId) ? prev : [...prev, personId]));
+    }
+    addToast(
+      alsoBlock
+        ? `Report saved (${reports.length + 1}) and ${personName} was blocked.`
+        : `Thank you. Your report about ${personName} has been recorded locally.`,
+      'info',
     );
   };
 
   const handleAddTable = (newTable: OpenTable) => {
     setOpenTables((prev) => [newTable, ...prev]);
     setJoinedTableIds((prev) => [...prev, newTable.id]);
+    addToast(`Published open table at ${newTable.placeName}.`);
   };
 
+  const handleDeleteOwnPost = (personId: string) => {
+    setNeighbors((prev) => prev.filter((n) => n.id !== personId));
+    addToast('Your neighbor card was removed.', 'info');
+  };
+
+  const handleResetDemoData = () => {
+    clearAllDemoStorage();
+    setNeighbors(getInitialNeighbors());
+    setOpenTables(OPEN_TABLES);
+    setJoinedTableIds([]);
+    setWaitlistTableIds([]);
+    setSentRequests([]);
+    setFavoritePersonIds([]);
+    setFavoriteTableIds([]);
+    setBlockedIds([]);
+    setReports([]);
+    resetPreferences();
+    clearLocation();
+    addToast('Demo data reset to defaults.', 'info');
+  };
+
+  const visibleNeighbors = neighbors.filter((n) => !blockedIds.includes(n.id));
+
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface">
+    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-light-primary focus:text-light-on-primary focus:shadow-lg font-label text-label-lg"
+      >
+        {t('common.skipToContent')}
+      </a>
       <Header
-        currentView={currentView}
         onNavigateHome={navigateHome}
         onNavigateBrowse={navigateBrowse}
+        onNavigateActivityGuide={navigateActivityGuide}
+        onNavigateFreeToday={navigateFreeToday}
         onNavigateOpenTables={navigateOpenTables}
+        onNavigateTableDetail={navigateTableDetail}
+        onNavigateCities={navigateCities}
+        onNavigateCityDetail={navigateCityDetail}
         onNavigateMyDetails={navigateMyDetails}
+        onNavigateActivity={navigateActivity}
         onClickPostYourDetails={handleClickPostYourDetails}
       />
 
-      {currentView === 'home' && (
-        <HomePage
-          neighbors={neighbors}
-          onNavigateBrowse={navigateBrowse}
-          onNavigateOpenTables={navigateOpenTables}
-          onNavigatePost={navigateMyDetails}
-          onSelectNeighbor={handleSelectNeighbor}
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              neighbors={visibleNeighbors}
+              onNavigateBrowse={navigateBrowse}
+              onNavigateOpenTables={navigateOpenTables}
+              onNavigatePost={navigateMyDetails}
+              onSelectNeighbor={handleSelectNeighbor}
+            />
+          }
         />
-      )}
-
-      {currentView === 'browse' && (
-        <BrowseMeetups
-          neighbors={neighbors}
-          initialNeighborhood={browseNeighborhood}
-          isPostModalOpen={isPostModalOpen}
-          onOpenPostModal={() => setIsPostModalOpen(true)}
-          onClosePostModal={() => setIsPostModalOpen(false)}
-          onAddNeighbor={handleAddNeighbor}
-          onSelectNeighbor={handleSelectNeighbor}
+        <Route
+          path="/browse"
+          element={
+            <BrowseMeetups
+              neighbors={visibleNeighbors}
+              userCoords={userCoords}
+              geoStatus={geoStatus}
+              geoError={geoError}
+              favoritePersonIds={favoritePersonIds}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onRequestLocation={requestLocation}
+              onClearLocation={clearLocation}
+              isPostModalOpen={isPostModalOpen}
+              onOpenPostModal={() => setIsPostModalOpen(true)}
+              onClosePostModal={() => setIsPostModalOpen(false)}
+              onAddNeighbor={handleAddNeighbor}
+              onSelectNeighbor={handleSelectNeighbor}
+              onSendRequest={handleSendRequest}
+            />
+          }
         />
-      )}
-
-      {currentView === 'open-tables' && (
-        <OpenTablesPage
-          tables={openTables}
-          joinedTableIds={joinedTableIds}
-          neighbors={neighbors}
-          onToggleJoinTable={handleToggleJoinTable}
-          onAddTable={handleAddTable}
-          onSelectNeighbor={handleSelectNeighbor}
+        <Route
+          path="/people/:id"
+          element={
+            <PersonDetailRoute
+              neighbors={neighbors}
+              userCoords={userCoords}
+              favoritePersonIds={favoritePersonIds}
+              blockedIds={blockedIds}
+              sentRequests={sentRequests}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onBlockPerson={handleBlockPerson}
+              onUnblockPerson={handleUnblockPerson}
+              onReportPerson={handleReportPerson}
+              onSimulateAcceptRequest={handleSimulateAcceptRequest}
+              onBack={() => navigateBrowse('all')}
+              onSendRequest={handleSendRequest}
+              onNotify={addToast}
+            />
+          }
         />
-      )}
+        <Route
+          path="/tables"
+          element={
+            <OpenTablesPage
+              tables={openTables}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoriteTableIds={favoriteTableIds}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+              onAddTable={handleAddTable}
+            />
+          }
+        />
+        <Route
+          path="/tables/:id"
+          element={
+            <TableDetailPage
+              tables={openTables}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoriteTableIds={favoriteTableIds}
+              neighbors={neighbors}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+              onNotify={addToast}
+            />
+          }
+        />
+        <Route
+          path="/post"
+          element={<PostDetails onBack={() => navigateBrowse('all')} onPublishNeighbor={handleAddNeighbor} />}
+        />
+        <Route
+          path="/me"
+          element={
+            <MyActivityPage
+              requests={sentRequests}
+              tables={openTables}
+              joinedTableIds={joinedTableIds}
+              neighbors={neighbors}
+              favoritePersonIds={favoritePersonIds}
+              favoriteTableIds={favoriteTableIds}
+              onCancelRequest={handleCancelRequest}
+              onSimulateAcceptRequest={handleSimulateAcceptRequest}
+              onLeaveTable={handleToggleJoinTable}
+              onDeleteOwnPost={handleDeleteOwnPost}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+            />
+          }
+        />
+        <Route
+          path="/activities/:slug"
+          element={
+            <ActivityPage
+              neighbors={visibleNeighbors}
+              tables={openTables}
+              userCoords={userCoords}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoritePersonIds={favoritePersonIds}
+              favoriteTableIds={favoriteTableIds}
+              onSelectNeighbor={handleSelectNeighbor}
+              onSendRequest={handleSendRequest}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+            />
+          }
+        />
+        <Route
+          path="/free-today"
+          element={
+            <FreeTodayPage
+              neighbors={visibleNeighbors}
+              tables={openTables}
+              userCoords={userCoords}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoritePersonIds={favoritePersonIds}
+              favoriteTableIds={favoriteTableIds}
+              onSelectNeighbor={handleSelectNeighbor}
+              onSendRequest={handleSendRequest}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+            />
+          }
+        />
+        <Route
+          path="/cities"
+          element={<CitiesPage neighbors={visibleNeighbors} tables={openTables} />}
+        />
+        <Route
+          path="/cities/:slug"
+          element={
+            <CityDetailPage
+              neighbors={visibleNeighbors}
+              tables={openTables}
+              userCoords={userCoords}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoritePersonIds={favoritePersonIds}
+              favoriteTableIds={favoriteTableIds}
+              onSelectNeighbor={handleSelectNeighbor}
+              onSendRequest={handleSendRequest}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+            />
+          }
+        />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
 
-      {currentView === 'detail' && (
-        <PersonDetail person={selectedPerson} onBack={() => navigateBrowse('all')} />
-      )}
+      <Footer onResetDemoData={handleResetDemoData} />
 
-      {currentView === 'post' && (
-        <PostDetails onBack={() => navigateBrowse('all')} onPublishNeighbor={handleAddNeighbor} />
-      )}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <Footer />
-
-      <MobileBottomNav
-        currentView={currentView}
-        onNavigateHome={navigateHome}
-        onNavigateBrowse={() => navigateBrowse('all')}
-        onNavigateOpenTables={navigateOpenTables}
-        onNavigateMyDetails={navigateMyDetails}
-      />
+      <MobileBottomNav />
     </div>
   );
 }

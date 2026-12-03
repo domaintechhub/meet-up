@@ -1,0 +1,329 @@
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Navigation } from 'lucide-react';
+import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
+import { CITY_GUIDES, getCityGuideBySlug } from '../data/menuPages';
+import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { Coordinates } from '../types';
+import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
+import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
+import { SafeImage } from './SafeImage';
+import { OpenTableCard } from './tables/OpenTableCard';
+
+interface CityDetailPageProps {
+  neighbors: Neighbor[];
+  tables: OpenTable[];
+  userCoords: Coordinates | null;
+  joinedTableIds: string[];
+  waitlistTableIds: string[];
+  favoritePersonIds: string[];
+  favoriteTableIds: string[];
+  onSelectNeighbor: (person: Neighbor) => void;
+  onSendRequest: (request: MeetupRequest) => void;
+  onToggleFavoritePerson: (personId: string) => void;
+  onToggleJoinTable: (tableId: string) => void;
+  onToggleWaitlistTable: (tableId: string) => void;
+  onToggleFavoriteTable: (tableId: string) => void;
+}
+
+export const CityDetailPage: React.FC<CityDetailPageProps> = ({
+  neighbors,
+  tables,
+  userCoords,
+  joinedTableIds,
+  waitlistTableIds,
+  favoritePersonIds,
+  favoriteTableIds,
+  onSelectNeighbor,
+  onSendRequest,
+  onToggleFavoritePerson,
+  onToggleJoinTable,
+  onToggleWaitlistTable,
+  onToggleFavoriteTable,
+}) => {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
+
+  const guide = useMemo(() => getCityGuideBySlug(slug), [slug]);
+
+  const localNeighbors: EnrichedNeighbor[] = useMemo(() => {
+    if (!guide) return [];
+    return neighbors
+      .filter((n) => n.neighborhood.toLowerCase() === guide.neighborhood.toLowerCase())
+      .map((n) => {
+        const km = computeNeighborDistanceKm(n.neighborhood, n.coords, userCoords);
+        return {
+          ...n,
+          distanceKm: km,
+          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)}`,
+        };
+      });
+  }, [guide, neighbors, userCoords]);
+
+  const localTables = useMemo(() => {
+    if (!guide) return [];
+    return tables.filter((t) => {
+      if (t.city.toLowerCase() !== guide.city.toLowerCase()) return false;
+      if (guide.city === 'Nairobi') {
+        if (guide.slug === 'kilimani') return t.area.toLowerCase().includes('kilimani') || t.area.toLowerCase().includes('state house');
+        if (guide.slug === 'westlands') return t.area.toLowerCase().includes('parklands') || t.area.toLowerCase().includes('westlands');
+        if (guide.slug === 'lavington') return t.area.toLowerCase().includes('limuru') || t.area.toLowerCase().includes('lavington');
+        if (guide.slug === 'karen') return t.area.toLowerCase().includes('karen') || t.area.toLowerCase().includes('state house');
+      }
+      return true;
+    });
+  }, [guide, tables]);
+
+  if (!guide) {
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 flex flex-col items-center justify-center text-center gap-4 focus:outline-none"
+      >
+        <Compass className="w-10 h-10 text-light-outline" aria-hidden="true" />
+        <h1 className="font-headline text-headline-lg text-light-on-surface">
+          Neighborhood guide not found
+        </h1>
+        <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+          Explore all Kenyan cities and neighborhoods available on ThirdPlace Kenya.
+        </p>
+        <Link
+          to="/cities"
+          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>View all cities</span>
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-10 focus:outline-none"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/cities"
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors rounded-full"
+        >
+          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+          <span>All cities &amp; neighborhoods</span>
+        </Link>
+
+        <nav aria-label="Neighborhood chapters" className="flex flex-wrap items-center gap-1.5">
+          {CITY_GUIDES.map((item) => {
+            const active = item.slug === guide.slug;
+            return (
+              <Link
+                key={item.slug}
+                to={`/cities/${item.slug}`}
+                className={`min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-light-primary text-light-on-primary'
+                    : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface border border-light-outline-variant'
+                }`}
+              >
+                {item.menuLabel}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden">
+        <div className="lg:col-span-7 p-6 md:p-8 flex flex-col justify-between gap-6">
+          <div className="flex flex-col gap-3">
+            <p className="font-mono text-mono-sm text-light-tertiary">Neighborhood chapter · {guide.city}</p>
+            <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
+              {guide.menuLabel}
+            </h1>
+            <p className="font-title text-title-md text-light-primary text-pretty">{guide.tagline}</p>
+            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-2xl">
+              {guide.description}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-light-outline-variant">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
+                <span>Best meetup hours</span>
+              </span>
+              <span className="font-body text-body-md text-light-on-surface">{guide.bestHours}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
+                <Navigation className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
+                <span>Getting there</span>
+              </span>
+              <span className="font-body text-body-md text-light-on-surface">{guide.gettingAround}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 min-h-[240px] lg:min-h-full bg-light-surface-container-low">
+          <SafeImage
+            src={guide.imageUrl}
+            alt={guide.menuLabel}
+            width={900}
+            height={700}
+            eager
+            fallbackLabel={guide.menuLabel}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <p className="font-mono text-mono-sm text-light-tertiary">Local neighbors</p>
+            <h2 className="font-headline text-headline-md text-light-on-surface">
+              People free in {guide.neighborhood} ({localNeighbors.length})
+            </h2>
+          </div>
+          <Link
+            to={`/browse?neighborhood=${encodeURIComponent(guide.neighborhood)}`}
+            className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline underline-offset-4"
+          >
+            <span>Filter in Browse</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {localNeighbors.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {localNeighbors.map((person) => (
+              <NeighborCard
+                key={person.id}
+                person={person}
+                isFavorite={favoritePersonIds.includes(person.id)}
+                onSelectNeighbor={onSelectNeighbor}
+                onToggleFavorite={onToggleFavoritePerson}
+                onSayHello={(p) =>
+                  setHelloTarget({
+                    id: p.id,
+                    name: p.name,
+                    avatarUrl: p.avatarUrl,
+                    neighborhood: p.neighborhood,
+                    spot: p.defaultSpot,
+                    time: p.nextTime,
+                    nextTimeIso: p.nextTimeIso,
+                  })
+                }
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-title text-title-md text-light-on-surface">
+                No neighbor cards in {guide.neighborhood} right now
+              </h3>
+              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
+                Post your availability to kick off coffee or walking meetups here.
+              </p>
+            </div>
+            <Link
+              to="/post"
+              className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg shrink-0"
+            >
+              Post your card
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {localTables.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <p className="font-mono text-mono-sm text-light-tertiary">Nearby open tables</p>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Tables welcoming newcomers
+              </h2>
+            </div>
+            <Link
+              to={`/tables?city=${encodeURIComponent(guide.city)}`}
+              className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline underline-offset-4"
+            >
+              <span>See all {guide.city} tables</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {localTables.map((place) => (
+              <OpenTableCard
+                key={place.id}
+                place={place}
+                isJoined={joinedTableIds.includes(place.id)}
+                isWaitlisted={waitlistTableIds.includes(place.id)}
+                isFavorite={favoriteTableIds.includes(place.id)}
+                onOpenPlace={(p) => navigate(`/tables/${p.id}`)}
+                onToggleJoinTable={onToggleJoinTable}
+                onToggleWaitlistTable={onToggleWaitlistTable}
+                onToggleFavoriteTable={onToggleFavoriteTable}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+          <h2 className="font-title text-title-lg text-light-on-surface">
+            Signature public spots in {guide.menuLabel}
+          </h2>
+          <ul className="divide-y divide-light-outline-variant">
+            {guide.signatureSpots.map((spot) => (
+              <li key={spot.name} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-light-primary shrink-0 mt-1" aria-hidden="true" />
+                  <div>
+                    <p className="font-title text-title-sm text-light-on-surface">{spot.name}</p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{spot.kind}</p>
+                  </div>
+                </div>
+                {spot.tableId && (
+                  <Link
+                    to={`/tables/${spot.tableId}`}
+                    className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm text-light-primary shrink-0"
+                  >
+                    <span>Table page</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
+          <h2 className="font-title text-title-lg text-light-on-surface">Neighborhood notes</h2>
+          <ul className="flex flex-col gap-2.5">
+            {guide.vibeNotes.map((note, idx) => (
+              <li key={note} className="flex items-start gap-2.5 font-body text-body-md text-light-on-surface-variant">
+                <span className="font-mono text-mono-sm text-light-primary pt-0.5 tabular-nums">
+                  0{idx + 1}.
+                </span>
+                <span>{note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <SayHelloModal
+        target={helloTarget}
+        onClose={() => setHelloTarget(null)}
+        onSendRequest={onSendRequest}
+      />
+    </main>
+  );
+};

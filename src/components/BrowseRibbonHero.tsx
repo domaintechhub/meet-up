@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { IMAGES } from '../assets/images';
+import { usePreferences } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
+import { SafeImage } from './SafeImage';
 
 interface BrowseRibbonHeroProps {
   neighbors: Neighbor[];
@@ -43,6 +47,9 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
   onScrollToDirectory,
   onQuickFilter,
 }) => {
+  const { dataSaver } = usePreferences();
+  const dataSaverRef = useRef(dataSaver);
+  dataSaverRef.current = dataSaver;
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const offsetRef = useRef(0);
@@ -86,7 +93,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         badge: 'Westlands',
         neighborhood: 'Westlands',
         topic: 'Board games',
-        imageUrl: '/src/assets/images/kenya_bao_coffee_table_1796143847087.jpg',
+        imageUrl: IMAGES.kenyaBaoCoffeeTable,
         variant: 'photo',
       },
       {
@@ -107,7 +114,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         badge: 'Kilimani',
         neighborhood: 'Kilimani',
         topic: 'Coffee',
-        imageUrl: '/src/assets/images/place_arbor_kilimani_1796146368388.jpg',
+        imageUrl: IMAGES.placeArborKilimani,
         variant: 'photo',
       },
       {
@@ -127,7 +134,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         subtitle: 'Lakeside walks & chess',
         badge: 'Kisumu',
         neighborhood: 'Milimani, Kisumu',
-        imageUrl: '/src/assets/images/place_dunga_kisumu_1796146369962.jpg',
+        imageUrl: IMAGES.placeDungaKisumu,
         variant: 'photo',
       },
     ];
@@ -168,7 +175,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
           velocityRef.current *= Math.pow(0.93, dt);
         } else {
           velocityRef.current = 0;
-          if (!isHoveredRef.current && !prefersReducedMotionRef.current) {
+          if (!isHoveredRef.current && !prefersReducedMotionRef.current && !dataSaverRef.current) {
             offsetRef.current += AUTO_DRIFT_SPEED * dt;
           }
         }
@@ -298,9 +305,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
             <span className="font-label text-label-md sm:text-label-lg" data-design-text-token="label-lg">
               Post your details
             </span>
-            <span className="material-symbols-outlined text-[16px] sm:text-[17px]" aria-hidden="true">
-              chevron_right
-            </span>
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
 
           <button
@@ -352,20 +357,17 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
           >
             {item.kind === 'neighbor' ? (
               <div className="relative w-full h-full bg-light-surface-container">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={`${item.title} in ${item.person.neighborhood}`}
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center bg-light-primary text-light-on-primary p-5">
-                    <span className="font-headline text-[42px]">{item.initials}</span>
-                    <span className="font-body text-body-sm opacity-90 mt-1">{item.person.neighborhood}</span>
-                  </div>
-                )}
+                <SafeImage
+                  src={item.imageUrl}
+                  alt={`${item.title} in ${item.person.neighborhood}`}
+                  width={456}
+                  height={544}
+                  eager={idx < 4}
+                  draggable={false}
+                  fallbackInitials={item.initials}
+                  fallbackLabel={item.person.neighborhood}
+                  className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                />
 
                 <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
                   <p className="font-title text-title-md text-white truncate">{item.title}</p>
@@ -374,11 +376,14 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
               </div>
             ) : item.variant === 'photo' && item.imageUrl ? (
               <div className="relative w-full h-full bg-light-surface-container">
-                <img
+                <SafeImage
                   src={item.imageUrl}
                   alt={item.title}
-                  referrerPolicy="no-referrer"
+                  width={456}
+                  height={544}
+                  eager={idx < 4}
                   draggable={false}
+                  fallbackLabel={item.title}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent">

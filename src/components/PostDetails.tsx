@@ -1,5 +1,18 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ArrowLeft, Camera, CheckCircle2, Shield, Trash2 } from 'lucide-react';
 import { KENYA_NEIGHBORHOODS, Neighbor } from '../data/neighbors';
+import {
+  buildTimestampFromDayAndTime,
+  computeStatusBadge,
+  formatMemberSince,
+  formatRelativeSlot,
+  getUpcomingDayOptions,
+  isSameLocalDay,
+  TIME_SLOT_OPTIONS,
+} from '../lib/dates';
+import { computeNeighborDistanceKm, formatDistanceKm, getNeighborhoodCoords } from '../lib/geo';
+import { compressProfilePhoto } from '../lib/imageUpload';
+import { isValidKenyanPhoneOrEmail } from '../lib/validation';
 
 interface PostDetailsProps {
   onBack: () => void;
@@ -15,25 +28,66 @@ const INTEREST_OPTIONS = [
   { id: 'Sketching', label: 'Sketching' },
 ];
 
+type FormErrors = Partial<
+  Record<'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule' | 'contact' | 'photo', string>
+>;
+
 export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeighbor }) => {
-  const [name, setName] = useState('Makena Muthoni');
-  const [neighborhood, setNeighborhood] = useState('Kilimani');
-  const [bio, setBio] = useState(
-    'Recently moved to Kilimani and looking for morning Kenyan AA coffee buddies, Karura Forest walks, or a casual game of Bao or chess.',
-  );
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(['Coffee & chai', 'Nature walks']);
-  const [time, setTime] = useState('Today, 4:00 PM');
-  const [spot, setSpot] = useState('The Arbor Courtyard');
-  const [email, setEmail] = useState('makena.muthoni@example.co.ke');
-  const [published, setPublished] = useState(false);
+  const dayOptions = useMemo(() => getUpcomingDayOptions(7), []);
+
+  const [name, setName] = useState('');
+  const [neighborhood, setNeighborhood] = useState('');
+  const [bio, setBio] = useState('');
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [dayKey, setDayKey] = useState('');
+  const [timeSlot, setTimeSlot] = useState('');
+  const [spot, setSpot] = useState('');
+  const [contact, setContact] = useState('');
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
+
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [publishedNeighborhood, setPublishedNeighborhood] = useState<string | null>(null);
 
   const toggleInterest = (interestId: string) => {
-    setSelectedInterests((prev) =>
-      prev.includes(interestId) ? prev.filter((item) => item !== interestId) : [...prev, interestId],
-    );
+    setSelectedInterests((prev) => {
+      const next = prev.includes(interestId)
+        ? prev.filter((item) => item !== interestId)
+        : [...prev, interestId];
+      if (next.length > 0 && errors.interests) {
+        setErrors((e) => ({ ...e, interests: undefined }));
+      }
+      return next;
+    });
   };
 
-  const displayName = name.trim() || 'Your Name';
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsCompressingPhoto(true);
+    setErrors((prev) => ({ ...prev, photo: undefined }));
+    try {
+      const compressed = await compressProfilePhoto(file, 800);
+      setPhotoDataUrl(compressed);
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        photo: err instanceof Error ? err.message : 'Could not process image.',
+      }));
+    } finally {
+      setIsCompressingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const previewTimestampIso =
+    dayKey && timeSlot ? buildTimestampFromDayAndTime(dayKey, timeSlot) : '';
+  const previewTimeLabel = previewTimestampIso
+    ? formatRelativeSlot(previewTimestampIso)
+    : 'Pick day & time';
+  const previewIsToday = previewTimestampIso ? isSameLocalDay(previewTimestampIso) : false;
+
+  const displayName = name.trim() || 'Your name';
   const initials =
     displayName
       .split(/\s+/)
@@ -41,15 +95,58 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
       .join('')
       .slice(0, 2)
       .toUpperCase() || 'TP';
+  const displayNeighborhood = neighborhood || 'Your neighborhood';
   const displaySpot = spot.trim();
-  const displayLocation = displaySpot ? `${neighborhood} • ${displaySpot}` : `${neighborhood} • Nearby`;
+  const displayLocation = displaySpot
+    ? `${displayNeighborhood} • ${displaySpot}`
+    : `${displayNeighborhood} • Nearby`;
   const displayBio = bio.trim() || 'Tell neighbors what you would like to meet up for...';
-  const displayTime = time.trim() || 'Flexible';
-  const isToday = displayTime.toLowerCase().includes('today');
-  const displayTags = selectedInterests.length ? selectedInterests : ['Coffee & chai'];
+  const displayTags = selectedInterests.length ? selectedInterests : ['Pick interests'];
+
+  const validate = (): FormErrors => {
+    const nextErrors: FormErrors = {};
+    if (name.trim().length < 2) {
+      nextErrors.name = 'Please enter your name or nickname (at least 2 characters).';
+    }
+    if (!neighborhood) {
+      nextErrors.neighborhood = 'Please select your neighborhood.';
+    }
+    const trimmedBio = bio.trim();
+    if (trimmedBio.length < 20) {
+      nextErrors.bio = `Please write at least 20 characters (${trimmedBio.length}/20).`;
+    } else if (trimmedBio.length > 280) {
+      nextErrors.bio = `Please keep your intro under 280 characters (${trimmedBio.length}/280).`;
+    }
+    if (selectedInterests.length === 0) {
+      nextErrors.interests = 'Select at least one activity or interest.';
+    }
+    if (!dayKey || !timeSlot) {
+      nextErrors.schedule = 'Choose both a day and a time slot when you are free.';
+    }
+    const contactCheck = isValidKenyanPhoneOrEmail(contact);
+    if (!contactCheck.valid) {
+      nextErrors.contact =
+        'Enter a valid email address or Kenyan phone number (+254..., 07xx..., or 01xx...).';
+    }
+    return nextErrors;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const validationErrors = validate();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    const contactCheck = isValidKenyanPhoneOrEmail(contact);
+    const nextTimeIso = buildTimestampFromDayAndTime(dayKey, timeSlot);
+    const relativeLabel = formatRelativeSlot(nextTimeIso);
+    const isToday = isSameLocalDay(nextTimeIso);
+    const memberSinceIso = new Date().toISOString();
+    const coords = getNeighborhoodCoords(neighborhood);
+    const km = computeNeighborDistanceKm(neighborhood, coords, null);
+
     const topicMap: Record<string, string> = {
       'Coffee & chai': 'Coffee',
       'Nature walks': 'Walks',
@@ -58,39 +155,62 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
       'Books & film': 'Books',
       Sketching: 'Coffee',
     };
-    const mappedTopics = Array.from(new Set(displayTags.map((t) => topicMap[t] || t)));
+    const mappedTopics = Array.from(new Set(selectedInterests.map((t) => topicMap[t] || t)));
+    const trimmedName = name.trim();
+    const trimmedBio = bio.trim();
 
     onPublishNeighbor({
-      id: `${displayName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
-      name: displayName,
+      id: `${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+      name: trimmedName,
       initials,
+      avatarUrl: photoDataUrl,
       neighborhood,
-      distanceLabel: displayLocation,
-      memberSince: `${neighborhood} • Just posted`,
-      statusLabel: isToday ? 'Free today' : 'Available',
+      coords,
+      distanceLabel: `${neighborhood} · ${formatDistanceKm(km)}`,
+      memberSinceIso,
+      memberSince: `${neighborhood} · ${formatMemberSince(memberSinceIso)}`,
+      statusLabel: computeStatusBadge(nextTimeIso),
       freeToday: isToday,
-      cardBio: displayBio,
-      fullBio: displayBio,
-      tags: displayTags,
-      detailInterests: displayTags,
+      cardBio: trimmedBio,
+      fullBio: trimmedBio,
+      tags: selectedInterests,
+      detailInterests: selectedInterests,
       topics: mappedTopics,
-      nextTime: displayTime,
+      nextTimeIso,
+      nextTime: relativeLabel,
       defaultSpot: displaySpot || neighborhood,
-      openTimes: [{ slot: displayTime, duration: 'Selected' }],
+      openTimes: [{ slot: relativeLabel, iso: nextTimeIso, duration: 'Open' }],
       favoriteSpots: [
         {
           name: displaySpot || `${neighborhood} Spot`,
           address: `${neighborhood} • Preferred local spot`,
         },
       ],
+      isOwnPost: true,
+      contactEmail: contactCheck.kind === 'email' ? contactCheck.normalized : undefined,
+      contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
     });
-    setPublished(true);
+
+    setPublishedNeighborhood(neighborhood);
+    setErrors({});
+    setName('');
+    setNeighborhood('');
+    setBio('');
+    setSelectedInterests([]);
+    setDayKey('');
+    setTimeSlot('');
+    setSpot('');
+    setContact('');
+    setPhotoDataUrl(undefined);
   };
+
+  const bioLength = bio.trim().length;
 
   return (
     <main
-      id="profile-form"
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg"
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
     >
       {/* Back Link & Page Title */}
       <div className="flex flex-col gap-gutter-md">
@@ -100,9 +220,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             onClick={onBack}
             className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_back
-            </span>
+            <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
             <span data-design-text-token="label-lg">Back to all neighbors</span>
           </button>
         </div>
@@ -125,6 +243,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
         {/* Left Column: Profile Creation Form */}
         <form
           id="create-profile-form"
+          noValidate
           onSubmit={handleSubmit}
           className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-lg"
         >
@@ -135,77 +254,180 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             </legend>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label
-                data-component-id="input-field-text"
-                data-component-type="input-field"
-                data-component-variant="text"
-                className="flex flex-col gap-1.5"
-              >
-                <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                  Your name
-                </span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="field-name" className="font-label text-label-md text-light-on-surface">
+                  Your name <span aria-hidden="true" className="text-light-primary">*</span>
+                </label>
                 <input
                   id="field-name"
                   type="text"
-                  required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Makena Muthoni"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'field-name-error' : 'field-name-hint'}
+                  placeholder="First name or nickname"
+                  className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                    errors.name
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
                 />
-                <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                  First name or nickname neighbors can call you
-                </span>
-              </label>
+                {errors.name ? (
+                  <p id="field-name-error" role="alert" className="font-body text-body-sm text-light-error">
+                    {errors.name}
+                  </p>
+                ) : (
+                  <p id="field-name-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                    First name or nickname neighbors can call you
+                  </p>
+                )}
+              </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                  Neighborhood
-                </span>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="field-neighborhood" className="font-label text-label-md text-light-on-surface">
+                  Neighborhood <span aria-hidden="true" className="text-light-primary">*</span>
+                </label>
                 <select
                   id="field-neighborhood"
                   value={neighborhood}
-                  onChange={(e) => setNeighborhood(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+                  onChange={(e) => {
+                    setNeighborhood(e.target.value);
+                    if (errors.neighborhood) setErrors((prev) => ({ ...prev, neighborhood: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.neighborhood)}
+                  aria-describedby={errors.neighborhood ? 'field-neighborhood-error' : 'field-neighborhood-hint'}
+                  className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                    errors.neighborhood
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
                 >
+                  <option value="">Choose a neighborhood...</option>
                   {KENYA_NEIGHBORHOODS.map((hood) => (
                     <option key={hood} value={hood}>
                       {hood}
                     </option>
                   ))}
                 </select>
-                <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                  Used to show approximate distance
-                </span>
-              </label>
+                {errors.neighborhood ? (
+                  <p id="field-neighborhood-error" role="alert" className="font-body text-body-sm text-light-error">
+                    {errors.neighborhood}
+                  </p>
+                ) : (
+                  <p id="field-neighborhood-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                    Used to calculate approximate distance
+                  </p>
+                )}
+              </div>
             </div>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                What would you like to meet up for?
+            {/* Optional Profile Photo Upload */}
+            <div className="flex flex-col gap-2">
+              <span className="font-label text-label-md text-light-on-surface">
+                Profile photo (optional)
               </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors cursor-pointer font-label text-label-md">
+                  <Camera className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                  <span>{isCompressingPhoto ? 'Resizing photo...' : photoDataUrl ? 'Change photo' : 'Upload photo'}</span>
+                  <input
+                    id="field-photo"
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    disabled={isCompressingPhoto}
+                    aria-describedby={errors.photo ? 'field-photo-error' : 'field-photo-hint'}
+                    className="sr-only"
+                  />
+                </label>
+
+                {photoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoDataUrl(undefined)}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-light-error hover:bg-light-surface-container-low font-label text-label-md cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+              {errors.photo ? (
+                <p id="field-photo-error" role="alert" className="font-body text-body-sm text-light-error">
+                  {errors.photo}
+                </p>
+              ) : (
+                <p id="field-photo-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                  Resized in your browser to max 800px WebP before saving.
+                </p>
+              )}
+            </div>
+
+            {/* Bio with live 20–280 counter */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <label htmlFor="field-bio" className="font-label text-label-md text-light-on-surface">
+                  What would you like to meet up for? <span aria-hidden="true" className="text-light-primary">*</span>
+                </label>
+                <span
+                  className={`font-mono text-mono-sm tabular-nums ${
+                    bioLength > 280
+                      ? 'text-light-error'
+                      : bioLength >= 20
+                        ? 'text-light-tertiary'
+                        : 'text-light-on-surface-variant'
+                  }`}
+                >
+                  {bioLength} / 280
+                </span>
+              </div>
               <textarea
                 id="field-bio"
                 rows={3}
-                required
                 value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Share a quick intro, what you're into, and the kind of hangout you'd enjoy..."
-                className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+                onChange={(e) => {
+                  setBio(e.target.value);
+                  if (errors.bio) setErrors((prev) => ({ ...prev, bio: undefined }));
+                }}
+                aria-invalid={Boolean(errors.bio)}
+                aria-describedby={errors.bio ? 'field-bio-error' : 'field-bio-hint'}
+                placeholder="Share a short intro (20–280 characters) about the coffee, walk, or game table you'd enjoy..."
+                className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                  errors.bio
+                    ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                    : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                }`}
               />
-            </label>
+              {errors.bio ? (
+                <p id="field-bio-error" role="alert" className="font-body text-body-sm text-light-error">
+                  {errors.bio}
+                </p>
+              ) : (
+                <p id="field-bio-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                  Between 20 and 280 characters.
+                </p>
+              )}
+            </div>
           </fieldset>
 
           {/* Section 2: Interests */}
           <fieldset className="flex flex-col gap-gutter-md pt-4 border-t border-light-outline-variant">
             <legend className="font-title text-title-lg text-light-on-surface mb-1" data-design-text-token="title-lg">
-              2. Activities &amp; interests
+              2. Activities &amp; interests <span aria-hidden="true" className="text-light-primary">*</span>
             </legend>
             <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-              Select topics you enjoy so neighbors can find you by interest.
+              Pick at least one topic so neighbors can find you by interest.
             </p>
 
-            <div className="flex flex-wrap gap-gutter-sm" role="group" aria-label="Select interests">
+            <div
+              className="flex flex-wrap gap-gutter-sm"
+              role="group"
+              aria-label="Select interests"
+              aria-describedby={errors.interests ? 'field-interests-error' : undefined}
+            >
               {INTEREST_OPTIONS.map((option) => {
                 const selected = selectedInterests.includes(option.id);
                 return (
@@ -217,7 +439,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                     data-component-id={selected ? 'chip-filter-selected' : 'chip-action'}
                     data-component-type="chip"
                     data-component-variant="filter"
-                    className={`interest-toggle inline-flex items-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer ${
+                    className={`interest-toggle inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer ${
                       selected
                         ? 'bg-light-primary text-light-on-primary border-light-primary'
                         : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -230,6 +452,11 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                 );
               })}
             </div>
+            {errors.interests && (
+              <p id="field-interests-error" role="alert" className="font-body text-body-sm text-light-error">
+                {errors.interests}
+              </p>
+            )}
           </fieldset>
 
           {/* Section 3: Availability & Preferred Spot */}
@@ -239,66 +466,136 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             </legend>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                  Next available time
-                </span>
-                <input
-                  id="field-time"
-                  type="text"
-                  required
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  placeholder="e.g. Today, 4:00 PM"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-mono text-mono-sm tabular-nums transition-colors duration-state-change"
-                />
-              </label>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="field-day" className="font-label text-label-md text-light-on-surface">
+                  Day <span aria-hidden="true" className="text-light-primary">*</span>
+                </label>
+                <select
+                  id="field-day"
+                  value={dayKey}
+                  onChange={(e) => {
+                    setDayKey(e.target.value);
+                    if (errors.schedule) setErrors((prev) => ({ ...prev, schedule: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.schedule && !dayKey)}
+                  aria-describedby={errors.schedule ? 'field-schedule-error' : undefined}
+                  className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                    errors.schedule && !dayKey
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
+                >
+                  <option value="">Choose a day...</option>
+                  {dayOptions.map((d) => (
+                    <option key={d.key} value={d.key}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <label className="flex flex-col gap-1.5">
-                <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                  Favorite local spot
-                </span>
-                <input
-                  id="field-spot"
-                  type="text"
-                  value={spot}
-                  onChange={(e) => setSpot(e.target.value)}
-                  placeholder="e.g. The Arbor Courtyard"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
-                />
-              </label>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="field-time-slot" className="font-label text-label-md text-light-on-surface">
+                  Time slot <span aria-hidden="true" className="text-light-primary">*</span>
+                </label>
+                <select
+                  id="field-time-slot"
+                  value={timeSlot}
+                  onChange={(e) => {
+                    setTimeSlot(e.target.value);
+                    if (errors.schedule) setErrors((prev) => ({ ...prev, schedule: undefined }));
+                  }}
+                  aria-invalid={Boolean(errors.schedule && !timeSlot)}
+                  aria-describedby={errors.schedule ? 'field-schedule-error' : undefined}
+                  className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border focus:ring-1 focus:outline-none font-mono text-mono-sm tabular-nums transition-colors duration-state-change ${
+                    errors.schedule && !timeSlot
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
+                >
+                  <option value="">Choose a time...</option>
+                  {TIME_SLOT_OPTIONS.map((slot) => (
+                    <option key={slot.value} value={slot.value}>
+                      {slot.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
+            {errors.schedule && (
+              <p id="field-schedule-error" role="alert" className="font-body text-body-sm text-light-error -mt-2">
+                {errors.schedule}
+              </p>
+            )}
 
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                Email for meetup replies (kept private)
-              </span>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-spot" className="font-label text-label-md text-light-on-surface">
+                Favorite local spot (optional)
+              </label>
               <input
-                id="field-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@domain.co.ke"
+                id="field-spot"
+                type="text"
+                value={spot}
+                onChange={(e) => setSpot(e.target.value)}
+                placeholder="Neighborhood cafe, park gate, or bookshop"
                 className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
               />
-              <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                Never shown on your public card. Only used to forward intro notes.
-              </span>
-            </label>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="field-contact" className="font-label text-label-md text-light-on-surface">
+                Email or Kenyan phone for meetup replies <span aria-hidden="true" className="text-light-primary">*</span>
+              </label>
+              <input
+                id="field-contact"
+                type="text"
+                value={contact}
+                onChange={(e) => {
+                  setContact(e.target.value);
+                  if (errors.contact) setErrors((prev) => ({ ...prev, contact: undefined }));
+                }}
+                aria-invalid={Boolean(errors.contact)}
+                aria-describedby={errors.contact ? 'field-contact-error' : 'field-contact-hint'}
+                placeholder="Email address or +254 / 07xx / 01xx number"
+                className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                  errors.contact
+                    ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                    : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                }`}
+              />
+              {errors.contact ? (
+                <p id="field-contact-error" role="alert" className="font-body text-body-sm text-light-error">
+                  {errors.contact}
+                </p>
+              ) : (
+                <p id="field-contact-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                  Kept private — never shown on your public card.
+                </p>
+              )}
+            </div>
           </fieldset>
 
+          {/* Public vs Private Notice */}
+          <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-3.5 flex items-start gap-2.5">
+            <Shield className="w-4 h-4 text-light-tertiary shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              <strong className="text-light-on-surface font-semibold">Public on directory:</strong>{' '}
+              Your name, optional photo, neighborhood, bio, interests &amp; open time.{' '}
+              <strong className="text-light-on-surface font-semibold">Kept private:</strong>{' '}
+              Your email or phone is never shown publicly and is only shared if you accept a meetup request.
+            </p>
+          </div>
+
           {/* Confirmation Banner */}
-          {published && (
+          {publishedNeighborhood && (
             <div
               id="publish-banner"
+              role="status"
               className="rounded-md bg-light-surface-container-low border border-light-tertiary p-4 flex items-center gap-3 text-light-tertiary"
             >
-              <span className="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
-                check_circle
-              </span>
+              <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
               <p className="font-body text-body-md" data-design-text-token="body-md">
-                Your details are live in the {neighborhood} directory. Neighbors can now send you an intro note.
+                Your details are live in the {publishedNeighborhood} directory. Neighbors can now send you an intro note.
               </p>
             </div>
           )}
@@ -352,12 +649,22 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             <div className="flex flex-col gap-3">
               <header className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div
-                    id="preview-initials"
-                    className="w-12 h-12 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-md shrink-0 border border-light-outline-variant"
-                  >
-                    {initials}
-                  </div>
+                  {photoDataUrl ? (
+                    <img
+                      src={photoDataUrl}
+                      alt="Uploaded profile preview"
+                      width={48}
+                      height={48}
+                      className="w-12 h-12 rounded-full object-cover object-top shrink-0 border border-light-outline-variant"
+                    />
+                  ) : (
+                    <div
+                      id="preview-initials"
+                      className="w-12 h-12 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-md shrink-0 border border-light-outline-variant"
+                    >
+                      {initials}
+                    </div>
+                  )}
                   <div>
                     <h3 id="preview-name" className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
                       {displayName}
@@ -372,7 +679,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                   className="font-label text-label-md text-light-tertiary bg-light-surface-container-low px-2.5 py-1 rounded-full shrink-0"
                   data-design-text-token="label-md"
                 >
-                  {isToday ? 'Free today' : 'Available'}
+                  {previewIsToday ? 'Free today' : 'Available'}
                 </span>
               </header>
 
@@ -395,7 +702,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
 
             <footer className="flex items-center justify-between gap-3 pt-3 border-t border-light-outline-variant">
               <span id="preview-time" className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                {displayTime}
+                {previewTimeLabel}
               </span>
               <span className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-light-primary text-light-on-primary opacity-90">
                 <span className="font-label text-label-lg" data-design-text-token="label-lg">
@@ -406,9 +713,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
           </article>
 
           <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 flex items-start gap-3">
-            <span className="material-symbols-outlined text-[20px] text-light-tertiary shrink-0 mt-0.5" aria-hidden="true">
-              shield
-            </span>
+            <Shield className="w-5 h-5 text-light-tertiary shrink-0 mt-0.5" aria-hidden="true" />
             <p className="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
               You can pause or remove your card anytime. Only your first name, neighborhood, and availability are shown publicly.
             </p>

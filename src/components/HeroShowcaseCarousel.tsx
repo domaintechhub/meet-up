@@ -1,6 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
+import { IMAGES } from '../assets/images';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
+import { SafeImage } from './SafeImage';
 
 interface HeroShowcaseCarouselProps {
   neighbors: Neighbor[];
@@ -59,6 +63,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   onNavigateOpenTables,
   onNavigatePost,
 }) => {
+  const { dataSaver } = usePreferences();
+  const t = useT();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -92,7 +98,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     author: 'Open Tables',
     neighborhood: 'Nairobi, Mombasa & Kisumu',
     spotLabel: 'The Arbor Courtyard · Kilimani',
-    imageUrl: '/src/assets/images/hero_nairobi_thirdplace_1796143846877.jpg',
+    imageUrl: IMAGES.heroNairobiThirdplace,
     initials: 'OT',
     ctaLabel: 'Explore open tables',
     onAction: onNavigateOpenTables,
@@ -125,12 +131,12 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isPaused || prefersReducedMotion || total <= 1) return;
+    if (isPaused || prefersReducedMotion || dataSaver || total <= 1) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(timer);
-  }, [isPaused, prefersReducedMotion, total, activeIndex]);
+  }, [isPaused, prefersReducedMotion, dataSaver, total, activeIndex]);
 
   useEffect(() => {
     prevActiveIndexRef.current = activeIndex;
@@ -182,18 +188,18 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         {/* Centered Kicker + Headline */}
         <div className="flex flex-col items-center text-center gap-2.5 max-w-2xl mb-8 md:mb-10">
           <p
-            className="font-mono text-mono-sm text-white/80 tracking-wide"
+            className="font-mono text-mono-sm text-white/95 tracking-wide"
             data-design-text-token="mono-sm"
           >
-            Nairobi · Mombasa · Kisumu
+            {t('hero.kicker')}
           </p>
           <h1
             className="font-headline text-[36px] leading-[42px] md:text-[52px] md:leading-[58px] font-medium tracking-tight text-white text-balance"
             data-design-text-token="display-lg"
           >
-            Real neighbors.
+            {t('hero.titleLine1')}
             <br />
-            Real meetups.
+            {t('hero.titleLine2')}
           </h1>
         </div>
 
@@ -375,9 +381,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full"
                             >
                               <span>{slide.ctaLabel}</span>
-                              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                                arrow_forward
-                              </span>
+                              <ArrowRight className="w-4 h-4" aria-hidden="true" />
                             </button>
                           </div>
                         </div>
@@ -386,18 +390,15 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
                     {/* Right Photo Pane (fills 100% when collapsed, right half when expanded) */}
                     <div className="flex-1 min-w-0 h-full rounded-xl overflow-hidden relative bg-light-surface-container">
-                      {slide.imageUrl ? (
-                        <img
-                          src={slide.imageUrl}
-                          alt={`${slide.author} · ${slide.spotLabel}`}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-light-surface-container flex items-center justify-center text-light-primary font-headline text-headline-lg">
-                          {slide.initials}
-                        </div>
-                      )}
+                      <SafeImage
+                        src={slide.imageUrl}
+                        alt={`${slide.author} · ${slide.spotLabel}`}
+                        width={860}
+                        height={640}
+                        eager={isActive}
+                        fallbackInitials={slide.initials}
+                        className="w-full h-full object-cover object-top"
+                      />
 
                       {isActive && (
                         <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none">
@@ -430,18 +431,15 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
               className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(24,24,48,0.14)] flex flex-col gap-4 touch-pan-y select-none"
             >
               <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container">
-                {activeSlide.imageUrl ? (
-                  <img
-                    src={activeSlide.imageUrl}
-                    alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top pointer-events-none"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-light-primary font-headline text-headline-lg">
-                    {activeSlide.initials}
-                  </div>
-                )}
+                <SafeImage
+                  src={activeSlide.imageUrl}
+                  alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
+                  width={640}
+                  height={400}
+                  eager
+                  fallbackInitials={activeSlide.initials}
+                  className="w-full h-full object-cover object-top pointer-events-none"
+                />
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent">
                   <span className="font-label text-label-md text-white">{activeSlide.spotLabel}</span>
                 </div>
@@ -464,9 +462,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     className="inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>View</span>
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      arrow_forward
-                    </span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -505,11 +501,9 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              Browse all {neighbors.length} neighbors
+              {t('hero.browseAll', { count: neighbors.length })}
             </span>
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              arrow_forward
-            </span>
+            <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>
 
           <button
@@ -518,7 +512,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              Post your details
+              {t('hero.postYourDetails')}
             </span>
           </button>
         </div>

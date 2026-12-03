@@ -1,0 +1,97 @@
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface OpenTimeSlot {
+  slot: string;
+  iso?: string;
+  duration: string;
+}
+
+export interface LocalSpot {
+  name: string;
+  address: string;
+}
+
+export interface Neighbor {
+  id: string;
+  name: string;
+  initials?: string;
+  avatarUrl?: string;
+  neighborhood: string;
+  coords?: Coordinates;
+  distanceLabel: string;
+  memberSince: string;
+  memberSinceIso: string;
+  statusLabel: string;
+  freeToday: boolean;
+  cardBio: string;
+  fullBio: string;
+  tags: string[];
+  detailInterests: string[];
+  topics: string[];
+  nextTime: string;
+  nextTimeIso: string;
+  defaultSpot: string;
+  openTimes: OpenTimeSlot[];
+  favoriteSpots: LocalSpot[];
+  isOwnPost?: boolean;
+  contactEmail?: string;
+  contactPhone?: string;
+}
+
+export type PlaceCategory = 'Cafes & Chai' | 'Parks & Trails' | 'Markets & Music' | 'Lakeside & Coast';
+
+export type KenyanCity = 'Nairobi' | 'Mombasa' | 'Kisumu' | 'Nakuru' | 'Eldoret';
+
+export interface OpenTable {
+  id: string;
+  title: string;
+  placeName: string;
+  city: KenyanCity;
+  area: string;
+  address: string;
+  coords?: Coordinates;
+  category: PlaceCategory;
+  locationAndTime: string;
+  schedule: string;
+  scheduleIso?: string;
+  goingCount: string;
+  goingNum: number;
+  capacity?: number;
+  entryFeeKes?: number;
+  imageUrl?: string;
+  description: string;
+  whyVisit: string;
+  highlights: string[];
+  bestTime: string;
+  entryInfo: string;
+  hostName: string;
+  isOwnTable?: boolean;
+}
+
+export type MeetupRequestStatus = 'pending' | 'accepted';
+
+export interface MeetupRequest {
+  id: string;
+  personId: string;
+  personName: string;
+  personAvatarUrl?: string;
+  neighborhood: string;
+  spot: string;
+  slotLabel: string;
+  slotIso: string;
+  note: string;
+  createdAtIso: string;
+  status: MeetupRequestStatus;
+}
+
+export interface SafetyReport {
+  id: string;
+  personId: string;
+  personName: string;
+  reason: string;
+  note: string;
+  createdAtIso: string;
+}
