@@ -172,7 +172,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
 
         <div
           id="directory-filters"
-          className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl scroll-mt-16"
+          className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-gutter-lg md:gap-gutter-xl scroll-mt-16"
         >
           {/* Search & Topic Filter Panel */}
           <section className="flex flex-col gap-gutter-lg">
@@ -259,7 +259,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             </div>
 
             {/* Topic Filter Chips */}
-            <div className="flex flex-wrap items-center gap-gutter-sm pt-1" role="group" aria-label="Filter by activity">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Filter by activity">
               {TOPIC_OPTIONS.map((topic) => {
                 const isSelected = activeTopic === topic.id;
                 return (
@@ -271,7 +271,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                     data-component-id={isSelected ? 'chip-filter-selected' : 'chip-action'}
                     data-component-type="chip"
                     data-component-variant="filter"
-                    className={`topic-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors duration-state-change ease-state-change cursor-pointer ${
+                    className={`topic-chip inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer ${
                       isSelected
                         ? 'bg-light-primary text-light-on-primary border-light-primary'
                         : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -319,20 +319,20 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="card-action"
                   data-component-type="card"
                   data-component-variant="action"
-                  className="person-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4 hover:border-light-outline transition-colors duration-state-change ease-state-change"
+                  className="person-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-light-outline transition-colors duration-state-change ease-state-change"
                 >
                   <div className="flex flex-col gap-3">
                     <header className="flex items-start justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => onSelectNeighbor(person)}
-                        className="flex items-center gap-3 text-left group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-md"
+                        className="flex items-center gap-3 min-w-0 text-left group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-md"
                       >
                         {person.avatarUrl ? (
                           <img
                             src={person.avatarUrl}
                             alt={`Portrait of ${person.name}`}
-                            className="w-12 h-12 rounded-full object-cover shrink-0 border border-light-outline-variant"
+                            className="w-12 h-12 rounded-full object-cover object-top shrink-0 border border-light-outline-variant"
                           />
                         ) : (
                           <div className="w-12 h-12 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-md shrink-0 border border-light-outline-variant">
@@ -345,14 +345,14 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                                 .toUpperCase()}
                           </div>
                         )}
-                        <div>
+                        <div className="min-w-0">
                           <h2
-                            className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change"
+                            className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change truncate"
                             data-design-text-token="title-lg"
                           >
                             {person.name}
                           </h2>
-                          <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                          <p className="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
                             {person.distanceLabel}
                           </p>
                         </div>
@@ -388,7 +388,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   </div>
 
                   <footer className="flex items-center justify-between gap-3 pt-3 border-t border-light-outline-variant">
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">
                       {person.nextTime}
                     </span>
                     <button
@@ -397,7 +397,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                       data-component-id="button-primary"
                       data-component-type="button"
                       data-component-variant="primary"
-                      className="say-hello-btn inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+                      className="say-hello-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change shrink-0 cursor-pointer"
                     >
                       <span className="font-label text-label-lg" data-design-text-token="label-lg">
                         Say hello
@@ -490,12 +490,12 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       {isPostModalOpen && (
         <div
           id="post-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-scrim/50"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-light-scrim/50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="post-modal-title"
         >
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl w-full max-w-lg p-6 shadow-xl flex flex-col gap-gutter-lg">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl flex flex-col gap-gutter-lg">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="post-modal-title" className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
@@ -513,7 +513,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 data-component-type="button"
                 data-component-variant="icon"
                 aria-label="Close dialog"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   close
@@ -612,7 +612,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-gutter-sm pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-gutter-sm pt-2">
                 <button
                   id="cancel-post-modal"
                   type="button"
@@ -620,7 +620,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-secondary"
                   data-component-type="button"
                   data-component-variant="secondary"
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     Cancel
@@ -631,7 +631,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-primary"
                   data-component-type="button"
                   data-component-variant="primary"
-                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     Publish my card
@@ -647,19 +647,19 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       {helloTarget && (
         <div
           id="hello-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-scrim/50"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-light-scrim/50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="hello-modal-title"
         >
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl w-full max-w-md p-6 shadow-xl flex flex-col gap-gutter-md">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-t-2xl sm:rounded-xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl flex flex-col gap-gutter-md">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="hello-modal-title" className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
                   Say hello to <span id="hello-target-name">{helloTarget.name}</span>
                 </h2>
                 <p id="hello-target-meta" className="font-mono text-mono-sm text-light-tertiary mt-1" data-design-text-token="mono-sm">
-                  {helloTarget.spot} • {helloTarget.time}
+                  {helloTarget.spot} · {helloTarget.time}
                 </p>
               </div>
               <button
@@ -670,7 +670,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 data-component-type="button"
                 data-component-variant="icon"
                 aria-label="Close dialog"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   close
@@ -703,7 +703,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-gutter-sm">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-gutter-sm">
                 <button
                   id="cancel-hello-modal"
                   type="button"
@@ -711,7 +711,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-secondary"
                   data-component-type="button"
                   data-component-variant="secondary"
-                  className="inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     Close
@@ -724,7 +724,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                     data-component-id="button-primary"
                     data-component-type="button"
                     data-component-variant="primary"
-                    className="inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+                    className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
                   >
                     <span className="font-label text-label-lg" data-design-text-token="label-lg">
                       Send meetup note

@@ -176,11 +176,11 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
 
       const stageWidth = stageRef.current?.clientWidth || window.innerWidth;
       const isCompact = stageWidth < 640;
-      const halfSpan = Math.min(stageWidth * 0.54, 760);
-      const minScale = isCompact ? 0.58 : 0.54;
-      const maxScaleBoost = isCompact ? 0.34 : 0.56;
-      const curveTiltDeg = isCompact ? 18 : 27;
-      const verticalDipPx = isCompact ? 16 : 30;
+      const halfSpan = isCompact ? stageWidth * 0.56 : Math.min(stageWidth * 0.54, 760);
+      const minScale = isCompact ? 0.55 : 0.54;
+      const maxScaleBoost = isCompact ? 0.24 : 0.56;
+      const curveTiltDeg = isCompact ? 16 : 27;
+      const verticalDipPx = isCompact ? 14 : 30;
 
       for (let i = 0; i < totalCount; i++) {
         const el = cardRefs.current[i];
@@ -194,7 +194,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
 
         // Concave panoramic curve: smaller & lower in the middle, taller & angled inward toward edges
         const scale = minScale + maxScaleBoost * Math.pow(absT, 1.55);
-        const compressedX = relX * (isCompact ? 0.72 + 0.2 * absT : 0.76 + 0.26 * absT * absT);
+        const compressedX = relX * (isCompact ? 0.56 + 0.14 * absT : 0.76 + 0.26 * absT * absT);
         const y = (1 - Math.min(1, Math.pow(absT, 1.45))) * verticalDipPx;
         const rotateY = -t * curveTiltDeg;
         const opacity = absT > 1.12 ? Math.max(0, 1 - (absT - 1.12) * 4.5) : 1;
@@ -289,16 +289,16 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         </p>
 
         {/* Primary & Secondary Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2.5 sm:gap-3 pt-1 w-full max-w-[360px] sm:max-w-none">
           <button
             type="button"
             onClick={onOpenPostModal}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] px-3 sm:px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
-            <span className="font-label text-label-lg" data-design-text-token="label-lg">
+            <span className="font-label text-label-md sm:text-label-lg" data-design-text-token="label-lg">
               Post your details
             </span>
-            <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+            <span className="material-symbols-outlined text-[16px] sm:text-[17px]" aria-hidden="true">
               chevron_right
             </span>
           </button>
@@ -306,9 +306,9 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
           <button
             type="button"
             onClick={onScrollToDirectory}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:border-light-outline hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 sm:px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:border-light-outline hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
-            <span className="font-label text-label-lg" data-design-text-token="label-lg">
+            <span className="font-label text-label-md sm:text-label-lg" data-design-text-token="label-lg">
               Browse directory
             </span>
           </button>
@@ -330,7 +330,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
           isHoveredRef.current = true;
         }}
         onWheel={handleWheel}
-        className={`relative w-full h-[270px] sm:h-[320px] md:h-[360px] mt-2 md:mt-4 select-none touch-pan-y ${
+        className={`relative w-full h-[220px] sm:h-[320px] md:h-[360px] mt-2 md:mt-4 select-none touch-pan-y ${
           isDraggingUI ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >

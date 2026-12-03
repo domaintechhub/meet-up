@@ -134,10 +134,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
           onOpenHostModal={() => setIsHostModalOpen(true)}
         />
 
-        <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl">
+        <div className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-gutter-lg md:gap-gutter-xl">
           {/* Filter Bar */}
           <section className="flex flex-col gap-gutter-lg">
-          <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
+          <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 md:p-5 flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
               <div className="md:col-span-8">
                 <label className="flex flex-col w-full">
@@ -180,7 +180,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
             </div>
 
             {/* Category Chips */}
-            <div className="flex flex-wrap items-center gap-gutter-sm pt-1" role="group" aria-label="Filter by place type">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Filter by place type">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 return (
@@ -189,7 +189,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
                       isSelected
                         ? 'bg-light-primary text-light-on-primary border-light-primary'
                         : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -300,11 +300,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                     </div>
 
                     {/* Card Footer Actions */}
-                    <footer className="px-5 pb-5 pt-3 border-t border-light-outline-variant flex items-center justify-between gap-3">
+                    <footer className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-light-outline-variant flex items-center justify-between gap-3">
                       <button
                         type="button"
                         onClick={() => setActivePlace(place)}
-                        className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap cursor-pointer"
                         data-design-text-token="label-md"
                       >
                         Visitor info
@@ -313,7 +313,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleJoinTable(place.id)}
-                        className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
                           isJoined
                             ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
                             : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
@@ -362,12 +362,12 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       {/* Modal: Place Visitor Details */}
       {activePlace && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-scrim/50"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-light-scrim/50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="place-detail-title"
         >
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl flex flex-col">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-t-2xl sm:rounded-xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl flex flex-col">
             {activePlace.imageUrl && (
               <div className="aspect-[16/9] w-full bg-light-surface-container-low overflow-hidden shrink-0">
                 <img
@@ -379,7 +379,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               </div>
             )}
 
-            <div className="p-6 flex flex-col gap-gutter-md">
+            <div className="p-5 sm:p-6 flex flex-col gap-gutter-md">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="font-mono text-mono-sm text-light-tertiary" data-design-text-token="mono-sm">
@@ -393,7 +393,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   type="button"
                   onClick={() => setActivePlace(null)}
                   aria-label="Close dialog"
-                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer shrink-0"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     close
@@ -460,18 +460,18 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-end gap-gutter-sm pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-gutter-sm pt-2">
                 <button
                   type="button"
                   onClick={() => setActivePlace(null)}
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg">Close</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onToggleJoinTable(activePlace.id)}
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
+                  className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
                     joinedTableIds.includes(activePlace.id)
                       ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
                       : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
@@ -490,12 +490,12 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       {/* Modal: Share a Place or Host an Open Table */}
       {isHostModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-light-scrim/50"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-light-scrim/50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="host-table-title"
         >
-          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl w-full max-w-lg p-6 shadow-xl flex flex-col gap-gutter-lg">
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-xl flex flex-col gap-gutter-lg">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="host-table-title" className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
@@ -509,7 +509,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 type="button"
                 onClick={() => setIsHostModalOpen(false)}
                 aria-label="Close dialog"
-                className="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
+                className="inline-flex items-center justify-center w-11 h-11 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer shrink-0"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   close
@@ -608,17 +608,17 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 />
               </label>
 
-              <div className="flex items-center justify-end gap-gutter-sm pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-gutter-sm pt-2">
                 <button
                   type="button"
                   onClick={() => setIsHostModalOpen(false)}
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg">Cancel</span>
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg">Publish place</span>
                 </button>

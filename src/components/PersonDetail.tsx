@@ -51,13 +51,13 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
   };
 
   return (
-    <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-lg">
+    <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg">
       {/* Back Navigation */}
       <div>
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             arrow_back
@@ -67,21 +67,21 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
       </div>
 
       {/* Two-Column Detail Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-gutter-xl items-start">
         {/* Left Column: Person Profile & Meetup Details */}
         <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
           {/* Profile Header Card */}
-          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col gap-gutter-lg">
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-lg">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-              <div className="flex items-center gap-gutter-md">
+              <div className="flex items-center gap-3.5 sm:gap-gutter-md">
                 {person.avatarUrl ? (
                   <img
                     src={person.avatarUrl}
                     alt={`Portrait of ${person.name}`}
-                    className="w-20 h-20 rounded-full object-cover shrink-0 border border-light-outline-variant"
+                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover object-top shrink-0 border border-light-outline-variant"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-lg shrink-0 border border-light-outline-variant">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-light-surface-container flex items-center justify-center text-light-primary font-title text-title-lg shrink-0 border border-light-outline-variant">
                     {person.initials ||
                       person.name
                         .split(/\s+/)
@@ -168,7 +168,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => handleSelectSlot(item.slot)}
-                      className={`slot-btn flex items-center justify-between px-3.5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
+                      className={`slot-btn min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
                         isSelected
                           ? 'bg-light-primary text-light-on-primary border-light-primary'
                           : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
@@ -222,7 +222,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
         </div>
 
         {/* Right Column: Suggest a Meetup Card */}
-        <aside className="lg:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6 flex flex-col gap-gutter-md">
+        <aside className="lg:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-md">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
               Suggest a meetup

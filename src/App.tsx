@@ -3,6 +3,7 @@ import { BrowseMeetups } from './components/BrowseMeetups';
 import { Footer } from './components/Footer';
 import { Header, PageView } from './components/Header';
 import { HomePage } from './components/HomePage';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { OpenTablesPage } from './components/OpenTablesPage';
 import { PersonDetail } from './components/PersonDetail';
 import { PostDetails } from './components/PostDetails';
@@ -140,6 +141,14 @@ export default function App() {
       )}
 
       <Footer />
+
+      <MobileBottomNav
+        currentView={currentView}
+        onNavigateHome={navigateHome}
+        onNavigateBrowse={() => navigateBrowse('all')}
+        onNavigateOpenTables={navigateOpenTables}
+        onNavigateMyDetails={navigateMyDetails}
+      />
     </div>
   );
 }

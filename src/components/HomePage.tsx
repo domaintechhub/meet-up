@@ -2,6 +2,7 @@ import React from 'react';
 import { Neighbor } from '../data/neighbors';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 import { HomeShowcaseSections } from './HomeShowcaseSections';
+import { MobileHomeView } from './MobileHomeView';
 
 interface HomePageProps {
   neighbors: Neighbor[];
@@ -20,23 +21,33 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   return (
     <main className="flex-1 flex flex-col">
-      {/* 1. Full-Bleed Interactive Hero Showcase (unchanged) */}
-      <HeroShowcaseCarousel
+      {/* Dedicated Mobile Experience (not a copy-paste of desktop) */}
+      <MobileHomeView
         neighbors={neighbors}
-        onSelectNeighbor={onSelectNeighbor}
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
         onNavigatePost={onNavigatePost}
+        onSelectNeighbor={onSelectNeighbor}
       />
 
-      {/* 2. Interactive Scroll & Click Showcase Sections */}
-      <HomeShowcaseSections
-        neighbors={neighbors}
-        onNavigateBrowse={onNavigateBrowse}
-        onNavigateOpenTables={onNavigateOpenTables}
-        onNavigatePost={onNavigatePost}
-        onSelectNeighbor={onSelectNeighbor}
-      />
+      {/* Desktop & Tablet Experience (header & showcase preserved) */}
+      <div className="hidden md:flex md:flex-col">
+        <HeroShowcaseCarousel
+          neighbors={neighbors}
+          onSelectNeighbor={onSelectNeighbor}
+          onNavigateBrowse={onNavigateBrowse}
+          onNavigateOpenTables={onNavigateOpenTables}
+          onNavigatePost={onNavigatePost}
+        />
+
+        <HomeShowcaseSections
+          neighbors={neighbors}
+          onNavigateBrowse={onNavigateBrowse}
+          onNavigateOpenTables={onNavigateOpenTables}
+          onNavigatePost={onNavigatePost}
+          onSelectNeighbor={onSelectNeighbor}
+        />
+      </div>
     </main>
   );
 };

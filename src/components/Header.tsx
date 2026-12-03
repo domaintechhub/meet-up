@@ -25,18 +25,18 @@ export const Header: React.FC<HeaderProps> = ({
   const isPostActive = currentView === 'post';
 
   return (
-    <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
-      <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-xl">
+    <header className="relative md:sticky md:top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin h-14 md:h-16 flex items-center justify-between gap-4 md:gap-gutter-xl">
         <div className="flex items-center gap-gutter-xl">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex items-center gap-2 text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[24px] text-light-primary" aria-hidden="true">
+            <span className="material-symbols-outlined text-[22px] md:text-[24px] text-light-primary" aria-hidden="true">
               local_cafe
             </span>
-            <span className="font-headline text-headline-md tracking-tight whitespace-nowrap" data-design-text-token="headline-md">
+            <span className="font-headline text-[22px] leading-[28px] md:text-headline-md tracking-tight whitespace-nowrap" data-design-text-token="headline-md">
               ThirdPlace
             </span>
           </button>
@@ -100,12 +100,15 @@ export const Header: React.FC<HeaderProps> = ({
             data-component-id="button-with-icon"
             data-component-type="button"
             data-component-variant="with-icon"
-            className="inline-flex items-center justify-center gap-2 px-3.5 md:px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 md:gap-2 min-h-[40px] md:min-h-[42px] px-3.5 md:px-5 py-2 md:py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               add_circle
             </span>
-            <span className="font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">
+            <span className="font-label text-label-md md:text-label-lg whitespace-nowrap sm:hidden" data-design-text-token="label-lg">
+              Post card
+            </span>
+            <span className="hidden sm:inline font-label text-label-lg whitespace-nowrap" data-design-text-token="label-lg">
               Post your details
             </span>
           </button>

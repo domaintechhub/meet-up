@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { OpenTable } from '../data/neighbors';
 
 interface OpenTablesJournalHeroProps {
@@ -292,12 +292,81 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           </div>
         </div>
 
-        {/* 3D Open Book + Fanned Page Stacks */}
-        <div className="relative w-full flex items-center justify-center py-2">
+        {/* Mobile Single-Card Flip View (< 640px) */}
+        <div className="sm:hidden w-full max-w-[360px] mx-auto">
+          <AnimatePresence mode="wait">
+            <motion.article
+              key={currentPlace.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, rotateY: flipState?.direction === 'prev' ? -18 : 18, scale: 0.97 }}
+              animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, rotateY: flipState?.direction === 'prev' ? 18 : -18, scale: 0.97 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              onClick={() => onSelectPlace(currentPlace)}
+              className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(8,12,24,0.5)] cursor-pointer text-left"
+            >
+              <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
+                {currentPlace.imageUrl ? (
+                  <img
+                    src={currentPlace.imageUrl}
+                    alt={`${currentPlace.placeName} in ${currentPlace.area}, ${currentPlace.city}`}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-light-surface-container text-light-primary">
+                    <span className="material-symbols-outlined text-[36px]" aria-hidden="true">
+                      park
+                    </span>
+                  </div>
+                )}
+                <div className="absolute top-3 right-3 bg-black/55 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
+                  <span className="font-mono text-[10px] tracking-wide">{currentPlace.category}</span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-white/95 tabular-nums">
+                    {currentPlace.goingNum + (isCurrentJoined ? 1 : 0)} going
+                  </span>
+                  <span className="font-mono text-[11px] text-white/85 truncate">
+                    {currentPlace.bestTime}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-4 flex flex-col gap-2">
+                <span className="font-mono text-[11px] text-light-tertiary truncate">
+                  {currentPlace.area}, {currentPlace.city} · {currentPlace.schedule}
+                </span>
+                <h2 className="font-headline text-[22px] leading-[27px] font-medium text-[#231917] text-balance">
+                  {currentPlace.placeName}
+                </h2>
+                <p className="font-title text-[13px] font-semibold text-light-primary truncate">
+                  {currentPlace.title}
+                </p>
+                <p className="font-body text-body-md text-[#56423D] line-clamp-3 text-pretty">
+                  {currentPlace.whyVisit}
+                </p>
+                <div className="pt-2.5 mt-1 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
+                  <span className="font-body text-[12px] text-[#56423D] truncate">
+                    Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary shrink-0">
+                    <span>Details</span>
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </motion.article>
+          </AnimatePresence>
+        </div>
+
+        {/* Tablet & Desktop 3D Open Book + Fanned Page Stacks (>= 640px) */}
+        <div className="hidden sm:flex relative w-full items-center justify-center py-2">
           <div
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative w-[min(92vw,370px)] sm:w-[540px] md:w-[680px] lg:w-[740px] h-[250px] sm:h-[320px] md:h-[380px] lg:h-[410px]"
+            className="relative w-[540px] md:w-[680px] lg:w-[740px] h-[320px] md:h-[380px] lg:h-[410px]"
           >
             {/* Left Fanned Page Stack (Click to flip backward) */}
             {LEFT_STACK_OFFSETS.map((layer, idx) => {
