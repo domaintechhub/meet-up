@@ -1,0 +1,554 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { OpenTable } from '../data/neighbors';
+
+interface OpenTablesJournalHeroProps {
+  tables: OpenTable[];
+  joinedTableIds: string[];
+  onSelectPlace: (place: OpenTable) => void;
+  onToggleJoinTable: (tableId: string) => void;
+  onOpenHostModal: () => void;
+}
+
+interface FlipState {
+  from: number;
+  to: number;
+  direction: 'next' | 'prev';
+}
+
+const LEFT_STACK_OFFSETS = [
+  { offset: -20, scale: 0.96, brightness: 'brightness-95', z: 18 },
+  { offset: -38, scale: 0.92, brightness: 'brightness-90', z: 16 },
+  { offset: -54, scale: 0.88, brightness: 'brightness-85', z: 14 },
+  { offset: -68, scale: 0.84, brightness: 'brightness-75', z: 12 },
+];
+
+const RIGHT_STACK_OFFSETS = [
+  { offset: 20, scale: 0.96, brightness: 'brightness-95', z: 18 },
+  { offset: 38, scale: 0.92, brightness: 'brightness-90', z: 16 },
+  { offset: 54, scale: 0.88, brightness: 'brightness-85', z: 14 },
+  { offset: 68, scale: 0.84, brightness: 'brightness-75', z: 12 },
+];
+
+const JournalLeftPage: React.FC<{
+  place: OpenTable;
+  onSelectPlace: (place: OpenTable) => void;
+}> = ({ place, onSelectPlace }) => {
+  return (
+    <div
+      onClick={() => onSelectPlace(place)}
+      className="relative w-full h-full bg-[#FAF4EB] text-[#231917] rounded-l-[16px] md:rounded-l-[22px] overflow-hidden p-4 sm:p-5 md:p-7 flex flex-col justify-between cursor-pointer select-none border-r border-black/10"
+    >
+      {/* Subtle lined-paper background pattern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-35 bg-[radial-gradient(#8A726C_0.6px,transparent_0.6px)] [background-size:14px_14px]"
+      />
+      {/* Spine inner shadow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-black/15 via-black/5 to-transparent z-10"
+      />
+
+      {/* Top Metadata & Mini Tilted Polaroid Scrapbook Accent */}
+      <div className="relative z-[1] flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1 min-w-0">
+          <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-wider text-light-tertiary truncate">
+            {place.area}, {place.city}
+          </span>
+          <span className="font-mono text-[10px] md:text-mono-sm text-[#6E5A54] tabular-nums">
+            {place.schedule}
+          </span>
+        </div>
+
+        {place.imageUrl && (
+          <div className="hidden sm:block w-16 h-16 md:w-20 md:h-20 bg-white p-1 pb-3 rounded-[4px] shadow-md -rotate-3 shrink-0 border border-black/5">
+            <img
+              src={place.imageUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover rounded-[2px]"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Main Journal Note */}
+      <div className="relative z-[1] flex flex-col gap-1.5 md:gap-2 my-auto py-2">
+        <h2 className="font-headline text-[20px] leading-[24px] sm:text-[24px] sm:leading-[28px] md:text-[28px] md:leading-[33px] font-medium text-[#231917] text-balance line-clamp-2">
+          {place.placeName}
+        </h2>
+        <p className="font-title text-[12px] md:text-[14px] font-semibold text-light-primary line-clamp-1">
+          {place.title}
+        </p>
+        <p className="font-body text-[11px] leading-[16px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
+          {place.whyVisit}
+        </p>
+      </div>
+
+      {/* Bottom Scrapbook Card Note */}
+      <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-body text-[11px] md:text-[12px] text-[#56423D] truncate">
+            Hosted by <span className="font-semibold text-[#231917]">{place.hostName}</span>
+          </p>
+          <p className="font-mono text-[10px] md:text-[11px] text-[#755F59] truncate">
+            {place.entryInfo}
+          </p>
+        </div>
+        <span className="hidden md:inline-flex items-center gap-1 font-label text-label-sm text-light-primary shrink-0">
+          <span>Details</span>
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            arrow_forward
+          </span>
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const JournalRightPage: React.FC<{
+  place: OpenTable;
+  isJoined: boolean;
+  onSelectPlace: (place: OpenTable) => void;
+}> = ({ place, isJoined, onSelectPlace }) => {
+  const displayGoing = place.goingNum + (isJoined ? 1 : 0);
+
+  return (
+    <div
+      onClick={() => onSelectPlace(place)}
+      className="relative w-full h-full bg-[#EFE5DA] rounded-r-[16px] md:rounded-r-[22px] overflow-hidden cursor-pointer select-none"
+    >
+      {/* Spine inner shadow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-black/25 via-black/5 to-transparent z-10"
+      />
+
+      {place.imageUrl ? (
+        <img
+          src={place.imageUrl}
+          alt={`${place.placeName} in ${place.area}, ${place.city}`}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-6 bg-light-surface-container text-light-primary">
+          <span className="material-symbols-outlined text-[40px]" aria-hidden="true">
+            park
+          </span>
+          <span className="font-headline text-headline-md text-center">{place.placeName}</span>
+        </div>
+      )}
+
+      {/* Subtle corner photo stamp */}
+      <div className="absolute top-3 right-3 md:top-4 md:right-4 z-[2] bg-black/45 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
+        <span className="font-mono text-[10px] md:text-[11px] tracking-wide">{place.category}</span>
+      </div>
+
+      {/* Bottom Scrim Overlay */}
+      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 md:p-6 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-[2] flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] md:text-mono-sm text-white/90 tabular-nums">
+            {displayGoing} going
+          </span>
+          <span className="font-body text-[11px] md:text-[12px] text-white/80 truncate hidden sm:inline">
+            {place.bestTime}
+          </span>
+        </div>
+        <p className="font-body text-[11px] md:text-[13px] text-white/90 line-clamp-2 hidden sm:block">
+          {place.highlights.slice(0, 3).join(' · ')}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
+  tables,
+  joinedTableIds,
+  onSelectPlace,
+  onToggleJoinTable,
+  onOpenHostModal,
+}) => {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [flipState, setFlipState] = useState<FlipState | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const hasDoneInitialFlipRef = useRef(false);
+
+  const total = tables.length;
+  const safeIndex = total > 0 ? currentIndex % total : 0;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const listener = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, []);
+
+  const triggerFlip = (targetIdx: number, direction: 'next' | 'prev') => {
+    if (total <= 1 || flipState !== null) return;
+    const normalized = ((targetIdx % total) + total) % total;
+    if (normalized === safeIndex) return;
+
+    if (prefersReducedMotion) {
+      setCurrentIndex(normalized);
+      return;
+    }
+
+    setFlipState({
+      from: safeIndex,
+      to: normalized,
+      direction,
+    });
+  };
+
+  const handleNext = () => triggerFlip(safeIndex + 1, 'next');
+  const handlePrev = () => triggerFlip(safeIndex - 1, 'prev');
+
+  // Auto-flip pages automatically so visitors immediately notice the 3D page-turn motion
+  useEffect(() => {
+    if (isPaused || prefersReducedMotion || total <= 1 || flipState !== null) return;
+    const delayMs = hasDoneInitialFlipRef.current ? 3500 : 1200;
+    const timer = window.setTimeout(() => {
+      hasDoneInitialFlipRef.current = true;
+      setFlipState({
+        from: safeIndex,
+        to: (safeIndex + 1) % total,
+        direction: 'next',
+      });
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [isPaused, prefersReducedMotion, total, flipState, safeIndex]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        triggerFlip(safeIndex + 1, 'next');
+      } else if (e.key === 'ArrowLeft') {
+        triggerFlip(safeIndex - 1, 'prev');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  if (total === 0) return null;
+
+  const currentPlace = tables[safeIndex];
+  const isCurrentJoined = joinedTableIds.includes(currentPlace.id);
+
+  const staticLeftIndex = flipState
+    ? flipState.direction === 'next'
+      ? flipState.from
+      : flipState.to
+    : safeIndex;
+
+  const staticRightIndex = flipState
+    ? flipState.direction === 'next'
+      ? flipState.to
+      : flipState.from
+    : safeIndex;
+
+  const staticLeftPlace = tables[staticLeftIndex];
+  const staticRightPlace = tables[staticRightIndex];
+
+  return (
+    <section
+      aria-label="Open tables journal showcase"
+      className="relative w-full overflow-hidden bg-gradient-to-b from-[#2B3752] via-[#344260] to-[#263148] text-white pt-8 pb-10 md:pt-11 md:pb-12"
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
+    >
+      {/* Ambient backdrop vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.08)_0%,transparent_70%)]"
+      />
+
+      <div className="relative z-10 max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center">
+        {/* Centered Header Title & Page Counter */}
+        <div className="flex flex-col items-center text-center gap-1.5 mb-7 md:mb-9">
+          <h1
+            className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] font-medium text-white tracking-tight"
+            data-design-text-token="display-lg"
+          >
+            Open Tables
+          </h1>
+          <div className="flex items-center gap-2 font-mono text-mono-sm text-white/75 tabular-nums">
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+              auto_stories
+            </span>
+            <span>
+              Page {safeIndex + 1} of {total} · {currentPlace.city}
+            </span>
+          </div>
+        </div>
+
+        {/* 3D Open Book + Fanned Page Stacks */}
+        <div className="relative w-full flex items-center justify-center py-2">
+          <div
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            className="relative w-[min(92vw,370px)] sm:w-[540px] md:w-[680px] lg:w-[740px] h-[250px] sm:h-[320px] md:h-[380px] lg:h-[410px]"
+          >
+            {/* Left Fanned Page Stack (Click to flip backward) */}
+            {LEFT_STACK_OFFSETS.map((layer, idx) => {
+              const stackPlace = tables[((safeIndex - (idx + 1)) % total + total) % total];
+              return (
+                <button
+                  key={`left-stack-${idx}`}
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label={`Previous page: ${stackPlace.placeName}`}
+                  style={{
+                    transform: `translateX(${layer.offset}px) scale(${layer.scale})`,
+                    zIndex: layer.z,
+                  }}
+                  className={`hidden sm:block absolute inset-y-0 left-0 w-1/2 rounded-l-[20px] overflow-hidden border border-black/15 shadow-lg transition-transform duration-200 hover:-translate-x-1 cursor-pointer bg-[#ECE3D6] ${layer.brightness}`}
+                >
+                  {stackPlace.imageUrl ? (
+                    <img
+                      src={stackPlace.imageUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover opacity-80"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-[#ECE3D6]" />
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Right Fanned Page Stack (Click to flip forward) */}
+            {RIGHT_STACK_OFFSETS.map((layer, idx) => {
+              const stackPlace = tables[(safeIndex + idx + 1) % total];
+              return (
+                <button
+                  key={`right-stack-${idx}`}
+                  type="button"
+                  onClick={handleNext}
+                  aria-label={`Next page: ${stackPlace.placeName}`}
+                  style={{
+                    transform: `translateX(${layer.offset}px) scale(${layer.scale})`,
+                    zIndex: layer.z,
+                  }}
+                  className={`hidden sm:block absolute inset-y-0 right-0 w-1/2 rounded-r-[20px] overflow-hidden border border-black/15 shadow-lg transition-transform duration-200 hover:translate-x-1 cursor-pointer bg-[#ECE3D6] ${layer.brightness}`}
+                >
+                  {stackPlace.imageUrl ? (
+                    <img
+                      src={stackPlace.imageUrl}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-[#ECE3D6]" />
+                  )}
+                </button>
+              );
+            })}
+
+            {/* Center Open Book Spread Stage with 3D Perspective */}
+            <div className="relative z-30 w-full h-full [perspective:1800px] shadow-[0_28px_60px_rgba(8,12,24,0.55)] rounded-[16px] md:rounded-[22px]">
+              {/* Static Base Spread */}
+              <div className="w-full h-full grid grid-cols-2 rounded-[16px] md:rounded-[22px] overflow-hidden">
+                <div className="w-full h-full overflow-hidden">
+                  <JournalLeftPage place={staticLeftPlace} onSelectPlace={onSelectPlace} />
+                </div>
+                <div className="w-full h-full overflow-hidden">
+                  <JournalRightPage
+                    place={staticRightPlace}
+                    isJoined={joinedTableIds.includes(staticRightPlace.id)}
+                    onSelectPlace={onSelectPlace}
+                  />
+                </div>
+              </div>
+
+              {/* Center Book Spine Shadow Line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-black/25 z-30"
+              />
+
+              {/* Animated 3D Flipping Leaf */}
+              {flipState && flipState.direction === 'next' && (
+                <motion.div
+                  key={`flip-next-${flipState.from}-${flipState.to}`}
+                  initial={{ rotateY: 0 }}
+                  animate={{ rotateY: -180 }}
+                  transition={{
+                    duration: 0.62,
+                    ease: [0.36, 0.04, 0.22, 1],
+                  }}
+                  onAnimationComplete={() => {
+                    setCurrentIndex(flipState.to);
+                    setFlipState(null);
+                  }}
+                  style={{
+                    transformOrigin: 'left center',
+                    transformStyle: 'preserve-3d',
+                  }}
+                  className="absolute inset-y-0 right-0 w-1/2 z-40 pointer-events-none"
+                >
+                  {/* Front of leaf: Outgoing Right Page */}
+                  <div
+                    style={{ backfaceVisibility: 'hidden' }}
+                    className="absolute inset-0 rounded-r-[16px] md:rounded-r-[22px] overflow-hidden shadow-xl"
+                  >
+                    <JournalRightPage
+                      place={tables[flipState.from]}
+                      isJoined={joinedTableIds.includes(tables[flipState.from].id)}
+                      onSelectPlace={onSelectPlace}
+                    />
+                  </div>
+                  {/* Back of leaf: Incoming Left Page */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                    className="absolute inset-0 rounded-l-[16px] md:rounded-l-[22px] overflow-hidden shadow-xl"
+                  >
+                    <JournalLeftPage
+                      place={tables[flipState.to]}
+                      onSelectPlace={onSelectPlace}
+                    />
+                  </div>
+                </motion.div>
+              )}
+
+              {flipState && flipState.direction === 'prev' && (
+                <motion.div
+                  key={`flip-prev-${flipState.from}-${flipState.to}`}
+                  initial={{ rotateY: 0 }}
+                  animate={{ rotateY: 180 }}
+                  transition={{
+                    duration: 0.62,
+                    ease: [0.36, 0.04, 0.22, 1],
+                  }}
+                  onAnimationComplete={() => {
+                    setCurrentIndex(flipState.to);
+                    setFlipState(null);
+                  }}
+                  style={{
+                    transformOrigin: 'right center',
+                    transformStyle: 'preserve-3d',
+                  }}
+                  className="absolute inset-y-0 left-0 w-1/2 z-40 pointer-events-none"
+                >
+                  {/* Front of leaf: Outgoing Left Page */}
+                  <div
+                    style={{ backfaceVisibility: 'hidden' }}
+                    className="absolute inset-0 rounded-l-[16px] md:rounded-l-[22px] overflow-hidden shadow-xl"
+                  >
+                    <JournalLeftPage
+                      place={tables[flipState.from]}
+                      onSelectPlace={onSelectPlace}
+                    />
+                  </div>
+                  {/* Back of leaf: Incoming Right Page */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                    className="absolute inset-0 rounded-r-[16px] md:rounded-r-[22px] overflow-hidden shadow-xl"
+                  >
+                    <JournalRightPage
+                      place={tables[flipState.to]}
+                      isJoined={joinedTableIds.includes(tables[flipState.to].id)}
+                      onSelectPlace={onSelectPlace}
+                    />
+                  </div>
+                </motion.div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Circular Action Dock (matching the video's bottom icon dock) */}
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="mt-7 md:mt-9 flex items-center justify-center gap-3"
+        >
+          <button
+            type="button"
+            onClick={handlePrev}
+            disabled={flipState !== null}
+            aria-label="Previous open table page"
+            title="Previous page"
+            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              chevron_left
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectPlace(currentPlace)}
+            aria-label={`View visitor details for ${currentPlace.placeName}`}
+            title="Visitor info"
+            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              menu_book
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleJoinTable(currentPlace.id)}
+            aria-label={isCurrentJoined ? `Seat saved at ${currentPlace.placeName}` : `Save seat at ${currentPlace.placeName}`}
+            aria-pressed={isCurrentJoined}
+            title={isCurrentJoined ? 'Seat saved' : 'Save my seat'}
+            className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-all duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+              isCurrentJoined
+                ? 'bg-light-tertiary text-white'
+                : 'bg-white/95 hover:bg-white text-[#231917]'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {isCurrentJoined ? 'check' : 'event_seat'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenHostModal}
+            aria-label="Share a place or open table"
+            title="Share a place or table"
+            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              add
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            disabled={flipState !== null}
+            aria-label="Next open table page"
+            title="Next page"
+            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              chevron_right
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};

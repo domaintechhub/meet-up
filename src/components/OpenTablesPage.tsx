@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Neighbor, OpenTable, PlaceCategory } from '../data/neighbors';
+import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -123,40 +124,19 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
 
   return (
     <>
-      <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl">
-        {/* Intro & Host CTA */}
-        <section className="flex flex-col gap-gutter-lg">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-            <div className="flex flex-col gap-gutter-sm max-w-2xl">
-              <p className="font-mono text-mono-sm text-light-tertiary" data-design-text-token="mono-sm">
-                Kenyan third places · Cafes, parks, markets &amp; waterfronts
-              </p>
-              <h1
-                className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance"
-                data-design-text-token="display-lg"
-              >
-                Places to visit, unwind, and pull up a chair.
-              </h1>
-              <p className="font-body text-body-lg text-light-on-surface-variant text-pretty" data-design-text-token="body-lg">
-                Explore welcoming public spots across Nairobi, Mombasa, and Kisumu where you can enjoy great coffee, forest trails, live music, or join an open neighborhood table.
-              </p>
-            </div>
+      <main className="flex-1 flex flex-col">
+        {/* 1. Full-Bleed 3D Open-Book Journal Header */}
+        <OpenTablesJournalHero
+          tables={tables}
+          joinedTableIds={joinedTableIds}
+          onSelectPlace={(place) => setActivePlace(place)}
+          onToggleJoinTable={onToggleJoinTable}
+          onOpenHostModal={() => setIsHostModalOpen(true)}
+        />
 
-            <button
-              type="button"
-              onClick={() => setIsHostModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:border-light-primary hover:bg-light-surface-container transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
-            >
-              <span className="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">
-                add_location_alt
-              </span>
-              <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                Share a place or table
-              </span>
-            </button>
-          </div>
-
+        <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl">
           {/* Filter Bar */}
+          <section className="flex flex-col gap-gutter-lg">
           <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
               <div className="md:col-span-8">
@@ -376,6 +356,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
             </div>
           )}
         </section>
+        </div>
       </main>
 
       {/* Modal: Place Visitor Details */}
