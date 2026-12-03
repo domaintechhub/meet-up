@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES, OpenTable } from '../data/neighbors';
 
 interface HomeShowcaseSectionsProps {
@@ -213,6 +213,10 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   onNavigatePost,
   onSelectNeighbor,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+  const revealViewport = { once: true, amount: 0.12 } as const;
+  const revealEase = [0.22, 1, 0.36, 1] as const;
+
   // Section 1: Fanned overlapping horizontal stack
   const [activeDeckIdx, setActiveDeckIdx] = useState(0);
 
@@ -224,9 +228,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   const fanContainerRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: fanContainerRef,
-    offset: ['start end', 'center center'],
+    offset: ['start 92%', 'center 48%'],
   });
-  const fanProgress = useTransform(scrollYProgress, [0.1, 0.85], [0, 1]);
+  const fanProgress = useTransform(scrollYProgress, [0.05, 0.9], [0, 1]);
   const [fanSpreadMode, setFanSpreadMode] = useState<'scroll' | 'spread' | 'stack'>('scroll');
 
   // Section 3B: Interactive activity + tab mosaic
@@ -317,7 +321,13 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin pt-8 md:pt-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           {/* Left Copy & Actions */}
-          <div className="lg:col-span-5 flex flex-col gap-5">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, ease: revealEase }}
+            className="lg:col-span-5 flex flex-col gap-5"
+          >
             <p className="font-mono text-mono-sm text-light-tertiary" data-design-text-token="mono-sm">
               Neighborhood directory
             </p>
@@ -350,10 +360,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 </span>
               </button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Right: Interactive Stacked Deck + Up/Down Switchers */}
-          <div className="lg:col-span-7 flex items-center gap-3 md:gap-5">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, x: 32, scale: 0.96 }}
+            whileInView={{ opacity: 1, x: 0, scale: 1 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.6, delay: 0.08, ease: revealEase }}
+            className="lg:col-span-7 flex items-center gap-3 md:gap-5"
+          >
             <div className="relative flex-1 h-[280px] sm:h-[320px] flex items-center justify-center">
               {DECK_CARDS.map((card, idx) => {
                 const offset = (idx - activeDeckIdx + DECK_CARDS.length) % DECK_CARDS.length;
@@ -428,13 +444,19 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 </span>
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* 2. Gateway Spotlight Banner + Neighborhood Strip (00:07 - 00:12) */}
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.5, ease: revealEase }}
+          className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        >
           <div className="flex flex-col gap-1.5">
             <p className="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">
               {activeBanner.kicker}
@@ -450,10 +472,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           <span className="font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container px-3 py-1.5 rounded-full w-fit">
             {activeBanner.handle}
           </span>
-        </div>
+        </motion.div>
 
         {/* Full-Width Rounded Feature Photo Banner */}
-        <div className="relative rounded-2xl overflow-hidden border border-light-outline-variant bg-light-primary min-h-[340px] md:min-h-[430px] shadow-md">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 36, scale: 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.6, ease: revealEase }}
+          className="relative rounded-2xl overflow-hidden border border-light-outline-variant bg-light-primary min-h-[340px] md:min-h-[430px] shadow-md"
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={activeBanner.id}
@@ -545,10 +573,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Neighborhood Strip Underneath (00:10 - 00:12) */}
-        <div className="flex flex-col gap-4 pt-2">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.5, ease: revealEase }}
+          className="flex flex-col gap-4 pt-2"
+        >
           <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-headline text-headline-md text-light-on-surface">
@@ -570,24 +604,34 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {KENYA_NEIGHBORHOODS.map((hood) => (
-              <button
+            {KENYA_NEIGHBORHOODS.map((hood, idx) => (
+              <motion.button
                 key={hood}
                 type="button"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={revealViewport}
+                transition={{ duration: 0.4, delay: idx * 0.05, ease: revealEase }}
                 onClick={() => onNavigateBrowse(hood)}
                 className="px-4 py-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-light-on-surface font-title text-title-md text-center transition-colors cursor-pointer truncate"
               >
                 {hood}
-              </button>
+              </motion.button>
             ))}
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* 3. Interactive Scroll-Expanding Fanned Deck + Rhythm Grid (00:13 - 00:19) */}
       <section ref={fanContainerRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">
         {/* Scroll-linked / interactive fanned deck */}
-        <div className="bg-light-surface-container-low border border-light-outline-variant rounded-2xl px-6 py-10 md:py-14 flex flex-col items-center text-center gap-8 overflow-hidden">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.55, ease: revealEase }}
+          className="bg-light-surface-container-low border border-light-outline-variant rounded-2xl px-6 py-10 md:py-14 flex flex-col items-center text-center gap-8 overflow-hidden"
+        >
           <div className="relative w-full h-[210px] md:h-[250px] flex items-center justify-center">
             {FAN_CARDS.map((card, idx) => {
               const centerOffset = idx - 2; // -2, -1, 0, +1, +2
@@ -649,11 +693,17 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               </button>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         {/* 3B: Two-Column Rhythm & Interactive Mosaic (00:17 - 00:19) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-          <div className="lg:col-span-5 flex flex-col gap-5">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, ease: revealEase }}
+            className="lg:col-span-5 flex flex-col gap-5"
+          >
             <h2 className="font-headline text-[32px] leading-[38px] md:text-[40px] md:leading-[46px] text-light-on-surface text-balance">
               Our rhythm for real-world connection.
             </h2>
@@ -687,10 +737,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
           {/* Right Framed Tabbed Gallery Card */}
-          <div className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden shadow-sm">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.6, delay: 0.08, ease: revealEase }}
+            className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden shadow-sm"
+          >
             <div className="bg-[#231917] text-white px-5 py-3.5 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <button
@@ -777,12 +833,18 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                     </button>
                   ))}
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* 4. Dual Counter-Scrolling Marquee (00:20 - 00:23) */}
-      <section className="w-full py-6 flex flex-col gap-6 marquee-group overflow-hidden">
+      <motion.section
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={revealViewport}
+        transition={{ duration: 0.6, ease: revealEase }}
+        className="w-full py-6 flex flex-col gap-6 marquee-group overflow-hidden"
+      >
         {/* Top Row: Scrolling Left */}
         <div className="flex w-max animate-marquee-left gap-4">
           {marqueeTiles.map((tile, i) => (
@@ -808,7 +870,13 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
         </div>
 
         {/* Center Typography */}
-        <div className="max-w-xl mx-auto px-gutter-md text-center flex flex-col gap-2 py-2">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.5, delay: 0.1, ease: revealEase }}
+          className="max-w-xl mx-auto px-gutter-md text-center flex flex-col gap-2 py-2"
+        >
           <h2
             className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] text-light-on-surface text-balance"
             data-design-text-token="headline-lg"
@@ -818,7 +886,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
             Step into a community where real Kenyan hangouts happen without feeds, algorithms, or swiping.
           </p>
-        </div>
+        </motion.div>
 
         {/* Bottom Row: Scrolling Right */}
         <div className="flex w-max animate-marquee-right gap-4">
@@ -843,22 +911,34 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             </button>
           ))}
         </div>
-      </section>
+      </motion.section>
 
       {/* 5. Asymmetric Storytelling Bento (00:24 - 00:27) */}
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-8">
-        <div className="text-center flex flex-col gap-1.5">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.5, ease: revealEase }}
+          className="text-center flex flex-col gap-1.5"
+        >
           <p className="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">
             Your neighborhood story
           </p>
           <h2 className="font-headline text-[34px] leading-[40px] md:text-[44px] md:leading-[50px] text-light-on-surface text-balance">
             Every hangout tells a story
           </h2>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-stretch">
           {/* Card 1: Connect, Meet, Share */}
-          <div className="md:col-span-6 bg-light-surface-container-low border border-light-outline-variant rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, ease: revealEase }}
+            className="md:col-span-6 bg-light-surface-container-low border border-light-outline-variant rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
+          >
             <div className="flex items-center justify-center py-4">
               <div className="relative flex items-center justify-center">
                 <img
@@ -898,10 +978,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 Browse people
               </button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 2: Interactive City Card */}
-          <div className="md:col-span-6 bg-[#2356D8] text-white rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, delay: 0.08, ease: revealEase }}
+            className="md:col-span-6 bg-[#2356D8] text-white rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-mono-sm text-white/80">Live cities</span>
               <div className="flex items-center gap-1.5 bg-white/15 p-1 rounded-full">
@@ -950,10 +1036,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 </span>
               </button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 3: Wide Community Visual */}
-          <div className="md:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden flex flex-col">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, ease: revealEase }}
+            className="md:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden flex flex-col"
+          >
             <div className="h-56 md:h-64 overflow-hidden">
               <img
                 src="/src/assets/images/place_k1_courtyard_1796146369470.jpg"
@@ -979,10 +1071,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 Open tables
               </button>
             </div>
-          </div>
+          </motion.div>
 
           {/* Card 4: Cycling Editorial Note Card */}
-          <div className="md:col-span-5 bg-[#231917] text-[#FFF8F6] rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 30, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, delay: 0.08, ease: revealEase }}
+            className="md:col-span-5 bg-[#231917] text-[#FFF8F6] rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
+          >
             <div className="flex items-center justify-between">
               <span className="font-mono text-mono-sm text-white/60">Local notes</span>
               <button
@@ -1012,7 +1110,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 />
               ))}
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -1020,7 +1118,13 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-14">
         {/* 6A: Explore Neighborhoods Strip */}
         <div className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.5, ease: revealEase }}
+            className="flex flex-wrap items-end justify-between gap-4"
+          >
             <div className="flex flex-col gap-1">
               <p className="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">
                 Get closer locally
@@ -1061,13 +1165,17 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 View all
               </button>
             </div>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {visibleExplore.map((hood) => (
-              <button
+            {visibleExplore.map((hood, idx) => (
+              <motion.button
                 key={hood.name}
                 type="button"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={revealViewport}
+                transition={{ duration: 0.45, delay: idx * 0.06, ease: revealEase }}
                 onClick={() => onNavigateBrowse(hood.name)}
                 className="group text-left flex flex-col gap-2.5 cursor-pointer"
               >
@@ -1085,7 +1193,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                   </h3>
                   <p className="font-body text-body-sm text-light-on-surface-variant">{hood.subtitle}</p>
                 </div>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -1093,12 +1201,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
         {/* 6B: Mosaic Grid with Interactive Elevated Center Spotlight Card (00:32 - 00:34) */}
         <div className="relative py-6">
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 opacity-85">
-            {surroundingMosaicItems.map((tile) => {
+            {surroundingMosaicItems.map((tile, idx) => {
               const isSelected = tile.neighborIdx === spotlightNeighborIdx % neighbors.length;
               return (
-                <button
+                <motion.button
                   key={tile.key}
                   type="button"
+                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: isSelected ? 1 : 0.75, scale: isSelected ? 0.95 : 1 }}
+                  viewport={revealViewport}
+                  transition={{ duration: 0.4, delay: idx * 0.025, ease: revealEase }}
                   onClick={() => setSpotlightNeighborIdx(tile.neighborIdx)}
                   aria-label={`Spotlight ${tile.person.name}`}
                   className={`aspect-square rounded-2xl overflow-hidden border transition-all duration-200 cursor-pointer ${
@@ -1113,7 +1225,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -1122,9 +1234,10 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           <div className="mt-6 md:mt-0 md:absolute md:inset-0 flex items-center justify-center pointer-events-none">
             <motion.div
               key={spotlightNeighbor.id}
-              initial={{ scale: 0.96, opacity: 0.85 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              initial={prefersReducedMotion ? false : { scale: 0.9, y: 20, opacity: 0 }}
+              whileInView={{ scale: 1, y: 0, opacity: 1 }}
+              viewport={revealViewport}
+              transition={{ duration: 0.45, delay: 0.14, ease: revealEase }}
               className="pointer-events-auto w-full max-w-[300px] sm:max-w-[320px] rounded-2xl overflow-hidden bg-light-primary text-white shadow-[0_28px_70px_rgba(35,25,23,0.32)] border-4 border-white"
             >
               <div className="relative aspect-[4/4.2] bg-light-surface-container">
@@ -1169,22 +1282,32 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">
         {/* 7A: Ways to Meet (3 interactive tilted cards) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-          <div className="lg:col-span-4 flex flex-col gap-3">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.5, ease: revealEase }}
+            className="lg:col-span-4 flex flex-col gap-3"
+          >
             <h2 className="font-headline text-[32px] leading-[38px] text-light-on-surface">
               Ways to meet
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
               Always free to browse and post. Choose a quick one-on-one coffee, an open group table, or a morning forest walk.
             </p>
-          </div>
+          </motion.div>
 
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
             {MEETUP_FORMATS.map((fmt, idx) => {
               const isSelected = selectedFormatId === fmt.id;
               return (
-                <button
+                <motion.button
                   key={fmt.id}
                   type="button"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={revealViewport}
+                  transition={{ duration: 0.45, delay: idx * 0.08, ease: revealEase }}
                   onClick={() => {
                     setSelectedFormatId(fmt.id);
                     if (fmt.id === 'open-table') onNavigateOpenTables();
@@ -1215,14 +1338,20 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                   <p className={`font-body text-body-sm text-pretty ${isSelected ? 'text-white/90' : 'text-light-on-surface-variant'}`}>
                     {fmt.description}
                   </p>
-                </button>
+                </motion.button>
               );
             })}
           </div>
         </div>
 
         {/* 7B: Vibrant Marquee Ticker Banner (00:36 - 00:39) */}
-        <div className="relative rounded-2xl bg-[#EBF76A] text-[#231917] py-7 overflow-hidden marquee-group border border-black/10">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={revealViewport}
+          transition={{ duration: 0.5, ease: revealEase }}
+          className="relative rounded-2xl bg-[#EBF76A] text-[#231917] py-7 overflow-hidden marquee-group border border-black/10"
+        >
           <div className="flex w-max animate-marquee-left items-center gap-8 whitespace-nowrap">
             {Array.from({ length: 4 }, (_, idx) => (
               <div key={idx} className="flex items-center gap-8">
@@ -1251,11 +1380,17 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               </button>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         {/* 7C: Dual 50/50 Photo Split Cards (00:40 - 00:42) */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-          <div className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, ease: revealEase }}
+            className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group"
+          >
             <img
               src="/src/assets/images/kenya_neighbor_kamau_1796143022057.jpg"
               alt="Meet Kenyan neighbors nearby"
@@ -1280,9 +1415,15 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 Browse people
               </button>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 32 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={revealViewport}
+            transition={{ duration: 0.55, delay: 0.1, ease: revealEase }}
+            className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group"
+          >
             <img
               src="/src/assets/images/place_arboretum_nairobi_1796146368022.jpg"
               alt="Explore Kenyan open tables and third places"
@@ -1307,7 +1448,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 Open tables
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
     </div>
