@@ -375,6 +375,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 <button
                   key={`left-stack-${idx}`}
                   type="button"
+                  data-no-glass="true"
                   onClick={handlePrev}
                   aria-label={`Previous page: ${stackPlace.placeName}`}
                   style={{
@@ -404,6 +405,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 <button
                   key={`right-stack-${idx}`}
                   type="button"
+                  data-no-glass="true"
                   onClick={handleNext}
                   aria-label={`Next page: ${stackPlace.placeName}`}
                   style={{

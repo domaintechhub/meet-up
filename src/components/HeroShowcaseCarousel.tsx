@@ -369,7 +369,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                                 e.stopPropagation();
                                 slide.onAction();
                               }}
-                              className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full"
                             >
                               <span>{slide.ctaLabel}</span>
                               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -411,15 +411,28 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         ) : (
           /* Mobile Responsive Card View */
-          <div className="w-full max-w-[420px] flex flex-col gap-4">
-            <article className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(24,24,48,0.14)] flex flex-col gap-4">
+          <div className="w-full max-w-[440px]">
+            <motion.article
+              key={activeSlide.id}
+              initial={prefersReducedMotion ? false : { opacity: 0.85, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+              onPanEnd={(_e, info) => {
+                if (info.offset.x < -40 || info.velocity.x < -300) {
+                  handleNext();
+                } else if (info.offset.x > 40 || info.velocity.x > 300) {
+                  handlePrev();
+                }
+              }}
+              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(24,24,48,0.14)] flex flex-col gap-4 touch-pan-y select-none"
+            >
               <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container">
                 {activeSlide.imageUrl ? (
                   <img
                     src={activeSlide.imageUrl}
                     alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top"
+                    className="w-full h-full object-cover object-top pointer-events-none"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-light-primary font-headline text-headline-lg">
@@ -445,7 +458,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   <button
                     type="button"
                     onClick={activeSlide.onAction}
-                    className="inline-flex items-center gap-1 font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>View</span>
                     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -454,30 +467,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   </button>
                 </div>
               </div>
-            </article>
-
-            <div className="flex items-center justify-between px-2">
-              <button
-                type="button"
-                onClick={handlePrev}
-                aria-label="Previous neighbor story"
-                className="w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  chevron_left
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                aria-label="Next neighbor story"
-                className="w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  chevron_right
-                </span>
-              </button>
-            </div>
+            </motion.article>
           </div>
         )}
 
@@ -489,6 +479,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
               <button
                 key={slide.id}
                 type="button"
+                data-no-glass="true"
                 role="tab"
                 aria-selected={isCurrent}
                 aria-label={`Show slide ${idx + 1}: ${slide.author}`}

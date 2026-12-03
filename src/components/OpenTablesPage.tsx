@@ -240,6 +240,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       {/* 4:3 Editorial Place Photo */}
                       <button
                         type="button"
+                        data-no-glass="true"
                         onClick={() => setActivePlace(place)}
                         className="aspect-[4/3] w-full bg-light-surface-container-low overflow-hidden text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
                       >
@@ -274,6 +275,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                         <div>
                           <button
                             type="button"
+                            data-no-glass="true"
                             onClick={() => setActivePlace(place)}
                             className="text-left group cursor-pointer"
                           >
@@ -304,10 +306,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setActivePlace(place)}
-                        className="min-h-[44px] inline-flex items-center font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center px-3 py-1.5 -ml-3 rounded-full font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change whitespace-nowrap cursor-pointer"
                         data-design-text-token="label-md"
                       >
-                        Visitor info
+                        <span>Visitor info</span>
                       </button>
 
                       <button

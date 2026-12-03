@@ -21,6 +21,68 @@ export default function App() {
   const selectedPerson = neighbors.find((n) => n.id === selectedPersonId) || neighbors[0];
 
   useEffect(() => {
+    const activeTimers = new WeakMap<HTMLElement, number>();
+
+    const updateGlassCoords = (btn: HTMLButtonElement, clientX: number, clientY: number) => {
+      const rect = btn.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+      btn.style.setProperty('--glass-x', `${xPct.toFixed(1)}%`);
+      btn.style.setProperty('--glass-y', `${yPct.toFixed(1)}%`);
+    };
+
+    const triggerGlassFlash = (btn: HTMLButtonElement) => {
+      const prevTimer = activeTimers.get(btn);
+      if (prevTimer) window.clearTimeout(prevTimer);
+      btn.setAttribute('data-glass-active', 'true');
+      const timer = window.setTimeout(() => {
+        btn.removeAttribute('data-glass-active');
+        activeTimers.delete(btn);
+      }, 340);
+      activeTimers.set(btn, timer);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+      if (btn && !btn.disabled) {
+        updateGlassCoords(btn, e.clientX, e.clientY);
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+      if (btn && !btn.disabled) {
+        updateGlassCoords(btn, e.clientX, e.clientY);
+        triggerGlassFlash(btn);
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
+      if (btn && !btn.disabled) {
+        btn.style.setProperty('--glass-x', '50%');
+        btn.style.setProperty('--glass-y', '70%');
+        triggerGlassFlash(btn);
+      }
+    };
+
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown, { passive: true });
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  useEffect(() => {
     if (currentView === 'home') {
       document.title = 'ThirdPlace Kenya · Neighborhood Meetups for Coffee, Chai & Walks';
     } else if (currentView === 'browse') {

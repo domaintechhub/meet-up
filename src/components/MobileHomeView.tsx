@@ -123,7 +123,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigateBrowse()}
-              className="min-h-[44px] inline-flex items-center gap-1 font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>See all</span>
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -137,6 +137,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               <button
                 key={person.id}
                 type="button"
+                data-no-glass="true"
                 onClick={() => onSelectNeighbor(person)}
                 className="w-[72vw] max-w-[260px] shrink-0 snap-start rounded-2xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant text-left flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform"
               >
@@ -233,7 +234,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             <button
               type="button"
               onClick={onNavigateOpenTables}
-              className="min-h-[44px] inline-flex items-center gap-1 font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>All spots</span>
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -247,6 +248,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               <button
                 key={table.id}
                 type="button"
+                data-no-glass="true"
                 onClick={onNavigateOpenTables}
                 className="w-[76vw] max-w-[280px] shrink-0 snap-start rounded-2xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant text-left flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform"
               >

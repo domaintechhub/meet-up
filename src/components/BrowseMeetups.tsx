@@ -325,6 +325,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                     <header className="flex items-start justify-between gap-3">
                       <button
                         type="button"
+                        data-no-glass="true"
                         onClick={() => onSelectNeighbor(person)}
                         className="flex items-center gap-3 min-w-0 text-left group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-md"
                       >

@@ -337,6 +337,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         {ribbonItems.map((item, idx) => (
           <button
             key={item.id}
+            data-no-glass="true"
             ref={(el) => {
               cardRefs.current[idx] = el;
             }}

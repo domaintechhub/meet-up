@@ -332,6 +332,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Left Zone: Brand Wordmark */}
           <button
             type="button"
+            data-no-glass="true"
             onClick={() => {
               closeMenuImmediate();
               onNavigateHome();
@@ -367,7 +368,7 @@ export const Header: React.FC<HeaderProps> = ({
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
               }`}
             >
-              Home
+              <span>Home</span>
             </button>
 
             {(
@@ -427,7 +428,7 @@ export const Header: React.FC<HeaderProps> = ({
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
               }`}
             >
-              My details
+              <span>My details</span>
             </button>
           </nav>
 
@@ -543,6 +544,7 @@ export const Header: React.FC<HeaderProps> = ({
                   {activePreviewItem && (
                     <button
                       type="button"
+                      data-no-glass="true"
                       onClick={() => {
                         closeMenuImmediate();
                         activePreviewItem.action();

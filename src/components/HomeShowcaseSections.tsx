@@ -508,6 +508,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 <button
                   key={banner.id}
                   type="button"
+                  data-no-glass="true"
                   onClick={() => setActiveBannerIdx(idx)}
                   aria-label={`Preview ${banner.title}`}
                   className={`w-12 h-14 rounded-lg overflow-hidden border-2 transition-transform duration-150 cursor-pointer ${
@@ -596,9 +597,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateBrowse()}
-                className="font-label text-label-md text-light-primary hover:underline cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center px-3 py-1.5 rounded-full font-label text-label-md text-light-primary cursor-pointer whitespace-nowrap"
               >
-                All neighborhoods
+                <span>All neighborhoods</span>
               </button>
             </div>
           </div>
@@ -615,7 +616,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 onClick={() => onNavigateBrowse(hood)}
                 className="px-4 py-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-light-on-surface font-title text-title-md text-center transition-colors cursor-pointer truncate"
               >
-                {hood}
+                <span>{hood}</span>
               </motion.button>
             ))}
           </div>
@@ -758,7 +759,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                       : 'text-white/75 hover:text-white'
                   }`}
                 >
-                  Neighbors
+                  <span>Neighbors</span>
                 </button>
                 <button
                   type="button"
@@ -769,13 +770,13 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                       : 'text-white/75 hover:text-white'
                   }`}
                 >
-                  Open tables
+                  <span>Open tables</span>
                 </button>
               </div>
               <button
                 type="button"
                 onClick={onNavigatePost}
-                className="inline-flex items-center gap-1 font-label text-label-md text-white/90 hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-label text-label-md text-white/90 hover:text-white cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   add
@@ -790,6 +791,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                     <button
                       key={person.id}
                       type="button"
+                      data-no-glass="true"
                       onClick={() => onSelectNeighbor(person)}
                       className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
                     >
@@ -815,6 +817,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                     <button
                       key={table.id}
                       type="button"
+                      data-no-glass="true"
                       onClick={onNavigateOpenTables}
                       className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
                     >
@@ -851,6 +854,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             <button
               key={`top-${tile.id}-${i}`}
               type="button"
+              data-no-glass="true"
               onClick={() => tile.person && onSelectNeighbor(tile.person)}
               className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
             >
@@ -894,6 +898,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             <button
               key={`bot-${tile.id}-${i}`}
               type="button"
+              data-no-glass="true"
               onClick={() => tile.person && onSelectNeighbor(tile.person)}
               className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
             >
@@ -973,9 +978,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateBrowse()}
-                className="font-label text-label-md text-light-primary hover:underline whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center px-3 py-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap cursor-pointer"
               >
-                Browse people
+                <span>Browse people</span>
               </button>
             </div>
           </motion.div>
@@ -1000,7 +1005,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                       bentoCity === city ? 'bg-white text-[#2356D8]' : 'text-white/85 hover:text-white'
                     }`}
                   >
-                    {city}
+                    <span>{city}</span>
                   </button>
                 ))}
               </div>
@@ -1028,7 +1033,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                         : 'Milimani, Kisumu',
                   )
                 }
-                className="mt-1 inline-flex items-center gap-1.5 font-label text-label-md text-white underline underline-offset-4 w-fit cursor-pointer"
+                className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 -ml-3.5 rounded-full font-label text-label-md text-white w-fit cursor-pointer"
               >
                 <span>See {bentoCity} neighbors</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -1068,7 +1073,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 onClick={onNavigateOpenTables}
                 className="px-4 py-2 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Open tables
+                <span>Open tables</span>
               </button>
             </div>
           </motion.div>
@@ -1102,6 +1107,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 <button
                   key={i}
                   type="button"
+                  data-no-glass="true"
                   aria-label={`Note ${i + 1}`}
                   onClick={() => setBentoNoteIdx(i)}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
@@ -1162,7 +1168,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 onClick={() => onNavigateBrowse()}
                 className="ml-2 px-4 py-2 rounded-full bg-[#7A44E8] text-white hover:bg-[#6635CC] font-label text-label-md cursor-pointer transition-colors whitespace-nowrap"
               >
-                View all
+                <span>View all</span>
               </button>
             </div>
           </motion.div>
