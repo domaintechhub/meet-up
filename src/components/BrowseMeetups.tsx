@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
+import { BrowseRibbonHero } from './BrowseRibbonHero';
 
 interface BrowseMeetupsProps {
   neighbors: Neighbor[];
@@ -29,6 +30,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   neighbors,
   initialNeighborhood = 'all',
   isPostModalOpen,
+  onOpenPostModal,
   onClosePostModal,
   onAddNeighbor,
   onSelectNeighbor,
@@ -88,6 +90,19 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     setFreeTodayOnly(false);
   };
 
+  const scrollToDirectory = () => {
+    const el = document.getElementById('directory-filters');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleQuickFilter = (neighborhood: string, topic?: string) => {
+    setSelectedNeighborhood(neighborhood);
+    setActiveTopic(topic || 'all');
+    scrollToDirectory();
+  };
+
   const openHelloModal = (name: string, spot: string, time: string) => {
     setHelloTarget({ name, spot, time });
     setHelloMessage(`Jambo ${name.split(' ')[0]}, I'd love to meet up around ${time} if you're still free!`);
@@ -145,25 +160,22 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
 
   return (
     <>
-      <main
-        id="browse"
-        className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl"
-      >
-        {/* Editorial Intro & Filter Bar */}
-        <section className="flex flex-col gap-gutter-lg">
-          <div className="flex flex-col gap-gutter-sm max-w-2xl">
-            <h1
-              className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance"
-              data-design-text-token="display-lg"
-            >
-              Meet neighbors across Kenya for coffee, chai, walks, or a good chat.
-            </h1>
-            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty" data-design-text-token="body-lg">
-              Browse who is free around Nairobi, Mombasa, and Kisumu this week, or post your own details so others can say jambo.
-            </p>
-          </div>
+      <main id="browse" className="flex-1 flex flex-col">
+        {/* Full-Bleed Curved 3D Panoramic Ribbon Hero */}
+        <BrowseRibbonHero
+          neighbors={neighbors}
+          onSelectNeighbor={onSelectNeighbor}
+          onOpenPostModal={onOpenPostModal}
+          onScrollToDirectory={scrollToDirectory}
+          onQuickFilter={handleQuickFilter}
+        />
 
+        <div
+          id="directory-filters"
+          className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-10 flex flex-col gap-gutter-xl scroll-mt-16"
+        >
           {/* Search & Topic Filter Panel */}
+          <section className="flex flex-col gap-gutter-lg">
           <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
               {/* Search Input */}
@@ -471,6 +483,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             ))}
           </div>
         </section>
+        </div>
       </main>
 
       {/* Modal: Post Your Details */}

@@ -382,7 +382,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                       {slide.imageUrl ? (
                         <img
                           src={slide.imageUrl}
-                          alt={`${slide.author} — ${slide.spotLabel}`}
+                          alt={`${slide.author} · ${slide.spotLabel}`}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover object-top"
                         />
@@ -413,7 +413,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 {activeSlide.imageUrl ? (
                   <img
                     src={activeSlide.imageUrl}
-                    alt={`${activeSlide.author} — ${activeSlide.spotLabel}`}
+                    alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
