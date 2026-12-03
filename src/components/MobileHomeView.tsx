@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import React, { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
 
 interface MobileHomeViewProps {
@@ -70,9 +70,89 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
 
+  const explodeRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: explodeRaw } = useScroll({
+    target: explodeRef,
+    offset: ['start 88%', 'center 45%'],
+  });
+  const explodeSmooth = useSpring(explodeRaw, { stiffness: 95, damping: 24, mass: 0.35 });
+  const mobileTopLayerY = useTransform(explodeSmooth, [0, 1], [-10, -82]);
+  const mobileMidScale = useTransform(explodeSmooth, [0, 1], [0.95, 1]);
+  const mobileBottomLayerY = useTransform(explodeSmooth, [0, 1], [10, 78]);
+  const mobileWordX = useTransform(explodeSmooth, [0, 1], [32, -28]);
+
   return (
     <div className="flex flex-col md:hidden w-full overflow-x-clip pb-8">
       <div className="px-4 flex flex-col gap-9 pt-7">
+        {/* Scroll-Exploded 3-Layer Stack & Gliding Horizon Type */}
+        <section ref={explodeRef} className="flex flex-col gap-5">
+          <div className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <p className="font-mono text-mono-sm text-light-tertiary">How a card works</p>
+              <h2 className="font-headline text-[26px] leading-[32px] text-light-on-surface text-balance">
+                Three simple layers to meet up safely.
+              </h2>
+            </div>
+
+            <div className="relative h-[268px] flex items-center justify-center">
+              <motion.button
+                type="button"
+                data-no-glass="true"
+                onClick={onNavigateOpenTables}
+                style={prefersReducedMotion ? undefined : { y: mobileBottomLayerY }}
+                className="absolute w-full max-w-[290px] rounded-xl bg-[#9D3D26] text-white px-4 py-3 shadow-md border border-white/20 text-left flex items-center justify-between gap-2 cursor-pointer"
+              >
+                <div>
+                  <span className="font-mono text-[10px] text-white/80 block">Layer 03 · Place</span>
+                  <span className="font-title text-title-sm">The Arbor · Kilimani</span>
+                </div>
+                <span className="material-symbols-outlined text-[18px] text-white/90" aria-hidden="true">
+                  location_on
+                </span>
+              </motion.button>
+
+              <motion.div
+                style={prefersReducedMotion ? undefined : { scale: mobileMidScale }}
+                className="relative z-10 w-full max-w-[306px] rounded-xl bg-white border border-light-outline-variant px-4 py-3 shadow-lg flex items-center justify-between gap-2"
+              >
+                <div>
+                  <span className="font-mono text-[10px] text-light-tertiary block">Layer 02 · Open slot</span>
+                  <span className="font-title text-title-sm text-light-on-surface">Today · 3:30 PM pour-over</span>
+                </div>
+                <span className="font-mono text-mono-sm text-light-primary tabular-nums">45m</span>
+              </motion.div>
+
+              <motion.div
+                style={prefersReducedMotion ? undefined : { y: mobileTopLayerY }}
+                className="absolute z-20 w-full max-w-[290px] rounded-xl overflow-hidden border-2 border-white shadow-xl h-[76px]"
+              >
+                <img
+                  src="/src/assets/images/kenya_neighbor_wanjiku_1796143020971.jpg"
+                  alt="Wanjiku at The Arbor Courtyard"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent px-3.5 py-2 flex items-center justify-between text-white">
+                  <div>
+                    <span className="font-mono text-[10px] text-white/80 block">Layer 01 · Neighbor</span>
+                    <span className="font-title text-title-sm">Wanjiku Kamau</span>
+                  </div>
+                  <span className="font-mono text-[10px] text-white/90">Free today</span>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+
+          <div className="border-t border-light-outline-variant/60 pt-3 overflow-hidden">
+            <motion.p
+              style={prefersReducedMotion ? undefined : { x: mobileWordX }}
+              className="font-headline text-[42px] leading-[0.95] tracking-tight text-light-on-surface select-none whitespace-nowrap"
+            >
+              gather nearby.
+            </motion.p>
+          </div>
+        </section>
+
         {/* 2. What We Do: Clear 3-Step Editorial Overview */}
         <motion.section
           initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}

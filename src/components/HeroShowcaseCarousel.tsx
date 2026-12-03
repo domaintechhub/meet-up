@@ -64,7 +64,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [viewport, setViewport] = useState<'wide' | 'desktop' | 'tablet' | 'mobile'>('wide');
 
-  const prevRelMapRef = useRef<Record<string, number>>({});
+  const prevActiveIndexRef = useRef<number>(0);
 
   // Build 7 curated slides (odd count ensures clean symmetric wrapping: -3,-2,-1,0,+1,+2,+3)
   const neighborSlides: CarouselSlide[] = neighbors.slice(0, 6).map((person) => {
@@ -132,6 +132,10 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     return () => window.clearInterval(timer);
   }, [isPaused, prefersReducedMotion, total, activeIndex]);
 
+  useEffect(() => {
+    prevActiveIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
   const handlePrev = () => {
     setActiveIndex((prev) => (prev - 1 + total) % total);
   };
@@ -140,8 +144,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     setActiveIndex((prev) => (prev + 1) % total);
   };
 
-  const getRelativeOffset = (index: number): number => {
-    let diff = (index - activeIndex + total) % total;
+  const getRelativeOffset = (index: number, baseActive = activeIndex): number => {
+    let diff = (index - baseActive + total) % total;
     const half = Math.floor(total / 2);
     if (diff > half) diff -= total;
     return diff;
@@ -199,10 +203,9 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             {/* Centered Absolute Stage Track */}
             <div className="relative w-full h-full flex items-center justify-center">
               {slides.map((slide, idx) => {
-                const rel = getRelativeOffset(idx);
-                const prevRel = prevRelMapRef.current[slide.id] ?? rel;
+                const rel = getRelativeOffset(idx, activeIndex);
+                const prevRel = getRelativeOffset(idx, prevActiveIndexRef.current);
                 const isWrapping = Math.abs(rel - prevRel) > 2;
-                prevRelMapRef.current[slide.id] = rel;
 
                 const isActive = rel === 0;
                 const absRel = Math.abs(rel);
@@ -267,29 +270,29 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     zIndex = 0;
                   }
                 } else {
-                  // Tablet layout: wider center card + 1 inner thumbnail on each side
+                  // Tablet layout: balanced center card + 1 inner thumbnail on each side within 768px+
                   if (rel === 0) {
-                    width = 568;
+                    width = 524;
                     height = 332;
                     x = 0;
                     opacity = 1;
                     zIndex = 30;
                   } else if (absRel === 1) {
-                    width = 78;
+                    width = 74;
                     height = 232;
-                    x = rel * 336;
+                    x = rel * 314;
                     opacity = 0.95;
                     zIndex = 20;
                   } else {
-                    width = 56;
+                    width = 52;
                     height = 160;
-                    x = rel > 0 ? 420 : -420;
+                    x = rel > 0 ? 390 : -390;
                     opacity = 0;
                     zIndex = 0;
                   }
                 }
 
-                const textPaneWidth = isWide ? 430 : isDesktop ? 360 : 278;
+                const textPaneWidth = isWide ? 430 : isDesktop ? 360 : 258;
                 const transitionDuration = prefersReducedMotion || isWrapping ? 0 : 0.52;
 
                 return (
@@ -348,7 +351,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     >
                       <div
                         className={`h-full flex flex-col justify-between p-4 lg:p-6 xl:p-7 text-left ${
-                          isWide ? 'w-[430px]' : isDesktop ? 'w-[360px]' : 'w-[278px]'
+                          isWide ? 'w-[430px]' : isDesktop ? 'w-[360px]' : 'w-[258px]'
                         }`}
                       >
                         <h2 className="font-headline text-[24px] leading-[30px] lg:text-[28px] lg:leading-[34px] font-medium text-[#231917] text-balance">

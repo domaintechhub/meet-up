@@ -238,7 +238,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [safeIndex, total, flipState, prefersReducedMotion]);
 
   if (total === 0) return null;
 

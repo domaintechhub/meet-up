@@ -55,9 +55,31 @@ export const Header: React.FC<HeaderProps> = ({
         setActiveDropdown(null);
       }
     };
+    const onResize = () => {
+      if (window.innerWidth < 768) {
+        setActiveDropdown(null);
+        return;
+      }
+      if (activeDropdown) {
+        const container = headerContainerRef.current;
+        const trigger = triggerRefs.current[activeDropdown];
+        if (container && trigger) {
+          const containerRect = container.getBoundingClientRect();
+          const triggerRect = trigger.getBoundingClientRect();
+          const targetWidth = Math.min(getPanelWidth(activeDropdown), containerRect.width - 32);
+          const triggerCenter = triggerRect.left - containerRect.left + triggerRect.width / 2;
+          const desiredLeft = triggerCenter - targetWidth / 2;
+          setPanelLeft(Math.max(16, Math.min(desiredLeft, containerRect.width - targetWidth - 16)));
+        }
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [activeDropdown]);
 
   const closeMenuImmediate = () => {
     if (closeTimerRef.current !== null) {

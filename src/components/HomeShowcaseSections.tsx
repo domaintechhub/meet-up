@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { AnimatePresence, MotionValue, motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES, OpenTable } from '../data/neighbors';
 
 interface HomeShowcaseSectionsProps {
@@ -217,8 +217,17 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
 
-  // Section 1: Fanned overlapping horizontal stack
+  // Section 1: Fanned overlapping horizontal stack + multi-depth scroll parallax
   const [activeDeckIdx, setActiveDeckIdx] = useState(0);
+  const splitSectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: splitRawProgress } = useScroll({
+    target: splitSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const splitSmooth = useSpring(splitRawProgress, { stiffness: 95, damping: 24, mass: 0.35 });
+  const splitCopyY = useTransform(splitSmooth, [0, 1], [36, -24]);
+  const splitWordX = useTransform(splitSmooth, [0, 1], [70, -70]);
+  const splitDeckSpread = useTransform(splitSmooth, [0, 0.5, 1], [-1, 0, 1]);
 
   // Section 2: Spotlight banner switcher
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
@@ -226,11 +235,11 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
 
   // Section 3: Scroll-linked fanned card spread + mode toggle
   const fanContainerRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: fanRawProgress } = useScroll({
     target: fanContainerRef,
     offset: ['start 92%', 'center 48%'],
   });
-  const fanProgress = useTransform(scrollYProgress, [0.05, 0.9], [0, 1]);
+  const fanProgress = useSpring(fanRawProgress, { stiffness: 100, damping: 24, mass: 0.3 });
   const [fanSpreadMode, setFanSpreadMode] = useState<'scroll' | 'spread' | 'stack'>('scroll');
 
   // Section 3B: Interactive activity + tab mosaic
@@ -317,15 +326,15 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-16 md:gap-24 pb-12 overflow-x-clip">
-      {/* 1. Split Showcase + Interactive Overlapping Deck (00:04 - 00:06) */}
-      <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin pt-8 md:pt-12">
+      {/* 1. Split Showcase + Multi-Depth Floating Parallax Stack + Gliding Horizon Type */}
+      <section
+        ref={splitSectionRef}
+        className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin pt-8 md:pt-12 flex flex-col gap-8"
+      >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           {/* Left Copy & Actions */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={revealViewport}
-            transition={{ duration: 0.55, ease: revealEase }}
+            style={prefersReducedMotion ? undefined : { y: splitCopyY }}
             className="lg:col-span-5 flex flex-col gap-5"
           >
             <p className="font-mono text-mono-sm text-light-tertiary" data-design-text-token="mono-sm">
@@ -362,67 +371,32 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             </div>
           </motion.div>
 
-          {/* Right: Interactive Stacked Deck + Up/Down Switchers */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, x: 32, scale: 0.96 }}
-            whileInView={{ opacity: 1, x: 0, scale: 1 }}
-            viewport={revealViewport}
-            transition={{ duration: 0.6, delay: 0.08, ease: revealEase }}
-            className="lg:col-span-7 flex items-center gap-3 md:gap-5"
-          >
-            <div className="relative flex-1 h-[280px] sm:h-[320px] flex items-center justify-center">
+          {/* Right: Multi-Depth Scroll-Parallax Stacked Deck + Up/Down Switchers */}
+          <div className="lg:col-span-7 flex items-center gap-3 md:gap-5">
+            <div className="relative flex-1 h-[340px] sm:h-[390px] flex items-center justify-center">
               {DECK_CARDS.map((card, idx) => {
                 const offset = (idx - activeDeckIdx + DECK_CARDS.length) % DECK_CARDS.length;
-                const isFront = offset === 0;
-                const translateX = offset * 44 - 66;
-                const translateY = offset * 4;
-                const rotate = (offset - 1) * 3.5;
-                const scale = 1 - offset * 0.055;
-                const zIndex = DECK_CARDS.length - offset;
-
                 return (
-                  <motion.button
+                  <ParallaxDeckCard
                     key={card.id}
-                    type="button"
-                    data-no-glass="true"
+                    card={card}
+                    offset={offset}
+                    splitDeckSpread={splitDeckSpread}
+                    prefersReducedMotion={Boolean(prefersReducedMotion)}
                     onClick={() => {
-                      if (isFront) {
+                      if (offset === 0) {
                         const target = neighbors.find((n) => n.id === card.neighborId);
                         if (target) onSelectNeighbor(target);
                       } else {
                         setActiveDeckIdx(idx);
                       }
                     }}
-                    animate={{
-                      x: translateX,
-                      y: translateY,
-                      rotate,
-                      scale,
-                    }}
-                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ zIndex }}
-                    aria-label={`${card.title} at ${card.place}`}
-                    className={`absolute w-[210px] sm:w-[240px] h-[250px] sm:h-[280px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-[0_18px_40px_rgba(35,25,23,0.16)] ${
-                      isFront ? 'ring-2 ring-light-primary/30' : ''
-                    }`}
-                  >
-                    <img
-                      src={card.imageUrl}
-                      alt={card.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
-                      <span className="font-mono text-[11px] text-white/85 block">{card.handle}</span>
-                      <span className="font-title text-title-md text-white block">{card.title}</span>
-                      <span className="font-body text-body-sm text-white/80 block">{card.place}</span>
-                    </div>
-                  </motion.button>
+                  />
                 );
               })}
             </div>
 
-            {/* Vertical Deck Navigation Buttons (matching 00:05 - 00:06) */}
+            {/* Vertical Deck Navigation Buttons */}
             <div className="flex flex-col gap-2 shrink-0">
               <button
                 type="button"
@@ -445,9 +419,31 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 </span>
               </button>
             </div>
-          </motion.div>
+          </div>
+        </div>
+
+        {/* Gliding Oversized Editorial Word (matching 00:01 - 00:03) */}
+        <div className="border-t border-light-outline-variant/60 pt-4 overflow-hidden">
+          <motion.p
+            style={prefersReducedMotion ? undefined : { x: splitWordX }}
+            className="font-headline text-[54px] sm:text-[78px] md:text-[106px] leading-[0.95] tracking-tight text-light-on-surface select-none whitespace-nowrap"
+          >
+            gather nearby.
+          </motion.p>
         </div>
       </section>
+
+      {/* 1B. Exploded 3-Layer Assembly + 3-Column Staggered Parallax Strip (00:04 - 00:07) */}
+      <ExplodedAssemblySection
+        onNavigatePost={onNavigatePost}
+        onNavigateOpenTables={onNavigateOpenTables}
+        prefersReducedMotion={Boolean(prefersReducedMotion)}
+      />
+      <StaggeredParallaxGallery
+        onNavigateBrowse={onNavigateBrowse}
+        onNavigateOpenTables={onNavigateOpenTables}
+        prefersReducedMotion={Boolean(prefersReducedMotion)}
+      />
 
       {/* 2. Gateway Spotlight Banner + Neighborhood Strip (00:07 - 00:12) */}
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-8">
@@ -1193,6 +1189,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               <motion.button
                 key={hood.name}
                 type="button"
+                data-no-glass="true"
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={revealViewport}
@@ -1228,16 +1225,16 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 <motion.button
                   key={tile.key}
                   type="button"
+                  data-no-glass="true"
                   initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: isSelected ? 1 : 0.75, scale: isSelected ? 0.95 : 1 }}
-                  viewport={revealViewport}
-                  transition={{ duration: 0.4, delay: idx * 0.025, ease: revealEase }}
+                  animate={{ opacity: isSelected ? 1 : 0.78, scale: isSelected ? 0.94 : 1 }}
+                  transition={{ duration: 0.25, ease: revealEase }}
                   onClick={() => setSpotlightNeighborIdx(tile.neighborIdx)}
                   aria-label={`Spotlight ${tile.person.name}`}
-                  className={`aspect-square rounded-2xl overflow-hidden border transition-all duration-200 cursor-pointer ${
+                  className={`aspect-square rounded-2xl overflow-hidden border cursor-pointer ${
                     isSelected
-                      ? 'border-light-primary ring-2 ring-light-primary/40 scale-95'
-                      : 'border-light-outline-variant hover:opacity-100 opacity-75'
+                      ? 'border-light-primary ring-2 ring-light-primary/40'
+                      : 'border-light-outline-variant hover:opacity-100'
                   }`}
                 >
                   <img
@@ -1255,10 +1252,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           <div className="mt-6 md:mt-0 md:absolute md:inset-0 flex items-center justify-center pointer-events-none">
             <motion.div
               key={spotlightNeighbor.id}
-              initial={prefersReducedMotion ? false : { scale: 0.9, y: 20, opacity: 0 }}
-              whileInView={{ scale: 1, y: 0, opacity: 1 }}
-              viewport={revealViewport}
-              transition={{ duration: 0.45, delay: 0.14, ease: revealEase }}
+              initial={prefersReducedMotion ? false : { scale: 0.95, y: 8, opacity: 0.6 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              transition={{ duration: 0.32, ease: revealEase }}
               className="pointer-events-auto w-full max-w-[300px] sm:max-w-[320px] rounded-2xl overflow-hidden bg-light-primary text-white shadow-[0_28px_70px_rgba(35,25,23,0.32)] border-4 border-white"
             >
               <div className="relative aspect-[4/4.2] bg-light-surface-container">
@@ -1365,7 +1361,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           </div>
         </div>
 
-        {/* 7B: Vibrant Marquee Ticker Banner (00:36 - 00:39) */}
+        {/* 7B: Vibrant Marquee Ticker Banner (seamless endless loop) */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -1373,15 +1369,19 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           transition={{ duration: 0.5, ease: revealEase }}
           className="relative rounded-2xl bg-[#EBF76A] text-[#231917] py-7 overflow-hidden marquee-group border border-black/10"
         >
-          <div className="flex w-max animate-marquee-left items-center gap-8 whitespace-nowrap">
-            {Array.from({ length: 4 }, (_, idx) => (
-              <div key={idx} className="flex items-center gap-8">
-                <span className="font-headline text-[30px] md:text-[38px] tracking-tight">
-                  Inspired by real neighbors
-                </span>
-                <span className="font-mono text-mono-sm uppercase tracking-wider opacity-70">
-                  Coffee · Chai · Karura · Bao · Old Town · Lake Victoria
-                </span>
+          <div className="flex w-max animate-marquee-left items-center whitespace-nowrap">
+            {[0, 1].map((dupIdx) => (
+              <div key={`ticker-track-${dupIdx}`} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={dupIdx === 1}>
+                {Array.from({ length: 4 }, (_, idx) => (
+                  <div key={idx} className="flex items-center gap-8">
+                    <span className="font-headline text-[30px] md:text-[38px] tracking-tight">
+                      Inspired by real neighbors
+                    </span>
+                    <span className="font-mono text-mono-sm uppercase tracking-wider opacity-70">
+                      Coffee · Chai · Karura · Bao · Old Town · Lake Victoria
+                    </span>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -1527,3 +1527,307 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
     </motion.button>
   );
 };
+
+interface ParallaxDeckCardProps {
+  card: (typeof DECK_CARDS)[number];
+  offset: number;
+  splitDeckSpread: MotionValue<number>;
+  prefersReducedMotion: boolean;
+  onClick: () => void;
+}
+
+const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
+  card,
+  offset,
+  splitDeckSpread,
+  prefersReducedMotion,
+  onClick,
+}) => {
+  const isFront = offset === 0;
+  const depthFactor = offset - 1;
+  const scrollYParallax = useTransform(splitDeckSpread, [-1, 0, 1], [depthFactor * 26, 0, depthFactor * -28]);
+  const translateX = offset * 44 - 66;
+  const translateY = offset * 4;
+  const rotate = (offset - 1) * 3.5;
+  const scale = 1 - offset * 0.055;
+  const zIndex = DECK_CARDS.length - offset;
+
+  return (
+    <motion.div
+      style={
+        prefersReducedMotion
+          ? { zIndex }
+          : { y: scrollYParallax, zIndex, filter: offset >= 2 ? 'blur(0.6px)' : 'none' }
+      }
+      className="absolute flex items-center justify-center pointer-events-none"
+    >
+      <motion.button
+        type="button"
+        data-no-glass="true"
+        onClick={onClick}
+        animate={{
+          x: translateX,
+          y: translateY,
+          rotate,
+          scale,
+        }}
+        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        aria-label={`${card.title} at ${card.place}`}
+        className={`pointer-events-auto w-[210px] sm:w-[240px] h-[250px] sm:h-[280px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-[0_18px_40px_rgba(35,25,23,0.16)] ${
+          isFront ? 'ring-2 ring-light-primary/30' : 'opacity-90'
+        }`}
+      >
+        <img
+          src={card.imageUrl}
+          alt={card.title}
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-top"
+        />
+        <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
+          <span className="font-mono text-[11px] text-white/85 block">{card.handle}</span>
+          <span className="font-title text-title-md text-white block">{card.title}</span>
+          <span className="font-body text-body-sm text-white/80 block">{card.place}</span>
+        </div>
+      </motion.button>
+    </motion.div>
+  );
+};
+
+interface ExplodedAssemblySectionProps {
+  onNavigatePost: () => void;
+  onNavigateOpenTables: () => void;
+  prefersReducedMotion: boolean;
+}
+
+const ExplodedAssemblySection: React.FC<ExplodedAssemblySectionProps> = ({
+  onNavigatePost,
+  onNavigateOpenTables,
+  prefersReducedMotion,
+}) => {
+  const containerRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start 88%', 'center 42%'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.35 });
+
+  const topLayerY = useTransform(smooth, [0, 1], [-12, -104]);
+  const midLayerScale = useTransform(smooth, [0, 1], [0.95, 1]);
+  const bottomLayerY = useTransform(smooth, [0, 1], [12, 96]);
+  const guideOpacity = useTransform(smooth, [0.2, 0.75], [0, 1]);
+
+  return (
+    <section ref={containerRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin">
+      <div className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Left Copy + Action + Specs */}
+        <div className="lg:col-span-5 flex flex-col gap-5">
+          <p className="font-mono text-mono-sm text-light-tertiary">How a card works</p>
+          <h2 className="font-headline text-[30px] leading-[36px] md:text-[38px] md:leading-[44px] text-light-on-surface text-balance">
+            Three simple layers to meet up safely.
+          </h2>
+          <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+            As you scroll, see how every meetup comes together: a welcoming public place, your open hours this week, and a friendly intro note.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={onNavigatePost}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md cursor-pointer"
+            >
+              <span>Post your details</span>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                arrow_forward
+              </span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-light-outline-variant">
+            <div>
+              <p className="font-mono text-[11px] text-light-tertiary">Venues</p>
+              <p className="font-body text-body-sm text-light-on-surface mt-0.5">Public cafes &amp; parks</p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] text-light-tertiary">Setup</p>
+              <p className="font-body text-body-sm text-light-on-surface mt-0.5">60-second card</p>
+            </div>
+            <div>
+              <p className="font-mono text-[11px] text-light-tertiary">Privacy</p>
+              <p className="font-body text-body-sm text-light-on-surface mt-0.5">Email stays hidden</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Scroll-Exploded 3-Layer Stack */}
+        <div className="lg:col-span-7 relative h-[340px] md:h-[380px] flex items-center justify-center">
+          {/* Bottom Layer: Neighborhood Spot Base Tray */}
+          <motion.button
+            type="button"
+            data-no-glass="true"
+            onClick={onNavigateOpenTables}
+            style={prefersReducedMotion ? undefined : { y: bottomLayerY }}
+            className="absolute w-full max-w-[340px] rounded-2xl bg-[#9D3D26] text-white px-5 py-4 shadow-lg border border-white/20 text-left flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <div>
+              <span className="font-mono text-[10px] text-white/80 block">Layer 03 · Place</span>
+              <span className="font-title text-title-md">The Arbor · Kilimani</span>
+            </div>
+            <span className="material-symbols-outlined text-[20px] text-white/90" aria-hidden="true">
+              location_on
+            </span>
+          </motion.button>
+
+          {/* Subtle Assembly Arrows in Exploded Gaps */}
+          <motion.div
+            aria-hidden="true"
+            style={prefersReducedMotion ? undefined : { opacity: guideOpacity }}
+            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-[84px] text-light-outline"
+          >
+            <span className="material-symbols-outlined text-[18px]">north</span>
+            <span className="material-symbols-outlined text-[18px]">south</span>
+          </motion.div>
+
+          {/* Middle Layer: Live Time Slot & Topic */}
+          <motion.div
+            style={prefersReducedMotion ? undefined : { scale: midLayerScale }}
+            className="relative z-10 w-full max-w-[360px] rounded-2xl bg-white border border-light-outline-variant px-5 py-4 shadow-xl flex items-center justify-between gap-3"
+          >
+            <div>
+              <span className="font-mono text-[10px] text-light-tertiary block">Layer 02 · Open slot</span>
+              <span className="font-title text-title-md text-light-on-surface">Today · 3:30 PM pour-over</span>
+            </div>
+            <span className="font-mono text-mono-sm text-light-primary tabular-nums">45m</span>
+          </motion.div>
+
+          {/* Top Layer: Neighbor Portrait Photo Cap */}
+          <motion.div
+            style={prefersReducedMotion ? undefined : { y: topLayerY }}
+            className="absolute z-20 w-full max-w-[340px] rounded-2xl overflow-hidden border-2 border-white shadow-2xl h-[92px]"
+          >
+            <img
+              src="/src/assets/images/kenya_neighbor_wanjiku_1796143020971.jpg"
+              alt="Wanjiku at The Arbor Courtyard"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-top"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent p-4 flex items-center justify-between text-white">
+              <div>
+                <span className="font-mono text-[10px] text-white/80 block">Layer 01 · Neighbor</span>
+                <span className="font-title text-title-md">Wanjiku Kamau</span>
+              </div>
+              <span className="font-mono text-[11px] text-white/90">Free today</span>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+interface StaggeredParallaxGalleryProps {
+  onNavigateBrowse: (neighborhood?: string) => void;
+  onNavigateOpenTables: () => void;
+  prefersReducedMotion: boolean;
+}
+
+const StaggeredParallaxGallery: React.FC<StaggeredParallaxGalleryProps> = ({
+  onNavigateBrowse,
+  onNavigateOpenTables,
+  prefersReducedMotion,
+}) => {
+  const galleryRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: galleryRef,
+    offset: ['start end', 'end start'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.35 });
+
+  const leftY = useTransform(smooth, [0, 1], [48, -36]);
+  const centerY = useTransform(smooth, [0, 1], [12, -16]);
+  const rightY = useTransform(smooth, [0, 1], [72, -52]);
+  const headlineX = useTransform(smooth, [0, 1], [-36, 36]);
+
+  return (
+    <section ref={galleryRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-center py-8 md:py-12">
+        <motion.button
+          type="button"
+          data-no-glass="true"
+          onClick={() => onNavigateBrowse('Kilimani')}
+          style={prefersReducedMotion ? undefined : { y: leftY }}
+          className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-md text-left cursor-pointer"
+        >
+          <img
+            src="/src/assets/images/place_arbor_kilimani_1796146368388.jpg"
+            alt="The Arbor Courtyard in Kilimani"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
+            <p className="font-mono text-[11px] text-white/80">Kilimani, Nairobi</p>
+            <p className="font-title text-title-md">Morning coffee tables</p>
+          </div>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          data-no-glass="true"
+          onClick={onNavigateOpenTables}
+          style={prefersReducedMotion ? undefined : { y: centerY }}
+          className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-lg text-left cursor-pointer"
+        >
+          <img
+            src="/src/assets/images/kenya_bao_coffee_table_1796143847087.jpg"
+            alt="Bao and coffee table in Westlands"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
+            <p className="font-mono text-[11px] text-white/80">Westlands, Nairobi</p>
+            <p className="font-title text-title-md">Weekly Bao &amp; chess</p>
+          </div>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          data-no-glass="true"
+          onClick={() => onNavigateBrowse('Lavington')}
+          style={prefersReducedMotion ? undefined : { y: rightY }}
+          className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-md text-left cursor-pointer"
+        >
+          <img
+            src="/src/assets/images/kenya_karura_walk_1796143848321.jpg"
+            alt="Shaded trail walk at Karura Forest"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
+            <p className="font-mono text-[11px] text-white/80">Karura Forest, Nairobi</p>
+            <p className="font-title text-title-md">Weekend trail walks</p>
+          </div>
+        </motion.button>
+      </div>
+
+      {/* Gliding Oversized Horizon Strip below the 3 staggered photos (matching 00:07 - 00:09) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-light-outline-variant/60 pt-4 overflow-hidden">
+        <motion.p
+          style={prefersReducedMotion ? undefined : { x: headlineX }}
+          className="font-headline text-[42px] sm:text-[62px] md:text-[84px] leading-[0.95] tracking-tight text-light-on-surface select-none whitespace-nowrap"
+        >
+          thirdplace.
+        </motion.p>
+        <button
+          type="button"
+          onClick={onNavigateOpenTables}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
+        >
+          <span>Explore open tables</span>
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            arrow_forward
+          </span>
+        </button>
+      </div>
+    </section>
+  );
+};
+

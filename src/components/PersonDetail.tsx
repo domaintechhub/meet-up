@@ -57,7 +57,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({ person, onBack }) =>
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full cursor-pointer"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             arrow_back
