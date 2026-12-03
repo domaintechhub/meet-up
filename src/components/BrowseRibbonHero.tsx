@@ -265,13 +265,12 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
     >
       {/* Top Editorial Centered Header */}
       <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4">
-        <div className="flex items-center gap-3 text-light-on-surface-variant">
-          <span aria-hidden="true" className="hidden sm:inline-block w-8 h-px bg-light-outline-variant" />
-          <p className="font-mono text-mono-sm tracking-wide" data-design-text-token="mono-sm">
-            Neighborhood directory · Nairobi, Mombasa &amp; Kisumu
-          </p>
-          <span aria-hidden="true" className="hidden sm:inline-block w-8 h-px bg-light-outline-variant" />
-        </div>
+        <p
+          className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide"
+          data-design-text-token="mono-sm"
+        >
+          Neighborhood directory · Nairobi, Mombasa &amp; Kisumu
+        </p>
 
         <h1
           className="font-headline text-[36px] leading-[42px] md:text-[56px] md:leading-[62px] font-medium tracking-tight text-light-on-surface text-balance max-w-4xl"
