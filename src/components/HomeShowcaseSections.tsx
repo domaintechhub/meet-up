@@ -374,7 +374,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               {DECK_CARDS.map((card, idx) => {
                 const offset = (idx - activeDeckIdx + DECK_CARDS.length) % DECK_CARDS.length;
                 const isFront = offset === 0;
-                const translateX = offset * 48 - 64;
+                const translateX = offset * 44 - 66;
                 const translateY = offset * 4;
                 const rotate = (offset - 1) * 3.5;
                 const scale = 1 - offset * 0.055;
@@ -384,6 +384,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                   <motion.button
                     key={card.id}
                     type="button"
+                    data-no-glass="true"
                     onClick={() => {
                       if (isFront) {
                         const target = neighbors.find((n) => n.id === card.neighborId);
@@ -1501,6 +1502,7 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
   return (
     <motion.button
       type="button"
+      data-no-glass="true"
       onClick={onClick}
       style={{
         x: fixedX !== undefined ? fixedX : scrollX,
