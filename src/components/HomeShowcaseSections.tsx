@@ -258,7 +258,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
     return OPEN_TABLES.slice(0, 6);
   }, []);
 
-  const marqueeTiles = useMemo(() => {
+  const marqueeHalf = useMemo(() => {
     const base = [
       ...neighbors.slice(0, 6).map((p) => ({
         id: `m-${p.id}`,
@@ -840,37 +840,44 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
         </div>
       </section>
 
-      {/* 4. Dual Counter-Scrolling Marquee (00:20 - 00:23) */}
+      {/* 4. Dual Counter-Scrolling Marquee (aligned to 1280px layout grid, endless loop) */}
       <motion.section
         initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={revealViewport}
         transition={{ duration: 0.6, ease: revealEase }}
-        className="w-full py-6 flex flex-col gap-6 marquee-group overflow-hidden"
+        className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin py-6 flex flex-col gap-6 marquee-group"
       >
-        {/* Top Row: Scrolling Left */}
-        <div className="flex w-max animate-marquee-left gap-4">
-          {marqueeTiles.map((tile, i) => (
-            <button
-              key={`top-${tile.id}-${i}`}
-              type="button"
-              data-no-glass="true"
-              onClick={() => tile.person && onSelectNeighbor(tile.person)}
-              className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
-            >
-              {tile.imageUrl && (
-                <img
-                  src={tile.imageUrl}
-                  alt={tile.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
-                />
-              )}
-              <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/55 text-white font-mono text-[10px] truncate text-left">
-                {tile.title}
-              </span>
-            </button>
-          ))}
+        {/* Top Row: Endless Scrolling Left */}
+        <div className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
+          <div className="flex w-max animate-marquee-left">
+            {[0, 1].map((dupIdx) => (
+              <div key={`top-track-${dupIdx}`} className="flex shrink-0 gap-4 pr-4" aria-hidden={dupIdx === 1}>
+                {marqueeHalf.map((tile, i) => (
+                  <button
+                    key={`top-${dupIdx}-${tile.id}-${i}`}
+                    type="button"
+                    data-no-glass="true"
+                    tabIndex={dupIdx === 1 ? -1 : 0}
+                    onClick={() => tile.person && onSelectNeighbor(tile.person)}
+                    className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
+                  >
+                    {tile.imageUrl && (
+                      <img
+                        src={tile.imageUrl}
+                        alt={dupIdx === 0 ? tile.title : ''}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
+                      />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/55 text-white font-mono text-[10px] truncate text-left">
+                      {tile.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Center Typography */}
@@ -892,29 +899,36 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           </p>
         </motion.div>
 
-        {/* Bottom Row: Scrolling Right */}
-        <div className="flex w-max animate-marquee-right gap-4">
-          {[...marqueeTiles].reverse().map((tile, i) => (
-            <button
-              key={`bot-${tile.id}-${i}`}
-              type="button"
-              data-no-glass="true"
-              onClick={() => tile.person && onSelectNeighbor(tile.person)}
-              className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
-            >
-              {tile.imageUrl && (
-                <img
-                  src={tile.imageUrl}
-                  alt={tile.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
-                />
-              )}
-              <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/55 text-white font-mono text-[10px] truncate text-left">
-                {tile.sub}
-              </span>
-            </button>
-          ))}
+        {/* Bottom Row: Endless Scrolling Right */}
+        <div className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
+          <div className="flex w-max animate-marquee-right">
+            {[0, 1].map((dupIdx) => (
+              <div key={`bot-track-${dupIdx}`} className="flex shrink-0 gap-4 pr-4" aria-hidden={dupIdx === 1}>
+                {[...marqueeHalf].reverse().map((tile, i) => (
+                  <button
+                    key={`bot-${dupIdx}-${tile.id}-${i}`}
+                    type="button"
+                    data-no-glass="true"
+                    tabIndex={dupIdx === 1 ? -1 : 0}
+                    onClick={() => tile.person && onSelectNeighbor(tile.person)}
+                    className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
+                  >
+                    {tile.imageUrl && (
+                      <img
+                        src={tile.imageUrl}
+                        alt={dupIdx === 0 ? tile.title : ''}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
+                      />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/55 text-white font-mono text-[10px] truncate text-left">
+                      {tile.sub}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </motion.section>
 
