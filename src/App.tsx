@@ -93,7 +93,7 @@ export default function App() {
       <Header
         currentView={currentView}
         onNavigateHome={navigateHome}
-        onNavigateBrowse={() => navigateBrowse('all')}
+        onNavigateBrowse={navigateBrowse}
         onNavigateOpenTables={navigateOpenTables}
         onNavigateMyDetails={navigateMyDetails}
         onClickPostYourDetails={handleClickPostYourDetails}

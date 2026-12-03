@@ -21,7 +21,16 @@ export const HomePage: React.FC<HomePageProps> = ({
 }) => {
   return (
     <main className="flex-1 flex flex-col">
-      {/* Dedicated Mobile Experience (not a copy-paste of desktop) */}
+      {/* Full-Bleed Interactive Hero Showcase across all devices (matching reference video) */}
+      <HeroShowcaseCarousel
+        neighbors={neighbors}
+        onSelectNeighbor={onSelectNeighbor}
+        onNavigateBrowse={onNavigateBrowse}
+        onNavigateOpenTables={onNavigateOpenTables}
+        onNavigatePost={onNavigatePost}
+      />
+
+      {/* Tailored Mobile Experience (< 768px) */}
       <MobileHomeView
         neighbors={neighbors}
         onNavigateBrowse={onNavigateBrowse}
@@ -30,16 +39,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         onSelectNeighbor={onSelectNeighbor}
       />
 
-      {/* Desktop & Tablet Experience (header & showcase preserved) */}
+      {/* Desktop & Tablet Scroll Showcase Sections (>= 768px) */}
       <div className="hidden md:flex md:flex-col">
-        <HeroShowcaseCarousel
-          neighbors={neighbors}
-          onSelectNeighbor={onSelectNeighbor}
-          onNavigateBrowse={onNavigateBrowse}
-          onNavigateOpenTables={onNavigateOpenTables}
-          onNavigatePost={onNavigatePost}
-        />
-
         <HomeShowcaseSections
           neighbors={neighbors}
           onNavigateBrowse={onNavigateBrowse}

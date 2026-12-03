@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
 
@@ -67,134 +67,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   onSelectNeighbor,
 }) => {
   const prefersReducedMotion = useReducedMotion();
-  const [featuredIdx, setFeaturedIdx] = useState(0);
-
-  const featuredNeighbors = neighbors.slice(0, 5);
-  const activeNeighbor = featuredNeighbors[featuredIdx % featuredNeighbors.length] || neighbors[0];
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
 
   return (
     <div className="flex flex-col md:hidden w-full overflow-x-clip pb-8">
-      {/* 1. Tailored Mobile Hero: Clear Mission + Balanced Primary Actions */}
-      <section
-        aria-label="ThirdPlace Kenya overview"
-        className="relative w-full bg-gradient-to-b from-[#2356D8] via-[#6574E4] to-light-surface px-4 pt-6 pb-8"
-      >
-        <div className="flex flex-col gap-4 text-center items-center">
-          <p className="font-mono text-mono-sm text-white/85 tracking-wide">
-            Nairobi · Mombasa · Kisumu
-          </p>
-
-          <h1 className="font-headline text-[32px] leading-[36px] font-medium tracking-tight text-white text-balance max-w-[320px]">
-            Real neighbors. Real meetups.
-          </h1>
-
-          <p className="font-body text-body-md text-white/95 text-pretty max-w-[340px]">
-            Meet people nearby in Kenya for Kenyan AA coffee, spiced chai, forest walks, or Bao tables. No feeds or algorithms, just welcoming public spots.
-          </p>
-
-          {/* Balanced 2-Column Thumb-Friendly Action Row */}
-          <div className="grid grid-cols-2 gap-2.5 w-full max-w-[360px] pt-1">
-            <button
-              type="button"
-              onClick={() => onNavigateBrowse()}
-              className="min-h-[46px] px-4 py-2.5 rounded-lg bg-white text-[#231917] font-label text-label-lg shadow-sm active:scale-[0.98] transition-transform cursor-pointer whitespace-nowrap"
-            >
-              Browse people
-            </button>
-            <button
-              type="button"
-              onClick={onNavigateOpenTables}
-              className="min-h-[46px] px-4 py-2.5 rounded-lg bg-white/15 text-white border border-white/35 backdrop-blur-sm font-label text-label-lg active:scale-[0.98] transition-transform cursor-pointer whitespace-nowrap"
-            >
-              Open tables
-            </button>
-          </div>
-        </div>
-
-        {/* Single Clean Spotlight Story Card */}
-        {activeNeighbor && (
-          <div className="mt-6 w-full max-w-[380px] mx-auto bg-white rounded-2xl p-2.5 shadow-[0_18px_42px_rgba(24,24,48,0.14)]">
-            <button
-              type="button"
-              onClick={() => onSelectNeighbor(activeNeighbor)}
-              className="w-full text-left flex flex-col gap-3 cursor-pointer"
-            >
-              <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-light-surface-container">
-                {activeNeighbor.avatarUrl ? (
-                  <img
-                    src={activeNeighbor.avatarUrl}
-                    alt={`${activeNeighbor.name} in ${activeNeighbor.neighborhood}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center font-headline text-headline-lg text-light-primary">
-                    {activeNeighbor.initials}
-                  </div>
-                )}
-                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent">
-                  <span className="font-mono text-[11px] text-white/90 block">
-                    {activeNeighbor.defaultSpot} · {activeNeighbor.nextTime}
-                  </span>
-                </div>
-              </div>
-
-              <div className="px-2 pb-1 flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="font-headline text-[21px] leading-[26px] text-[#231917] truncate">
-                    {activeNeighbor.name}
-                  </h2>
-                  <span className="font-mono text-[11px] text-light-tertiary shrink-0">
-                    {activeNeighbor.statusLabel}
-                  </span>
-                </div>
-                <p className="font-body text-body-md text-[#56423D] line-clamp-2 text-pretty">
-                  &ldquo;{activeNeighbor.cardBio}&rdquo;
-                </p>
-              </div>
-            </button>
-
-            <div className="mt-2 pt-2 px-2 border-t border-light-outline-variant flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured neighbors">
-                {featuredNeighbors.map((person, idx) => (
-                  <button
-                    key={person.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === featuredIdx % featuredNeighbors.length}
-                    aria-label={`Show ${person.name}`}
-                    onClick={() => setFeaturedIdx(idx)}
-                    className="min-h-[36px] min-w-[20px] flex items-center justify-center cursor-pointer"
-                  >
-                    <span
-                      className={`block h-1.5 rounded-full transition-all ${
-                        idx === featuredIdx % featuredNeighbors.length
-                          ? 'w-5 bg-[#231917]'
-                          : 'w-1.5 bg-[#231917]/25'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onSelectNeighbor(activeNeighbor)}
-                className="inline-flex items-center gap-1 min-h-[40px] px-2 font-label text-label-md text-light-primary cursor-pointer whitespace-nowrap"
-              >
-                <span>View schedule</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <div className="px-4 flex flex-col gap-9 pt-2">
+      <div className="px-4 flex flex-col gap-9 pt-7">
         {/* 2. What We Do: Clear 3-Step Editorial Overview */}
         <motion.section
           initial={prefersReducedMotion ? false : { opacity: 0, y: 20 }}
