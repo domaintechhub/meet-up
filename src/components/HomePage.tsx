@@ -1,5 +1,6 @@
 import React from 'react';
 import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
+import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 
 interface HomePageProps {
   neighbors: Neighbor[];
@@ -48,86 +49,35 @@ export const HomePage: React.FC<HomePageProps> = ({
   const featuredTables = OPEN_TABLES.slice(0, 2);
 
   return (
-    <main className="flex-1 w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-12 flex flex-col gap-section">
-      {/* 1. Hero Section */}
-      <section className="flex flex-col gap-gutter-xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch">
-          {/* Left: Proposition & Primary CTA */}
-          <div className="lg:col-span-6 flex flex-col justify-between gap-gutter-lg py-2">
-            <div className="flex flex-col gap-gutter-md">
-              <p className="font-mono text-mono-sm text-light-tertiary tabular-nums" data-design-text-token="mono-sm">
-                Nairobi · Mombasa · Kisumu
-              </p>
-              <h1
-                className="font-headline text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance"
-                data-design-text-token="display-lg"
-              >
-                Find your third place in Kenya, between home, work, and a cup of chai.
-              </h1>
-              <p
-                className="font-body text-body-lg text-light-on-surface-variant max-w-xl text-pretty"
-                data-design-text-token="body-lg"
-              >
-                ThirdPlace is a warm neighborhood directory for real-world hangouts. See who is free nearby for single-origin Nyeri coffee, Karura Forest walks, Bao games, or quiet co-working, with zero endless feeds or swiping.
-              </p>
-            </div>
+    <main className="flex-1 flex flex-col">
+      {/* 1. Full-Bleed Interactive Hero Showcase */}
+      <HeroShowcaseCarousel
+        neighbors={neighbors}
+        onSelectNeighbor={onSelectNeighbor}
+        onNavigateBrowse={onNavigateBrowse}
+        onNavigateOpenTables={onNavigateOpenTables}
+        onNavigatePost={onNavigatePost}
+      />
 
-            <div className="flex flex-wrap items-center gap-gutter-md pt-2">
-              <button
-                type="button"
-                onClick={() => onNavigateBrowse()}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                  Browse neighbors nearby
-                </span>
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  arrow_forward
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onNavigatePost}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                  Post your details
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right: Editorial 16:9 Nairobi Garden Cafe Visual */}
-          <div className="lg:col-span-6">
-            <div className="h-full min-h-[280px] md:min-h-[360px] rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-              <img
-                src="/src/assets/images/hero_nairobi_thirdplace_1796143846877.jpg"
-                alt="Kenyan neighbors talking and laughing over pour-over coffee and spiced chai at a sunny garden cafe table in Kilimani, Nairobi"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-
+      <div className="w-full max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-8 md:py-12 flex flex-col gap-section">
         {/* Full-Width 4-Column Summary Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md bg-light-surface-container-low border border-light-outline-variant rounded-lg p-5">
-          {HIGHLIGHTS.map((item) => (
-            <div key={item.label} className="flex flex-col gap-0.5">
-              <span className="font-headline text-headline-md text-light-primary tabular-nums" data-design-text-token="headline-md">
-                {item.value}
-              </span>
-              <span className="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
-                {item.label}
-              </span>
-              <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                {item.detail}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
+        <section aria-label="How ThirdPlace works at a glance">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md bg-light-surface-container-low border border-light-outline-variant rounded-lg p-5">
+            {HIGHLIGHTS.map((item) => (
+              <div key={item.label} className="flex flex-col gap-0.5">
+                <span className="font-headline text-headline-md text-light-primary tabular-nums" data-design-text-token="headline-md">
+                  {item.value}
+                </span>
+                <span className="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+                  {item.label}
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  {item.detail}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
 
       {/* 2. How It Works: Asymmetric Editorial Bento */}
       <section className="flex flex-col gap-gutter-lg">
@@ -401,6 +351,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+      </div>
     </main>
   );
 };

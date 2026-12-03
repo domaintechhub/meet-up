@@ -25,7 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isPostActive = currentView === 'post';
 
   return (
-    <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+    <header className="sticky top-0 z-30 bg-light-surface-container-lowest border-b border-light-outline-variant">
       <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin h-16 flex items-center justify-between gap-gutter-xl">
         <div className="flex items-center gap-gutter-xl">
           <button
