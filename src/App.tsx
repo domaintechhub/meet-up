@@ -157,6 +157,31 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!dataService.isBackendEnabled()) return;
+    let cancelled = false;
+    void dataService
+      .syncAllFromSupabase()
+      .then((snapshot) => {
+        if (cancelled || !snapshot) return;
+        setNeighbors(snapshot.neighbors);
+        setOpenTables(snapshot.openTables);
+        setJoinedTableIds(snapshot.joinedTableIds);
+        setWaitlistTableIds(snapshot.waitlistTableIds);
+        setSentRequests(snapshot.sentRequests);
+        setFavoritePersonIds(snapshot.favoritePersonIds);
+        setFavoriteTableIds(snapshot.favoriteTableIds);
+        setBlockedIds(snapshot.blockedIds);
+        setReports(snapshot.reports);
+      })
+      .catch((error) => {
+        console.warn('[Supabase] Initial hydration failed, using cached state:', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.matches) return;
 

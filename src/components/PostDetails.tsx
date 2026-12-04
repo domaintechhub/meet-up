@@ -47,6 +47,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
   const [photoFile, setPhotoFile] = useState<Blob | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | undefined>(undefined);
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const previewUrlRef = useRef<string | undefined>(undefined);
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -159,80 +160,87 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
     return nextErrors;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
-    const contactCheck = isValidKenyanPhoneOrEmail(contact);
-    const nextTimeIso = buildTimestampFromDayAndTime(dayKey, timeSlot);
-    const relativeLabel = formatRelativeSlot(nextTimeIso);
-    const isToday = isSameLocalDay(nextTimeIso);
-    const memberSinceIso = new Date().toISOString();
-    const coords = getNeighborhoodCoords(neighborhood);
-    const km = computeNeighborDistanceKm(neighborhood, coords, null);
+    setIsSubmitting(true);
+    try {
+      const contactCheck = isValidKenyanPhoneOrEmail(contact);
+      const nextTimeIso = buildTimestampFromDayAndTime(dayKey, timeSlot);
+      const relativeLabel = formatRelativeSlot(nextTimeIso);
+      const isToday = isSameLocalDay(nextTimeIso);
+      const memberSinceIso = new Date().toISOString();
+      const coords = getNeighborhoodCoords(neighborhood);
+      const km = computeNeighborDistanceKm(neighborhood, coords, null);
 
-    const topicMap: Record<string, string> = {
-      'Coffee & chai': 'Coffee',
-      'Nature walks': 'Walks',
-      'Board games & Bao': 'Board games',
-      'Co-working': 'Co-working',
-      'Books & film': 'Books',
-      Sketching: 'Coffee',
-    };
-    const mappedTopics = Array.from(new Set(selectedInterests.map((t) => topicMap[t] || t)));
-    const trimmedName = name.trim();
-    const trimmedBio = bio.trim();
-    const uploadedAvatarUrl = photoFile ? uploadProfilePhoto(photoFile) : undefined;
+      const topicMap: Record<string, string> = {
+        'Coffee & chai': 'Coffee',
+        'Nature walks': 'Walks',
+        'Board games & Bao': 'Board games',
+        'Co-working': 'Co-working',
+        'Books & film': 'Books',
+        Sketching: 'Coffee',
+      };
+      const mappedTopics = Array.from(new Set(selectedInterests.map((t) => topicMap[t] || t)));
+      const trimmedName = name.trim();
+      const trimmedBio = bio.trim();
+      const uploadedAvatarUrl = photoFile ? await uploadProfilePhoto(photoFile) : undefined;
 
-    onPublishNeighbor({
-      id: generateStableId('neighbor'),
-      name: trimmedName,
-      initials,
-      avatarUrl: uploadedAvatarUrl,
-      neighborhood,
-      coords,
-      distanceLabel: `${neighborhood} · ${formatDistanceKm(km)}`,
-      memberSinceIso,
-      memberSince: `${neighborhood} · ${formatMemberSince(memberSinceIso)}`,
-      createdAtIso: memberSinceIso,
-      status: 'active',
-      statusLabel: computeStatusBadge(nextTimeIso),
-      freeToday: isToday,
-      cardBio: trimmedBio,
-      fullBio: trimmedBio,
-      tags: selectedInterests,
-      detailInterests: selectedInterests,
-      topics: mappedTopics,
-      nextTimeIso,
-      nextTime: relativeLabel,
-      defaultSpot: displaySpot || neighborhood,
-      openTimes: [{ slot: relativeLabel, iso: nextTimeIso, duration: 'Open' }],
-      favoriteSpots: [
-        {
-          name: displaySpot || `${neighborhood} Spot`,
-          address: `${neighborhood} • Preferred local spot`,
-        },
-      ],
-      isOwnPost: true,
-      contactEmail: contactCheck.kind === 'email' ? contactCheck.normalized : undefined,
-      contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
-    });
+      onPublishNeighbor({
+        id: generateStableId('neighbor'),
+        name: trimmedName,
+        initials,
+        avatarUrl: uploadedAvatarUrl,
+        neighborhood,
+        coords,
+        distanceLabel: `${neighborhood} · ${formatDistanceKm(km)}`,
+        memberSinceIso,
+        memberSince: `${neighborhood} · ${formatMemberSince(memberSinceIso)}`,
+        createdAtIso: memberSinceIso,
+        status: 'active',
+        statusLabel: computeStatusBadge(nextTimeIso),
+        freeToday: isToday,
+        cardBio: trimmedBio,
+        fullBio: trimmedBio,
+        tags: selectedInterests,
+        detailInterests: selectedInterests,
+        topics: mappedTopics,
+        nextTimeIso,
+        nextTime: relativeLabel,
+        defaultSpot: displaySpot || neighborhood,
+        openTimes: [{ slot: relativeLabel, iso: nextTimeIso, duration: 'Open' }],
+        favoriteSpots: [
+          {
+            name: displaySpot || `${neighborhood} Spot`,
+            address: `${neighborhood} • Preferred local spot`,
+          },
+        ],
+        isOwnPost: true,
+        contactEmail: contactCheck.kind === 'email' ? contactCheck.normalized : undefined,
+        contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
+      });
 
-    setPublishedNeighborhood(neighborhood);
-    setErrors({});
-    setName('');
-    setNeighborhood('');
-    setBio('');
-    setSelectedInterests([]);
-    setDayKey('');
-    setTimeSlot('');
-    setSpot('');
-    setContact('');
-    clearPhotoSelection();
+      setPublishedNeighborhood(neighborhood);
+      setErrors({});
+      setName('');
+      setNeighborhood('');
+      setBio('');
+      setSelectedInterests([]);
+      setDayKey('');
+      setTimeSlot('');
+      setSpot('');
+      setContact('');
+      clearPhotoSelection();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const bioLength = bio.trim().length;
@@ -648,13 +656,14 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             <button
               id="publish-btn"
               type="submit"
+              disabled={isSubmitting}
               data-component-id="button-primary"
               data-component-type="button"
               data-component-variant="primary"
-              className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+              className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
             >
               <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                Publish my details
+                {isSubmitting ? 'Publishing...' : 'Publish my details'}
               </span>
             </button>
           </div>
