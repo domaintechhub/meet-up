@@ -15,6 +15,9 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { OpenTablesPage } from './components/OpenTablesPage';
 import { PersonDetail } from './components/PersonDetail';
 import { PostDetails } from './components/PostDetails';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { SignInPage } from './components/SignInPage';
+import { SignUpPage } from './components/SignUpPage';
 import { TableDetailPage } from './components/TableDetailPage';
 import { ToastContainer, ToastItem } from './components/Toast';
 import { Neighbor, OpenTable } from './data/neighbors';
@@ -22,6 +25,7 @@ import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
 import { usePreferences, useT } from './contexts/AppPreferencesContext';
 import { useGeolocation } from './hooks/useGeolocation';
 import * as dataService from './lib/dataService';
+import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport } from './types';
 
 interface PersonRouteProps {
@@ -157,27 +161,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!dataService.isBackendEnabled()) return;
+    if (!dataService.isBackendEnabled() || !supabase) return;
     let cancelled = false;
-    void dataService
-      .syncAllFromSupabase()
-      .then((snapshot) => {
-        if (cancelled || !snapshot) return;
-        setNeighbors(snapshot.neighbors);
-        setOpenTables(snapshot.openTables);
-        setJoinedTableIds(snapshot.joinedTableIds);
-        setWaitlistTableIds(snapshot.waitlistTableIds);
-        setSentRequests(snapshot.sentRequests);
-        setFavoritePersonIds(snapshot.favoritePersonIds);
-        setFavoriteTableIds(snapshot.favoriteTableIds);
-        setBlockedIds(snapshot.blockedIds);
-        setReports(snapshot.reports);
-      })
-      .catch((error) => {
-        console.warn('[Supabase] Initial hydration failed, using cached state:', error);
-      });
+
+    const hydrateFromSupabase = () => {
+      void dataService
+        .syncAllFromSupabase()
+        .then((snapshot) => {
+          if (cancelled || !snapshot) return;
+          setNeighbors(snapshot.neighbors);
+          setOpenTables(snapshot.openTables);
+          setJoinedTableIds(snapshot.joinedTableIds);
+          setWaitlistTableIds(snapshot.waitlistTableIds);
+          setSentRequests(snapshot.sentRequests);
+          setFavoritePersonIds(snapshot.favoritePersonIds);
+          setFavoriteTableIds(snapshot.favoriteTableIds);
+          setBlockedIds(snapshot.blockedIds);
+          setReports(snapshot.reports);
+        })
+        .catch((error) => {
+          console.warn('[Supabase] Initial hydration failed, using cached state:', error);
+        });
+    };
+
+    hydrateFromSupabase();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      hydrateFromSupabase();
+    });
+
     return () => {
       cancelled = true;
+      subscription.unsubscribe();
     };
   }, []);
 
@@ -334,6 +351,12 @@ export default function App() {
     } else if (pathname === '/me') {
       title = 'My Activity · ThirdPlace Kenya';
       description = 'View meetup requests sent, open tables joined, and neighbor cards you posted.';
+    } else if (pathname === '/signin' || pathname === '/login') {
+      title = 'Sign In · ThirdPlace Kenya';
+      description = 'Sign in to your ThirdPlace Kenya account.';
+    } else if (pathname === '/signup') {
+      title = 'Create Account · ThirdPlace Kenya';
+      description = 'Create your ThirdPlace Kenya account.';
     } else if (pathname !== '/') {
       title = 'Page Not Found · ThirdPlace Kenya';
       description = 'The page you requested could not be found on ThirdPlace Kenya.';
@@ -667,25 +690,31 @@ export default function App() {
         />
         <Route
           path="/post"
-          element={<PostDetails onBack={() => navigateBrowse('all')} onPublishNeighbor={handleAddNeighbor} />}
+          element={
+            <ProtectedRoute>
+              <PostDetails onBack={() => navigateBrowse('all')} onPublishNeighbor={handleAddNeighbor} />
+            </ProtectedRoute>
+          }
         />
         <Route
           path="/me"
           element={
-            <MyActivityPage
-              requests={sentRequests}
-              tables={openTables}
-              joinedTableIds={joinedTableIds}
-              neighbors={neighbors}
-              favoritePersonIds={favoritePersonIds}
-              favoriteTableIds={favoriteTableIds}
-              onCancelRequest={handleCancelRequest}
-              onSimulateAcceptRequest={handleSimulateAcceptRequest}
-              onLeaveTable={handleToggleJoinTable}
-              onDeleteOwnPost={handleDeleteOwnPost}
-              onToggleFavoritePerson={handleToggleFavoritePerson}
-              onToggleFavoriteTable={handleToggleFavoriteTable}
-            />
+            <ProtectedRoute>
+              <MyActivityPage
+                requests={sentRequests}
+                tables={openTables}
+                joinedTableIds={joinedTableIds}
+                neighbors={neighbors}
+                favoritePersonIds={favoritePersonIds}
+                favoriteTableIds={favoriteTableIds}
+                onCancelRequest={handleCancelRequest}
+                onSimulateAcceptRequest={handleSimulateAcceptRequest}
+                onLeaveTable={handleToggleJoinTable}
+                onDeleteOwnPost={handleDeleteOwnPost}
+                onToggleFavoritePerson={handleToggleFavoritePerson}
+                onToggleFavoriteTable={handleToggleFavoriteTable}
+              />
+            </ProtectedRoute>
           }
         />
         <Route
@@ -752,6 +781,9 @@ export default function App() {
             />
           }
         />
+        <Route path="/login" element={<SignInPage onNotify={addToast} />} />
+        <Route path="/signin" element={<SignInPage onNotify={addToast} />} />
+        <Route path="/signup" element={<SignUpPage onNotify={addToast} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 

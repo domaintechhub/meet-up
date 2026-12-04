@@ -39,6 +39,12 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
           <Link to="/me" className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors">
             My activity
           </Link>
+          <Link to="/login" className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors">
+            Sign in
+          </Link>
+          <Link to="/signup" className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors">
+            Sign up
+          </Link>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-gutter-md text-center sm:text-left">

@@ -1,0 +1,264 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Sprout } from 'lucide-react';
+import authTerracottaPlants from '../assets/images/auth_terracotta_plants_1796415412077.jpg';
+import authWelcomeScene from '../assets/images/auth_welcome_scene_1796415410792.jpg';
+import { isValidEmail } from '../lib/validation';
+import { supabase } from '../supabaseClient';
+
+interface SignInPageProps {
+  onNotify?: (message: string, variant?: 'success' | 'info') => void;
+}
+
+interface SignInLocationState {
+  fromSignup?: boolean;
+  email?: string;
+}
+
+export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const initialState = location.state as SignInLocationState | null;
+
+  const [email, setEmail] = useState(initialState?.email ?? '');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [signupSuccessMessage, setSignupSuccessMessage] = useState<string | null>(
+    initialState?.fromSignup
+      ? 'Your account has been created. Please check your email and verify your address before logging in.'
+      : null,
+  );
+  const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
+  const [plantsImgFailed, setPlantsImgFailed] = useState(false);
+
+  useEffect(() => {
+    const state = location.state as SignInLocationState | null;
+    if (state?.email) {
+      setEmail(state.email);
+    }
+    if (state?.fromSignup) {
+      setSignupSuccessMessage(
+        'Your account has been created. Please check your email and verify your address before logging in.',
+      );
+    }
+  }, [location.state]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const trimmedEmail = email.trim();
+    if (!isValidEmail(trimmedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setErrorMessage('Please enter your password.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMessage(
+        'Supabase is not configured yet. Add your project URL in src/supabaseClient.js first.',
+      );
+      return;
+    }
+
+    setErrorMessage(null);
+    setSignupSuccessMessage(null);
+    setIsSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      if (!data.session) {
+        setErrorMessage('Check your email and confirm your account before logging in.');
+        return;
+      }
+
+      onNotify?.('Signed in to ThirdPlace.', 'success');
+      navigate('/');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to sign in right now.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-page-margin py-6 md:py-12 flex flex-col justify-center gap-4 focus:outline-none"
+    >
+      <div>
+        <Link
+          to="/"
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-tertiary transition-colors duration-state-change rounded-full"
+        >
+          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
+          <span>Back home</span>
+        </Link>
+      </div>
+
+      <div className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+        <aside className="hidden lg:flex lg:col-span-5 bg-light-surface-container-low/65 border-r border-light-outline-variant/70 px-10 py-12 flex-col items-center justify-between text-center gap-8">
+          <div className="flex flex-col items-center gap-1">
+            <p className="font-body text-title-lg text-light-on-surface">Hello! Welcome to</p>
+            <p className="font-headline text-headline-lg text-light-tertiary tracking-tight">
+              ThirdPlace
+            </p>
+          </div>
+
+          <div className="w-full max-w-[270px] aspect-square flex items-center justify-center">
+            {welcomeImgFailed ? (
+              <div className="w-48 h-48 rounded-full bg-light-surface-container flex items-center justify-center text-light-tertiary">
+                <Sprout className="w-16 h-16" aria-hidden="true" />
+              </div>
+            ) : (
+              <img
+                src={authWelcomeScene}
+                alt="Neighbor watering potted plants in warm terracotta pots"
+                referrerPolicy="no-referrer"
+                onError={() => setWelcomeImgFailed(true)}
+                className="w-full h-full object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+            )}
+          </div>
+
+          <div className="flex flex-col items-center gap-2 max-w-[28ch]">
+            <p className="font-title text-title-md text-light-on-surface">
+              Your neighborhood table awaits
+            </p>
+            <p className="font-body text-body-md text-light-on-surface-variant text-balance">
+              Sign in to manage your neighbor card, requests, and saved open tables.
+            </p>
+          </div>
+        </aside>
+
+        <section className="lg:col-span-7 px-6 pt-8 pb-4 sm:px-12 sm:pt-11 sm:pb-5 flex flex-col justify-between gap-6">
+          <div className="w-full max-w-[400px] mx-auto flex flex-col gap-7">
+            <div className="text-center flex flex-col gap-1.5">
+              <p className="lg:hidden font-label text-label-md text-light-tertiary">
+                Hello! Welcome to ThirdPlace
+              </p>
+              <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+                Sign in to your account
+              </h1>
+            </div>
+
+            {signupSuccessMessage && (
+              <p
+                role="status"
+                className="font-body text-body-sm text-light-tertiary bg-light-surface-container-low border border-light-tertiary/35 rounded-lg px-3.5 py-2.5 flex items-start gap-2.5"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{signupSuccessMessage}</span>
+              </p>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  placeholder="Your e-mail here"
+                  className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className="font-label text-label-md text-light-on-surface">Password</span>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Your password here"
+                    className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                  />
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </label>
+
+              <div className="pt-3 flex flex-col items-center gap-3">
+                <button
+                  type="submit"
+                  data-no-glass="true"
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
+                >
+                  {isSubmitting ? 'Signing in...' : 'Sign in'}
+                </button>
+
+                {errorMessage && (
+                  <p
+                    role="alert"
+                    className="w-full font-body text-body-sm text-light-error bg-light-error-container/50 border border-light-error/30 rounded-md px-3 py-2 flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{errorMessage}</span>
+                  </p>
+                )}
+
+                <p className="font-body text-body-sm text-light-on-surface-variant text-center">
+                  Don&apos;t have an account?{' '}
+                  <Link
+                    to="/signup"
+                    className="font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                  >
+                    Sign up
+                  </Link>
+                </p>
+              </div>
+            </form>
+          </div>
+
+          <div className="w-full flex justify-center pt-1">
+            {plantsImgFailed ? null : (
+              <img
+                src={authTerracottaPlants}
+                alt="Potted green plants in patterned terracotta pots"
+                referrerPolicy="no-referrer"
+                onError={() => setPlantsImgFailed(true)}
+                className="w-36 sm:w-44 h-auto object-contain mix-blend-multiply select-none pointer-events-none"
+              />
+            )}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+};

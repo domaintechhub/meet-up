@@ -29,8 +29,6 @@ import type {
   SafetyReportStatus,
 } from '../types';
 
-const CLIENT_ID_STORAGE_KEY = 'thirdplace_client_id_v1';
-
 export function generateStableId(prefix?: string): string {
   const raw =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -39,26 +37,34 @@ export function generateStableId(prefix?: string): string {
   return prefix ? `${prefix}-${raw}` : raw;
 }
 
-export function getClientId(): string {
-  if (typeof window === 'undefined') return 'server-client';
-  try {
-    const existing = window.localStorage.getItem(CLIENT_ID_STORAGE_KEY);
-    if (existing && existing.trim()) return existing;
-    const created = generateStableId('client');
-    window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, created);
-    return created;
-  } catch {
-    return generateStableId('client');
-  }
-}
-
 export function isBackendEnabled(): boolean {
   return Boolean(isSupabaseConfigured && supabase);
 }
 
-function runSupabaseTask(label: string, task: () => Promise<void>): void {
+async function getAuthenticatedUserId(): Promise<string | null> {
+  if (!supabase || !isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return null;
+    return data.user.id;
+  } catch {
+    return null;
+  }
+}
+
+function runSupabaseUserTask(
+  label: string,
+  task: (userId: string) => Promise<void>,
+): void {
   if (!supabase || !isSupabaseConfigured) return;
-  void task().catch((error) => {
+  void (async () => {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) {
+      console.info(`[Supabase] Skipped "${label}" because no authenticated session is active.`);
+      return;
+    }
+    await task(userId);
+  })().catch((error) => {
     console.warn(`[Supabase] ${label} failed, kept local state:`, error);
   });
 }
@@ -131,10 +137,10 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 // Supabase Row Mappers
 // ---------------------------------------------------------------------------
 
-function mapNeighborToRow(neighbor: Neighbor, clientId: string) {
+function mapNeighborToRow(neighbor: Neighbor, userId: string) {
   return {
     id: neighbor.id,
-    client_id: clientId,
+    user_id: userId,
     name: neighbor.name,
     initials: neighbor.initials ?? null,
     avatar_url: neighbor.avatarUrl ?? null,
@@ -162,7 +168,7 @@ function mapNeighborToRow(neighbor: Neighbor, clientId: string) {
   };
 }
 
-function mapRowToNeighbor(row: Record<string, unknown>, clientId: string): Neighbor {
+function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): Neighbor {
   const nextTimeIso = String(row.next_time_iso || new Date().toISOString());
   const memberSinceIso = String(row.member_since_iso || row.created_at || new Date().toISOString());
   const neighborhood = String(row.neighborhood || 'Kilimani');
@@ -190,16 +196,16 @@ function mapRowToNeighbor(row: Record<string, unknown>, clientId: string): Neigh
     defaultSpot: String(row.default_spot || neighborhood),
     openTimes: Array.isArray(row.open_times) ? (row.open_times as OpenTimeSlot[]) : [],
     favoriteSpots: Array.isArray(row.favorite_spots) ? (row.favorite_spots as LocalSpot[]) : [],
-    isOwnPost: String(row.client_id || '') === clientId,
+    isOwnPost: Boolean(userId && String(row.user_id || '') === userId),
     contactEmail: typeof row.contact_email === 'string' ? row.contact_email : undefined,
     contactPhone: typeof row.contact_phone === 'string' ? row.contact_phone : undefined,
   };
 }
 
-function mapOpenTableToRow(table: OpenTable, clientId: string) {
+function mapOpenTableToRow(table: OpenTable, userId: string) {
   return {
     id: table.id,
-    client_id: clientId,
+    user_id: userId,
     title: table.title,
     place_name: table.placeName,
     city: table.city,
@@ -226,7 +232,7 @@ function mapOpenTableToRow(table: OpenTable, clientId: string) {
   };
 }
 
-function mapRowToOpenTable(row: Record<string, unknown>, clientId: string): OpenTable {
+function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null): OpenTable {
   return {
     id: String(row.id),
     title: String(row.title || ''),
@@ -252,7 +258,7 @@ function mapRowToOpenTable(row: Record<string, unknown>, clientId: string): Open
     hostName: String(row.host_name || ''),
     createdAtIso: String(row.created_at || new Date().toISOString()),
     status: (row.status as OpenTableStatus) || 'open',
-    isOwnTable: String(row.client_id || '') === clientId,
+    isOwnTable: Boolean(userId && String(row.user_id || '') === userId),
   };
 }
 
@@ -285,7 +291,7 @@ function mapRowToSafetyReport(row: Record<string, unknown>): SafetyReport {
 }
 
 // ---------------------------------------------------------------------------
-// Initial Hydration from Supabase
+// 1. Load Data from Supabase (Public Directory + Authenticated User Rows)
 // ---------------------------------------------------------------------------
 
 export interface SupabaseHydrationSnapshot {
@@ -303,52 +309,71 @@ export interface SupabaseHydrationSnapshot {
 export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot | null> {
   if (!supabase || !isSupabaseConfigured) return null;
 
-  const clientId = getClientId();
-  const [
-    neighborsRes,
-    tablesRes,
-    rsvpsRes,
-    requestsRes,
-    favoritesRes,
-    blockedRes,
-    reportsRes,
-  ] = await Promise.all([
+  const userId = await getAuthenticatedUserId();
+
+  const [neighborsRes, tablesRes] = await Promise.all([
     supabase.from('neighbors').select('*').order('created_at', { ascending: false }),
     supabase.from('open_tables').select('*').order('created_at', { ascending: false }),
-    supabase.from('table_rsvps').select('table_id, kind').eq('client_id', clientId),
-    supabase
-      .from('meetup_requests')
-      .select('*')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false }),
-    supabase.from('favorites').select('target_type, target_id').eq('client_id', clientId),
-    supabase.from('blocked_neighbors').select('person_id').eq('client_id', clientId),
-    supabase
-      .from('safety_reports')
-      .select('*')
-      .eq('client_id', clientId)
-      .order('created_at', { ascending: false }),
   ]);
 
   let neighbors = getNeighbors();
   if (!neighborsRes.error && Array.isArray(neighborsRes.data)) {
     const remoteNeighbors = neighborsRes.data.map((row) =>
-      mapRowToNeighbor(row as Record<string, unknown>, clientId),
+      mapRowToNeighbor(row as Record<string, unknown>, userId),
     );
     const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
-    writeStorage(STORAGE_KEYS.neighbors, dedupeById([...ownRemote, ...readUserNeighbors()]));
-    neighbors = dedupeById([...remoteNeighbors, ...readUserNeighbors(), ...getSeedNeighbors()]);
+    writeStorage(STORAGE_KEYS.neighbors, ownRemote);
+    neighbors = dedupeById([...remoteNeighbors, ...getSeedNeighbors()]);
   }
 
   let openTables = getOpenTables();
   if (!tablesRes.error && Array.isArray(tablesRes.data)) {
     const remoteTables = tablesRes.data.map((row) =>
-      mapRowToOpenTable(row as Record<string, unknown>, clientId),
+      mapRowToOpenTable(row as Record<string, unknown>, userId),
     );
     const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
-    writeStorage(STORAGE_KEYS.openTables, dedupeById([...ownRemoteTables, ...readUserOpenTables()]));
-    openTables = dedupeById([...remoteTables, ...readUserOpenTables(), ...SEED_OPEN_TABLES]);
+    writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
+    openTables = dedupeById([...remoteTables, ...SEED_OPEN_TABLES]);
   }
+
+  // If no user is signed in, clear user-owned private lists
+  if (!userId) {
+    writeStorage(STORAGE_KEYS.joinedTables, []);
+    writeStorage(STORAGE_KEYS.waitlistTables, []);
+    writeStorage(STORAGE_KEYS.sentRequests, []);
+    writeStorage(STORAGE_KEYS.favoritesPeople, []);
+    writeStorage(STORAGE_KEYS.favoritesTables, []);
+    writeStorage(STORAGE_KEYS.blockedIds, []);
+    writeStorage(STORAGE_KEYS.reports, []);
+
+    return {
+      neighbors,
+      openTables,
+      joinedTableIds: [],
+      waitlistTableIds: [],
+      sentRequests: [],
+      favoritePersonIds: [],
+      favoriteTableIds: [],
+      blockedIds: [],
+      reports: [],
+    };
+  }
+
+  const [rsvpsRes, requestsRes, favoritesRes, blockedRes, reportsRes] = await Promise.all([
+    supabase.from('table_rsvps').select('table_id, kind').eq('user_id', userId),
+    supabase
+      .from('meetup_requests')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false }),
+    supabase.from('favorites').select('target_type, target_id').eq('user_id', userId),
+    supabase.from('blocked_neighbors').select('person_id').eq('user_id', userId),
+    supabase
+      .from('safety_reports')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false }),
+  ]);
 
   let joinedTableIds = getJoinedTableIds();
   let waitlistTableIds = getWaitlistTableIds();
@@ -410,7 +435,7 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 }
 
 // ---------------------------------------------------------------------------
-// Neighbors
+// 2. Neighbors CRUD (Load, Create, Update, Delete)
 // ---------------------------------------------------------------------------
 
 export function getNeighbors(): Neighbor[] {
@@ -422,12 +447,67 @@ export function createNeighbor(neighbor: Neighbor): Neighbor[] {
   const nextUserNeighbors = [record, ...readUserNeighbors()];
   writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
 
-  runSupabaseTask('insert neighbor', async () => {
+  runSupabaseUserTask('create neighbor', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('neighbors')
-      .upsert(mapNeighborToRow(record, getClientId()), { onConflict: 'id' });
+      .upsert(mapNeighborToRow(record, userId), { onConflict: 'id' });
+    if (error) throw error;
+  });
+
+  return dedupeById([...nextUserNeighbors, ...getSeedNeighbors()]);
+}
+
+export function updateNeighbor(
+  personId: string,
+  updates: Partial<
+    Pick<
+      Neighbor,
+      | 'name'
+      | 'neighborhood'
+      | 'cardBio'
+      | 'fullBio'
+      | 'defaultSpot'
+      | 'nextTimeIso'
+      | 'nextTime'
+      | 'status'
+      | 'statusLabel'
+      | 'freeToday'
+      | 'tags'
+      | 'topics'
+    >
+  >,
+): Neighbor[] {
+  const nextUserNeighbors = readUserNeighbors().map((n) =>
+    n.id === personId ? { ...n, ...updates } : n,
+  );
+  writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
+
+  runSupabaseUserTask('update neighbor', async (userId) => {
+    const client = supabase;
+    if (!client) return;
+    const payload: Record<string, unknown> = {};
+    if (updates.name !== undefined) payload.name = updates.name;
+    if (updates.neighborhood !== undefined) payload.neighborhood = updates.neighborhood;
+    if (updates.cardBio !== undefined) payload.card_bio = updates.cardBio;
+    if (updates.fullBio !== undefined) payload.full_bio = updates.fullBio;
+    if (updates.defaultSpot !== undefined) payload.default_spot = updates.defaultSpot;
+    if (updates.nextTimeIso !== undefined) payload.next_time_iso = updates.nextTimeIso;
+    if (updates.nextTime !== undefined) payload.next_time = updates.nextTime;
+    if (updates.status !== undefined) payload.status = updates.status;
+    if (updates.statusLabel !== undefined) payload.status_label = updates.statusLabel;
+    if (updates.freeToday !== undefined) payload.free_today = updates.freeToday;
+    if (updates.tags !== undefined) payload.tags = updates.tags;
+    if (updates.topics !== undefined) payload.topics = updates.topics;
+
+    if (Object.keys(payload).length === 0) return;
+
+    const { error } = await client
+      .from('neighbors')
+      .update(payload)
+      .eq('id', personId)
+      .eq('user_id', userId);
     if (error) throw error;
   });
 
@@ -438,14 +518,14 @@ export function deleteNeighbor(personId: string): Neighbor[] {
   const nextUserNeighbors = readUserNeighbors().filter((n) => n.id !== personId);
   writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
 
-  runSupabaseTask('delete neighbor', async () => {
+  runSupabaseUserTask('delete neighbor', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('neighbors')
       .delete()
       .eq('id', personId)
-      .eq('client_id', getClientId());
+      .eq('user_id', userId);
     if (error) throw error;
   });
 
@@ -453,7 +533,7 @@ export function deleteNeighbor(personId: string): Neighbor[] {
 }
 
 // ---------------------------------------------------------------------------
-// Open Tables
+// 3. Open Tables & RSVPs CRUD (Load, Create, Update, Delete)
 // ---------------------------------------------------------------------------
 
 export function getOpenTables(): OpenTable[] {
@@ -465,12 +545,69 @@ export function createOpenTable(table: OpenTable): OpenTable[] {
   const nextUserTables = [record, ...readUserOpenTables()];
   writeStorage(STORAGE_KEYS.openTables, nextUserTables);
 
-  runSupabaseTask('insert open table', async () => {
+  runSupabaseUserTask('create open table', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('open_tables')
-      .upsert(mapOpenTableToRow(record, getClientId()), { onConflict: 'id' });
+      .upsert(mapOpenTableToRow(record, userId), { onConflict: 'id' });
+    if (error) throw error;
+  });
+
+  return dedupeById([...nextUserTables, ...SEED_OPEN_TABLES]);
+}
+
+export function updateOpenTable(
+  tableId: string,
+  updates: Partial<
+    Pick<
+      OpenTable,
+      'title' | 'placeName' | 'schedule' | 'scheduleIso' | 'description' | 'capacity' | 'status'
+    >
+  >,
+): OpenTable[] {
+  const nextUserTables = readUserOpenTables().map((t) =>
+    t.id === tableId ? { ...t, ...updates } : t,
+  );
+  writeStorage(STORAGE_KEYS.openTables, nextUserTables);
+
+  runSupabaseUserTask('update open table', async (userId) => {
+    const client = supabase;
+    if (!client) return;
+    const payload: Record<string, unknown> = {};
+    if (updates.title !== undefined) payload.title = updates.title;
+    if (updates.placeName !== undefined) payload.place_name = updates.placeName;
+    if (updates.schedule !== undefined) payload.schedule = updates.schedule;
+    if (updates.scheduleIso !== undefined) payload.schedule_iso = updates.scheduleIso;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.capacity !== undefined) payload.capacity = updates.capacity;
+    if (updates.status !== undefined) payload.status = updates.status;
+
+    if (Object.keys(payload).length === 0) return;
+
+    const { error } = await client
+      .from('open_tables')
+      .update(payload)
+      .eq('id', tableId)
+      .eq('user_id', userId);
+    if (error) throw error;
+  });
+
+  return dedupeById([...nextUserTables, ...SEED_OPEN_TABLES]);
+}
+
+export function deleteOpenTable(tableId: string): OpenTable[] {
+  const nextUserTables = readUserOpenTables().filter((t) => t.id !== tableId);
+  writeStorage(STORAGE_KEYS.openTables, nextUserTables);
+
+  runSupabaseUserTask('delete open table', async (userId) => {
+    const client = supabase;
+    if (!client) return;
+    const { error } = await client
+      .from('open_tables')
+      .delete()
+      .eq('id', tableId)
+      .eq('user_id', userId);
     if (error) throw error;
   });
 
@@ -488,24 +625,23 @@ export function toggleJoinTable(tableId: string): { ids: string[]; joined: boole
   const ids = isJoined ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeStorage(STORAGE_KEYS.joinedTables, ids);
 
-  runSupabaseTask('toggle table join', async () => {
+  runSupabaseUserTask('toggle table join', async (userId) => {
     const client = supabase;
     if (!client) return;
-    const clientId = getClientId();
     if (isJoined) {
       const { error } = await client
         .from('table_rsvps')
         .delete()
         .eq('table_id', tableId)
-        .eq('client_id', clientId)
+        .eq('user_id', userId)
         .eq('kind', 'joined');
       if (error) throw error;
     } else {
       const { error } = await client
         .from('table_rsvps')
         .upsert(
-          { table_id: tableId, client_id: clientId, kind: 'joined' },
-          { onConflict: 'table_id,client_id,kind' },
+          { table_id: tableId, user_id: userId, kind: 'joined' },
+          { onConflict: 'table_id,user_id,kind' },
         );
       if (error) throw error;
     }
@@ -525,24 +661,23 @@ export function toggleWaitlistTable(tableId: string): { ids: string[]; waitliste
   const ids = isWaitlisted ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeStorage(STORAGE_KEYS.waitlistTables, ids);
 
-  runSupabaseTask('toggle table waitlist', async () => {
+  runSupabaseUserTask('toggle table waitlist', async (userId) => {
     const client = supabase;
     if (!client) return;
-    const clientId = getClientId();
     if (isWaitlisted) {
       const { error } = await client
         .from('table_rsvps')
         .delete()
         .eq('table_id', tableId)
-        .eq('client_id', clientId)
+        .eq('user_id', userId)
         .eq('kind', 'waitlist');
       if (error) throw error;
     } else {
       const { error } = await client
         .from('table_rsvps')
         .upsert(
-          { table_id: tableId, client_id: clientId, kind: 'waitlist' },
-          { onConflict: 'table_id,client_id,kind' },
+          { table_id: tableId, user_id: userId, kind: 'waitlist' },
+          { onConflict: 'table_id,user_id,kind' },
         );
       if (error) throw error;
     }
@@ -552,7 +687,7 @@ export function toggleWaitlistTable(tableId: string): { ids: string[]; waitliste
 }
 
 // ---------------------------------------------------------------------------
-// Meetup Requests
+// 4. Meetup Requests CRUD (Load, Create, Update, Delete)
 // ---------------------------------------------------------------------------
 
 export function getSentRequests(): MeetupRequest[] {
@@ -565,13 +700,13 @@ export function sendMeetupRequest(request: MeetupRequest): MeetupRequest[] {
   const next = [record, ...getSentRequests()];
   writeStorage(STORAGE_KEYS.sentRequests, next);
 
-  runSupabaseTask('insert meetup request', async () => {
+  runSupabaseUserTask('create meetup request', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client.from('meetup_requests').upsert(
       {
         id: record.id,
-        client_id: getClientId(),
+        user_id: userId,
         person_id: record.personId,
         person_name: record.personName,
         person_avatar_url: record.personAvatarUrl ?? null,
@@ -595,14 +730,14 @@ export function cancelMeetupRequest(requestId: string): MeetupRequest[] {
   const next = getSentRequests().filter((r) => r.id !== requestId);
   writeStorage(STORAGE_KEYS.sentRequests, next);
 
-  runSupabaseTask('cancel meetup request', async () => {
+  runSupabaseUserTask('delete meetup request', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('meetup_requests')
       .delete()
       .eq('id', requestId)
-      .eq('client_id', getClientId());
+      .eq('user_id', userId);
     if (error) throw error;
   });
 
@@ -615,14 +750,14 @@ export function acceptMeetupRequest(requestId: string): MeetupRequest[] {
   );
   writeStorage(STORAGE_KEYS.sentRequests, next);
 
-  runSupabaseTask('accept meetup request', async () => {
+  runSupabaseUserTask('update meetup request status', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('meetup_requests')
       .update({ status: 'accepted' })
       .eq('id', requestId)
-      .eq('client_id', getClientId());
+      .eq('user_id', userId);
     if (error) throw error;
   });
 
@@ -630,7 +765,7 @@ export function acceptMeetupRequest(requestId: string): MeetupRequest[] {
 }
 
 // ---------------------------------------------------------------------------
-// Favorites
+// 5. Favorites CRUD (Load, Create, Delete)
 // ---------------------------------------------------------------------------
 
 export function getFavoritePersonIds(): string[] {
@@ -644,15 +779,14 @@ export function toggleFavoritePerson(personId: string): { ids: string[]; isFavor
   const ids = exists ? current.filter((id) => id !== personId) : [...current, personId];
   writeStorage(STORAGE_KEYS.favoritesPeople, ids);
 
-  runSupabaseTask('toggle favorite person', async () => {
+  runSupabaseUserTask('toggle favorite person', async (userId) => {
     const client = supabase;
     if (!client) return;
-    const clientId = getClientId();
     if (exists) {
       const { error } = await client
         .from('favorites')
         .delete()
-        .eq('client_id', clientId)
+        .eq('user_id', userId)
         .eq('target_type', 'person')
         .eq('target_id', personId);
       if (error) throw error;
@@ -660,8 +794,8 @@ export function toggleFavoritePerson(personId: string): { ids: string[]; isFavor
       const { error } = await client
         .from('favorites')
         .upsert(
-          { client_id: clientId, target_type: 'person', target_id: personId },
-          { onConflict: 'client_id,target_type,target_id' },
+          { user_id: userId, target_type: 'person', target_id: personId },
+          { onConflict: 'user_id,target_type,target_id' },
         );
       if (error) throw error;
     }
@@ -681,15 +815,14 @@ export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorit
   const ids = exists ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeStorage(STORAGE_KEYS.favoritesTables, ids);
 
-  runSupabaseTask('toggle favorite table', async () => {
+  runSupabaseUserTask('toggle favorite table', async (userId) => {
     const client = supabase;
     if (!client) return;
-    const clientId = getClientId();
     if (exists) {
       const { error } = await client
         .from('favorites')
         .delete()
-        .eq('client_id', clientId)
+        .eq('user_id', userId)
         .eq('target_type', 'table')
         .eq('target_id', tableId);
       if (error) throw error;
@@ -697,8 +830,8 @@ export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorit
       const { error } = await client
         .from('favorites')
         .upsert(
-          { client_id: clientId, target_type: 'table', target_id: tableId },
-          { onConflict: 'client_id,target_type,target_id' },
+          { user_id: userId, target_type: 'table', target_id: tableId },
+          { onConflict: 'user_id,target_type,target_id' },
         );
       if (error) throw error;
     }
@@ -708,7 +841,7 @@ export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorit
 }
 
 // ---------------------------------------------------------------------------
-// Trust & Safety (Blocks & Reports)
+// 6. Trust & Safety (Blocks & Reports)
 // ---------------------------------------------------------------------------
 
 export function getBlockedNeighborIds(): string[] {
@@ -721,14 +854,14 @@ export function blockNeighbor(personId: string): string[] {
   const next = current.includes(personId) ? current : [...current, personId];
   writeStorage(STORAGE_KEYS.blockedIds, next);
 
-  runSupabaseTask('block neighbor', async () => {
+  runSupabaseUserTask('block neighbor', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('blocked_neighbors')
       .upsert(
-        { client_id: getClientId(), person_id: personId },
-        { onConflict: 'client_id,person_id' },
+        { user_id: userId, person_id: personId },
+        { onConflict: 'user_id,person_id' },
       );
     if (error) throw error;
   });
@@ -740,13 +873,13 @@ export function unblockNeighbor(personId: string): string[] {
   const next = getBlockedNeighborIds().filter((id) => id !== personId);
   writeStorage(STORAGE_KEYS.blockedIds, next);
 
-  runSupabaseTask('unblock neighbor', async () => {
+  runSupabaseUserTask('unblock neighbor', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client
       .from('blocked_neighbors')
       .delete()
-      .eq('client_id', getClientId())
+      .eq('user_id', userId)
       .eq('person_id', personId);
     if (error) throw error;
   });
@@ -776,13 +909,13 @@ export function submitReport(
   const nextReports = [record, ...getReports()];
   writeStorage(STORAGE_KEYS.reports, nextReports);
 
-  runSupabaseTask('insert safety report', async () => {
+  runSupabaseUserTask('create safety report', async (userId) => {
     const client = supabase;
     if (!client) return;
     const { error } = await client.from('safety_reports').upsert(
       {
         id: record.id,
-        client_id: getClientId(),
+        user_id: userId,
         person_id: record.personId,
         person_name: record.personName,
         reason: record.reason,
@@ -800,28 +933,31 @@ export function submitReport(
 }
 
 // ---------------------------------------------------------------------------
-// Media Upload
+// 7. Media Upload (User-Scoped Storage Path)
 // ---------------------------------------------------------------------------
 
 export async function uploadProfilePhoto(photo: Blob): Promise<string> {
   if (supabase && isSupabaseConfigured) {
-    const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
-    const path = `${getClientId()}/${generateStableId('avatar')}.${ext}`;
-    try {
-      const { error } = await supabase.storage.from('avatars').upload(path, photo, {
-        contentType: photo.type || 'image/jpeg',
-        upsert: false,
-      });
-      if (!error) {
-        const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-        if (data?.publicUrl) {
-          return data.publicUrl;
+    const userId = await getAuthenticatedUserId();
+    if (userId) {
+      const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
+      const path = `${userId}/${generateStableId('avatar')}.${ext}`;
+      try {
+        const { error } = await supabase.storage.from('avatars').upload(path, photo, {
+          contentType: photo.type || 'image/jpeg',
+          upsert: false,
+        });
+        if (!error) {
+          const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+          if (data?.publicUrl) {
+            return data.publicUrl;
+          }
+        } else {
+          console.warn('[Supabase] Avatar upload failed, using local object URL:', error.message);
         }
-      } else {
-        console.warn('[Supabase] Avatar upload failed, using local object URL:', error.message);
+      } catch (err) {
+        console.warn('[Supabase] Avatar upload failed, using local object URL:', err);
       }
-    } catch (err) {
-      console.warn('[Supabase] Avatar upload failed, using local object URL:', err);
     }
   }
   return URL.createObjectURL(photo);
