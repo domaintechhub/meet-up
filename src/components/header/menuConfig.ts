@@ -18,9 +18,9 @@ export interface DropdownConfig {
 }
 
 export function getPanelWidth(key: DropdownKey): number {
-  if (key === 'people') return 560;
-  if (key === 'tables') return 460;
-  return 430;
+  if (key === 'people') return 640;
+  if (key === 'tables') return 480;
+  return 460;
 }
 
 export function buildMenuConfig(handlers: {
