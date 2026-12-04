@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Flag, ShieldBan, X } from 'lucide-react';
+import { validateSafetyReportInput } from '../lib/validation';
 import { Modal } from './Modal';
 
 interface ReportBlockModalProps {
@@ -31,6 +32,8 @@ export const ReportBlockModal: React.FC<ReportBlockModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const check = validateSafetyReportInput({ reason, note });
+    if (!check.valid) return;
     if (mode === 'block') {
       onConfirmBlock(reason);
     } else {

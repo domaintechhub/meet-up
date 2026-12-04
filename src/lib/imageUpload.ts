@@ -1,4 +1,10 @@
-export async function compressProfilePhoto(file: File, maxDimension = 800): Promise<string> {
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), type, quality);
+  });
+}
+
+export async function compressProfilePhoto(file: File, maxDimension = 800): Promise<Blob> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Please choose an image file (JPG, PNG, or WebP).');
   }
@@ -29,11 +35,17 @@ export async function compressProfilePhoto(file: File, maxDimension = 800): Prom
 
     ctx.drawImage(img, 0, 0, width, height);
 
-    const webpUrl = canvas.toDataURL('image/webp', 0.82);
-    if (webpUrl.startsWith('data:image/webp')) {
-      return webpUrl;
+    const webpBlob = await canvasToBlob(canvas, 'image/webp', 0.82);
+    if (webpBlob && webpBlob.type === 'image/webp') {
+      return webpBlob;
     }
-    return canvas.toDataURL('image/jpeg', 0.84);
+
+    const jpegBlob = await canvasToBlob(canvas, 'image/jpeg', 0.84);
+    if (jpegBlob) {
+      return jpegBlob;
+    }
+
+    throw new Error('Could not encode compressed image.');
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

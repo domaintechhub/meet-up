@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { KenyanCity, OpenTable, PlaceCategory } from '../../data/neighbors';
+import { generateStableId } from '../../lib/dataService';
 import { getNeighborhoodCoords } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
+import { validateOpenTableInput } from '../../lib/validation';
 import { Modal } from '../Modal';
 
 interface HostTableModalProps {
@@ -29,13 +31,21 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
 
   const handleCreateTable = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hostTitle.trim() || !hostPlace.trim() || !hostSchedule.trim() || !hostDescription.trim()) return;
+    const check = validateOpenTableInput({
+      placeName: hostPlace,
+      title: hostTitle,
+      schedule: hostSchedule,
+      description: hostDescription,
+      entryFeeKes: hostEntryFee,
+    });
+    if (!check.valid) return;
 
     const areaLabel = hostArea.trim() || hostCity;
     const parsedFee = Number.parseInt(hostEntryFee, 10);
     const entryFeeKes = Number.isFinite(parsedFee) && parsedFee > 0 ? parsedFee : 0;
+    const createdAtIso = new Date().toISOString();
     const newTable: OpenTable = {
-      id: `table-${Date.now()}`,
+      id: generateStableId('table'),
       title: hostTitle.trim(),
       placeName: hostPlace.trim(),
       city: hostCity,
@@ -56,6 +66,8 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       bestTime: hostSchedule.trim(),
       entryInfo: entryFeeKes > 0 ? `${formatKesFee(entryFeeKes, locale)} · Public venue` : 'Free entry · Public venue',
       hostName: 'You',
+      createdAtIso,
+      status: 'open',
       isOwnTable: true,
     };
 

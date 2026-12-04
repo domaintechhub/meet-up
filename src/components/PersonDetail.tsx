@@ -4,8 +4,10 @@ import { ArrowLeft, Calendar, CalendarPlus, CheckCircle2, Flag, Heart, MapPin, M
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
 import { formatMemberSince, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import { generateStableId } from '../lib/dataService';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
 import { downloadCalendarIcs } from '../lib/ics';
+import { validateMeetupRequestInput } from '../lib/validation';
 import { Coordinates, MeetupRequest } from '../types';
 import { MeetSafelyCard } from './MeetSafelyCard';
 import { Modal } from './Modal';
@@ -115,13 +117,26 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
 
   const handleOpenConfirm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!introNote.trim()) return;
+    const check = validateMeetupRequestInput({
+      personId: person.id,
+      spot: selectedSpot,
+      slotLabel: selectedSlot,
+      note: introNote,
+    });
+    if (!check.valid) return;
     setIsConfirmOpen(true);
   };
 
   const handleConfirmSend = () => {
+    const check = validateMeetupRequestInput({
+      personId: person.id,
+      spot: selectedSpot,
+      slotLabel: selectedSlot,
+      note: introNote,
+    });
+    if (!check.valid) return;
     const newRequest: MeetupRequest = {
-      id: `req-${person.id}-${Date.now()}`,
+      id: generateStableId('req'),
       personId: person.id,
       personName: person.name,
       personAvatarUrl: person.avatarUrl,

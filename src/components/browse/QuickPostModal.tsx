@@ -10,6 +10,7 @@ import {
   isSameLocalDay,
   TIME_SLOT_OPTIONS,
 } from '../../lib/dates';
+import { generateStableId } from '../../lib/dataService';
 import { computeNeighborDistanceKm, formatDistanceKm, getNeighborhoodCoords } from '../../lib/geo';
 import { isValidKenyanPhoneOrEmail } from '../../lib/validation';
 import { Coordinates } from '../../types';
@@ -84,7 +85,7 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
     const km = computeNeighborDistanceKm(postNeighborhood, coords, userCoords);
 
     const newNeighbor: Neighbor = {
-      id: `${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+      id: generateStableId('neighbor'),
       name: trimmedName,
       initials,
       neighborhood: postNeighborhood,
@@ -92,6 +93,8 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
       distanceLabel: `${postNeighborhood} · ${formatDistanceKm(km)}`,
       memberSinceIso,
       memberSince: `${postNeighborhood} · ${formatMemberSince(memberSinceIso)}`,
+      createdAtIso: memberSinceIso,
+      status: 'active',
       statusLabel: computeStatusBadge(nextTimeIso),
       freeToday: isToday,
       cardBio: trimmedBio,

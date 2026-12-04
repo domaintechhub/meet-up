@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, CheckCircle2, Shield, Trash2 } from 'lucide-react';
 import { KENYA_NEIGHBORHOODS, Neighbor } from '../data/neighbors';
 import {
@@ -10,6 +10,7 @@ import {
   isSameLocalDay,
   TIME_SLOT_OPTIONS,
 } from '../lib/dates';
+import { generateStableId, uploadProfilePhoto } from '../lib/dataService';
 import { computeNeighborDistanceKm, formatDistanceKm, getNeighborhoodCoords } from '../lib/geo';
 import { compressProfilePhoto } from '../lib/imageUpload';
 import { isValidKenyanPhoneOrEmail } from '../lib/validation';
@@ -43,11 +44,33 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
   const [timeSlot, setTimeSlot] = useState('');
   const [spot, setSpot] = useState('');
   const [contact, setContact] = useState('');
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(undefined);
+  const [photoFile, setPhotoFile] = useState<Blob | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | undefined>(undefined);
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
+  const previewUrlRef = useRef<string | undefined>(undefined);
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [publishedNeighborhood, setPublishedNeighborhood] = useState<string | null>(null);
+
+  useEffect(() => {
+    previewUrlRef.current = photoPreviewUrl;
+  }, [photoPreviewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
+
+  const clearPhotoSelection = () => {
+    if (photoPreviewUrl) {
+      URL.revokeObjectURL(photoPreviewUrl);
+    }
+    setPhotoFile(null);
+    setPhotoPreviewUrl(undefined);
+  };
 
   const toggleInterest = (interestId: string) => {
     setSelectedInterests((prev) => {
@@ -67,8 +90,13 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
     setIsCompressingPhoto(true);
     setErrors((prev) => ({ ...prev, photo: undefined }));
     try {
-      const compressed = await compressProfilePhoto(file, 800);
-      setPhotoDataUrl(compressed);
+      const compressedBlob = await compressProfilePhoto(file, 800);
+      if (photoPreviewUrl) {
+        URL.revokeObjectURL(photoPreviewUrl);
+      }
+      const previewUrl = URL.createObjectURL(compressedBlob);
+      setPhotoFile(compressedBlob);
+      setPhotoPreviewUrl(previewUrl);
     } catch (err) {
       setErrors((prev) => ({
         ...prev,
@@ -158,17 +186,20 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
     const mappedTopics = Array.from(new Set(selectedInterests.map((t) => topicMap[t] || t)));
     const trimmedName = name.trim();
     const trimmedBio = bio.trim();
+    const uploadedAvatarUrl = photoFile ? uploadProfilePhoto(photoFile) : undefined;
 
     onPublishNeighbor({
-      id: `${trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`,
+      id: generateStableId('neighbor'),
       name: trimmedName,
       initials,
-      avatarUrl: photoDataUrl,
+      avatarUrl: uploadedAvatarUrl,
       neighborhood,
       coords,
       distanceLabel: `${neighborhood} · ${formatDistanceKm(km)}`,
       memberSinceIso,
       memberSince: `${neighborhood} · ${formatMemberSince(memberSinceIso)}`,
+      createdAtIso: memberSinceIso,
+      status: 'active',
       statusLabel: computeStatusBadge(nextTimeIso),
       freeToday: isToday,
       cardBio: trimmedBio,
@@ -201,7 +232,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
     setTimeSlot('');
     setSpot('');
     setContact('');
-    setPhotoDataUrl(undefined);
+    clearPhotoSelection();
   };
 
   const bioLength = bio.trim().length;
@@ -332,7 +363,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
               <div className="flex flex-wrap items-center gap-3">
                 <label className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors cursor-pointer font-label text-label-md">
                   <Camera className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                  <span>{isCompressingPhoto ? 'Resizing photo...' : photoDataUrl ? 'Change photo' : 'Upload photo'}</span>
+                  <span>{isCompressingPhoto ? 'Resizing photo...' : photoPreviewUrl ? 'Change photo' : 'Upload photo'}</span>
                   <input
                     id="field-photo"
                     type="file"
@@ -344,10 +375,10 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                   />
                 </label>
 
-                {photoDataUrl && (
+                {photoPreviewUrl && (
                   <button
                     type="button"
-                    onClick={() => setPhotoDataUrl(undefined)}
+                    onClick={clearPhotoSelection}
                     className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-light-error hover:bg-light-surface-container-low font-label text-label-md cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -649,9 +680,9 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
             <div className="flex flex-col gap-3">
               <header className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {photoDataUrl ? (
+                  {photoPreviewUrl ? (
                     <img
-                      src={photoDataUrl}
+                      src={photoPreviewUrl}
                       alt="Uploaded profile preview"
                       width={48}
                       height={48}

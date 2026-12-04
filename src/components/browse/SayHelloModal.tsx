@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { generateStableId } from '../../lib/dataService';
+import { validateMeetupRequestInput } from '../../lib/validation';
 import { MeetupRequest } from '../../types';
 import { Modal } from '../Modal';
 
@@ -38,9 +40,16 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
 
   const handleHelloSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!target || !helloMessage.trim()) return;
+    if (!target) return;
+    const check = validateMeetupRequestInput({
+      personId: target.id,
+      spot: target.spot,
+      slotLabel: target.time,
+      note: helloMessage,
+    });
+    if (!check.valid) return;
     onSendRequest({
-      id: `req-${target.id}-${Date.now()}`,
+      id: generateStableId('req'),
       personId: target.id,
       personName: target.name,
       personAvatarUrl: target.avatarUrl,

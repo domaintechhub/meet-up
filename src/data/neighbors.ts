@@ -93,11 +93,14 @@ function createSeedNeighbor(input: {
     defaultSpot: input.defaultSpot,
     openTimes,
     favoriteSpots: input.favoriteSpots,
+    createdAtIso: input.memberSinceIso,
+    status: 'active',
+    isOwnPost: false,
     contactPhone: input.contactPhone,
   };
 }
 
-export function getInitialNeighbors(): Neighbor[] {
+export function getSeedNeighbors(): Neighbor[] {
   return [
     createSeedNeighbor({
       id: 'wanjiku-kamau',
@@ -259,10 +262,24 @@ export function getInitialNeighbors(): Neighbor[] {
   ];
 }
 
-export const INITIAL_NEIGHBORS: Neighbor[] = getInitialNeighbors();
+export const getInitialNeighbors = getSeedNeighbors;
+export const SEED_NEIGHBORS: Neighbor[] = getSeedNeighbors();
+export const INITIAL_NEIGHBORS: Neighbor[] = SEED_NEIGHBORS;
 
-export const OPEN_TABLES: OpenTable[] = [
-  {
+type SeedOpenTableInput = Omit<OpenTable, 'createdAtIso' | 'status' | 'isOwnTable'>;
+
+function createSeedOpenTable(input: SeedOpenTableInput): OpenTable {
+  const isFull = typeof input.capacity === 'number' && input.goingNum >= input.capacity;
+  return {
+    ...input,
+    createdAtIso: '2025-11-01T09:00:00.000Z',
+    status: isFull ? 'full' : 'open',
+    isOwnTable: false,
+  };
+}
+
+export const SEED_OPEN_TABLES: OpenTable[] = [
+  createSeedOpenTable({
     id: 'sketch-nyeri-coffee',
     title: 'Sketch & Nyeri Pour-Over',
     placeName: 'The Arbor Courtyard',
@@ -287,8 +304,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Late morning or golden hour',
     entryInfo: 'Free entry · Pay for what you order',
     hostName: 'Wanjiku Kamau',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'silent-reading-chai',
     title: 'Silent Reading & Masala Chai',
     placeName: 'Nairobi Arboretum',
@@ -313,8 +330,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Weekday late afternoon or Sunday',
     entryInfo: 'KES 65 citizen entry',
     hostName: 'Kamau Njoroge',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'karura-waterfall-walk',
     title: 'Morning Forest Trail & Mandazi',
     placeName: 'Karura Forest & The River Cafe',
@@ -339,8 +356,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Saturday or Sunday morning (8 AM to 11 AM)',
     entryInfo: 'KES 100 citizen park entry',
     hostName: 'Zawadi Mutua',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'k1-flea-bao',
     title: 'Sunday Craft Market & Bao Table',
     placeName: 'K1 Klubhouse Courtyard',
@@ -365,8 +382,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Sunday afternoon (12 PM to 5 PM)',
     entryInfo: 'Free entry',
     hostName: 'Otieno Ochieng',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'oldtown-kahawa-walk',
     title: 'Kahawa Tungu & Old Town Walk',
     placeName: 'Jahazi Coffee House & Waterfront',
@@ -391,8 +408,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Late afternoon before sunset',
     entryInfo: 'Free courtyard entry',
     hostName: 'Amina Hassan',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'dunga-sunset-jam',
     title: 'Lakeside Sunset & Acoustic Jam',
     placeName: 'Dunga Hill Camp',
@@ -417,8 +434,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Golden hour (4:30 PM to 7:00 PM)',
     entryInfo: 'Free entry · Casual dining',
     hostName: 'Kiprop Tanui',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'nakuru-menengai-coffee',
     title: 'Morning Pour-Over & Crater View',
     placeName: 'Rift Valley Roasters & Lookout',
@@ -443,8 +460,8 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Mid-morning (9:30 AM to 12:30 PM)',
     entryInfo: 'Free entry · Pay for what you order',
     hostName: 'Wanjiku Kamau',
-  },
-  {
+  }),
+  createSeedOpenTable({
     id: 'eldoret-kaptagat-trail',
     title: 'Saturday Forest Walk & Tea',
     placeName: 'Poa Place & Kaptagat Trail',
@@ -469,5 +486,7 @@ export const OPEN_TABLES: OpenTable[] = [
     bestTime: 'Saturday morning (8:00 AM to 11:00 AM)',
     entryInfo: 'KES 200 garden entry',
     hostName: 'Kiprop Tanui',
-  },
+  }),
 ];
+
+export const OPEN_TABLES: OpenTable[] = SEED_OPEN_TABLES;

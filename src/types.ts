@@ -14,6 +14,8 @@ export interface LocalSpot {
   address: string;
 }
 
+export type NeighborStatus = 'active' | 'paused';
+
 export interface Neighbor {
   id: string;
   name: string;
@@ -24,6 +26,8 @@ export interface Neighbor {
   distanceLabel: string;
   memberSince: string;
   memberSinceIso: string;
+  createdAtIso: string;
+  status: NeighborStatus;
   statusLabel: string;
   freeToday: boolean;
   cardBio: string;
@@ -36,7 +40,7 @@ export interface Neighbor {
   defaultSpot: string;
   openTimes: OpenTimeSlot[];
   favoriteSpots: LocalSpot[];
-  isOwnPost?: boolean;
+  isOwnPost: boolean;
   contactEmail?: string;
   contactPhone?: string;
 }
@@ -44,6 +48,8 @@ export interface Neighbor {
 export type PlaceCategory = 'Cafes & Chai' | 'Parks & Trails' | 'Markets & Music' | 'Lakeside & Coast';
 
 export type KenyanCity = 'Nairobi' | 'Mombasa' | 'Kisumu' | 'Nakuru' | 'Eldoret';
+
+export type OpenTableStatus = 'open' | 'full' | 'cancelled';
 
 export interface OpenTable {
   id: string;
@@ -68,10 +74,12 @@ export interface OpenTable {
   bestTime: string;
   entryInfo: string;
   hostName: string;
-  isOwnTable?: boolean;
+  createdAtIso: string;
+  status: OpenTableStatus;
+  isOwnTable: boolean;
 }
 
-export type MeetupRequestStatus = 'pending' | 'accepted';
+export type MeetupRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
 
 export interface MeetupRequest {
   id: string;
@@ -87,6 +95,8 @@ export interface MeetupRequest {
   status: MeetupRequestStatus;
 }
 
+export type SafetyReportStatus = 'submitted' | 'reviewed' | 'resolved';
+
 export interface SafetyReport {
   id: string;
   personId: string;
@@ -94,4 +104,5 @@ export interface SafetyReport {
   reason: string;
   note: string;
   createdAtIso: string;
+  status: SafetyReportStatus;
 }

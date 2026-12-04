@@ -17,16 +17,11 @@ import { PersonDetail } from './components/PersonDetail';
 import { PostDetails } from './components/PostDetails';
 import { TableDetailPage } from './components/TableDetailPage';
 import { ToastContainer, ToastItem } from './components/Toast';
-import {
-  getInitialNeighbors,
-  Neighbor,
-  OPEN_TABLES,
-  OpenTable,
-} from './data/neighbors';
+import { Neighbor, OpenTable } from './data/neighbors';
 import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
 import { usePreferences, useT } from './contexts/AppPreferencesContext';
 import { useGeolocation } from './hooks/useGeolocation';
-import { clearAllDemoStorage, STORAGE_KEYS, useLocalStorage } from './hooks/useLocalStorage';
+import * as dataService from './lib/dataService';
 import { Coordinates, MeetupRequest, SafetyReport } from './types';
 
 interface PersonRouteProps {
@@ -117,42 +112,27 @@ export default function App() {
   const { resetPreferences } = usePreferences();
   const t = useT();
 
-  const [neighbors, setNeighbors] = useLocalStorage<Neighbor[]>(
-    STORAGE_KEYS.neighbors,
-    getInitialNeighbors(),
+  const [neighbors, setNeighbors] = useState<Neighbor[]>(() => dataService.getNeighbors());
+  const [openTables, setOpenTables] = useState<OpenTable[]>(() => dataService.getOpenTables());
+  const [joinedTableIds, setJoinedTableIds] = useState<string[]>(() =>
+    dataService.getJoinedTableIds(),
   );
-  const [openTables, setOpenTables] = useLocalStorage<OpenTable[]>(
-    STORAGE_KEYS.openTables,
-    OPEN_TABLES,
+  const [waitlistTableIds, setWaitlistTableIds] = useState<string[]>(() =>
+    dataService.getWaitlistTableIds(),
   );
-  const [joinedTableIds, setJoinedTableIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.joinedTables,
-    [],
+  const [sentRequests, setSentRequests] = useState<MeetupRequest[]>(() =>
+    dataService.getSentRequests(),
   );
-  const [waitlistTableIds, setWaitlistTableIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.waitlistTables,
-    [],
+  const [favoritePersonIds, setFavoritePersonIds] = useState<string[]>(() =>
+    dataService.getFavoritePersonIds(),
   );
-  const [sentRequests, setSentRequests] = useLocalStorage<MeetupRequest[]>(
-    STORAGE_KEYS.sentRequests,
-    [],
+  const [favoriteTableIds, setFavoriteTableIds] = useState<string[]>(() =>
+    dataService.getFavoriteTableIds(),
   );
-  const [favoritePersonIds, setFavoritePersonIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.favoritesPeople,
-    [],
+  const [blockedIds, setBlockedIds] = useState<string[]>(() =>
+    dataService.getBlockedNeighborIds(),
   );
-  const [favoriteTableIds, setFavoriteTableIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.favoritesTables,
-    [],
-  );
-  const [blockedIds, setBlockedIds] = useLocalStorage<string[]>(
-    STORAGE_KEYS.blockedIds,
-    [],
-  );
-  const [reports, setReports] = useLocalStorage<SafetyReport[]>(
-    STORAGE_KEYS.reports,
-    [],
-  );
+  const [reports, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -412,94 +392,84 @@ export default function App() {
   };
 
   const handleAddNeighbor = (newNeighbor: Neighbor) => {
-    setNeighbors((prev) => [newNeighbor, ...prev]);
+    setNeighbors(dataService.createNeighbor(newNeighbor));
     addToast(`Published ${newNeighbor.name}'s card to ${newNeighbor.neighborhood}.`);
   };
 
   const handleSendRequest = (request: MeetupRequest) => {
-    setSentRequests((prev) => [request, ...prev]);
+    setSentRequests(dataService.sendMeetupRequest(request));
     addToast(`Meetup request sent to ${request.personName}.`);
   };
 
   const handleCancelRequest = (requestId: string) => {
-    setSentRequests((prev) => prev.filter((r) => r.id !== requestId));
+    setSentRequests(dataService.cancelMeetupRequest(requestId));
     addToast('Meetup request cancelled.', 'info');
   };
 
   const handleSimulateAcceptRequest = (requestId: string) => {
-    setSentRequests((prev) =>
-      prev.map((r) => (r.id === requestId ? { ...r, status: 'accepted' } : r)),
-    );
+    setSentRequests(dataService.acceptMeetupRequest(requestId));
     addToast('Request marked accepted. You can now contact them on WhatsApp from their profile.');
   };
 
   const handleToggleJoinTable = (tableId: string) => {
-    const isCurrentlyJoined = joinedTableIds.includes(tableId);
     const table = openTables.find((t) => t.id === tableId);
-    setJoinedTableIds((prev) =>
-      isCurrentlyJoined ? prev.filter((id) => id !== tableId) : [...prev, tableId],
-    );
+    const { ids, joined } = dataService.toggleJoinTable(tableId);
+    setJoinedTableIds(ids);
     if (table) {
       addToast(
-        isCurrentlyJoined
-          ? `Left ${table.placeName} table.`
-          : `Seat saved at ${table.placeName}.`,
-        isCurrentlyJoined ? 'info' : 'success',
+        joined ? `Seat saved at ${table.placeName}.` : `Left ${table.placeName} table.`,
+        joined ? 'success' : 'info',
       );
     }
   };
 
   const handleToggleWaitlistTable = (tableId: string) => {
-    const isWaitlisted = waitlistTableIds.includes(tableId);
     const table = openTables.find((t) => t.id === tableId);
-    setWaitlistTableIds((prev) =>
-      isWaitlisted ? prev.filter((id) => id !== tableId) : [...prev, tableId],
-    );
+    const { ids, waitlisted } = dataService.toggleWaitlistTable(tableId);
+    setWaitlistTableIds(ids);
     if (table) {
       addToast(
-        isWaitlisted
-          ? `Removed from waitlist for ${table.placeName}.`
-          : `Added to waitlist for ${table.placeName}.`,
-        isWaitlisted ? 'info' : 'success',
+        waitlisted
+          ? `Added to waitlist for ${table.placeName}.`
+          : `Removed from waitlist for ${table.placeName}.`,
+        waitlisted ? 'success' : 'info',
       );
     }
   };
 
   const handleToggleFavoritePerson = (personId: string) => {
-    const isFav = favoritePersonIds.includes(personId);
     const person = neighbors.find((n) => n.id === personId);
-    setFavoritePersonIds((prev) =>
-      isFav ? prev.filter((id) => id !== personId) : [...prev, personId],
-    );
+    const { ids, isFavorite } = dataService.toggleFavoritePerson(personId);
+    setFavoritePersonIds(ids);
     if (person) {
       addToast(
-        isFav ? `Removed ${person.name} from saved.` : `Saved ${person.name} to My activity.`,
-        isFav ? 'info' : 'success',
+        isFavorite ? `Saved ${person.name} to My activity.` : `Removed ${person.name} from saved.`,
+        isFavorite ? 'success' : 'info',
       );
     }
   };
 
   const handleToggleFavoriteTable = (tableId: string) => {
-    const isFav = favoriteTableIds.includes(tableId);
     const table = openTables.find((t) => t.id === tableId);
-    setFavoriteTableIds((prev) =>
-      isFav ? prev.filter((id) => id !== tableId) : [...prev, tableId],
-    );
+    const { ids, isFavorite } = dataService.toggleFavoriteTable(tableId);
+    setFavoriteTableIds(ids);
     if (table) {
       addToast(
-        isFav ? `Removed ${table.placeName} from saved.` : `Saved ${table.placeName} to My activity.`,
-        isFav ? 'info' : 'success',
+        isFavorite
+          ? `Saved ${table.placeName} to My activity.`
+          : `Removed ${table.placeName} from saved.`,
+        isFavorite ? 'success' : 'info',
       );
     }
   };
 
   const handleBlockPerson = (personId: string, personName: string) => {
-    setBlockedIds((prev) => (prev.includes(personId) ? prev : [...prev, personId]));
+    setBlockedIds(dataService.blockNeighbor(personId));
     addToast(`${personName} was blocked and hidden from your directory.`, 'info');
   };
 
   const handleUnblockPerson = (personId: string, personName: string) => {
-    setBlockedIds((prev) => prev.filter((id) => id !== personId));
+    setBlockedIds(dataService.unblockNeighbor(personId));
     addToast(`${personName} was unblocked.`);
   };
 
@@ -510,48 +480,49 @@ export default function App() {
     note: string,
     alsoBlock: boolean,
   ) => {
-    const entry: SafetyReport = {
-      id: `rep-${personId}-${Date.now()}`,
-      personId,
-      personName,
-      reason,
-      note,
-      createdAtIso: new Date().toISOString(),
-    };
-    setReports((prev) => [entry, ...prev]);
-    if (alsoBlock) {
-      setBlockedIds((prev) => (prev.includes(personId) ? prev : [...prev, personId]));
-    }
+    const result = dataService.submitReport(
+      {
+        personId,
+        personName,
+        reason,
+        note,
+      },
+      alsoBlock,
+    );
+    setReports(result.reports);
+    setBlockedIds(result.blockedIds);
     addToast(
       alsoBlock
-        ? `Report saved (${reports.length + 1}) and ${personName} was blocked.`
+        ? `Report saved (${result.reports.length}) and ${personName} was blocked.`
         : `Thank you. Your report about ${personName} has been recorded locally.`,
       'info',
     );
   };
 
   const handleAddTable = (newTable: OpenTable) => {
-    setOpenTables((prev) => [newTable, ...prev]);
-    setJoinedTableIds((prev) => [...prev, newTable.id]);
+    const updatedTables = dataService.createOpenTable(newTable);
+    const { ids } = dataService.toggleJoinTable(newTable.id);
+    setOpenTables(updatedTables);
+    setJoinedTableIds(ids);
     addToast(`Published open table at ${newTable.placeName}.`);
   };
 
   const handleDeleteOwnPost = (personId: string) => {
-    setNeighbors((prev) => prev.filter((n) => n.id !== personId));
+    setNeighbors(dataService.deleteNeighbor(personId));
     addToast('Your neighbor card was removed.', 'info');
   };
 
   const handleResetDemoData = () => {
-    clearAllDemoStorage();
-    setNeighbors(getInitialNeighbors());
-    setOpenTables(OPEN_TABLES);
-    setJoinedTableIds([]);
-    setWaitlistTableIds([]);
-    setSentRequests([]);
-    setFavoritePersonIds([]);
-    setFavoriteTableIds([]);
-    setBlockedIds([]);
-    setReports([]);
+    const fresh = dataService.resetAllDemoData();
+    setNeighbors(fresh.neighbors);
+    setOpenTables(fresh.openTables);
+    setJoinedTableIds(fresh.joinedTableIds);
+    setWaitlistTableIds(fresh.waitlistTableIds);
+    setSentRequests(fresh.sentRequests);
+    setFavoritePersonIds(fresh.favoritePersonIds);
+    setFavoriteTableIds(fresh.favoriteTableIds);
+    setBlockedIds(fresh.blockedIds);
+    setReports(fresh.reports);
     resetPreferences();
     clearLocation();
     addToast('Demo data reset to defaults.', 'info');
