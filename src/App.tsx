@@ -558,6 +558,7 @@ export default function App() {
   };
 
   const visibleNeighbors = neighbors.filter((n) => !blockedIds.includes(n.id));
+  const isMobilePeopleScreen = location.pathname === '/browse';
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
@@ -568,6 +569,7 @@ export default function App() {
         {t('common.skipToContent')}
       </a>
       <Header
+        hideOnMobile={isMobilePeopleScreen}
         onNavigateHome={navigateHome}
         onNavigateBrowse={navigateBrowse}
         onNavigateActivityGuide={navigateActivityGuide}
@@ -612,6 +614,7 @@ export default function App() {
               onAddNeighbor={handleAddNeighbor}
               onSelectNeighbor={handleSelectNeighbor}
               onSendRequest={handleSendRequest}
+              onNotify={addToast}
             />
           }
         />
@@ -756,7 +759,7 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
-      <Footer onResetDemoData={handleResetDemoData} />
+      <Footer hideOnMobile={isMobilePeopleScreen} onResetDemoData={handleResetDemoData} />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 

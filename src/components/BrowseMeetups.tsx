@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { UserSearch } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor, OPEN_TABLES } from '../data/neighbors';
@@ -9,6 +9,7 @@ import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
 import { Coordinates, MeetupRequest } from '../types';
 import { BrowseRibbonHero } from './BrowseRibbonHero';
 import { BrowseFilterBar, BrowseSortOption } from './browse/BrowseFilterBar';
+import { MobilePeopleView } from './browse/MobilePeopleView';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { QuickPostModal } from './browse/QuickPostModal';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
@@ -28,6 +29,7 @@ interface BrowseMeetupsProps {
   onAddNeighbor: (neighbor: Neighbor) => void;
   onSelectNeighbor: (neighbor: Neighbor) => void;
   onSendRequest: (request: MeetupRequest) => void;
+  onNotify?: (message: string, variant?: 'success' | 'info') => void;
 }
 
 export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
@@ -45,8 +47,11 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   onAddNeighbor,
   onSelectNeighbor,
   onSendRequest,
+  onNotify,
 }) => {
   const t = useT();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
 
@@ -219,16 +224,42 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     });
   };
 
+  const handleMobileBack = () => {
+    if (location.key !== 'default') {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
     <>
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
-        <BrowseRibbonHero
-          neighbors={neighbors}
+        <MobilePeopleView
+          neighbors={filteredNeighbors}
+          allNeighborsCount={enrichedNeighbors.length}
+          selectedNeighborhood={selectedNeighborhood}
+          freeTodayOnly={freeTodayOnly}
+          favoritePersonIds={favoritePersonIds}
+          onBack={handleMobileBack}
           onSelectNeighbor={onSelectNeighbor}
+          onToggleFavorite={onToggleFavoritePerson}
+          onSayHello={openHelloModal}
+          onChangeNeighborhood={(neighborhood) => updateFilterParams({ neighborhood })}
+          onToggleFreeToday={() => updateFilterParams({ free: !freeTodayOnly })}
+          onResetFilters={resetFilters}
           onOpenPostModal={onOpenPostModal}
-          onScrollToDirectory={scrollToDirectory}
-          onQuickFilter={handleQuickFilter}
+          onNotify={onNotify}
         />
+
+        <div className="hidden md:flex flex-1 flex-col">
+          <BrowseRibbonHero
+            neighbors={neighbors}
+            onSelectNeighbor={onSelectNeighbor}
+            onOpenPostModal={onOpenPostModal}
+            onScrollToDirectory={scrollToDirectory}
+            onQuickFilter={handleQuickFilter}
+          />
 
         <div
           id="directory-filters"
@@ -361,6 +392,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
               ))}
             </div>
           </section>
+        </div>
         </div>
       </main>
 

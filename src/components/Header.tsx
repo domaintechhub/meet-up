@@ -7,6 +7,7 @@ import { MegaMenuPanel } from './header/MegaMenuPanel';
 import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig';
 
 interface HeaderProps {
+  hideOnMobile?: boolean;
   onNavigateHome: () => void;
   onNavigateBrowse: (neighborhood?: string, topic?: string, freeToday?: boolean) => void;
   onNavigateActivityGuide: (slug: string) => void;
@@ -21,6 +22,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  hideOnMobile = false,
   onNavigateHome,
   onNavigateBrowse,
   onNavigateActivityGuide,
@@ -184,7 +186,9 @@ export const Header: React.FC<HeaderProps> = ({
 
       <header
         onMouseLeave={scheduleClose}
-        className="relative md:sticky md:top-0 z-30 bg-light-surface-container-lowest/95 md:backdrop-blur-md border-b border-light-outline-variant text-light-on-surface transition-colors duration-200"
+        className={`relative md:sticky md:top-0 z-30 bg-light-surface-container-lowest/95 md:backdrop-blur-md border-b border-light-outline-variant text-light-on-surface transition-colors duration-200 ${
+          hideOnMobile ? 'hidden md:block' : ''
+        }`}
       >
         <div
           ref={headerContainerRef}

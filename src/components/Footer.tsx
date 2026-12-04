@@ -4,16 +4,21 @@ import { WifiOff } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 
 interface FooterProps {
+  hideOnMobile?: boolean;
   onResetDemoData?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onResetDemoData }) => {
+export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDemoData }) => {
   const [confirming, setConfirming] = useState(false);
   const { dataSaver, toggleDataSaver } = usePreferences();
   const t = useT();
 
   return (
-    <footer className="border-t border-light-outline-variant bg-light-surface-container-low mt-8 pb-20 md:pb-0">
+    <footer
+      className={`border-t border-light-outline-variant bg-light-surface-container-low mt-8 pb-20 md:pb-0 ${
+        hideOnMobile ? 'hidden md:block' : ''
+      }`}
+    >
       <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 border-b border-light-outline-variant/60 pb-4">
           <Link to="/browse" className="font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors">

@@ -15,6 +15,10 @@ export const MobileBottomNav: React.FC = () => {
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
 
+  if (pathname === '/browse') {
+    return null;
+  }
+
   const items = [
     {
       id: 'home',
