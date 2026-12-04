@@ -163,15 +163,15 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   const headerAvatarPerson = nextPerson ?? currentPerson;
 
   return (
-    <div className="md:hidden fixed inset-0 z-30 bg-[#050506] text-white flex flex-col overflow-hidden select-none">
+    <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 bg-[#050506] text-white flex flex-col overflow-hidden select-none">
       {/* Top Bar */}
-      <header className="h-14 px-4 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-3 shrink-0 bg-[#050506]">
+      <header className="min-h-14 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-3 shrink-0 bg-[#050506]">
         <button
           type="button"
           data-no-glass="true"
           onClick={onBack}
           aria-label="Go back"
-          className="w-11 h-11 rounded-full bg-[#1C1C1F] border border-white/25 text-white inline-flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
+          className="w-11 h-11 rounded-full bg-[#18181B] border border-white/35 text-white inline-flex items-center justify-center active:scale-95 transition-transform cursor-pointer shrink-0"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -185,7 +185,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           data-no-glass="true"
           onClick={() => setIsSwitcherOpen(true)}
           aria-label="Browse all neighbors and filter"
-          className="w-11 h-11 rounded-full p-[1.5px] border border-white/40 overflow-hidden shrink-0 cursor-pointer active:scale-95 transition-transform bg-[#1C1C1F]"
+          className="w-11 h-11 rounded-full p-[1.5px] border border-white/50 overflow-hidden shrink-0 cursor-pointer active:scale-95 transition-transform bg-[#18181B]"
         >
           {headerAvatarPerson ? (
             <SafeImage
@@ -210,7 +210,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="relative flex-1 min-h-0 mx-0.5 mb-0 rounded-[28px] overflow-hidden bg-[#141416]"
+        className="relative flex-1 min-h-0 mx-1.5 mb-1.5 rounded-[28px] overflow-hidden bg-[#141416]"
       >
         {currentPerson ? (
           <>
@@ -275,7 +275,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
             />
 
             {/* Bottom Floating Identity Row + 3 Action Circles */}
-            <div className="absolute inset-x-0 bottom-0 z-20 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 flex flex-col items-center gap-5">
+            <div className="absolute inset-x-0 bottom-0 z-20 px-4 pb-5 pt-6 flex flex-col items-center gap-4">
               {/* Lime-green arrow + White identity pill */}
               <div className="flex items-center justify-center gap-3 w-full max-w-[332px]">
                 <button
@@ -396,7 +396,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsSwitcherOpen(false);
           }}
-          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-end"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end"
         >
           <div className="w-full max-h-[82dvh] bg-[#141416] text-white border-t border-white/15 rounded-t-3xl flex flex-col overflow-hidden">
             <div className="w-10 h-1 rounded-full bg-white/25 mx-auto mt-3 shrink-0" />
@@ -533,7 +533,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setIsShareOpen(false);
           }}
-          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-end"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end"
         >
           <div className="w-full bg-[#141416] text-white border-t border-white/15 rounded-t-3xl p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
             <div className="flex items-center justify-between">
