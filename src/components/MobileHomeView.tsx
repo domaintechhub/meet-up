@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, ChevronRight, Coffee, MapPin, Puzzle, Trees, Users } from 'lucide-react';
 import { IMAGES } from '../assets/images';
-import { KENYA_NEIGHBORHOODS, Neighbor, OPEN_TABLES } from '../data/neighbors';
+import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
 import { getCitySlugByNeighborhood } from '../data/menuPages';
 import { SafeImage } from './SafeImage';
 
 interface MobileHomeViewProps {
   neighbors: Neighbor[];
+  openTables: OpenTable[];
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
@@ -66,6 +67,7 @@ const MOBILE_FORMATS = [
 
 export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   neighbors,
+  openTables,
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
@@ -323,7 +325,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {OPEN_TABLES.slice(0, 5).map((table) => (
+            {openTables.slice(0, 5).map((table) => (
               <button
                 key={table.id}
                 type="button"

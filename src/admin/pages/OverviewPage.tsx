@@ -43,7 +43,7 @@ function formatDateTime(iso: string): string {
 }
 
 export const OverviewPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [signups, setSignups] = useState<AdminDailySignup[]>([]);
   const [activity, setActivity] = useState<AdminActivityItem[]>([]);
@@ -97,7 +97,9 @@ export const OverviewPage: React.FC = () => {
             Operations Overview
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant">
-            Live metrics, moderation queue, and recent activity across Supabase tables.
+            {isPreviewMode
+              ? 'Live metrics, moderation queue, and activity synced with local browser storage.'
+              : 'Live metrics, moderation queue, and recent activity across Supabase tables.'}
           </p>
         </div>
         <button
@@ -204,7 +206,11 @@ export const OverviewPage: React.FC = () => {
             {stats ? stats.usersTotal : '...'}
           </div>
           <div className="mt-1 font-mono text-mono-sm text-light-tertiary">
-            {stats ? `${stats.signupsThisWeek} joined last 7d` : 'Loading'}
+            {stats
+              ? isPreviewMode
+                ? 'Requires Supabase Auth'
+                : `${stats.signupsThisWeek} joined last 7d`
+              : 'Loading'}
           </div>
         </Link>
       </div>
@@ -253,7 +259,9 @@ export const OverviewPage: React.FC = () => {
                 New signups (last 30 days)
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Daily auth.users registrations grouped by UTC date.
+                {isPreviewMode
+                  ? 'Requires connected Supabase Auth to track daily user registrations.'
+                  : 'Daily auth.users registrations grouped by UTC date.'}
               </p>
             </div>
             <span className="font-mono text-mono-sm text-light-on-surface-variant">

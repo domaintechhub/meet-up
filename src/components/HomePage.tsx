@@ -1,11 +1,12 @@
 import React from 'react';
-import { Neighbor } from '../data/neighbors';
+import { Neighbor, OpenTable } from '../data/neighbors';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 import { HomeShowcaseSections } from './HomeShowcaseSections';
 import { MobileHomeView } from './MobileHomeView';
 
 interface HomePageProps {
   neighbors: Neighbor[];
+  openTables: OpenTable[];
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
@@ -14,6 +15,7 @@ interface HomePageProps {
 
 export const HomePage: React.FC<HomePageProps> = ({
   neighbors,
+  openTables,
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
@@ -24,6 +26,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Full-Bleed Interactive Hero Showcase across all devices (matching reference video) */}
       <HeroShowcaseCarousel
         neighbors={neighbors}
+        openTablesCount={openTables.length}
         onSelectNeighbor={onSelectNeighbor}
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
@@ -33,6 +36,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Tailored Mobile Experience (< 768px) */}
       <MobileHomeView
         neighbors={neighbors}
+        openTables={openTables}
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
         onNavigatePost={onNavigatePost}
@@ -43,6 +47,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <div className="hidden md:flex md:flex-col">
         <HomeShowcaseSections
           neighbors={neighbors}
+          openTables={openTables}
           onNavigateBrowse={onNavigateBrowse}
           onNavigateOpenTables={onNavigateOpenTables}
           onNavigatePost={onNavigatePost}

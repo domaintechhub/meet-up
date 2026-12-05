@@ -1,3 +1,4 @@
+import { subscribeLocalDataChanges } from '../../lib/dataService';
 import { supabase } from '../../supabaseClient';
 import { mapDbRowToAdminMeetupRequest, mapDbRowToAdminSafetyReport } from '../mappers';
 import type {
@@ -17,7 +18,10 @@ export interface AdminRealtimeCallbacks {
 
 export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () => void {
   if (!supabase) {
-    return () => {};
+    return subscribeLocalDataChanges(() => {
+      callbacks.onReportChange?.('UPDATE', null);
+      callbacks.onRequestChange?.('UPDATE', null);
+    });
   }
 
   const channel = supabase

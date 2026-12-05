@@ -47,7 +47,7 @@ function requestToForm(r: AdminMeetupRequest): AdminMeetupRequestFormInput {
 }
 
 export const RequestsPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
 
   const [rows, setRows] = useState<AdminMeetupRequest[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -421,7 +421,9 @@ export const RequestsPage: React.FC = () => {
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={editingId ? 'Edit Meetup Request' : 'Create Meetup Request'}
-        subtitle={editingId ?? 'New Supabase meetup_requests record'}
+        subtitle={
+          editingId ?? (isPreviewMode ? 'New local meetup request record' : 'New Supabase meetup_requests record')
+        }
         footer={
           <>
             <button
@@ -536,7 +538,11 @@ export const RequestsPage: React.FC = () => {
         onConfirm={() => void handleConfirmDelete()}
         busy={deleting}
         title="Delete meetup request(s)?"
-        description={`This permanently deletes ${confirmDeleteIds?.length ?? 0} meetup request(s) from Supabase.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeleteIds?.length ?? 0} meetup request(s) from local storage.`
+            : `This permanently deletes ${confirmDeleteIds?.length ?? 0} meetup request(s) from Supabase.`
+        }
         confirmLabel="Delete permanently"
       />
     </div>

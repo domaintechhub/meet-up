@@ -28,7 +28,7 @@ type PendingConfirm =
   | { type: 'reset_password'; user: AdminUserRecord };
 
 export const UsersPage: React.FC = () => {
-  const { userId: currentAdminId, onNotify } = useAdminContext();
+  const { userId: currentAdminId, isPreviewMode, onNotify } = useAdminContext();
 
   const [allUsers, setAllUsers] = useState<AdminUserRecord[]>([]);
   const [page, setPage] = useState(1);
@@ -376,9 +376,15 @@ export const UsersPage: React.FC = () => {
           Users & Admin Roles
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          Manage <span className="font-mono">public.admins</span> roles and invoke server-side{' '}
-          <span className="font-mono">admin-users</span> Edge Function actions (ban, unban, reset
-          password, delete).
+          {isPreviewMode
+            ? 'No registered accounts exist in Local Directory Mode. Connect Supabase Auth and deploy the admin-users function to manage user accounts and roles.'
+            : (
+              <>
+                Manage <span className="font-mono">public.admins</span> roles and invoke server-side{' '}
+                <span className="font-mono">admin-users</span> Edge Function actions (ban, unban, reset
+                password, delete).
+              </>
+            )}
         </p>
       </div>
 

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { UserSearch } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
-import { Neighbor, OPEN_TABLES } from '../data/neighbors';
+import { Neighbor, OpenTable } from '../data/neighbors';
 import { GeolocationStatus } from '../hooks/useGeolocation';
 import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
@@ -16,6 +16,7 @@ import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
 
 interface BrowseMeetupsProps {
   neighbors: Neighbor[];
+  openTables: OpenTable[];
   userCoords: Coordinates | null;
   geoStatus: GeolocationStatus;
   geoError: string | null;
@@ -34,6 +35,7 @@ interface BrowseMeetupsProps {
 
 export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   neighbors,
+  openTables,
   userCoords,
   geoStatus,
   geoError,
@@ -356,12 +358,12 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 Open tables this week
               </h2>
               <span className="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">
-                2 community spots
+                {Math.min(openTables.length, 2)} community {Math.min(openTables.length, 2) === 1 ? 'spot' : 'spots'}
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
-              {OPEN_TABLES.slice(0, 2).map((table) => (
+              {openTables.slice(0, 2).map((table) => (
                 <article
                   key={table.id}
                   data-component-id="card-elevated"

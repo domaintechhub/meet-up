@@ -29,7 +29,7 @@ import type {
 type ActiveTab = 'rsvps' | 'favorites' | 'blocked';
 
 export const RsvpsPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
   const [tab, setTab] = useState<ActiveTab>('rsvps');
 
   // Shared query controls reset cleanly when changing tabs
@@ -677,13 +677,15 @@ export const RsvpsPage: React.FC = () => {
 
           <div>
             <label className="block font-label text-label-md mb-1">
-              User UUID (leave blank to use your admin UUID)
+              {isPreviewMode
+                ? 'Actor ID (optional)'
+                : 'User UUID (leave blank to use your admin UUID)'}
             </label>
             <input
               type="text"
               value={userIdInput}
               onChange={(e) => setUserIdInput(e.target.value)}
-              placeholder="Optional auth.users UUID"
+              placeholder={isPreviewMode ? 'Optional actor label' : 'Optional auth.users UUID'}
               className="w-full min-h-[44px] px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm"
             />
           </div>
@@ -696,7 +698,11 @@ export const RsvpsPage: React.FC = () => {
         onConfirm={() => void handleConfirmDelete()}
         busy={deleting}
         title="Delete record(s)?"
-        description={`This removes ${confirmDeleteIds?.length ?? 0} record(s) permanently from Supabase.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeleteIds?.length ?? 0} record(s) from local browser storage.`
+            : `This removes ${confirmDeleteIds?.length ?? 0} record(s) permanently from Supabase.`
+        }
         confirmLabel="Delete permanently"
       />
     </div>

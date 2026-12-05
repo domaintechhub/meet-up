@@ -79,7 +79,7 @@ function neighborToForm(n: AdminNeighbor): AdminNeighborFormInput {
 }
 
 export const NeighborsPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
 
   const [rows, setRows] = useState<AdminNeighbor[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -164,7 +164,10 @@ export const NeighborsPage: React.FC = () => {
       const compressed = await compressProfilePhoto(file, 800);
       const url = await uploadAdminAvatar(compressed, 'admin');
       setForm((prev) => ({ ...prev, avatarUrl: url }));
-      onNotify('Avatar uploaded to avatars bucket.', 'success');
+      onNotify(
+        isPreviewMode ? 'Avatar uploaded to local browser storage.' : 'Avatar uploaded to avatars bucket.',
+        'success',
+      );
     } catch (err) {
       onNotify(
         `Error: ${err instanceof Error ? err.message : 'Avatar upload failed.'}`,
@@ -411,7 +414,9 @@ export const NeighborsPage: React.FC = () => {
       <div>
         <h1 className="font-headline text-headline-lg text-light-on-surface">Neighbors</h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          Create, edit, pause, or remove neighbor directory cards directly in Supabase.
+          {isPreviewMode
+            ? 'Create, edit, pause, or remove neighbor directory cards synced live with the public directory.'
+            : 'Create, edit, pause, or remove neighbor directory cards directly in Supabase.'}
         </p>
       </div>
 
@@ -525,7 +530,9 @@ export const NeighborsPage: React.FC = () => {
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={editingId ? `Edit ${form.name || 'Neighbor'}` : 'Create Neighbor'}
-        subtitle={editingId ?? 'New Supabase neighbors record'}
+        subtitle={
+          editingId ?? (isPreviewMode ? 'New local neighbor record' : 'New Supabase neighbors record')
+        }
         footer={
           <>
             <button
@@ -589,7 +596,9 @@ export const NeighborsPage: React.FC = () => {
                 <div>
                   <div className="font-label text-label-md">Profile avatar</div>
                   <div className="font-body text-body-sm text-light-on-surface-variant">
-                    Uploads to Supabase avatars bucket
+                    {isPreviewMode
+                      ? 'Saves image in browser storage and syncs to directory'
+                      : 'Uploads to Supabase avatars bucket'}
                   </div>
                 </div>
               </div>
@@ -606,7 +615,7 @@ export const NeighborsPage: React.FC = () => {
               </label>
             </div>
             <input
-              type="url"
+              type="text"
               value={form.avatarUrl ?? ''}
               onChange={(e) => setForm((p) => ({ ...p, avatarUrl: e.target.value }))}
               placeholder="Or paste avatar URL (https://...)"
@@ -773,7 +782,11 @@ export const NeighborsPage: React.FC = () => {
         onConfirm={() => void handleConfirmDelete()}
         busy={deleting}
         title="Delete neighbor record(s)?"
-        description={`This permanently removes ${confirmDeleteIds?.length ?? 0} neighbor card(s) from Supabase. This action is logged and cannot be undone.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeleteIds?.length ?? 0} neighbor card(s) from the local directory. This action is logged in the audit log.`
+            : `This permanently removes ${confirmDeleteIds?.length ?? 0} neighbor card(s) from Supabase. This action is logged and cannot be undone.`
+        }
         confirmLabel="Delete permanently"
       />
     </div>

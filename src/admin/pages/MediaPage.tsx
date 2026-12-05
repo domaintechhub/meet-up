@@ -15,7 +15,7 @@ function formatBytes(bytes: number): string {
 }
 
 export const MediaPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
 
   const [files, setFiles] = useState<AdminMediaFile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,7 +87,12 @@ export const MediaPage: React.FC = () => {
     setDeleting(true);
     try {
       await deleteMediaFiles(confirmDeletePaths);
-      onNotify(`Deleted ${confirmDeletePaths.length} file(s) from avatars bucket.`, 'info');
+      onNotify(
+        isPreviewMode
+          ? `Removed ${confirmDeletePaths.length} media item(s) from local library.`
+          : `Deleted ${confirmDeletePaths.length} file(s) from avatars bucket.`,
+        'info',
+      );
       setSelectedPaths((prev) => prev.filter((p) => !confirmDeletePaths.includes(p)));
       if (previewFile && confirmDeletePaths.includes(previewFile.path)) {
         setPreviewFile(null);
@@ -121,11 +126,18 @@ export const MediaPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-headline-lg text-light-on-surface">
-            Media Bucket (<span className="font-mono text-headline-sm">avatars</span>)
+            {isPreviewMode ? (
+              'Media Library'
+            ) : (
+              <>
+                Media Bucket (<span className="font-mono text-headline-sm">avatars</span>)
+              </>
+            )}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant">
-            Browse uploaded files, cross-reference database usage, upload images, or clean up
-            orphaned assets.
+            {isPreviewMode
+              ? 'Browse directory images and browser uploads, check live record references, or remove unused assets.'
+              : 'Browse uploaded files, cross-reference database usage, upload images, or clean up orphaned assets.'}
           </p>
         </div>
 
@@ -390,7 +402,11 @@ export const MediaPage: React.FC = () => {
         onConfirm={() => void handleConfirmDelete()}
         busy={deleting}
         title="Delete storage file(s)?"
-        description={`This permanently removes ${confirmDeletePaths?.length ?? 0} file(s) from the Supabase avatars storage bucket.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeletePaths?.length ?? 0} file(s) from local storage and clears any matching directory image links.`
+            : `This permanently removes ${confirmDeletePaths?.length ?? 0} file(s) from the Supabase avatars storage bucket.`
+        }
         confirmLabel="Delete file(s)"
       />
     </div>

@@ -32,7 +32,7 @@ interface NavItem {
 }
 
 export const AdminLayout: React.FC = () => {
-  const { email, isPreviewMode, onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
@@ -108,7 +108,7 @@ export const AdminLayout: React.FC = () => {
 
   const handleSignOut = async () => {
     if (isPreviewMode) {
-      onNotify('Preview mode does not use an active Supabase session.', 'info');
+      onNotify('Local Directory Mode does not use an active Supabase Auth session.', 'info');
       return;
     }
     try {
@@ -254,7 +254,7 @@ export const AdminLayout: React.FC = () => {
                   }`}
                   aria-hidden="true"
                 />
-                <span>{isPreviewMode ? 'Local Preview Mode' : 'Live Supabase Console'}</span>
+                <span>{isPreviewMode ? 'Local Directory Mode' : 'Live Supabase Console'}</span>
               </div>
               <p className="font-title text-title-md text-light-on-surface truncate">
                 ThirdPlace Kenya Operations
@@ -273,9 +273,6 @@ export const AdminLayout: React.FC = () => {
                 <span className="hidden sm:inline">Connect Supabase</span>
               </button>
             )}
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md border border-light-outline-variant bg-light-surface-container-low font-mono text-mono-sm text-light-on-surface-variant">
-              {email}
-            </span>
             <Link
               to="/"
               className="min-h-[40px] px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md inline-flex items-center gap-1.5"
@@ -295,8 +292,8 @@ export const AdminLayout: React.FC = () => {
               <div className="flex items-start sm:items-center gap-2.5">
                 <Database className="w-4 h-4 text-light-primary shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                 <p className="font-body text-body-sm text-light-on-surface">
-                  <strong className="font-semibold">Local Preview Mode:</strong>{' '}
-                  Displaying seeded neighbors, open tables, and in-memory moderation, CRUD, and audit actions. Changes reset on page reload until Supabase is connected.
+                  <strong className="font-semibold">Local Directory Mode:</strong>{' '}
+                  Displaying real directory, meetup, RSVP, report, and audit data saved in this browser and synced live with the public site until Supabase is connected.
                 </p>
               </div>
               <button
@@ -329,7 +326,7 @@ export const AdminLayout: React.FC = () => {
                   Connect Live Supabase Backend
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Switch from local preview to live database, storage, and admin auth.
+                  Switch from local browser storage to live Supabase database, storage, and admin auth.
                 </p>
               </div>
             </div>

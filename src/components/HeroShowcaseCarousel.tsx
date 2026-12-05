@@ -8,6 +8,7 @@ import { SafeImage } from './SafeImage';
 
 interface HeroShowcaseCarouselProps {
   neighbors: Neighbor[];
+  openTablesCount: number;
   onSelectNeighbor: (person: Neighbor) => void;
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
@@ -27,37 +28,11 @@ interface CarouselSlide {
   onAction: () => void;
 }
 
-const SLIDE_META: Record<string, { headline: string; spotLabel: string }> = {
-  'wanjiku-kamau': {
-    headline: 'Free today · 3:30 PM pour-over',
-    spotLabel: 'The Arbor · Kilimani',
-  },
-  'otieno-ochieng': {
-    headline: '4-person Bao & board game table',
-    spotLabel: 'Artcaffe · Westlands',
-  },
-  'amina-hassan': {
-    headline: '2 hrs co-working & kahawa tungu',
-    spotLabel: 'Cafesserie · Nyali',
-  },
-  'kamau-njoroge': {
-    headline: 'Saturday bookshop & espresso',
-    spotLabel: 'Tin Roof Cafe · Karen',
-  },
-  'zawadi-mutua': {
-    headline: '5 km Karura trail & mandazi',
-    spotLabel: 'Karura Gate A · Lavington',
-  },
-  'kiprop-tanui': {
-    headline: 'Friday patio chess & lakeside walk',
-    spotLabel: 'Dunga Hill · Kisumu',
-  },
-};
-
 const AUTO_ADVANCE_MS = 4200;
 
 export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   neighbors,
+  openTablesCount,
   onSelectNeighbor,
   onNavigateBrowse,
   onNavigateOpenTables,
@@ -72,17 +47,16 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   const prevActiveIndexRef = useRef<number>(0);
 
-  // Build 7 curated slides (odd count ensures clean symmetric wrapping: -3,-2,-1,0,+1,+2,+3)
+  // Build slides from live neighbors so Admin/user edits reflect immediately
   const neighborSlides: CarouselSlide[] = neighbors.slice(0, 6).map((person) => {
-    const meta = SLIDE_META[person.id];
     const firstName = person.name.split(' ')[0];
     return {
       id: person.id,
-      headline: meta ? meta.headline : `${person.statusLabel} · ${person.nextTime}`,
+      headline: `${person.statusLabel} · ${person.nextTime}`,
       quote: person.cardBio,
       author: person.name,
       neighborhood: person.neighborhood,
-      spotLabel: meta ? meta.spotLabel : person.defaultSpot,
+      spotLabel: person.defaultSpot,
       imageUrl: person.avatarUrl,
       initials: person.initials || person.name.slice(0, 2).toUpperCase(),
       ctaLabel: `View ${firstName}'s schedule`,
@@ -92,7 +66,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   const openTableSlide: CarouselSlide = {
     id: 'featured-open-tables',
-    headline: '6 Kenyan spots open this week',
+    headline: `${openTablesCount} Kenyan ${openTablesCount === 1 ? 'spot' : 'spots'} open this week`,
     quote:
       'Pull up a chair at The Arbor Courtyard, Karura River Cafe, K1 Flea Market, or Dunga Hill Camp with zero awkward intros.',
     author: 'Open Tables',

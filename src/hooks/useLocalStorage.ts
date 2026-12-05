@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 export const STORAGE_KEYS = {
   neighbors: 'thirdplace_neighbors_v1',
   openTables: 'thirdplace_open_tables_v1',
+  deletedNeighborIds: 'thirdplace_deleted_neighbor_ids_v1',
+  deletedTableIds: 'thirdplace_deleted_table_ids_v1',
   joinedTables: 'thirdplace_joined_tables_v1',
   waitlistTables: 'thirdplace_waitlist_tables_v1',
   sentRequests: 'thirdplace_sent_requests_v1',
@@ -10,6 +12,9 @@ export const STORAGE_KEYS = {
   favoritesTables: 'thirdplace_fav_tables_v1',
   blockedIds: 'thirdplace_blocked_ids_v1',
   reports: 'thirdplace_reports_v1',
+  localRsvpMeta: 'thirdplace_local_rsvp_meta_v1',
+  adminAuditLogs: 'thirdplace_admin_audit_v1',
+  adminMedia: 'thirdplace_admin_media_v1',
   locale: 'thirdplace_locale_v1',
   dataSaver: 'thirdplace_data_saver_v1',
 } as const;

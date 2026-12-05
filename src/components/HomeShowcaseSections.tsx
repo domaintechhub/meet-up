@@ -1,7 +1,7 @@
 import React from 'react';
 import { useReducedMotion } from 'motion/react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
-import { Neighbor } from '../data/neighbors';
+import { Neighbor, OpenTable } from '../data/neighbors';
 import { ExplodedAssemblySection, StaggeredParallaxGallery } from './home/ExplodedAssemblySection';
 import { ExploreAndFormatsSection } from './home/ExploreAndFormatsSection';
 import { GatewaySpotlightSection } from './home/GatewaySpotlightSection';
@@ -11,6 +11,7 @@ import { SplitDeckSection } from './home/SplitDeckSection';
 
 interface HomeShowcaseSectionsProps {
   neighbors: Neighbor[];
+  openTables: OpenTable[];
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
@@ -19,6 +20,7 @@ interface HomeShowcaseSectionsProps {
 
 export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   neighbors,
+  openTables,
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
@@ -57,6 +59,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
 
       <RhythmFanSection
         neighbors={neighbors}
+        openTables={openTables}
         prefersReducedMotion={prefersReducedMotion}
         onNavigateOpenTables={onNavigateOpenTables}
         onNavigatePost={onNavigatePost}

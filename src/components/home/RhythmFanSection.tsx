@@ -1,12 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { GalleryHorizontal, Layers, Plus, Sparkles } from 'lucide-react';
-import { Neighbor, OPEN_TABLES, OpenTable } from '../../data/neighbors';
+import { Neighbor, OpenTable } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
 import { ACTIVITY_RHYTHMS, FAN_CARDS, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
 
 interface RhythmFanSectionProps {
   neighbors: Neighbor[];
+  openTables: OpenTable[];
   prefersReducedMotion: boolean;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
@@ -15,6 +16,7 @@ interface RhythmFanSectionProps {
 
 export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
   neighbors,
+  openTables,
   prefersReducedMotion,
   onNavigateOpenTables,
   onNavigatePost,
@@ -36,7 +38,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
     return matched.length > 0 ? matched.slice(0, 6) : neighbors.slice(0, 6);
   }, [neighbors, rhythmActivity]);
 
-  const filteredRhythmTables: OpenTable[] = useMemo(() => OPEN_TABLES.slice(0, 6), []);
+  const filteredRhythmTables: OpenTable[] = useMemo(() => openTables.slice(0, 6), [openTables]);
 
   return (
     <section ref={fanContainerRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">

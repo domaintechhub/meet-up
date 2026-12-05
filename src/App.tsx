@@ -65,7 +65,7 @@ function PersonDetailRoute({
   const { id } = useParams<{ id: string }>();
   const person = neighbors.find((n) => n.id === id);
 
-  if (!person) {
+  if (!person || (person.status !== 'active' && !person.isOwnPost)) {
     return (
       <main
         id="main-content"
@@ -211,6 +211,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (dataService.isBackendEnabled()) return;
+    return dataService.subscribeLocalDataChanges(() => {
+      setNeighbors(dataService.getNeighbors());
+      setOpenTables(dataService.getOpenTables());
+      setJoinedTableIds(dataService.getJoinedTableIds());
+      setWaitlistTableIds(dataService.getWaitlistTableIds());
+      setSentRequests(dataService.getSentRequests());
+      setFavoritePersonIds(dataService.getFavoritePersonIds());
+      setFavoriteTableIds(dataService.getFavoriteTableIds());
+      setBlockedIds(dataService.getBlockedNeighborIds());
+      setReports(dataService.getReports());
+    });
+  }, []);
+
+  useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (mq.matches) return;
 
@@ -341,7 +356,7 @@ export default function App() {
       description = 'Explore friendly Kenyan cafes, forest trails, markets, and open tables welcoming newcomers this week.';
     } else if (pathname.startsWith('/tables/')) {
       const tableId = pathname.replace('/tables/', '');
-      const table = openTables.find((t) => t.id === tableId);
+      const table = openTables.find((t) => t.id === tableId && t.status !== 'cancelled');
       if (table) {
         title = `${table.placeName} · ${table.title} · ThirdPlace Kenya`;
         description = table.whyVisit;
@@ -350,7 +365,7 @@ export default function App() {
       }
     } else if (pathname.startsWith('/people/')) {
       const personId = pathname.replace('/people/', '');
-      const person = neighbors.find((n) => n.id === personId);
+      const person = neighbors.find((n) => n.id === personId && (n.status === 'active' || n.isOwnPost));
       if (person) {
         title = `${person.name} (${person.neighborhood}) · ThirdPlace Kenya`;
         description = person.cardBio;
@@ -591,7 +606,10 @@ export default function App() {
     addToast('Demo data reset to defaults.', 'info');
   };
 
-  const visibleNeighbors = neighbors.filter((n) => !blockedIds.includes(n.id));
+  const visibleNeighbors = neighbors.filter(
+    (n) => n.status === 'active' && !blockedIds.includes(n.id),
+  );
+  const visibleOpenTables = openTables.filter((t) => t.status !== 'cancelled');
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -627,6 +645,7 @@ export default function App() {
           element={
             <HomePage
               neighbors={visibleNeighbors}
+              openTables={visibleOpenTables}
               onNavigateBrowse={navigateBrowse}
               onNavigateOpenTables={navigateOpenTables}
               onNavigatePost={navigateMyDetails}
@@ -639,6 +658,7 @@ export default function App() {
           element={
             <BrowseMeetups
               neighbors={visibleNeighbors}
+              openTables={visibleOpenTables}
               userCoords={userCoords}
               geoStatus={geoStatus}
               geoError={geoError}
@@ -680,7 +700,7 @@ export default function App() {
           path="/tables"
           element={
             <OpenTablesPage
-              tables={openTables}
+              tables={visibleOpenTables}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
               favoriteTableIds={favoriteTableIds}
@@ -695,11 +715,11 @@ export default function App() {
           path="/tables/:id"
           element={
             <TableDetailPage
-              tables={openTables}
+              tables={visibleOpenTables}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
               favoriteTableIds={favoriteTableIds}
-              neighbors={neighbors}
+              neighbors={visibleNeighbors}
               onToggleJoinTable={handleToggleJoinTable}
               onToggleWaitlistTable={handleToggleWaitlistTable}
               onToggleFavoriteTable={handleToggleFavoriteTable}
@@ -741,7 +761,7 @@ export default function App() {
           element={
             <ActivityPage
               neighbors={visibleNeighbors}
-              tables={openTables}
+              tables={visibleOpenTables}
               userCoords={userCoords}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
@@ -761,7 +781,7 @@ export default function App() {
           element={
             <FreeTodayPage
               neighbors={visibleNeighbors}
-              tables={openTables}
+              tables={visibleOpenTables}
               userCoords={userCoords}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
@@ -778,14 +798,14 @@ export default function App() {
         />
         <Route
           path="/cities"
-          element={<CitiesPage neighbors={visibleNeighbors} tables={openTables} />}
+          element={<CitiesPage neighbors={visibleNeighbors} tables={visibleOpenTables} />}
         />
         <Route
           path="/cities/:slug"
           element={
             <CityDetailPage
               neighbors={visibleNeighbors}
-              tables={openTables}
+              tables={visibleOpenTables}
               userCoords={userCoords}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}

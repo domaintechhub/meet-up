@@ -74,25 +74,59 @@ function runSupabaseUserTask(
   });
 }
 
-function normalizeUserNeighbor(raw: Neighbor): Neighbor {
+const LOCAL_DATA_CHANGED_EVENT = 'thirdplace:data-changed';
+
+export function emitLocalDataChanged(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(LOCAL_DATA_CHANGED_EVENT));
+  }
+}
+
+export function subscribeLocalDataChanges(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handleEvent = () => callback();
+  window.addEventListener(LOCAL_DATA_CHANGED_EVENT, handleEvent);
+  window.addEventListener('storage', handleEvent);
+  return () => {
+    window.removeEventListener(LOCAL_DATA_CHANGED_EVENT, handleEvent);
+    window.removeEventListener('storage', handleEvent);
+  };
+}
+
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not read file contents.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Failed to encode image for local storage.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function normalizeStoredNeighbor(raw: Neighbor): Neighbor {
   const nowIso = raw.createdAtIso || raw.memberSinceIso || new Date().toISOString();
   return {
     ...raw,
     id: raw.id || generateStableId('neighbor'),
     createdAtIso: nowIso,
     status: raw.status || 'active',
-    isOwnPost: true,
+    isOwnPost: Boolean(raw.isOwnPost),
   };
 }
 
-function normalizeUserOpenTable(raw: OpenTable): OpenTable {
+function normalizeStoredOpenTable(raw: OpenTable): OpenTable {
   const nowIso = raw.createdAtIso || new Date().toISOString();
   return {
     ...raw,
     id: raw.id || generateStableId('table'),
     createdAtIso: nowIso,
     status: raw.status || 'open',
-    isOwnTable: true,
+    isOwnTable: Boolean(raw.isOwnTable),
   };
 }
 
@@ -143,28 +177,75 @@ function isUnwantedBrandArtifact(item: {
   );
 }
 
-function readUserNeighbors(): Neighbor[] {
+export function readStoredNeighbors(): Neighbor[] {
   const stored = readStorage<Neighbor[]>(STORAGE_KEYS.neighbors, []);
   if (!Array.isArray(stored)) return [];
   const filtered = stored
-    .filter((item) => Boolean(item && item.isOwnPost) && !isUnwantedBrandArtifact(item))
-    .map(normalizeUserNeighbor);
+    .filter((item) => Boolean(item && item.id) && !isUnwantedBrandArtifact(item))
+    .map(normalizeStoredNeighbor);
   if (filtered.length !== stored.length) {
     writeStorage(STORAGE_KEYS.neighbors, filtered);
   }
   return filtered;
 }
 
-function readUserOpenTables(): OpenTable[] {
+export function writeStoredNeighbors(items: Neighbor[]): void {
+  writeStorage(STORAGE_KEYS.neighbors, items.map(normalizeStoredNeighbor));
+}
+
+export function getDeletedNeighborIds(): string[] {
+  const stored = readStorage<string[]>(STORAGE_KEYS.deletedNeighborIds, []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function writeDeletedNeighborIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.deletedNeighborIds, Array.from(new Set(ids)));
+}
+
+export function readStoredOpenTables(): OpenTable[] {
   const stored = readStorage<OpenTable[]>(STORAGE_KEYS.openTables, []);
   if (!Array.isArray(stored)) return [];
   const filtered = stored
-    .filter((item) => Boolean(item && item.isOwnTable) && !isUnwantedBrandArtifact(item))
-    .map(normalizeUserOpenTable);
+    .filter((item) => Boolean(item && item.id) && !isUnwantedBrandArtifact(item))
+    .map(normalizeStoredOpenTable);
   if (filtered.length !== stored.length) {
     writeStorage(STORAGE_KEYS.openTables, filtered);
   }
   return filtered;
+}
+
+export function writeStoredOpenTables(items: OpenTable[]): void {
+  writeStorage(STORAGE_KEYS.openTables, items.map(normalizeStoredOpenTable));
+}
+
+export function getDeletedTableIds(): string[] {
+  const stored = readStorage<string[]>(STORAGE_KEYS.deletedTableIds, []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function writeDeletedTableIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.deletedTableIds, Array.from(new Set(ids)));
+}
+
+export function getLocalMetaMap(): Record<string, string> {
+  const stored = readStorage<Record<string, string>>(STORAGE_KEYS.localRsvpMeta, {});
+  return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
+}
+
+export function setLocalMetaTimestamp(key: string, iso = new Date().toISOString()): void {
+  const map = getLocalMetaMap();
+  if (!map[key]) {
+    writeStorage(STORAGE_KEYS.localRsvpMeta, { ...map, [key]: iso });
+  }
+}
+
+export function removeLocalMetaTimestamp(key: string): void {
+  const map = getLocalMetaMap();
+  if (key in map) {
+    const next = { ...map };
+    delete next[key];
+    writeStorage(STORAGE_KEYS.localRsvpMeta, next);
+  }
 }
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
@@ -527,13 +608,21 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 // ---------------------------------------------------------------------------
 
 export function getNeighbors(): Neighbor[] {
-  return dedupeById([...readUserNeighbors(), ...getSeedNeighbors()]);
+  const deleted = new Set(getDeletedNeighborIds());
+  return dedupeById([...readStoredNeighbors(), ...getSeedNeighbors()]).filter(
+    (n) => !deleted.has(n.id),
+  );
 }
 
 export function createNeighbor(neighbor: Neighbor): Neighbor[] {
-  const record = normalizeUserNeighbor({ ...neighbor, isOwnPost: true });
-  const nextUserNeighbors = [record, ...readUserNeighbors()];
-  writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
+  const record = normalizeStoredNeighbor({ ...neighbor, isOwnPost: true });
+  const nextStored = [record, ...readStoredNeighbors().filter((n) => n.id !== record.id)];
+  writeStoredNeighbors(nextStored);
+  const deleted = getDeletedNeighborIds();
+  if (deleted.includes(record.id)) {
+    writeDeletedNeighborIds(deleted.filter((id) => id !== record.id));
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('create neighbor', async (userId) => {
     const client = supabase;
@@ -544,7 +633,7 @@ export function createNeighbor(neighbor: Neighbor): Neighbor[] {
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserNeighbors, ...getSeedNeighbors()]);
+  return getNeighbors();
 }
 
 export function updateNeighbor(
@@ -567,10 +656,17 @@ export function updateNeighbor(
     >
   >,
 ): Neighbor[] {
-  const nextUserNeighbors = readUserNeighbors().map((n) =>
-    n.id === personId ? { ...n, ...updates } : n,
-  );
-  writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
+  const stored = readStoredNeighbors();
+  const existsInStored = stored.some((n) => n.id === personId);
+  let nextStored: Neighbor[];
+  if (existsInStored) {
+    nextStored = stored.map((n) => (n.id === personId ? { ...n, ...updates } : n));
+  } else {
+    const seedMatch = getSeedNeighbors().find((n) => n.id === personId);
+    nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
+  }
+  writeStoredNeighbors(nextStored);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('update neighbor', async (userId) => {
     const client = supabase;
@@ -599,12 +695,16 @@ export function updateNeighbor(
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserNeighbors, ...getSeedNeighbors()]);
+  return getNeighbors();
 }
 
 export function deleteNeighbor(personId: string): Neighbor[] {
-  const nextUserNeighbors = readUserNeighbors().filter((n) => n.id !== personId);
-  writeStorage(STORAGE_KEYS.neighbors, nextUserNeighbors);
+  const nextStored = readStoredNeighbors().filter((n) => n.id !== personId);
+  writeStoredNeighbors(nextStored);
+  if (getSeedNeighbors().some((n) => n.id === personId)) {
+    writeDeletedNeighborIds([...getDeletedNeighborIds(), personId]);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('delete neighbor', async (userId) => {
     const client = supabase;
@@ -617,7 +717,7 @@ export function deleteNeighbor(personId: string): Neighbor[] {
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserNeighbors, ...getSeedNeighbors()]);
+  return getNeighbors();
 }
 
 // ---------------------------------------------------------------------------
@@ -625,13 +725,21 @@ export function deleteNeighbor(personId: string): Neighbor[] {
 // ---------------------------------------------------------------------------
 
 export function getOpenTables(): OpenTable[] {
-  return dedupeById([...readUserOpenTables(), ...SEED_OPEN_TABLES]);
+  const deleted = new Set(getDeletedTableIds());
+  return dedupeById([...readStoredOpenTables(), ...SEED_OPEN_TABLES]).filter(
+    (t) => !deleted.has(t.id),
+  );
 }
 
 export function createOpenTable(table: OpenTable): OpenTable[] {
-  const record = normalizeUserOpenTable({ ...table, isOwnTable: true });
-  const nextUserTables = [record, ...readUserOpenTables()];
-  writeStorage(STORAGE_KEYS.openTables, nextUserTables);
+  const record = normalizeStoredOpenTable({ ...table, isOwnTable: true });
+  const nextStored = [record, ...readStoredOpenTables().filter((t) => t.id !== record.id)];
+  writeStoredOpenTables(nextStored);
+  const deleted = getDeletedTableIds();
+  if (deleted.includes(record.id)) {
+    writeDeletedTableIds(deleted.filter((id) => id !== record.id));
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('create open table', async (userId) => {
     const client = supabase;
@@ -642,7 +750,7 @@ export function createOpenTable(table: OpenTable): OpenTable[] {
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserTables, ...SEED_OPEN_TABLES]);
+  return getOpenTables();
 }
 
 export function updateOpenTable(
@@ -654,10 +762,17 @@ export function updateOpenTable(
     >
   >,
 ): OpenTable[] {
-  const nextUserTables = readUserOpenTables().map((t) =>
-    t.id === tableId ? { ...t, ...updates } : t,
-  );
-  writeStorage(STORAGE_KEYS.openTables, nextUserTables);
+  const stored = readStoredOpenTables();
+  const existsInStored = stored.some((t) => t.id === tableId);
+  let nextStored: OpenTable[];
+  if (existsInStored) {
+    nextStored = stored.map((t) => (t.id === tableId ? { ...t, ...updates } : t));
+  } else {
+    const seedMatch = SEED_OPEN_TABLES.find((t) => t.id === tableId);
+    nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
+  }
+  writeStoredOpenTables(nextStored);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('update open table', async (userId) => {
     const client = supabase;
@@ -681,12 +796,16 @@ export function updateOpenTable(
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserTables, ...SEED_OPEN_TABLES]);
+  return getOpenTables();
 }
 
 export function deleteOpenTable(tableId: string): OpenTable[] {
-  const nextUserTables = readUserOpenTables().filter((t) => t.id !== tableId);
-  writeStorage(STORAGE_KEYS.openTables, nextUserTables);
+  const nextStored = readStoredOpenTables().filter((t) => t.id !== tableId);
+  writeStoredOpenTables(nextStored);
+  if (SEED_OPEN_TABLES.some((t) => t.id === tableId)) {
+    writeDeletedTableIds([...getDeletedTableIds(), tableId]);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('delete open table', async (userId) => {
     const client = supabase;
@@ -699,7 +818,7 @@ export function deleteOpenTable(tableId: string): OpenTable[] {
     if (error) throw error;
   });
 
-  return dedupeById([...nextUserTables, ...SEED_OPEN_TABLES]);
+  return getOpenTables();
 }
 
 export function getJoinedTableIds(): string[] {
@@ -707,11 +826,21 @@ export function getJoinedTableIds(): string[] {
   return Array.isArray(stored) ? stored : [];
 }
 
+export function writeJoinedTableIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.joinedTables, Array.from(new Set(ids)));
+}
+
 export function toggleJoinTable(tableId: string): { ids: string[]; joined: boolean } {
   const current = getJoinedTableIds();
   const isJoined = current.includes(tableId);
   const ids = isJoined ? current.filter((id) => id !== tableId) : [...current, tableId];
-  writeStorage(STORAGE_KEYS.joinedTables, ids);
+  writeJoinedTableIds(ids);
+  if (isJoined) {
+    removeLocalMetaTimestamp(`rsvp:joined:${tableId}`);
+  } else {
+    setLocalMetaTimestamp(`rsvp:joined:${tableId}`);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('toggle table join', async (userId) => {
     const client = supabase;
@@ -743,11 +872,21 @@ export function getWaitlistTableIds(): string[] {
   return Array.isArray(stored) ? stored : [];
 }
 
+export function writeWaitlistTableIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.waitlistTables, Array.from(new Set(ids)));
+}
+
 export function toggleWaitlistTable(tableId: string): { ids: string[]; waitlisted: boolean } {
   const current = getWaitlistTableIds();
   const isWaitlisted = current.includes(tableId);
   const ids = isWaitlisted ? current.filter((id) => id !== tableId) : [...current, tableId];
-  writeStorage(STORAGE_KEYS.waitlistTables, ids);
+  writeWaitlistTableIds(ids);
+  if (isWaitlisted) {
+    removeLocalMetaTimestamp(`rsvp:waitlist:${tableId}`);
+  } else {
+    setLocalMetaTimestamp(`rsvp:waitlist:${tableId}`);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('toggle table waitlist', async (userId) => {
     const client = supabase;
@@ -790,10 +929,15 @@ export function getSentRequests(): MeetupRequest[] {
   return filtered;
 }
 
+export function writeSentRequests(requests: MeetupRequest[]): void {
+  writeStorage(STORAGE_KEYS.sentRequests, requests.map(normalizeMeetupRequest));
+}
+
 export function sendMeetupRequest(request: MeetupRequest): MeetupRequest[] {
   const record = normalizeMeetupRequest(request);
   const next = [record, ...getSentRequests()];
-  writeStorage(STORAGE_KEYS.sentRequests, next);
+  writeSentRequests(next);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('create meetup request', async (userId) => {
     const client = supabase;
@@ -823,7 +967,8 @@ export function sendMeetupRequest(request: MeetupRequest): MeetupRequest[] {
 
 export function cancelMeetupRequest(requestId: string): MeetupRequest[] {
   const next = getSentRequests().filter((r) => r.id !== requestId);
-  writeStorage(STORAGE_KEYS.sentRequests, next);
+  writeSentRequests(next);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('delete meetup request', async (userId) => {
     const client = supabase;
@@ -843,7 +988,8 @@ export function acceptMeetupRequest(requestId: string): MeetupRequest[] {
   const next = getSentRequests().map((r) =>
     r.id === requestId ? { ...r, status: 'accepted' as const } : r,
   );
-  writeStorage(STORAGE_KEYS.sentRequests, next);
+  writeSentRequests(next);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('update meetup request status', async (userId) => {
     const client = supabase;
@@ -868,11 +1014,21 @@ export function getFavoritePersonIds(): string[] {
   return Array.isArray(stored) ? stored : [];
 }
 
+export function writeFavoritePersonIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.favoritesPeople, Array.from(new Set(ids)));
+}
+
 export function toggleFavoritePerson(personId: string): { ids: string[]; isFavorite: boolean } {
   const current = getFavoritePersonIds();
   const exists = current.includes(personId);
   const ids = exists ? current.filter((id) => id !== personId) : [...current, personId];
-  writeStorage(STORAGE_KEYS.favoritesPeople, ids);
+  writeFavoritePersonIds(ids);
+  if (exists) {
+    removeLocalMetaTimestamp(`fav:person:${personId}`);
+  } else {
+    setLocalMetaTimestamp(`fav:person:${personId}`);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('toggle favorite person', async (userId) => {
     const client = supabase;
@@ -904,11 +1060,21 @@ export function getFavoriteTableIds(): string[] {
   return Array.isArray(stored) ? stored : [];
 }
 
+export function writeFavoriteTableIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.favoritesTables, Array.from(new Set(ids)));
+}
+
 export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorite: boolean } {
   const current = getFavoriteTableIds();
   const exists = current.includes(tableId);
   const ids = exists ? current.filter((id) => id !== tableId) : [...current, tableId];
-  writeStorage(STORAGE_KEYS.favoritesTables, ids);
+  writeFavoriteTableIds(ids);
+  if (exists) {
+    removeLocalMetaTimestamp(`fav:table:${tableId}`);
+  } else {
+    setLocalMetaTimestamp(`fav:table:${tableId}`);
+  }
+  emitLocalDataChanged();
 
   runSupabaseUserTask('toggle favorite table', async (userId) => {
     const client = supabase;
@@ -944,10 +1110,16 @@ export function getBlockedNeighborIds(): string[] {
   return Array.isArray(stored) ? stored : [];
 }
 
+export function writeBlockedNeighborIds(ids: string[]): void {
+  writeStorage(STORAGE_KEYS.blockedIds, Array.from(new Set(ids)));
+}
+
 export function blockNeighbor(personId: string): string[] {
   const current = getBlockedNeighborIds();
   const next = current.includes(personId) ? current : [...current, personId];
-  writeStorage(STORAGE_KEYS.blockedIds, next);
+  writeBlockedNeighborIds(next);
+  setLocalMetaTimestamp(`block:${personId}`);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('block neighbor', async (userId) => {
     const client = supabase;
@@ -966,7 +1138,9 @@ export function blockNeighbor(personId: string): string[] {
 
 export function unblockNeighbor(personId: string): string[] {
   const next = getBlockedNeighborIds().filter((id) => id !== personId);
-  writeStorage(STORAGE_KEYS.blockedIds, next);
+  writeBlockedNeighborIds(next);
+  removeLocalMetaTimestamp(`block:${personId}`);
+  emitLocalDataChanged();
 
   runSupabaseUserTask('unblock neighbor', async (userId) => {
     const client = supabase;
@@ -987,6 +1161,10 @@ export function getReports(): SafetyReport[] {
   return Array.isArray(stored) ? stored.map(normalizeSafetyReport) : [];
 }
 
+export function writeReports(reports: SafetyReport[]): void {
+  writeStorage(STORAGE_KEYS.reports, reports.map(normalizeSafetyReport));
+}
+
 export function submitReport(
   report: Omit<SafetyReport, 'id' | 'createdAtIso' | 'status'> &
     Partial<Pick<SafetyReport, 'id' | 'createdAtIso' | 'status'>>,
@@ -1002,7 +1180,7 @@ export function submitReport(
     status: report.status || 'submitted',
   });
   const nextReports = [record, ...getReports()];
-  writeStorage(STORAGE_KEYS.reports, nextReports);
+  writeReports(nextReports);
 
   runSupabaseUserTask('create safety report', async (userId) => {
     const client = supabase;
@@ -1024,6 +1202,7 @@ export function submitReport(
   });
 
   const blockedIds = alsoBlock ? blockNeighbor(report.personId) : getBlockedNeighborIds();
+  emitLocalDataChanged();
   return { reports: nextReports, blockedIds };
 }
 
@@ -1048,14 +1227,18 @@ export async function uploadProfilePhoto(photo: Blob): Promise<string> {
             return data.publicUrl;
           }
         } else {
-          console.warn('[Supabase] Avatar upload failed, using local object URL:', error.message);
+          console.warn('[Supabase] Avatar upload failed, using local data URL:', error.message);
         }
       } catch (err) {
-        console.warn('[Supabase] Avatar upload failed, using local object URL:', err);
+        console.warn('[Supabase] Avatar upload failed, using local data URL:', err);
       }
     }
   }
-  return URL.createObjectURL(photo);
+  try {
+    return await blobToDataUrl(photo);
+  } catch {
+    return URL.createObjectURL(photo);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1089,6 +1272,7 @@ export function resetPreferences(): { locale: Locale; dataSaver: boolean } {
 
 export function resetAllDemoData() {
   clearAllDemoStorage();
+  emitLocalDataChanged();
   return {
     neighbors: getNeighbors(),
     openTables: getOpenTables(),

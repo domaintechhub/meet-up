@@ -156,10 +156,20 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                         className={`font-label text-label-sm px-2.5 py-1 rounded-full shrink-0 ${
                           req.status === 'accepted'
                             ? 'bg-light-surface-container-low text-light-tertiary border border-light-tertiary/30'
-                            : 'bg-light-surface-container text-light-on-surface-variant'
+                            : req.status === 'declined'
+                              ? 'bg-red-50 text-light-error border border-light-error/30'
+                              : req.status === 'cancelled'
+                                ? 'bg-light-surface-container-low text-light-outline border border-light-outline-variant'
+                                : 'bg-light-surface-container text-light-on-surface-variant'
                         }`}
                       >
-                        {req.status === 'accepted' ? 'Accepted' : 'Pending'}
+                        {req.status === 'accepted'
+                          ? 'Accepted'
+                          : req.status === 'declined'
+                            ? 'Declined'
+                            : req.status === 'cancelled'
+                              ? 'Cancelled'
+                              : 'Pending'}
                       </span>
                     </div>
 
@@ -187,7 +197,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                         <span>Add to calendar</span>
                       </button>
 
-                      {req.status !== 'accepted' && (
+                      {req.status === 'pending' && (
                         <button
                           type="button"
                           onClick={() => onSimulateAcceptRequest(req.id)}

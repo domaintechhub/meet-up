@@ -153,7 +153,7 @@ function tableToForm(t: AdminOpenTable): AdminOpenTableFormInput {
 }
 
 export const TablesPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
 
   const [rows, setRows] = useState<AdminOpenTable[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -235,7 +235,10 @@ export const TablesPage: React.FC = () => {
       const compressed = await compressProfilePhoto(file, 1200);
       const url = await uploadAdminAvatar(compressed, 'tables');
       setForm((p) => ({ ...p, imageUrl: url }));
-      onNotify('Place photo uploaded to avatars bucket.', 'success');
+      onNotify(
+        isPreviewMode ? 'Place photo saved to local browser storage.' : 'Place photo uploaded to avatars bucket.',
+        'success',
+      );
     } catch (err) {
       onNotify(`Error: ${err instanceof Error ? err.message : 'Image upload failed.'}`, 'info');
     } finally {
@@ -539,7 +542,9 @@ export const TablesPage: React.FC = () => {
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={editingId ? `Edit ${form.placeName}` : 'Create Open Table'}
-        subtitle={editingId ?? 'New Supabase open_tables record'}
+        subtitle={
+          editingId ?? (isPreviewMode ? 'New local open table record' : 'New Supabase open_tables record')
+        }
         footer={
           <>
             <button
@@ -754,7 +759,7 @@ export const TablesPage: React.FC = () => {
               </label>
             </div>
             <input
-              type="url"
+              type="text"
               value={form.imageUrl ?? ''}
               onChange={(e) => setForm((p) => ({ ...p, imageUrl: e.target.value }))}
               placeholder="Image URL (optional)"
@@ -922,7 +927,11 @@ export const TablesPage: React.FC = () => {
         onConfirm={() => void handleConfirmDelete()}
         busy={deleting}
         title="Delete open table(s)?"
-        description={`This permanently removes ${confirmDeleteIds?.length ?? 0} open table record(s) from Supabase.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeleteIds?.length ?? 0} open table record(s) from the local directory.`
+            : `This permanently removes ${confirmDeleteIds?.length ?? 0} open table record(s) from Supabase.`
+        }
         confirmLabel="Delete permanently"
       />
     </div>

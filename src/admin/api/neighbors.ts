@@ -219,7 +219,7 @@ export async function deleteNeighborsAdmin(ids: string[]): Promise<void> {
 }
 
 export async function uploadAdminAvatar(blob: Blob, folder = 'admin'): Promise<string> {
-  if (!supabase) return previewUploadMedia(blob, folder).publicUrl;
+  if (!supabase) return (await previewUploadMedia(blob, folder)).publicUrl;
   const client = requireSupabase();
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
   const filePath = `${folder}/${generateAdminId('avatar')}.${ext}`;

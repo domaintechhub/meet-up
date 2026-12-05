@@ -109,8 +109,8 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ onNotify, children }) =>
     return (
       <AdminAuthContext.Provider
         value={{
-          userId: '00000000-0000-0000-0000-000000000001',
-          email: 'colorizetech1@gmail.com',
+          userId: 'local-browser',
+          email: 'Local Admin',
           isPreviewMode: true,
           onNotify,
         }}

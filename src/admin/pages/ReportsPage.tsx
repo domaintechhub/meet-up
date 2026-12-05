@@ -22,7 +22,7 @@ import { exportRowsToCsv } from '../mappers';
 import type { AdminNeighbor, AdminSafetyReport, SortDirection } from '../types';
 
 export const ReportsPage: React.FC = () => {
-  const { onNotify } = useAdminContext();
+  const { isPreviewMode, onNotify } = useAdminContext();
 
   const [rows, setRows] = useState<AdminSafetyReport[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -511,7 +511,9 @@ export const ReportsPage: React.FC = () => {
               ) : !reportedNeighbor ? (
                 <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-low">
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    No matching neighbor record found in Supabase (may already be deleted).
+                    {isPreviewMode
+                      ? 'No matching neighbor record found in the directory (may already be deleted).'
+                      : 'No matching neighbor record found in Supabase (may already be deleted).'}
                   </p>
                 </div>
               ) : (
@@ -668,7 +670,11 @@ export const ReportsPage: React.FC = () => {
         onConfirm={() => void handleDeleteReportsConfirmed()}
         busy={busyAction}
         title="Delete safety report(s)?"
-        description={`This permanently removes ${confirmDeleteReportIds?.length ?? 0} safety report(s) from Supabase.`}
+        description={
+          isPreviewMode
+            ? `This removes ${confirmDeleteReportIds?.length ?? 0} safety report(s) from local browser storage.`
+            : `This permanently removes ${confirmDeleteReportIds?.length ?? 0} safety report(s) from Supabase.`
+        }
         confirmLabel="Delete report(s)"
       />
 
