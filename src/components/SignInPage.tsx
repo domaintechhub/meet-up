@@ -13,6 +13,7 @@ interface SignInPageProps {
 interface SignInLocationState {
   fromSignup?: boolean;
   email?: string;
+  from?: string;
 }
 
 export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
@@ -85,7 +86,10 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       }
 
       onNotify?.('Signed in to ThirdPlace.', 'success');
-      navigate('/');
+      const fromPath = (location.state as SignInLocationState | null)?.from;
+      const safeTarget =
+        fromPath && fromPath.startsWith('/') && !fromPath.startsWith('//') ? fromPath : '/';
+      navigate(safeTarget, { replace: true });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to sign in right now.');
     } finally {

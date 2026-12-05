@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
+import { checkIsAdmin } from './admin/api/auth';
 import { ActivityPage } from './components/ActivityPage';
 import { BrowseMeetups } from './components/BrowseMeetups';
 import { CitiesPage } from './components/CitiesPage';
@@ -27,6 +28,8 @@ import { useGeolocation } from './hooks/useGeolocation';
 import * as dataService from './lib/dataService';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport } from './types';
+
+const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
 interface PersonRouteProps {
   neighbors: Neighbor[];
@@ -139,6 +142,7 @@ export default function App() {
   const [reports, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const {
     coords: userCoords,
@@ -165,6 +169,14 @@ export default function App() {
     let cancelled = false;
 
     const hydrateFromSupabase = () => {
+      void checkIsAdmin()
+        .then((nextIsAdmin) => {
+          if (!cancelled) setIsAdmin(nextIsAdmin);
+        })
+        .catch(() => {
+          if (!cancelled) setIsAdmin(false);
+        });
+
       void dataService
         .syncAllFromSupabase()
         .then((snapshot) => {
@@ -351,6 +363,9 @@ export default function App() {
     } else if (pathname === '/me') {
       title = 'My Activity · ThirdPlace Kenya';
       description = 'View meetup requests sent, open tables joined, and neighbor cards you posted.';
+    } else if (pathname.startsWith('/admin')) {
+      title = 'Admin Dashboard · ThirdPlace Kenya';
+      description = 'Moderation and directory operations console for ThirdPlace Kenya.';
     } else if (pathname === '/signin' || pathname === '/login') {
       title = 'Sign In · ThirdPlace Kenya';
       description = 'Sign in to your ThirdPlace Kenya account.';
@@ -578,6 +593,7 @@ export default function App() {
 
   const visibleNeighbors = neighbors.filter((n) => !blockedIds.includes(n.id));
   const isMobilePeopleScreen = location.pathname === '/browse';
+  const isAdminRoute = location.pathname.startsWith('/admin');
 
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
@@ -587,20 +603,23 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
-      <Header
-        hideOnMobile={isMobilePeopleScreen}
-        onNavigateHome={navigateHome}
-        onNavigateBrowse={navigateBrowse}
-        onNavigateActivityGuide={navigateActivityGuide}
-        onNavigateFreeToday={navigateFreeToday}
-        onNavigateOpenTables={navigateOpenTables}
-        onNavigateTableDetail={navigateTableDetail}
-        onNavigateCities={navigateCities}
-        onNavigateCityDetail={navigateCityDetail}
-        onNavigateMyDetails={navigateMyDetails}
-        onNavigateActivity={navigateActivity}
-        onClickPostYourDetails={handleClickPostYourDetails}
-      />
+      {!isAdminRoute && (
+        <Header
+          hideOnMobile={isMobilePeopleScreen}
+          isAdmin={isAdmin}
+          onNavigateHome={navigateHome}
+          onNavigateBrowse={navigateBrowse}
+          onNavigateActivityGuide={navigateActivityGuide}
+          onNavigateFreeToday={navigateFreeToday}
+          onNavigateOpenTables={navigateOpenTables}
+          onNavigateTableDetail={navigateTableDetail}
+          onNavigateCities={navigateCities}
+          onNavigateCityDetail={navigateCityDetail}
+          onNavigateMyDetails={navigateMyDetails}
+          onNavigateActivity={navigateActivity}
+          onClickPostYourDetails={handleClickPostYourDetails}
+        />
+      )}
 
       <Routes>
         <Route
@@ -781,17 +800,37 @@ export default function App() {
             />
           }
         />
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense
+              fallback={
+                <main
+                  id="main-content"
+                  tabIndex={-1}
+                  className="min-h-screen flex items-center justify-center p-6 font-body text-body-md text-light-on-surface-variant"
+                >
+                  Loading admin console...
+                </main>
+              }
+            >
+              <AdminRoutes onNotify={addToast} />
+            </Suspense>
+          }
+        />
         <Route path="/login" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signin" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signup" element={<SignUpPage onNotify={addToast} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
-      <Footer hideOnMobile={isMobilePeopleScreen} onResetDemoData={handleResetDemoData} />
+      {!isAdminRoute && (
+        <Footer hideOnMobile={isMobilePeopleScreen} onResetDemoData={handleResetDemoData} />
+      )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      <MobileBottomNav />
+      {!isAdminRoute && <MobileBottomNav />}
     </div>
   );
 }

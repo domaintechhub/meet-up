@@ -1,0 +1,83 @@
+import { supabase } from '../../supabaseClient';
+import { formatSupabaseError, requireSupabase } from './client';
+
+export interface AdminSessionStatus {
+  configured: boolean;
+  hasSession: boolean;
+  userId: string | null;
+  email: string | null;
+  isAdmin: boolean;
+}
+
+export async function checkIsAdmin(): Promise<boolean> {
+  if (!supabase) return false;
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) return false;
+
+  const { data, error } = await supabase.rpc('is_admin');
+  if (error) {
+    return false;
+  }
+  return Boolean(data);
+}
+
+export async function fetchAdminSessionStatus(): Promise<AdminSessionStatus> {
+  if (!supabase) {
+    return {
+      configured: false,
+      hasSession: false,
+      userId: null,
+      email: null,
+      isAdmin: false,
+    };
+  }
+
+  const { data: sessionData, error: sessionErr } = await supabase.auth.getSession();
+  if (sessionErr) {
+    throw new Error(formatSupabaseError(sessionErr, 'Failed to read auth session.'));
+  }
+
+  const session = sessionData.session;
+  if (!session?.user) {
+    return {
+      configured: true,
+      hasSession: false,
+      userId: null,
+      email: null,
+      isAdmin: false,
+    };
+  }
+
+  const { data: isAdminData, error: rpcError } = await supabase.rpc('is_admin');
+  if (rpcError) {
+    throw new Error(formatSupabaseError(rpcError, 'Failed to verify admin permissions.'));
+  }
+
+  return {
+    configured: true,
+    hasSession: true,
+    userId: session.user.id,
+    email: session.user.email ?? null,
+    isAdmin: Boolean(isAdminData),
+  };
+}
+
+export async function signOutAdmin(): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.auth.signOut();
+  if (error) {
+    throw new Error(formatSupabaseError(error, 'Failed to sign out.'));
+  }
+}
+
+export function subscribeAdminAuthState(onAuthChange: () => void): () => void {
+  if (!supabase) return () => {};
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange(() => {
+    onAuthChange();
+  });
+  return () => {
+    subscription.unsubscribe();
+  };
+}

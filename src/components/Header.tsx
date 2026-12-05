@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Languages,
   PenLine,
   PlusCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
@@ -17,6 +18,7 @@ import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig
 
 interface HeaderProps {
   hideOnMobile?: boolean;
+  isAdmin?: boolean;
   onNavigateHome: () => void;
   onNavigateBrowse: (neighborhood?: string, topic?: string, freeToday?: boolean) => void;
   onNavigateActivityGuide: (slug: string) => void;
@@ -34,6 +36,7 @@ const TABLET_MORE_PANEL_WIDTH = 264;
 
 export const Header: React.FC<HeaderProps> = ({
   hideOnMobile = false,
+  isAdmin = false,
   onNavigateHome,
   onNavigateBrowse,
   onNavigateActivityGuide,
@@ -66,6 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
     cities: null,
   });
   const closeTimerRef = useRef<number | null>(null);
+  const moreOpenedByHoverRef = useRef(false);
 
   const isHomeActive = pathname === '/';
   const isBrowseActive =
@@ -77,6 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isCitiesActive = pathname.startsWith('/cities');
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
+  const isAdminActive = pathname.startsWith('/admin');
   const isMoreRouteActive = isPostActive || isActivityActive || isFreeTodayActive;
 
   const computePanelBounds = (key: DropdownKey) => {
@@ -141,6 +146,17 @@ export const Header: React.FC<HeaderProps> = ({
   }, [activeDropdown, isMoreOpen]);
 
   useEffect(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setActiveDropdown(null);
+    setIsMoreOpen(false);
+    setHoveredItemId(null);
+    moreOpenedByHoverRef.current = false;
+  }, [pathname]);
+
+  useEffect(() => {
     return () => {
       if (closeTimerRef.current !== null) {
         window.clearTimeout(closeTimerRef.current);
@@ -156,6 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
     setActiveDropdown(null);
     setIsMoreOpen(false);
     setHoveredItemId(null);
+    moreOpenedByHoverRef.current = false;
   };
 
   const scheduleClose = () => {
@@ -179,15 +196,17 @@ export const Header: React.FC<HeaderProps> = ({
   const openDropdownFor = (key: DropdownKey) => {
     cancelClose();
     setIsMoreOpen(false);
+    moreOpenedByHoverRef.current = false;
     setActiveDropdown(key);
     setHoveredItemId(null);
     computePanelBounds(key);
   };
 
-  const openMoreMenu = () => {
+  const openMoreMenu = (byHover = false) => {
     cancelClose();
     setActiveDropdown(null);
     setHoveredItemId(null);
+    moreOpenedByHoverRef.current = byHover;
     setIsMoreOpen(true);
     computeMoreBounds();
   };
@@ -251,20 +270,25 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-3 sm:px-gutter-md md:px-5 lg:px-6 xl:px-page-margin h-14 md:h-16 flex items-center justify-between gap-2 md:gap-3 lg:gap-4 xl:gap-6"
+          className="relative max-w-[1280px] mx-auto px-3 sm:px-gutter-md md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-between gap-2 md:gap-2.5 lg:gap-4 xl:gap-6"
         >
           <button
             type="button"
             data-no-glass="true"
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse') {
+                closeMenuImmediate();
+              }
+            }}
             onClick={() => {
               closeMenuImmediate();
               onNavigateHome();
             }}
             className="inline-flex items-center gap-1.5 lg:gap-2 min-h-[44px] md:min-h-[40px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Coffee className="w-[21px] h-[21px] lg:w-6 lg:h-6 text-light-primary" aria-hidden="true" />
+            <Coffee className="w-[19px] h-[19px] sm:w-[21px] sm:h-[21px] lg:w-6 lg:h-6 text-light-primary shrink-0" aria-hidden="true" />
             <span
-              className="font-headline text-[21px] leading-[26px] lg:text-[24px] lg:leading-[30px] xl:text-headline-md tracking-tight whitespace-nowrap"
+              className="font-headline text-[18px] leading-[24px] sm:text-[21px] sm:leading-[26px] lg:text-[23px] lg:leading-[28px] xl:text-headline-md tracking-tight whitespace-nowrap"
               data-design-text-token="headline-md"
             >
               ThirdPlace
@@ -277,6 +301,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <button
               type="button"
+              data-no-glass="true"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') {
                   closeMenuImmediate();
@@ -286,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateHome();
               }}
-              className={`min-h-[40px] inline-flex items-center justify-center px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[40px] inline-flex items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isHomeActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -325,6 +350,7 @@ export const Header: React.FC<HeaderProps> = ({
                     triggerRefs.current[item.key] = el;
                   }}
                   type="button"
+                  data-no-glass="true"
                   aria-expanded={isOpen}
                   aria-haspopup="true"
                   onPointerEnter={(e) => {
@@ -340,7 +366,7 @@ export const Header: React.FC<HeaderProps> = ({
                       openDropdownFor(item.key);
                     }
                   }}
-                  className={`min-h-[40px] inline-flex items-center justify-center gap-1 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[40px] inline-flex items-center justify-center gap-1 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOpen || item.isRouteActive
                       ? 'text-light-primary bg-light-surface-container'
                       : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -358,21 +384,22 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               ref={moreTriggerRef}
               type="button"
+              data-no-glass="true"
               aria-expanded={isMoreOpen}
               aria-haspopup="true"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') {
-                  openMoreMenu();
+                  openMoreMenu(true);
                 }
               }}
               onClick={() => {
-                if (isMoreOpen) {
+                if (isMoreOpen && !moreOpenedByHoverRef.current) {
                   closeMenuImmediate();
                 } else {
-                  openMoreMenu();
+                  openMoreMenu(false);
                 }
               }}
-              className={`md:inline-flex lg:hidden min-h-[40px] items-center justify-center gap-1 px-2.5 py-1.5 rounded-full font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`md:inline-flex lg:hidden min-h-[40px] items-center justify-center gap-1 px-2 py-1.5 rounded-full font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isMoreOpen || isMoreRouteActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -387,6 +414,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
+              data-no-glass="true"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') {
                   closeMenuImmediate();
@@ -396,7 +424,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateMyDetails();
               }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isPostActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -407,6 +435,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
+              data-no-glass="true"
               onPointerEnter={(e) => {
                 if (e.pointerType === 'mouse') {
                   closeMenuImmediate();
@@ -416,7 +445,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateActivity();
               }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActivityActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -427,13 +456,43 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+            <Link
+              to="/admin"
+              aria-label={isAdmin ? 'Open Admin Dashboard' : 'Admin sign in'}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  closeMenuImmediate();
+                }
+              }}
+              onClick={closeMenuImmediate}
+              className={`min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 ${
+                isAdminActive
+                  ? 'border-light-primary bg-light-primary text-light-on-primary'
+                  : isAdmin
+                    ? 'border-light-primary/40 bg-light-surface-container text-light-primary hover:bg-light-surface-container-high'
+                    : 'border-light-primary/35 bg-light-surface-container-low text-light-primary hover:bg-light-surface-container'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Admin</span>
+            </Link>
+
             <button
               type="button"
-              onClick={toggleLocale}
+              data-no-glass="true"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  closeMenuImmediate();
+                }
+              }}
+              onClick={() => {
+                closeMenuImmediate();
+                toggleLocale();
+              }}
               aria-label={locale === 'en' ? 'Switch language to Kiswahili' : 'Switch language to English'}
-              className="min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-mono text-mono-sm uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-mono text-[11px] sm:text-mono-sm uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <Languages className="w-4 h-4 text-light-primary" aria-hidden="true" />
+              <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-light-primary shrink-0" aria-hidden="true" />
               <span>{locale === 'en' ? 'SW' : 'EN'}</span>
             </button>
 
@@ -443,11 +502,12 @@ export const Header: React.FC<HeaderProps> = ({
               data-component-id="button-with-icon"
               data-component-type="button"
               data-component-variant="with-icon"
-              className="md:hidden inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center gap-1 min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PlusCircle className="w-[18px] h-[18px]" aria-hidden="true" />
-              <span className="font-label text-label-md whitespace-nowrap" data-design-text-token="label-lg">
-                {t('nav.postCard')}
+              <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="font-label text-[12px] leading-[16px] whitespace-nowrap" data-design-text-token="label-lg">
+                <span className="sm:hidden">Post</span>
+                <span className="hidden sm:inline">{t('nav.postCard')}</span>
               </span>
             </button>
 
@@ -462,13 +522,14 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 lg:px-4 xl:px-5 py-1.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-5 py-1.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
-                <span className="xl:hidden">{t('nav.postDetailsShort')}</span>
+                <span className="lg:hidden">Post</span>
+                <span className="hidden lg:inline xl:hidden">{t('nav.postDetailsShort')}</span>
                 <span className="hidden xl:inline">{t('nav.postDetails')}</span>
               </span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
           </div>
 
