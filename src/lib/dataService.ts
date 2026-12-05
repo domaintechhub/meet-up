@@ -109,16 +109,57 @@ function normalizeSafetyReport(raw: SafetyReport): SafetyReport {
   };
 }
 
+function isUnwantedBrandArtifact(item: {
+  name?: string;
+  hostName?: string;
+  personName?: string;
+  contactEmail?: string;
+  avatarUrl?: string;
+  personAvatarUrl?: string;
+}): boolean {
+  const fields = [
+    item.name,
+    item.hostName,
+    item.personName,
+    item.contactEmail,
+    item.avatarUrl,
+    item.personAvatarUrl,
+  ]
+    .filter(Boolean)
+    .map((v) => String(v).toLowerCase());
+
+  return fields.some(
+    (text) =>
+      text.includes('domaintechhub') ||
+      text.includes('domain techhub') ||
+      text.includes('domain tech hub') ||
+      text.includes('da20ff83') ||
+      text.includes('e25ccdce'),
+  );
+}
+
 function readUserNeighbors(): Neighbor[] {
   const stored = readStorage<Neighbor[]>(STORAGE_KEYS.neighbors, []);
   if (!Array.isArray(stored)) return [];
-  return stored.filter((item) => Boolean(item && item.isOwnPost)).map(normalizeUserNeighbor);
+  const filtered = stored
+    .filter((item) => Boolean(item && item.isOwnPost) && !isUnwantedBrandArtifact(item))
+    .map(normalizeUserNeighbor);
+  if (filtered.length !== stored.length) {
+    writeStorage(STORAGE_KEYS.neighbors, filtered);
+  }
+  return filtered;
 }
 
 function readUserOpenTables(): OpenTable[] {
   const stored = readStorage<OpenTable[]>(STORAGE_KEYS.openTables, []);
   if (!Array.isArray(stored)) return [];
-  return stored.filter((item) => Boolean(item && item.isOwnTable)).map(normalizeUserOpenTable);
+  const filtered = stored
+    .filter((item) => Boolean(item && item.isOwnTable) && !isUnwantedBrandArtifact(item))
+    .map(normalizeUserOpenTable);
+  if (filtered.length !== stored.length) {
+    writeStorage(STORAGE_KEYS.openTables, filtered);
+  }
+  return filtered;
 }
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
@@ -318,9 +359,23 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 
   let neighbors = getNeighbors();
   if (!neighborsRes.error && Array.isArray(neighborsRes.data)) {
-    const remoteNeighbors = neighborsRes.data.map((row) =>
+    const mappedNeighbors = neighborsRes.data.map((row) =>
       mapRowToNeighbor(row as Record<string, unknown>, userId),
     );
+    const unwantedOwnNeighbors = mappedNeighbors.filter(
+      (n) => n.isOwnPost && isUnwantedBrandArtifact(n),
+    );
+    if (unwantedOwnNeighbors.length > 0 && userId) {
+      void supabase
+        .from('neighbors')
+        .delete()
+        .in(
+          'id',
+          unwantedOwnNeighbors.map((n) => n.id),
+        )
+        .eq('user_id', userId);
+    }
+    const remoteNeighbors = mappedNeighbors.filter((n) => !isUnwantedBrandArtifact(n));
     const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
     writeStorage(STORAGE_KEYS.neighbors, ownRemote);
     neighbors = dedupeById([...remoteNeighbors, ...getSeedNeighbors()]);
@@ -328,9 +383,9 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 
   let openTables = getOpenTables();
   if (!tablesRes.error && Array.isArray(tablesRes.data)) {
-    const remoteTables = tablesRes.data.map((row) =>
-      mapRowToOpenTable(row as Record<string, unknown>, userId),
-    );
+    const remoteTables = tablesRes.data
+      .map((row) => mapRowToOpenTable(row as Record<string, unknown>, userId))
+      .filter((t) => !isUnwantedBrandArtifact(t));
     const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
     writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
     openTables = dedupeById([...remoteTables, ...SEED_OPEN_TABLES]);
@@ -390,9 +445,9 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 
   let sentRequests = getSentRequests();
   if (!requestsRes.error && Array.isArray(requestsRes.data)) {
-    sentRequests = requestsRes.data.map((row) =>
-      mapRowToMeetupRequest(row as Record<string, unknown>),
-    );
+    sentRequests = requestsRes.data
+      .map((row) => mapRowToMeetupRequest(row as Record<string, unknown>))
+      .filter((req) => !isUnwantedBrandArtifact(req));
     writeStorage(STORAGE_KEYS.sentRequests, sentRequests);
   }
 
@@ -692,7 +747,14 @@ export function toggleWaitlistTable(tableId: string): { ids: string[]; waitliste
 
 export function getSentRequests(): MeetupRequest[] {
   const stored = readStorage<MeetupRequest[]>(STORAGE_KEYS.sentRequests, []);
-  return Array.isArray(stored) ? stored.map(normalizeMeetupRequest) : [];
+  if (!Array.isArray(stored)) return [];
+  const filtered = stored
+    .map(normalizeMeetupRequest)
+    .filter((req) => !isUnwantedBrandArtifact(req));
+  if (filtered.length !== stored.length) {
+    writeStorage(STORAGE_KEYS.sentRequests, filtered);
+  }
+  return filtered;
 }
 
 export function sendMeetupRequest(request: MeetupRequest): MeetupRequest[] {
