@@ -3,6 +3,11 @@ import { Armchair, CheckCircle2, Heart } from 'lucide-react';
 import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { OpenTable } from '../../data/neighbors';
 import { formatKesFee } from '../../lib/i18n';
+import {
+  formatContactMethodShort,
+  formatKidsAllowedShort,
+  formatPriceTierLabel,
+} from '../../lib/placeInfo';
 import { SafeImage } from '../SafeImage';
 
 interface OpenTableCardProps {
@@ -33,6 +38,11 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;
+
+  const tierLabel = formatPriceTierLabel(place.priceTier);
+  const kidsLabel = formatKidsAllowedShort(place.kidsAllowed);
+  const contactLabel = formatContactMethodShort(place.contactMethod, place.contactDetail);
+  const visitorMetaParts = [kidsLabel, contactLabel].filter((v): v is string => Boolean(v));
 
   return (
     <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden flex flex-col justify-between hover:border-light-outline transition-colors duration-state-change">
@@ -109,9 +119,18 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
             {place.highlights.join(' · ')}
           </p>
-          <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
-            {formatKesFee(place.entryFeeKes, locale)}
-          </p>
+
+          <div className="flex flex-col gap-1">
+            <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+              {formatKesFee(place.entryFeeKes, locale)}
+              {tierLabel ? ` · ${tierLabel}` : ''}
+            </p>
+            {visitorMetaParts.length > 0 && (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                {visitorMetaParts.join(' · ')}
+              </p>
+            )}
+          </div>
         </div>
       </div>
 

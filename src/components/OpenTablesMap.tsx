@@ -1,11 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Armchair, CheckCircle2, MapPin, Navigation } from 'lucide-react';
+import { Armchair, CheckCircle2, ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable } from '../data/neighbors';
 import { getNeighborhoodCoords } from '../lib/geo';
 import { formatKesFee } from '../lib/i18n';
+import {
+  formatContactMethodShort,
+  formatDomainLabel,
+  formatKidsAllowedShort,
+  formatPriceTierLabel,
+  sanitizeExternalUrl,
+} from '../lib/placeInfo';
 
 interface OpenTablesMapProps {
   tables: OpenTable[];
@@ -109,6 +116,12 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
   const capacity = selectedTable?.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;
+  const officialUrl = selectedTable ? sanitizeExternalUrl(selectedTable.contactDetail) : null;
+  const kidsSummary = selectedTable ? formatKidsAllowedShort(selectedTable.kidsAllowed) : null;
+  const tierSummary = selectedTable ? formatPriceTierLabel(selectedTable.priceTier) : null;
+  const contactSummary = selectedTable
+    ? formatContactMethodShort(selectedTable.contactMethod, selectedTable.contactDetail)
+    : null;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -152,6 +165,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
                 </p>
                 <p className="font-mono text-mono-sm text-light-on-surface-variant mt-1">
                   {selectedTable.schedule} · {displayGoing}/{capacity} going · {formatKesFee(selectedTable.entryFeeKes, locale)}
+                  {tierSummary ? ` · ${tierSummary}` : ''}
                 </p>
               </div>
 
@@ -163,6 +177,33 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
                 <MapPin className="w-4 h-4 text-light-primary shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{selectedTable.address}</span>
               </p>
+
+              {(kidsSummary || contactSummary) && (
+                <div className="pt-2.5 border-t border-light-outline-variant/60 flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant">
+                  {kidsSummary && (
+                    <p>
+                      <span className="text-light-on-surface font-medium">Family:</span> {kidsSummary}
+                    </p>
+                  )}
+                  {contactSummary && (
+                    <p className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-light-on-surface font-medium">Contact:</span>
+                      <span>{contactSummary}</span>
+                      {officialUrl && (
+                        <a
+                          href={officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-light-primary hover:underline underline-offset-2"
+                        >
+                          <span>{formatDomainLabel(officialUrl)}</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant">

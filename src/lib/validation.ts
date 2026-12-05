@@ -40,6 +40,7 @@ export function validateOpenTableInput(input: {
   description: string;
   entryFeeKes?: string | number;
   hostContact?: string;
+  contactDetail?: string;
 }): { valid: boolean; error?: string } {
   if (!input.placeName.trim() || !input.title.trim() || !input.schedule.trim() || !input.description.trim()) {
     return { valid: false, error: 'Place name, title, schedule, and description are required.' };
@@ -54,6 +55,16 @@ export function validateOpenTableInput(input: {
     const contactCheck = isValidKenyanPhoneOrEmail(input.hostContact);
     if (!contactCheck.valid) {
       return { valid: false, error: 'Host contact must be a valid email or Kenyan phone number.' };
+    }
+  }
+  if (input.contactDetail !== undefined && input.contactDetail.trim() !== '') {
+    try {
+      const parsedUrl = new URL(input.contactDetail.trim());
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        return { valid: false, error: 'Website link must start with https:// or http://.' };
+      }
+    } catch {
+      return { valid: false, error: 'Please enter a valid website link (starting with https://).' };
     }
   }
   return { valid: true };

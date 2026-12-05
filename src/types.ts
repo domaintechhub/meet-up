@@ -98,6 +98,38 @@ export type KenyanCity =
 
 export type OpenTableStatus = 'open' | 'full' | 'cancelled';
 
+export type PriceTier = 'Cheap' | 'Common' | 'High-end';
+
+export type ContactMethodType =
+  | 'Website + Phone'
+  | 'Email + Website + Phone'
+  | 'In-person / Phone (WhatsApp common)'
+  | 'In-person / no official contact; verify'
+  | 'Unknown / verify';
+
+export type KidsAllowedStatus =
+  | 'Yes'
+  | 'Yes, with supervision + safety rules'
+  | 'Likely'
+  | 'Likely, but unsupervised public; verify'
+  | 'Verify';
+
+export type FamilyFriendlyStatus =
+  | 'Yes'
+  | 'Yes (family); verify'
+  | 'Likely'
+  | 'Likely (with supervision)'
+  | 'Limited'
+  | 'Verify';
+
+export type SafeEnvironmentStatus =
+  | 'Yes (clear rules; verify)'
+  | 'Yes (rules; verify)'
+  | 'Verify; public space'
+  | 'Likely'
+  | 'Limited (informal; cash; verify)'
+  | 'Verify';
+
 export interface OpenTable {
   id: string;
   title: string;
@@ -124,6 +156,14 @@ export interface OpenTable {
   createdAtIso: string;
   status: OpenTableStatus;
   isOwnTable: boolean;
+  priceTier?: PriceTier;
+  contactMethod?: ContactMethodType;
+  contactDetail?: string;
+  contactVerifyNote?: string;
+  kidsAllowed?: KidsAllowedStatus;
+  familyFriendly?: FamilyFriendlyStatus;
+  safeEnvironment?: SafeEnvironmentStatus;
+  kidsVerifyNote?: string;
 }
 
 export type MeetupRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';

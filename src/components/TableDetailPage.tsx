@@ -1,10 +1,30 @@
 import React, { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Armchair, ArrowLeft, CalendarPlus, CheckCircle2, Compass, Heart, MapPin } from 'lucide-react';
+import {
+  Armchair,
+  ArrowLeft,
+  CalendarPlus,
+  CheckCircle2,
+  Compass,
+  ExternalLink,
+  Globe,
+  Heart,
+  MapPin,
+  Users,
+} from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { formatKesFee } from '../lib/i18n';
 import { downloadCalendarIcs } from '../lib/ics';
+import {
+  formatContactMethodDetail,
+  formatDomainLabel,
+  formatFamilyEnvDetail,
+  formatKidsAllowedDetail,
+  formatPriceTierLabel,
+  formatSafeEnvDetail,
+  sanitizeExternalUrl,
+} from '../lib/placeInfo';
 import { MeetSafelyCard } from './MeetSafelyCard';
 import { SafeImage } from './SafeImage';
 import { ShareButton } from './ShareButton';
@@ -80,6 +100,16 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;
+  const priceTierLabel = formatPriceTierLabel(place.priceTier);
+  const officialUrl = sanitizeExternalUrl(place.contactDetail);
+  const hasExtendedVisitorInfo = Boolean(
+    place.priceTier ||
+      place.contactMethod ||
+      officialUrl ||
+      place.kidsAllowed ||
+      place.familyFriendly ||
+      place.safeEnvironment,
+  );
 
   return (
     <main
@@ -236,7 +266,8 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
             <div>
               <span className="font-label text-label-sm text-light-on-surface-variant block">Entry &amp; ordering</span>
               <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
-                {formatKesFee(place.entryFeeKes, locale)} · {place.entryInfo}
+                {formatKesFee(place.entryFeeKes, locale)}
+                {priceTierLabel ? ` · ${priceTierLabel}` : ''} · {place.entryInfo}
               </span>
             </div>
             <div>
@@ -263,6 +294,100 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
               ))}
             </div>
           </div>
+
+          {hasExtendedVisitorInfo && (
+            <section
+              aria-label="Family suitability and contact details"
+              className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md"
+            >
+              <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-light-tertiary shrink-0" aria-hidden="true" />
+                  <h2 className="font-title text-title-sm text-light-on-surface">
+                    Kids, family &amp; environment
+                  </h2>
+                </div>
+                <dl className="divide-y divide-light-outline-variant/60 text-body-sm font-body">
+                  <div className="py-2 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <dt className="text-light-on-surface-variant">Kids allowed</dt>
+                    <dd className="text-light-on-surface font-medium sm:text-right">
+                      {formatKidsAllowedDetail(place.kidsAllowed)}
+                    </dd>
+                  </div>
+                  <div className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <dt className="text-light-on-surface-variant">Family setting</dt>
+                    <dd className="text-light-on-surface font-medium sm:text-right">
+                      {formatFamilyEnvDetail(place.familyFriendly)}
+                    </dd>
+                  </div>
+                  <div className="py-2 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <dt className="text-light-on-surface-variant">Safety &amp; rules</dt>
+                    <dd className="text-light-on-surface font-medium sm:text-right">
+                      {formatSafeEnvDetail(place.safeEnvironment)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
+                  {place.kidsVerifyNote ||
+                    'Details are community-compiled. Confirm current age rules or opening conditions before visiting.'}
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex items-center gap-2">
+                  <Globe className="w-5 h-5 text-light-primary shrink-0" aria-hidden="true" />
+                  <h2 className="font-title text-title-sm text-light-on-surface">
+                    Contact &amp; verification
+                  </h2>
+                </div>
+                <dl className="divide-y divide-light-outline-variant/60 text-body-sm font-body">
+                  <div className="py-2 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <dt className="text-light-on-surface-variant">Contact method</dt>
+                    <dd className="text-light-on-surface font-medium sm:text-right">
+                      {formatContactMethodDetail(place.contactMethod)}
+                    </dd>
+                  </div>
+                  <div className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <dt className="text-light-on-surface-variant">Official link</dt>
+                    <dd className="sm:text-right">
+                      {officialUrl ? (
+                        <a
+                          href={officialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary hover:underline underline-offset-4"
+                        >
+                          <span>{formatDomainLabel(officialUrl)}</span>
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                        </a>
+                      ) : place.contactMethod === 'Website + Phone' ||
+                        place.contactMethod === 'Email + Website + Phone' ? (
+                        <span className="text-light-on-surface-variant">
+                          Website &amp; phone directory channel (confirm current link locally)
+                        </span>
+                      ) : (
+                        <span className="text-light-on-surface-variant">
+                          No official website listed yet
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  {priceTierLabel && (
+                    <div className="py-2 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                      <dt className="text-light-on-surface-variant">Budget tier</dt>
+                      <dd className="text-light-on-surface font-medium sm:text-right">
+                        {priceTierLabel}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
+                  {place.contactVerifyNote ||
+                    'Not independently verified. Check the official website or confirm by phone/WhatsApp before travelling.'}
+                </p>
+              </div>
+            </section>
+          )}
 
           <MeetSafelyCard />
 

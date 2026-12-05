@@ -14,8 +14,11 @@ import {
 } from './dates';
 import type { Locale } from './i18n';
 import type {
+  ContactMethodType,
   Coordinates,
+  FamilyFriendlyStatus,
   KenyanCity,
+  KidsAllowedStatus,
   LocalSpot,
   MeetupRequest,
   MeetupRequestStatus,
@@ -25,6 +28,8 @@ import type {
   OpenTableStatus,
   OpenTimeSlot,
   PlaceCategory,
+  PriceTier,
+  SafeEnvironmentStatus,
   SafetyReport,
   SafetyReportStatus,
 } from '../types';
@@ -268,6 +273,14 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     best_time: table.bestTime,
     entry_info: table.entryInfo,
     host_name: table.hostName,
+    price_tier: table.priceTier ?? null,
+    contact_method: table.contactMethod ?? null,
+    contact_detail: table.contactDetail ?? null,
+    contact_verify_note: table.contactVerifyNote ?? null,
+    kids_allowed: table.kidsAllowed ?? null,
+    family_friendly: table.familyFriendly ?? null,
+    safe_environment: table.safeEnvironment ?? null,
+    kids_verify_note: table.kidsVerifyNote ?? null,
     created_at: table.createdAtIso,
     status: table.status,
   };
@@ -300,6 +313,26 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
     createdAtIso: String(row.created_at || new Date().toISOString()),
     status: (row.status as OpenTableStatus) || 'open',
     isOwnTable: Boolean(userId && String(row.user_id || '') === userId),
+    priceTier: typeof row.price_tier === 'string' ? (row.price_tier as PriceTier) : undefined,
+    contactMethod:
+      typeof row.contact_method === 'string'
+        ? (row.contact_method as ContactMethodType)
+        : undefined,
+    contactDetail: typeof row.contact_detail === 'string' ? row.contact_detail : undefined,
+    contactVerifyNote:
+      typeof row.contact_verify_note === 'string' ? row.contact_verify_note : undefined,
+    kidsAllowed:
+      typeof row.kids_allowed === 'string' ? (row.kids_allowed as KidsAllowedStatus) : undefined,
+    familyFriendly:
+      typeof row.family_friendly === 'string'
+        ? (row.family_friendly as FamilyFriendlyStatus)
+        : undefined,
+    safeEnvironment:
+      typeof row.safe_environment === 'string'
+        ? (row.safe_environment as SafeEnvironmentStatus)
+        : undefined,
+    kidsVerifyNote:
+      typeof row.kids_verify_note === 'string' ? row.kids_verify_note : undefined,
   };
 }
 

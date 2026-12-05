@@ -11,9 +11,18 @@ import { OpenTableCard } from './tables/OpenTableCard';
 import {
   DATE_OPTIONS,
   DateFilterOption,
+  FilterBarCounts,
+  KIDS_FILTER_OPTIONS,
   OpenTablesFilterBar,
   PLACE_CATEGORIES,
+  TIER_FILTER_OPTIONS,
 } from './tables/OpenTablesFilterBar';
+import {
+  hasOfficialContactInfo,
+  KidsFilterOption,
+  matchesKidsFilter,
+  TierFilterOption,
+} from '../lib/placeInfo';
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -52,6 +61,15 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const selectedDate: DateFilterOption = DATE_OPTIONS.some((d) => d.id === rawDate)
     ? (rawDate as DateFilterOption)
     : 'all';
+  const rawKids = searchParams.get('kids') ?? 'all';
+  const selectedKids: KidsFilterOption = KIDS_FILTER_OPTIONS.some((k) => k.id === rawKids)
+    ? (rawKids as KidsFilterOption)
+    : 'all';
+  const rawTier = searchParams.get('tier') ?? 'all';
+  const selectedTier: TierFilterOption = TIER_FILTER_OPTIONS.some((opt) => opt.id === rawTier)
+    ? (rawTier as TierFilterOption)
+    : 'all';
+  const onlyOfficialContact = searchParams.get('contact') === 'official';
 
   const updateFilterParams = (
     updates: Partial<{
@@ -59,6 +77,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       city: string;
       category: 'all' | PlaceCategory;
       date: DateFilterOption;
+      kids: KidsFilterOption;
+      tier: TierFilterOption;
+      contact: boolean;
     }>,
   ) => {
     const next = new URLSearchParams(searchParams);
@@ -78,10 +99,22 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       if (updates.date && updates.date !== 'all') next.set('date', updates.date);
       else next.delete('date');
     }
+    if ('kids' in updates) {
+      if (updates.kids && updates.kids !== 'all') next.set('kids', updates.kids);
+      else next.delete('kids');
+    }
+    if ('tier' in updates) {
+      if (updates.tier && updates.tier !== 'all') next.set('tier', updates.tier);
+      else next.delete('tier');
+    }
+    if ('contact' in updates) {
+      if (updates.contact) next.set('contact', 'official');
+      else next.delete('contact');
+    }
     setSearchParams(next, { replace: true });
   };
 
-  const filteredTables = useMemo(() => {
+  const baseFilteredTables = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tables.filter((item) => {
       const searchable = [
@@ -92,8 +125,14 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
         item.category,
         item.description,
         item.whyVisit,
+        item.priceTier,
+        item.contactMethod,
+        item.contactDetail,
+        item.kidsAllowed,
+        item.familyFriendly,
         ...item.highlights,
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
 
@@ -119,11 +158,58 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     });
   }, [tables, searchQuery, selectedCity, selectedCategory, selectedDate]);
 
+  const filterCounts = useMemo<FilterBarCounts>(() => {
+    const kidsForCounting = baseFilteredTables.filter(
+      (item) =>
+        (selectedTier === 'all' || item.priceTier === selectedTier) &&
+        (!onlyOfficialContact || hasOfficialContactInfo(item)),
+    );
+    const tierForCounting = baseFilteredTables.filter(
+      (item) =>
+        matchesKidsFilter(item, selectedKids) &&
+        (!onlyOfficialContact || hasOfficialContactInfo(item)),
+    );
+    const contactForCounting = baseFilteredTables.filter(
+      (item) =>
+        matchesKidsFilter(item, selectedKids) &&
+        (selectedTier === 'all' || item.priceTier === selectedTier),
+    );
+
+    return {
+      kids: {
+        all: kidsForCounting.length,
+        'kids-yes': kidsForCounting.filter((i) => matchesKidsFilter(i, 'kids-yes')).length,
+        'family-friendly': kidsForCounting.filter((i) => matchesKidsFilter(i, 'family-friendly'))
+          .length,
+        'clear-rules': kidsForCounting.filter((i) => matchesKidsFilter(i, 'clear-rules')).length,
+      },
+      tier: {
+        all: tierForCounting.length,
+        Cheap: tierForCounting.filter((i) => i.priceTier === 'Cheap').length,
+        Common: tierForCounting.filter((i) => i.priceTier === 'Common').length,
+        'High-end': tierForCounting.filter((i) => i.priceTier === 'High-end').length,
+      },
+      officialContact: contactForCounting.filter((i) => hasOfficialContactInfo(i)).length,
+    };
+  }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
+
+  const filteredTables = useMemo(() => {
+    return baseFilteredTables.filter((item) => {
+      const matchesKids = matchesKidsFilter(item, selectedKids);
+      const matchesTier = selectedTier === 'all' || item.priceTier === selectedTier;
+      const matchesContact = !onlyOfficialContact || hasOfficialContactInfo(item);
+      return matchesKids && matchesTier && matchesContact;
+    });
+  }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
+
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     selectedCity !== 'all' ||
     selectedCategory !== 'all' ||
-    selectedDate !== 'all';
+    selectedDate !== 'all' ||
+    selectedKids !== 'all' ||
+    selectedTier !== 'all' ||
+    onlyOfficialContact;
 
   const resetFilters = () => {
     setSearchParams({}, { replace: true });
@@ -151,10 +237,19 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               selectedCity={selectedCity}
               selectedDate={selectedDate}
               selectedCategory={selectedCategory}
+              selectedKids={selectedKids}
+              selectedTier={selectedTier}
+              onlyOfficialContact={onlyOfficialContact}
+              filterCounts={filterCounts}
               onChangeSearch={(q) => updateFilterParams({ q })}
               onChangeCity={(city) => updateFilterParams({ city })}
               onChangeDate={(date) => updateFilterParams({ date })}
               onChangeCategory={(category) => updateFilterParams({ category })}
+              onChangeKids={(kids) => updateFilterParams({ kids })}
+              onChangeTier={(tier) => updateFilterParams({ tier })}
+              onToggleOfficialContact={() =>
+                updateFilterParams({ contact: !onlyOfficialContact })
+              }
             />
           </section>
 

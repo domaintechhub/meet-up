@@ -19,7 +19,7 @@ export const MeetSafelyCard: React.FC<MeetSafelyCardProps> = ({ compact = false 
         <ul className="font-body text-body-sm text-light-on-surface-variant space-y-1 list-disc pl-4">
           <li>Always meet in busy, well-known public places like cafes, parks, or open courtyards.</li>
           <li>Tell a friend or family member where you are going and when you expect to be back.</li>
-          <li>Trust your instincts — leave anytime or reschedule if plans feel uncomfortable.</li>
+          <li>Trust your instincts, and leave anytime or reschedule if plans feel uncomfortable.</li>
         </ul>
       </div>
     </section>

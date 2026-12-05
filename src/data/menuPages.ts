@@ -41,7 +41,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     kicker: 'Activity guide · Coffee & chai',
     subtitle: 'Nyeri AA pour-overs, cardamom masala chai, and relaxed garden tables.',
     description:
-      'Meet a neighbor for 45 minutes over freshly roasted Kenyan beans or spiced dawa tea. No networking decks or awkward pitches — just unhurried conversation at bright courtyard cafes.',
+      'Meet a neighbor for 45 minutes over freshly roasted Kenyan beans or spiced dawa tea. No networking decks or awkward pitches, just unhurried conversation at bright courtyard cafes.',
     imageUrl: IMAGES.placeArborKilimani,
     typicalDuration: '45–60 min',
     typicalBudget: 'KES 350–650 (pay your own cup)',
@@ -105,7 +105,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     ],
     etiquetteTips: [
       'Mention whether you already play or want a beginner-friendly table.',
-      'Boards and pieces are brought by the host — just show up on time.',
+      'Boards and pieces are brought by the host; just show up on time.',
       'Great format for small groups of 2 to 6 neighbors.',
     ],
     tableKeywords: ['bao', 'board', 'game', 'chess', 'markets'],
@@ -118,7 +118,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     kicker: 'Activity guide · Co-working',
     subtitle: 'Focused two-hour laptop sessions followed by shared lunch, chai, or coastal coffee.',
     description:
-      'Work alongside remote engineers, designers, writers, and students at quiet neighborhood cafes with dependable Wi-Fi and plug points — then close laptops for a real lunch chat.',
+      'Work alongside remote engineers, designers, writers, and students at quiet neighborhood cafes with dependable Wi-Fi and plug points, then close laptops for a real lunch chat.',
     imageUrl: IMAGES.neighborAmina,
     typicalDuration: '2 hrs focus + 30 min break',
     typicalBudget: 'Free seat (order coffee or lunch)',
@@ -386,7 +386,7 @@ export const CITY_GUIDES: CityGuide[] = [
     menuLabel: 'Lamu · Old Town & Shela',
     tagline: 'UNESCO coral-stone alleys, donkey lanes, dhows, and calm sandbanks',
     description:
-      'East Africa’s oldest living Swahili settlement has no private cars—only shaded coral-stone verandas, carved wooden doors, donkeys, and traditional wooden dhows gliding between Lamu Old Town, Shela, and Manda.',
+      'East Africa’s oldest living Swahili settlement has no private cars, only shaded coral-stone verandas, carved wooden doors, donkeys, and traditional wooden dhows gliding between Lamu Old Town, Shela, and Manda.',
     imageUrl: IMAGES.placeOldtownMombasa,
     bestHours: '8:30 AM – 11:00 AM & 4:30 PM – 6:30 PM',
     gettingAround: 'On foot, by donkey path between Lamu Town and Shela, or by dhow and water taxi from Manda airstrip.',
@@ -582,7 +582,7 @@ export const CITY_GUIDES: CityGuide[] = [
     menuLabel: 'Western · Kakamega',
     tagline: 'Kenya’s last tropical rainforest, canopy walks, and the Crying Stone',
     description:
-      'In western Kenya, Kakamega blends lush equatorial rainforest biodiversity—monkeys, butterflies, and rare birds—with vibrant Luhya cultural festivals and the towering Ilesi Crying Stone.',
+      'In western Kenya, Kakamega blends lush equatorial rainforest biodiversity (monkeys, butterflies, and rare birds) with vibrant Luhya cultural festivals and the towering Ilesi Crying Stone.',
     imageUrl: IMAGES.kenyaKaruraWalk,
     bestHours: '7:30 AM – 11:30 AM',
     gettingAround: 'Accessible via the A1 Kisumu–Kakamega road; boda-bodas reach Buyangu, Isecheno, and Ilesi.',
@@ -667,7 +667,7 @@ export const CITY_GUIDES: CityGuide[] = [
     menuLabel: 'Nyanza · Migori',
     tagline: 'UNESCO 16th-century dry-stone enclosures and Lake Victoria shores',
     description:
-      'In southwestern Kenya near the Lake Victoria basin, Migori is home to Thimlich Ohinga—Kenya’s largest and best-preserved dry-stone walled archaeological settlement.',
+      'In southwestern Kenya near the Lake Victoria basin, Migori is home to Thimlich Ohinga, Kenya’s largest and best-preserved dry-stone walled archaeological settlement.',
     imageUrl: IMAGES.placeArborKilimani,
     bestHours: '9:00 AM – 4:00 PM',
     gettingAround: 'Located along the A1 Kisii–Isebania highway, with local roads westward to Thimlich Ohinga.',
@@ -708,7 +708,7 @@ export const CITY_GUIDES: CityGuide[] = [
     menuLabel: 'Turkana · Lodwar',
     tagline: 'Gateway to the Jade Sea, fossil beds, and volcanic lake islands',
     description:
-      'The northern hub of Turkana County bridges desert landscapes with Lake Turkana—the world’s largest permanent desert lake—and the UNESCO World Heritage fossil and island parks of Sibiloi and Central Island.',
+      'The northern hub of Turkana County bridges desert landscapes with Lake Turkana, the world’s largest permanent desert lake, and the UNESCO World Heritage fossil and island parks of Sibiloi and Central Island.',
     imageUrl: IMAGES.placeDungaKisumu,
     bestHours: '7:00 AM – 10:30 AM & 4:30 PM – 6:30 PM',
     gettingAround: 'Reached via domestic flights to Lodwar Airstrip or overland expeditions; verify local logistics.',

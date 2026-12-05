@@ -1,5 +1,5 @@
 -- ============================================================================
--- ThirdPlace Kenya — Supabase Database & Storage Schema (User-Scoped RLS)
+-- ThirdPlace Kenya: Supabase Database & Storage Schema (User-Scoped RLS)
 -- Paste and run this script in Supabase Dashboard -> SQL Editor.
 -- ============================================================================
 
@@ -83,6 +83,14 @@ CREATE TABLE IF NOT EXISTS public.open_tables (
   best_time TEXT NOT NULL DEFAULT '',
   entry_info TEXT NOT NULL DEFAULT '',
   host_name TEXT NOT NULL,
+  price_tier TEXT,
+  contact_method TEXT,
+  contact_detail TEXT,
+  contact_verify_note TEXT,
+  kids_allowed TEXT,
+  family_friendly TEXT,
+  safe_environment TEXT,
+  kids_verify_note TEXT,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'full', 'cancelled')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

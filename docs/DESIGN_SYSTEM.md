@@ -1,6 +1,6 @@
 # ThirdPlace Kenya Design System
 
-Warm, editorial neighborhood design system for ThirdPlace Kenya — a community directory where neighbors share their availability and meet up in real-world third places across Kenya.
+Warm, editorial neighborhood design system for ThirdPlace Kenya, a community directory where neighbors share their availability and meet up in real-world third places across Kenya.
 
 ## Overview
 

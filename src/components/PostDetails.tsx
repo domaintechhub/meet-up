@@ -608,7 +608,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                 </p>
               ) : (
                 <p id="field-contact-hint" className="font-body text-body-sm text-light-on-surface-variant">
-                  Kept private — never shown on your public card.
+                  Kept private and never shown on your public card.
                 </p>
               )}
             </div>

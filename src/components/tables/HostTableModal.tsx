@@ -1,18 +1,33 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
-import { KenyanCity, OpenTable, PlaceCategory } from '../../data/neighbors';
+import {
+  ContactMethodType,
+  KenyanCity,
+  KidsAllowedStatus,
+  OpenTable,
+  PlaceCategory,
+  PriceTier,
+} from '../../data/neighbors';
 import { generateStableId } from '../../lib/dataService';
 import { getNeighborhoodCoords } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
+import { sanitizeExternalUrl } from '../../lib/placeInfo';
 import { validateOpenTableInput } from '../../lib/validation';
 import { Modal } from '../Modal';
+import { CITIES, PLACE_CATEGORIES } from './OpenTablesFilterBar';
 
 interface HostTableModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddTable: (table: OpenTable) => void;
 }
+
+const MODAL_CITIES = CITIES.filter((c) => c !== 'all') as KenyanCity[];
+const MODAL_CATEGORIES = PLACE_CATEGORIES.filter((c) => c.id !== 'all') as Array<{
+  id: PlaceCategory;
+  label: string;
+}>;
 
 export const HostTableModal: React.FC<HostTableModalProps> = ({
   isOpen,
@@ -28,6 +43,13 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   const [hostSchedule, setHostSchedule] = useState('');
   const [hostEntryFee, setHostEntryFee] = useState('');
   const [hostDescription, setHostDescription] = useState('');
+  const [hostPriceTier, setHostPriceTier] = useState<'' | PriceTier>('');
+  const [hostKidsAllowed, setHostKidsAllowed] = useState<KidsAllowedStatus>('Likely');
+  const [hostContactMethod, setHostContactMethod] = useState<ContactMethodType>(
+    'In-person / Phone (WhatsApp common)',
+  );
+  const [hostContactDetail, setHostContactDetail] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleCreateTable = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,13 +59,22 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       schedule: hostSchedule,
       description: hostDescription,
       entryFeeKes: hostEntryFee,
+      contactDetail: hostContactDetail,
     });
-    if (!check.valid) return;
+    if (!check.valid) {
+      setFormError(check.error || 'Please check the required fields.');
+      return;
+    }
+    setFormError(null);
 
     const areaLabel = hostArea.trim() || hostCity;
     const parsedFee = Number.parseInt(hostEntryFee, 10);
     const entryFeeKes = Number.isFinite(parsedFee) && parsedFee > 0 ? parsedFee : 0;
     const createdAtIso = new Date().toISOString();
+    const cleanContactDetail = sanitizeExternalUrl(hostContactDetail) ?? undefined;
+    const isKidsConfirmed =
+      hostKidsAllowed === 'Yes' || hostKidsAllowed === 'Yes, with supervision + safety rules';
+
     const newTable: OpenTable = {
       id: generateStableId('table'),
       title: hostTitle.trim(),
@@ -64,11 +95,23 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       whyVisit: hostDescription.trim(),
       highlights: [hostCategory, 'Open to newcomers', 'Public spot'],
       bestTime: hostSchedule.trim(),
-      entryInfo: entryFeeKes > 0 ? `${formatKesFee(entryFeeKes, locale)} · Public venue` : 'Free entry · Public venue',
+      entryInfo:
+        entryFeeKes > 0
+          ? `${formatKesFee(entryFeeKes, locale)} · Public venue`
+          : 'Free entry · Public venue',
       hostName: 'You',
       createdAtIso,
       status: 'open',
       isOwnTable: true,
+      priceTier: hostPriceTier || undefined,
+      contactMethod: hostContactMethod,
+      contactDetail: cleanContactDetail,
+      kidsAllowed: hostKidsAllowed,
+      familyFriendly: isKidsConfirmed ? 'Yes' : 'Likely',
+      safeEnvironment:
+        hostKidsAllowed === 'Yes, with supervision + safety rules'
+          ? 'Yes (rules; verify)'
+          : 'Verify; public space',
     };
 
     onAddTable(newTable);
@@ -80,6 +123,11 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
     setHostSchedule('');
     setHostEntryFee('');
     setHostDescription('');
+    setHostPriceTier('');
+    setHostKidsAllowed('Likely');
+    setHostContactMethod('In-person / Phone (WhatsApp common)');
+    setHostContactDetail('');
+    setFormError(null);
     onClose();
   };
 
@@ -89,7 +137,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       onClose={onClose}
       titleId="host-table-title"
       maxWidthClass="max-w-lg"
-      panelClassName="gap-gutter-lg"
+      panelClassName="gap-gutter-lg max-h-[90vh] overflow-y-auto"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -111,6 +159,15 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       </div>
 
       <form onSubmit={handleCreateTable} className="flex flex-col gap-gutter-md">
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-md bg-light-surface-container-low border border-light-error/40 px-3.5 py-2.5 font-body text-body-sm text-light-error"
+          >
+            {formError}
+          </p>
+        )}
+
         <label className="flex flex-col gap-1.5">
           <span className="font-label text-label-md text-light-on-surface">Place name</span>
           <input
@@ -131,11 +188,11 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
               onChange={(e) => setHostCity(e.target.value as KenyanCity)}
               className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             >
-              <option value="Nairobi">Nairobi</option>
-              <option value="Mombasa">Mombasa</option>
-              <option value="Kisumu">Kisumu</option>
-              <option value="Nakuru">Nakuru</option>
-              <option value="Eldoret">Eldoret</option>
+              {MODAL_CITIES.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -185,10 +242,11 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
               onChange={(e) => setHostCategory(e.target.value as PlaceCategory)}
               className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             >
-              <option value="Cafes & Chai">Cafes &amp; Chai</option>
-              <option value="Parks & Trails">Parks &amp; Trails</option>
-              <option value="Markets & Music">Markets &amp; Music</option>
-              <option value="Lakeside & Coast">Lakeside &amp; Coast</option>
+              {MODAL_CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.label}
+                </option>
+              ))}
             </select>
           </label>
 
@@ -204,6 +262,73 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
               onChange={(e) => setHostEntryFee(e.target.value)}
               placeholder="0 for free entry"
               className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-mono text-mono-sm tabular-nums"
+            />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Kids &amp; family access
+            </span>
+            <select
+              value={hostKidsAllowed}
+              onChange={(e) => setHostKidsAllowed(e.target.value as KidsAllowedStatus)}
+              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+            >
+              <option value="Yes">Yes (Kids welcome)</option>
+              <option value="Yes, with supervision + safety rules">
+                Yes (With adult supervision)
+              </option>
+              <option value="Likely">Likely kid-friendly</option>
+              <option value="Verify">Confirm on arrival</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Budget tier (optional)
+            </span>
+            <select
+              value={hostPriceTier}
+              onChange={(e) => setHostPriceTier(e.target.value as '' | PriceTier)}
+              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+            >
+              <option value="">Not specified</option>
+              <option value="Cheap">Budget (Cheap)</option>
+              <option value="Common">Mid-range (Common)</option>
+              <option value="High-end">Upscale (High-end)</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">Contact method</span>
+            <select
+              value={hostContactMethod}
+              onChange={(e) => setHostContactMethod(e.target.value as ContactMethodType)}
+              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+            >
+              <option value="In-person / Phone (WhatsApp common)">
+                In-person / WhatsApp
+              </option>
+              <option value="Website + Phone">Website + Phone</option>
+              <option value="Email + Website + Phone">Email + Website + Phone</option>
+              <option value="Unknown / verify">Confirm locally</option>
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">
+              Official website (optional)
+            </span>
+            <input
+              type="url"
+              value={hostContactDetail}
+              onChange={(e) => setHostContactDetail(e.target.value)}
+              placeholder="https://..."
+              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             />
           </label>
         </div>
