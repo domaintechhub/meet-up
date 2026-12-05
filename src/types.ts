@@ -45,9 +45,56 @@ export interface Neighbor {
   contactPhone?: string;
 }
 
-export type PlaceCategory = 'Cafes & Chai' | 'Parks & Trails' | 'Markets & Music' | 'Lakeside & Coast';
+export type PlaceCategory =
+  | 'Cafes & Chai'
+  | 'Parks & Trails'
+  | 'Markets & Music'
+  | 'Lakeside & Coast'
+  | 'Culture & Heritage';
 
-export type KenyanCity = 'Nairobi' | 'Mombasa' | 'Kisumu' | 'Nakuru' | 'Eldoret';
+export type KenyanCity =
+  | 'Nairobi'
+  | 'Mombasa'
+  | 'Kisumu'
+  | 'Nakuru'
+  | 'Eldoret'
+  | 'Diani'
+  | 'Kwale'
+  | 'Kilifi'
+  | 'Watamu'
+  | 'Malindi'
+  | 'Lamu'
+  | 'Naivasha'
+  | 'Narok'
+  | 'Kajiado'
+  | 'Nyeri'
+  | 'Nanyuki'
+  | 'Nyahururu'
+  | 'Kericho'
+  | 'Baringo'
+  | 'Iten'
+  | 'Samburu'
+  | 'Machakos'
+  | 'Kiambu'
+  | 'Kakamega'
+  | 'Kitale'
+  | 'Kisii'
+  | 'Homa Bay'
+  | 'Migori'
+  | 'Siaya'
+  | 'Bungoma'
+  | 'Voi'
+  | 'Meru'
+  | 'Embu'
+  | 'Isiolo'
+  | 'Marsabit'
+  | 'Lodwar'
+  | 'Garissa'
+  | 'Kitui'
+  | 'Makueni'
+  | 'Mandera'
+  | 'Tana River'
+  | 'Kenya';
 
 export type OpenTableStatus = 'open' | 'full' | 'cancelled';
 

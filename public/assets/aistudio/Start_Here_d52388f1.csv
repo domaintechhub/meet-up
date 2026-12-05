@@ -1,0 +1,32 @@
+Topic,Detail
+Kenya Places — research workbook for ThirdPlace Kenya,
+Purpose,"What Kenya offers and where people can visit, plus what else your meet-up website can add. Everything is in one Excel file with multiple sheets."
+Generated,2026-12-05
+For your site,"ThirdPlace Kenya (React 19 + TS + Vite, frontend-only). App categories: Cafes & Chai | Parks & Trails | Markets & Music | Lakeside & Coast. App cities: Nairobi, Mombasa, Kisumu, Nakuru, Eldoret."
+App-Ready sheet,"""App-Ready Meetups"" maps suggested meet-ups onto your OpenTable schema (src/types.ts). Import into SEED_OPEN_TABLES or your backend."
+Honesty note,"Web search was unavailable when this was built; data is from official sources (KWS, Kenya Tourism Board, UNESCO) plus reference material, cross-checked where possible."
+Accuracy,"Place names, regions and protected-area lists are verified against official lists. Numbers (fees, areas, populations) are the best-known values and MUST be re-verified before publishing. Items marked ""approx"" are approximate. Fees and hours change."
+Fee note,Approximate; verify current rate on kws.go.ke before publishing. Rates differ for citizens / residents / non-residents and change.
+Coordinates,Latitude/Longitude are approximate (decimal degrees). Blank = not reliably known. Verify on Google Maps / OpenStreetMap.
+Dates,Event dates shown are typical; exact dates vary each year. Check current calendars.
+Safety,"Some areas (e.g. parts of northern & eastern Kenya, Lake Turkana sites) have security or health considerations. See ""Practical Info"" + sources."
+Sources,"See ""Sources"" sheet. Official: kws.go.ke, tourism.go.ke, kenyatourism.org, magicalkenya.com, whc.unesco.org, museums.or.ke, knbs.or.ke."
+Sheets,
+Kenya Overview,"What Kenya is, key facts, climate, regions."
+What Kenya Offers,Tourism categories / experiences Kenya provides.
+Places to Visit,"MASTER list of ~150 attractions across all categories, with app mapping."
+National Parks & Reserves,"Kenya Wildlife Service parks, reserves, marine sites, sanctuaries."
+Beaches & Coast,Beaches and coastal towns.
+Cities & Towns,Kenyan cities/towns with what to see; your app’s 5 cities flagged.
+Cultural & Historical,"Cultural, historical, UNESCO, museum & religious sites."
+Wildlife,Animals you can see + where.
+Activities,Things people do in Kenya.
+Food & Drink,Kenyan cuisine to feature on your site.
+Festivals & Events,"Cultural, sporting & public-holiday events."
+Climate & Seasons,Weather + best time to visit.
+Counties,"All 47 counties (name, capital, region, area, population, code)."
+Regions,Travel regions of Kenya.
+Practical Info,"Visas, money, language, safety, health, transport, responsible tourism, phrases."
+App-Ready Meetups,Suggested meet-ups in your OpenTable schema.
+Website Suggestions,What else to add to ThirdPlace Kenya (data + content + features).
+Sources,References + verification links.

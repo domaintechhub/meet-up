@@ -5,7 +5,51 @@ import { PlaceCategory } from '../../data/neighbors';
 
 export type DateFilterOption = 'all' | 'today' | 'weekend' | 'week';
 
-export const CITIES = ['all', 'Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret'] as const;
+export const CITIES = [
+  'all',
+  'Nairobi',
+  'Mombasa',
+  'Kisumu',
+  'Nakuru',
+  'Eldoret',
+  'Diani',
+  'Kwale',
+  'Kilifi',
+  'Watamu',
+  'Malindi',
+  'Lamu',
+  'Naivasha',
+  'Narok',
+  'Kajiado',
+  'Nyeri',
+  'Nanyuki',
+  'Nyahururu',
+  'Kericho',
+  'Baringo',
+  'Iten',
+  'Samburu',
+  'Machakos',
+  'Kiambu',
+  'Kakamega',
+  'Kitale',
+  'Kisii',
+  'Homa Bay',
+  'Migori',
+  'Siaya',
+  'Bungoma',
+  'Voi',
+  'Meru',
+  'Embu',
+  'Isiolo',
+  'Marsabit',
+  'Lodwar',
+  'Garissa',
+  'Kitui',
+  'Makueni',
+  'Mandera',
+  'Tana River',
+  'Kenya',
+] as const;
 
 export const DATE_OPTIONS: Array<{ id: DateFilterOption; label: string }> = [
   { id: 'all', label: 'Any day' },
@@ -20,6 +64,7 @@ export const PLACE_CATEGORIES: Array<{ id: 'all' | PlaceCategory; label: string 
   { id: 'Parks & Trails', label: 'Parks & Trails' },
   { id: 'Markets & Music', label: 'Markets & Music' },
   { id: 'Lakeside & Coast', label: 'Lakeside & Coast' },
+  { id: 'Culture & Heritage', label: 'Culture & Heritage' },
 ];
 
 interface OpenTablesFilterBarProps {
