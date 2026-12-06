@@ -1,19 +1,33 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Coffee, Compass, MapPin, Search, Users, X } from 'lucide-react';
 import { CITY_GUIDES } from '../../data/menuPages';
 import { Neighbor, OpenTable } from '../../data/neighbors';
+import { usePlacesSearch } from '../../hooks/usePlacesSearch';
+import type { PlaceReportInput, PlaceResult } from '../../lib/placesSearch/types';
+import type { SavedPlaceRecord } from '../../types';
 import { SafeImage } from '../SafeImage';
+
+const MapSearchPrompt = lazy(() =>
+  import('../places/MapSearchPrompt').then((m) => ({ default: m.MapSearchPrompt })),
+);
+const PlaceResultList = lazy(() =>
+  import('../places/PlaceResultList').then((m) => ({ default: m.PlaceResultList })),
+);
 
 interface QuickSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   neighbors: Neighbor[];
   openTables: OpenTable[];
+  savedPlaces?: SavedPlaceRecord[];
   onSelectNeighbor: (personId: string) => void;
   onSelectTable: (tableId: string) => void;
   onSelectCity: (slug: string) => void;
   onBrowseTopic: (topic?: string, query?: string, freeToday?: boolean) => void;
+  onToggleSavePlace?: (place: PlaceResult) => void;
+  onHostAtPlace?: (place: PlaceResult) => void;
+  onReportPlace?: (input: PlaceReportInput) => Promise<boolean> | boolean | void;
 }
 
 export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
@@ -21,18 +35,28 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   onClose,
   neighbors,
   openTables,
+  savedPlaces = [],
   onSelectNeighbor,
   onSelectTable,
   onSelectCity,
   onBrowseTopic,
+  onToggleSavePlace,
+  onHostAtPlace,
+  onReportPlace,
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
+  const placesSearch = usePlacesSearch({
+    localTables: openTables,
+    allTables: openTables,
+  });
+
   useEffect(() => {
     if (!isOpen) {
       setQuery('');
+      placesSearch.reset();
       return;
     }
     const timer = window.setTimeout(() => {
@@ -47,6 +71,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, onClose]);
 
   const normalized = query.trim().toLowerCase();
@@ -85,10 +110,21 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
     ).slice(0, 3);
   }, [normalized]);
 
+  const hasNoLocalMatches =
+    Boolean(normalized) &&
+    matchingTables.length === 0 &&
+    matchingNeighbors.length === 0 &&
+    matchingCities.length === 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed.length >= 3 && hasNoLocalMatches) {
+      placesSearch.searchText(trimmed, { areaLabel: 'Kenya' });
+      return;
+    }
     onClose();
-    onBrowseTopic(undefined, query.trim() || undefined);
+    onBrowseTopic(undefined, trimmed || undefined);
   };
 
   return (
@@ -126,7 +162,12 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 ref={inputRef}
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (placesSearch.state !== 'idle') {
+                    placesSearch.reset();
+                  }
+                }}
                 placeholder="Search neighbors, cafes, Karura, Bao, Mombasa..."
                 className="flex-1 min-w-0 bg-transparent text-light-on-surface placeholder:text-light-outline font-body text-body-lg focus:outline-none"
               />
@@ -281,26 +322,69 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 </section>
               )}
 
-              {normalized &&
-                matchingTables.length === 0 &&
-                matchingNeighbors.length === 0 &&
-                matchingCities.length === 0 && (
-                  <div className="py-6 text-center flex flex-col items-center gap-3">
-                    <p className="font-body text-body-md text-light-on-surface-variant">
-                      No quick matches for &ldquo;{query}&rdquo;.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onBrowseTopic(undefined, query.trim());
-                      }}
-                      className="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
-                    >
-                      Search in full directory
-                    </button>
-                  </div>
-                )}
+              {query.trim().length >= 3 && matchingTables.length < 3 && (
+                <Suspense fallback={null}>
+                  {placesSearch.state === 'idle' && (
+                    <MapSearchPrompt
+                      compact
+                      query={query.trim()}
+                      onSearchMap={() => placesSearch.searchText(query.trim(), { areaLabel: 'Kenya' })}
+                    />
+                  )}
+
+                  <PlaceResultList
+                    state={placesSearch.state}
+                    results={placesSearch.results}
+                    areaLabel={placesSearch.areaLabel}
+                    attribution={placesSearch.attribution}
+                    errorKind={placesSearch.errorKind}
+                    errorMessage={placesSearch.errorMessage}
+                    savedPlaces={savedPlaces}
+                    onSelectCityFallback={(cityLabel, coords, freeText) => {
+                      if (freeText) {
+                        placesSearch.searchText(freeText, {
+                          near: coords,
+                          radiusKm: 20,
+                          areaLabel: cityLabel,
+                        });
+                      } else {
+                        placesSearch.searchNear(coords, {
+                          radiusKm: 15,
+                          areaLabel: cityLabel,
+                        });
+                      }
+                    }}
+                    onWidenArea={placesSearch.widenSearch}
+                    onSearchAllKenya={placesSearch.searchAllKenya}
+                    onHostCustomPlace={() => {
+                      onClose();
+                      onBrowseTopic(undefined, query.trim());
+                    }}
+                    onRetry={placesSearch.retry}
+                    onToggleSavePlace={(place) => onToggleSavePlace?.(place)}
+                    onHostAtPlace={(place) => {
+                      onClose();
+                      onHostAtPlace?.(place);
+                    }}
+                    onReportPlace={onReportPlace ?? (() => false)}
+                  />
+                </Suspense>
+              )}
+
+              {hasNoLocalMatches && placesSearch.state === 'idle' && (
+                <div className="py-3 text-center flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onBrowseTopic(undefined, query.trim());
+                    }}
+                    className="px-4 py-2 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
+                  >
+                    Search in full directory
+                  </button>
+                </div>
+              )}
             </div>
           </motion.div>
         </div>

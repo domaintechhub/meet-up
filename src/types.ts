@@ -165,6 +165,8 @@ export interface OpenTable {
   familyFriendly?: FamilyFriendlyStatus;
   safeEnvironment?: SafeEnvironmentStatus;
   kidsVerifyNote?: string;
+  placeSource?: 'osm' | 'google' | 'mapbox';
+  placeSourceId?: string;
 }
 
 export type MeetupRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
@@ -197,3 +199,21 @@ export interface SafetyReport {
   createdAtIso: string;
   status: SafetyReportStatus;
 }
+
+export interface SavedPlaceRecord {
+  id: string;
+  placeId: string;
+  source: 'osm' | 'google' | 'mapbox';
+  name: string;
+  category: PlaceCategory;
+  address: string;
+  city: string;
+  area: string;
+  coords: Coordinates;
+  website?: string;
+  phone?: string;
+  openingHours?: string;
+  attribution: string;
+  createdAtIso: string;
+}
+

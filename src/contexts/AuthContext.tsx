@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
 import type { MeetupRequest, Neighbor, OpenTable } from '../types';
 
@@ -12,6 +13,9 @@ export type PendingAuthAction =
   | { type: 'toggle_waitlist_table'; tableId: string }
   | { type: 'toggle_favorite_person'; personId: string }
   | { type: 'toggle_favorite_table'; tableId: string }
+  | { type: 'toggle_save_place'; place: PlaceResult }
+  | { type: 'host_at_place'; place: PlaceResult }
+  | { type: 'report_place'; report: PlaceReportInput }
   | { type: 'add_neighbor'; neighbor: Neighbor }
   | { type: 'add_table'; table: OpenTable }
   | { type: 'delete_own_post'; personId: string }

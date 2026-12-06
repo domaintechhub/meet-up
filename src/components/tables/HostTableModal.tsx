@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Compass, Loader2, MapPin, X } from 'lucide-react';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import {
   ContactMethodType,
@@ -9,10 +9,11 @@ import {
   PlaceCategory,
   PriceTier,
 } from '../../data/neighbors';
-import { generateStableId } from '../../lib/dataService';
+import { generateStableId, isBackendEnabled } from '../../lib/dataService';
 import { getNeighborhoodCoords } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
 import { sanitizeExternalUrl } from '../../lib/placeInfo';
+import { PlaceResult, searchPlaces } from '../../lib/placesSearch';
 import { validateOpenTableInput } from '../../lib/validation';
 import { Modal } from '../Modal';
 import { CITIES, PLACE_CATEGORIES } from './OpenTablesFilterBar';
@@ -21,6 +22,7 @@ interface HostTableModalProps {
   isOpen: boolean;
   onClose: () => void;
   onAddTable: (table: OpenTable) => Promise<boolean> | boolean | void;
+  initialPlace?: PlaceResult | null;
 }
 
 const MODAL_CITIES = CITIES.filter((c) => c !== 'all') as KenyanCity[];
@@ -29,16 +31,32 @@ const MODAL_CATEGORIES = PLACE_CATEGORIES.filter((c) => c.id !== 'all') as Array
   label: string;
 }>;
 
+function matchKenyanCity(rawCity?: string): KenyanCity {
+  if (!rawCity) return 'Nairobi';
+  const lower = rawCity.toLowerCase();
+  const exact = MODAL_CITIES.find((c) => c.toLowerCase() === lower);
+  if (exact) return exact;
+  const partial = MODAL_CITIES.find(
+    (c) => lower.includes(c.toLowerCase()) || c.toLowerCase().includes(lower),
+  );
+  return partial ?? 'Kenya';
+}
+
 export const HostTableModal: React.FC<HostTableModalProps> = ({
   isOpen,
   onClose,
   onAddTable,
+  initialPlace = null,
 }) => {
   const { locale } = usePreferences();
   const [hostTitle, setHostTitle] = useState('');
   const [hostPlace, setHostPlace] = useState('');
   const [hostCity, setHostCity] = useState<KenyanCity>('Nairobi');
   const [hostArea, setHostArea] = useState('');
+  const [hostAddress, setHostAddress] = useState('');
+  const [hostCoords, setHostCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [placeSource, setPlaceSource] = useState<PlaceResult['source'] | undefined>(undefined);
+  const [placeSourceId, setPlaceSourceId] = useState<string | undefined>(undefined);
   const [hostCategory, setHostCategory] = useState<PlaceCategory>('Cafes & Chai');
   const [hostSchedule, setHostSchedule] = useState('');
   const [hostEntryFee, setHostEntryFee] = useState('');
@@ -51,6 +69,89 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   const [hostContactDetail, setHostContactDetail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [lookupResults, setLookupResults] = useState<PlaceResult[]>([]);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setLookupResults([]);
+      setLookupError(null);
+      return;
+    }
+    if (initialPlace) {
+      setHostPlace(initialPlace.name);
+      setHostCity(matchKenyanCity(initialPlace.city));
+      setHostArea(initialPlace.area || initialPlace.city);
+      setHostAddress(initialPlace.address || `${initialPlace.area}, ${initialPlace.city}`);
+      setHostCoords(initialPlace.coords);
+      setPlaceSource(initialPlace.source);
+      setPlaceSourceId(initialPlace.id);
+      setHostCategory(initialPlace.category);
+      const cleanUrl = sanitizeExternalUrl(initialPlace.website);
+      setHostContactDetail(cleanUrl ?? '');
+      if (cleanUrl) {
+        setHostContactMethod('Website + Phone');
+      }
+      setFormError(null);
+    } else {
+      setHostPlace('');
+      setHostCity('Nairobi');
+      setHostArea('');
+      setHostAddress('');
+      setHostCoords(null);
+      setPlaceSource(undefined);
+      setPlaceSourceId(undefined);
+      setHostCategory('Cafes & Chai');
+      setHostContactDetail('');
+      setHostContactMethod('In-person / Phone (WhatsApp common)');
+    }
+  }, [isOpen, initialPlace]);
+
+  const handleLookupMapPlace = async () => {
+    const q = hostPlace.trim();
+    if (q.length < 3 || lookupBusy) return;
+    setLookupBusy(true);
+    setLookupError(null);
+    try {
+      const res = await searchPlaces({
+        query: q,
+        near: getNeighborhoodCoords(hostCity),
+        radiusKm: 35,
+        limit: 4,
+        explicitUserTrigger: true,
+      });
+      setLookupResults(res.results);
+      if (res.results.length === 0) {
+        setLookupError('No matching Kenyan spots found on the map — you can still enter details manually.');
+      }
+    } catch (err) {
+      setLookupError(
+        err instanceof Error ? err.message : 'Could not search the map right now.',
+      );
+    } finally {
+      setLookupBusy(false);
+    }
+  };
+
+  const applyLookupPlace = (place: PlaceResult) => {
+    setHostPlace(place.name);
+    setHostCity(matchKenyanCity(place.city));
+    setHostArea(place.area || place.city);
+    setHostAddress(place.address);
+    setHostCoords(place.coords);
+    setPlaceSource(place.source);
+    setPlaceSourceId(place.id);
+    setHostCategory(place.category);
+    const cleanUrl = sanitizeExternalUrl(place.website);
+    if (cleanUrl) {
+      setHostContactDetail(cleanUrl);
+      setHostContactMethod('Website + Phone');
+    }
+    setLookupResults([]);
+    setLookupError(null);
+  };
 
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,8 +184,8 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       placeName: hostPlace.trim(),
       city: hostCity,
       area: areaLabel,
-      address: `${areaLabel}, ${hostCity}`,
-      coords: getNeighborhoodCoords(hostCity),
+      address: hostAddress.trim() || `${areaLabel}, ${hostCity}`,
+      coords: hostCoords ?? getNeighborhoodCoords(hostArea.trim() || hostCity),
       category: hostCategory,
       locationAndTime: `${hostPlace.trim()}, ${areaLabel} • ${hostSchedule.trim()}`,
       schedule: hostSchedule.trim(),
@@ -114,6 +215,8 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
         hostKidsAllowed === 'Yes, with supervision + safety rules'
           ? 'Yes (rules; verify)'
           : 'Verify; public space',
+      placeSource,
+      placeSourceId,
     };
 
     setIsSubmitting(true);
@@ -126,6 +229,10 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       setHostPlace('');
       setHostCity('Nairobi');
       setHostArea('');
+      setHostAddress('');
+      setHostCoords(null);
+      setPlaceSource(undefined);
+      setPlaceSourceId(undefined);
       setHostCategory('Cafes & Chai');
       setHostSchedule('');
       setHostEntryFee('');
@@ -180,17 +287,87 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
           </p>
         )}
 
-        <label className="flex flex-col gap-1.5">
-          <span className="font-label text-label-md text-light-on-surface">Place name</span>
-          <input
-            type="text"
-            required
-            value={hostPlace}
-            onChange={(e) => setHostPlace(e.target.value)}
-            placeholder="e.g. Shamba Cafe & Shop"
-            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
-          />
-        </label>
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-label-md text-light-on-surface">Place name</span>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                required
+                value={hostPlace}
+                onChange={(e) => {
+                  setHostPlace(e.target.value);
+                  if (placeSourceId) {
+                    setPlaceSource(undefined);
+                    setPlaceSourceId(undefined);
+                    setHostCoords(null);
+                  }
+                }}
+                placeholder="e.g. Shamba Cafe & Shop"
+                className="flex-1 min-w-0 px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+              />
+              {hostPlace.trim().length >= 3 && (
+                <button
+                  type="button"
+                  onClick={() => void handleLookupMapPlace()}
+                  disabled={lookupBusy}
+                  className="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-primary hover:bg-light-surface-container font-label text-label-sm cursor-pointer shrink-0 disabled:opacity-60"
+                >
+                  {lookupBusy ? (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Compass className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>Find on map</span>
+                </button>
+              )}
+            </div>
+          </label>
+
+          {placeSourceId && (
+            <p className="font-body text-body-sm text-light-tertiary flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Linked to real map location ({hostAddress || `${hostArea}, ${hostCity}`})</span>
+            </p>
+          )}
+
+          {lookupError && (
+            <p className="font-body text-body-sm text-light-on-surface-variant">{lookupError}</p>
+          )}
+
+          {lookupResults.length > 0 && (
+            <div className="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-2 flex flex-col gap-1">
+              <div className="flex items-center justify-between px-2 py-1">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Select a place from OpenStreetMap
+                </span>
+                {!isBackendEnabled() && (
+                  <span className="font-body text-[11px] text-light-outline">
+                    © OpenStreetMap contributors
+                  </span>
+                )}
+              </div>
+              {lookupResults.map((place) => (
+                <button
+                  key={`${place.source}:${place.id}`}
+                  type="button"
+                  onClick={() => applyLookupPlace(place)}
+                  className="w-full text-left px-2.5 py-2 rounded-md hover:bg-light-surface-container-lowest flex items-start justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="font-title text-title-sm text-light-on-surface truncate">
+                      {place.name}
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                      {place.area}, {place.city} · {place.category}
+                    </p>
+                  </div>
+                  <span className="font-label text-label-sm text-light-primary shrink-0">Use</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label className="flex flex-col gap-1.5">

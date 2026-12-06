@@ -18,6 +18,9 @@ export const STORAGE_KEYS = {
   adminMedia: 'thirdplace_admin_media_v1',
   locale: 'thirdplace_locale_v1',
   dataSaver: 'thirdplace_data_saver_v1',
+  savedPlaces: 'thirdplace_saved_places_v1',
+  placeReports: 'thirdplace_place_reports_v1',
+  placesPrivacyNoticeSeen: 'thirdplace_places_privacy_notice_v1',
 } as const;
 
 export function readStorage<T>(key: string, fallback: T): T {

@@ -31,8 +31,9 @@ import { usePreferences, useT } from './contexts/AppPreferencesContext';
 import { useAuth } from './contexts/AuthContext';
 import { useGeolocation } from './hooks/useGeolocation';
 import * as dataService from './lib/dataService';
+import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
-import { Coordinates, MeetupRequest, SafetyReport } from './types';
+import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
 
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 
@@ -163,7 +164,11 @@ export default function App() {
   const [blockedIds, setBlockedIds] = useState<string[]>(() =>
     dataService.getBlockedNeighborIds(),
   );
+  const [savedPlaces, setSavedPlaces] = useState<SavedPlaceRecord[]>(() =>
+    dataService.getSavedPlaces(),
+  );
   const [reports, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
+  const [externalHostPlace, setExternalHostPlace] = useState<PlaceResult | null>(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -218,6 +223,7 @@ export default function App() {
           setIncomingRequests(snapshot.incomingRequests);
           setFavoritePersonIds(snapshot.favoritePersonIds);
           setFavoriteTableIds(snapshot.favoriteTableIds);
+          setSavedPlaces(snapshot.savedPlaces);
           setBlockedIds(snapshot.blockedIds);
           setReports(snapshot.reports);
         })
@@ -258,6 +264,7 @@ export default function App() {
       setIncomingRequests(dataService.getIncomingRequests());
       setFavoritePersonIds(dataService.getFavoritePersonIds());
       setFavoriteTableIds(dataService.getFavoriteTableIds());
+      setSavedPlaces(dataService.getSavedPlaces());
       setBlockedIds(dataService.getBlockedNeighborIds());
       setReports(dataService.getReports());
     });
@@ -936,6 +943,82 @@ export default function App() {
     [addToast, requireAuth],
   );
 
+  const handleToggleSavePlace = useCallback(
+    async (place: PlaceResult): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'save this place',
+          pendingAction: { type: 'toggle_save_place', place },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const { places, saved } = await dataService.toggleSavePlace(place);
+        setSavedPlaces(places);
+        addToast(
+          saved
+            ? `Saved ${place.name} to My activity.`
+            : `Removed ${place.name} from saved places.`,
+          saved ? 'success' : 'info',
+        );
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update saved places.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
+
+  const handleReportPlace = useCallback(
+    async (input: PlaceReportInput): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'report an inaccurate map place',
+          pendingAction: { type: 'report_place', report: input },
+        })
+      ) {
+        return false;
+      }
+      try {
+        await dataService.submitPlaceReport(input);
+        addToast(t('places.reportSubmitted'), 'info');
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not submit place report.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth, t],
+  );
+
+  const handleRequireHostAuth = useCallback(
+    (place: PlaceResult): boolean => {
+      return requireAuth({
+        actionLabel: 'host an open table at this place',
+        requireVerified: true,
+        pendingAction: { type: 'host_at_place', place },
+      });
+    },
+    [requireAuth],
+  );
+
+  const handleHostAtPlaceFromElsewhere = useCallback(
+    (place: PlaceResult) => {
+      if (!handleRequireHostAuth(place)) return;
+      setExternalHostPlace(place);
+      navigate('/tables');
+    },
+    [handleRequireHostAuth, navigate],
+  );
+
   const handleResetDemoData = () => {
     const fresh = dataService.resetAllDemoData();
     setNeighbors(fresh.neighbors);
@@ -946,6 +1029,7 @@ export default function App() {
     setIncomingRequests(fresh.incomingRequests);
     setFavoritePersonIds(fresh.favoritePersonIds);
     setFavoriteTableIds(fresh.favoriteTableIds);
+    setSavedPlaces(fresh.savedPlaces);
     setBlockedIds(fresh.blockedIds);
     setReports(fresh.reports);
     resetPreferences();
@@ -1010,6 +1094,7 @@ export default function App() {
       stored.action.type === 'send_request' ||
       stored.action.type === 'add_neighbor' ||
       stored.action.type === 'add_table' ||
+      stored.action.type === 'host_at_place' ||
       stored.action.type === 'respond_request';
 
     if (needsVerified && !isEmailVerified) {
@@ -1039,6 +1124,16 @@ export default function App() {
         break;
       case 'toggle_favorite_table':
         void handleToggleFavoriteTable(action.tableId);
+        break;
+      case 'toggle_save_place':
+        void handleToggleSavePlace(action.place);
+        break;
+      case 'host_at_place':
+        setExternalHostPlace(action.place);
+        navigate('/tables');
+        break;
+      case 'report_place':
+        void handleReportPlace(action.report);
         break;
       case 'add_neighbor':
         void handleAddNeighbor(action.neighbor);
@@ -1083,15 +1178,18 @@ export default function App() {
     handleClearCart,
     handleDeleteOwnPost,
     handleReportPerson,
+    handleReportPlace,
     handleRespondRequest,
     handleSendRequest,
     handleToggleFavoritePerson,
     handleToggleFavoriteTable,
     handleToggleJoinTable,
+    handleToggleSavePlace,
     handleToggleWaitlistTable,
     handleUnblockPerson,
     isEmailVerified,
     location.pathname,
+    navigate,
     peekPendingAction,
     requireAuth,
     session,
@@ -1226,10 +1324,19 @@ export default function App() {
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
               favoriteTableIds={favoriteTableIds}
+              savedPlaces={savedPlaces}
+              userCoords={userCoords}
+              geoStatus={geoStatus}
+              onRequestLocation={requestLocation}
+              externalHostPlace={externalHostPlace}
+              onClearExternalHostPlace={() => setExternalHostPlace(null)}
               onToggleJoinTable={handleToggleJoinTable}
               onToggleWaitlistTable={handleToggleWaitlistTable}
               onToggleFavoriteTable={handleToggleFavoriteTable}
               onAddTable={handleAddTable}
+              onToggleSavePlace={handleToggleSavePlace}
+              onReportPlace={handleReportPlace}
+              onRequireHostAuth={handleRequireHostAuth}
             />
           }
         />
@@ -1272,12 +1379,15 @@ export default function App() {
                 neighbors={neighbors}
                 favoritePersonIds={favoritePersonIds}
                 favoriteTableIds={favoriteTableIds}
+                savedPlaces={savedPlaces}
                 onCancelRequest={handleCancelRequest}
                 onRespondRequest={handleRespondRequest}
                 onLeaveTable={handleToggleJoinTable}
                 onDeleteOwnPost={handleDeleteOwnPost}
                 onToggleFavoritePerson={handleToggleFavoritePerson}
                 onToggleFavoriteTable={handleToggleFavoriteTable}
+                onToggleSavePlace={handleToggleSavePlace}
+                onHostAtPlace={handleHostAtPlaceFromElsewhere}
               />
             </ProtectedRoute>
           }
@@ -1405,9 +1515,13 @@ export default function App() {
             onClose={() => setIsSearchOpen(false)}
             neighbors={visibleNeighbors}
             openTables={visibleOpenTables}
+            savedPlaces={savedPlaces}
             onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
             onSelectTable={navigateTableDetail}
             onSelectCity={navigateCityDetail}
+            onToggleSavePlace={handleToggleSavePlace}
+            onHostAtPlace={handleHostAtPlaceFromElsewhere}
+            onReportPlace={handleReportPlace}
             onBrowseTopic={(topic, q, freeToday) => {
               const params = new URLSearchParams();
               if (topic) params.set('topic', topic);

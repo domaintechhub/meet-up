@@ -1,7 +1,8 @@
 import React from 'react';
-import { Globe, Search } from 'lucide-react';
+import { Globe, LocateFixed, Search } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { PlaceCategory } from '../../data/neighbors';
+import type { GeolocationStatus } from '../../hooks/useGeolocation';
 import type { KidsFilterOption, TierFilterOption } from '../../lib/placeInfo';
 
 export type DateFilterOption = 'all' | 'today' | 'weekend' | 'week';
@@ -98,6 +99,10 @@ interface OpenTablesFilterBarProps {
   onlyOfficialContact: boolean;
   filterCounts?: FilterBarCounts;
   onChangeSearch: (q: string) => void;
+  onSubmitSearch?: () => void;
+  nearMeActive?: boolean;
+  geoStatus?: GeolocationStatus;
+  onToggleNearMe?: () => void;
   onChangeCity: (city: string) => void;
   onChangeDate: (date: DateFilterOption) => void;
   onChangeCategory: (category: 'all' | PlaceCategory) => void;
@@ -116,6 +121,10 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
   onlyOfficialContact,
   filterCounts,
   onChangeSearch,
+  onSubmitSearch,
+  nearMeActive = false,
+  geoStatus = 'idle',
+  onToggleNearMe,
   onChangeCity,
   onChangeDate,
   onChangeCategory,
@@ -142,6 +151,12 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onChangeSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && onSubmitSearch) {
+                    e.preventDefault();
+                    onSubmitSearch();
+                  }
+                }}
                 placeholder={t('tables.searchPlaceholder')}
                 className="w-full pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
               />
@@ -288,6 +303,28 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             {filterCounts ? ` (${filterCounts.officialContact})` : ''}
           </span>
         </button>
+
+        {onToggleNearMe && (
+          <button
+            type="button"
+            aria-pressed={nearMeActive}
+            onClick={onToggleNearMe}
+            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-label-md ${
+              nearMeActive
+                ? 'bg-light-primary text-light-on-primary border-light-primary'
+                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+            }`}
+          >
+            <LocateFixed className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {geoStatus === 'loading'
+                ? t('browse.locating')
+                : nearMeActive
+                  ? t('browse.nearMeOn')
+                  : t('browse.nearMe')}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

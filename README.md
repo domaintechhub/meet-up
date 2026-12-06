@@ -37,3 +37,12 @@ src/
 ├── index.css        # Theme tokens, typography, and motion rules
 └── main.tsx         # Application entry point
 ```
+
+## Real Map Places Search
+
+When a search returns few or no local places, or when using **Near me** / **Search this area**, the app queries a real map provider scoped to Kenya and filters results to ThirdPlace categories (`Cafes & Chai`, `Parks & Trails`, `Markets & Music`, `Lakeside & Coast`, `Culture & Heritage`).
+
+- **Client provider switch**: Set `VITE_PLACES_PROVIDER` to `osm` (default), `google`, or `mapbox`.
+- **Production Edge Function**: `supabase/functions/places-search/index.ts` enforces Kenya bounding boxes, rate limits (30/hr signed-in, 10/hr anonymous), 1 req/s upstream throttling, and 7-day caching in `places_cache` (`supabase/migrations/007_places.sql`). Provider keys (`GOOGLE_PLACES_API_KEY`, `MAPBOX_ACCESS_TOKEN`, `PLACES_USER_AGENT`) stay strictly server-side.
+- **OpenStreetMap attribution**: Displays `© OpenStreetMap contributors` on all map tiles and OSM place results.
+

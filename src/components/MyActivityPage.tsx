@@ -1,10 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CheckCircle2, Clock, Coffee, Heart, Inbox, Trash2, Users, XCircle } from 'lucide-react';
+import {
+  Bookmark,
+  CalendarPlus,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  Heart,
+  Inbox,
+  MapPin,
+  Navigation,
+  PlusCircle,
+  Trash2,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { downloadCalendarIcs } from '../lib/ics';
-import { MeetupRequest } from '../types';
+import type { PlaceResult } from '../lib/placesSearch/types';
+import { MeetupRequest, SavedPlaceRecord } from '../types';
 import { SafeImage } from './SafeImage';
 
 type ActivityTab = 'incoming' | 'requests' | 'tables' | 'posts' | 'saved';
@@ -17,6 +32,7 @@ interface MyActivityPageProps {
   neighbors: Neighbor[];
   favoritePersonIds: string[];
   favoriteTableIds: string[];
+  savedPlaces?: SavedPlaceRecord[];
   onCancelRequest: (requestId: string) => Promise<boolean> | boolean | void;
   onRespondRequest: (
     requestId: string,
@@ -26,6 +42,8 @@ interface MyActivityPageProps {
   onDeleteOwnPost: (personId: string) => Promise<boolean> | boolean | void;
   onToggleFavoritePerson: (personId: string) => Promise<boolean> | boolean | void;
   onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleSavePlace?: (place: PlaceResult) => Promise<boolean> | boolean | void;
+  onHostAtPlace?: (place: PlaceResult) => void;
 }
 
 export const MyActivityPage: React.FC<MyActivityPageProps> = ({
@@ -36,12 +54,15 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
   neighbors,
   favoritePersonIds,
   favoriteTableIds,
+  savedPlaces = [],
   onCancelRequest,
   onRespondRequest,
   onLeaveTable,
   onDeleteOwnPost,
   onToggleFavoritePerson,
   onToggleFavoriteTable,
+  onToggleSavePlace,
+  onHostAtPlace,
 }) => {
   const t = useT();
   const pendingIncomingCount = useMemo(
@@ -88,7 +109,11 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
     { id: 'requests', label: t('activity.requestsSent'), count: requests.length },
     { id: 'tables', label: t('activity.tablesJoined'), count: joinedTables.length },
     { id: 'posts', label: t('activity.myPosts'), count: ownPosts.length },
-    { id: 'saved', label: t('activity.saved'), count: savedPeople.length + savedTables.length },
+    {
+      id: 'saved',
+      label: t('activity.saved'),
+      count: savedPeople.length + savedTables.length + savedPlaces.length,
+    },
   ];
 
   return (
@@ -536,8 +561,8 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
       )}
       {/* Tab 4: Saved Favorites */}
       {activeTab === 'saved' && (
-        <section aria-label="Saved neighbors and open tables" className="flex flex-col gap-6">
-          {savedPeople.length === 0 && savedTables.length === 0 ? (
+        <section aria-label="Saved neighbors, open tables, and places" className="flex flex-col gap-6">
+          {savedPeople.length === 0 && savedTables.length === 0 && savedPlaces.length === 0 ? (
             <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
               <Heart className="w-9 h-9 text-light-outline" aria-hidden="true" />
               <h2 className="font-title text-title-lg text-light-on-surface">
@@ -642,6 +667,96 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                         </button>
                       </article>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {savedPlaces.length > 0 && (
+                <div className="flex flex-col gap-3">
+                  <h2 className="font-title text-title-md text-light-on-surface">
+                    {t('places.savedPlacesTitle')} ({savedPlaces.length})
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {savedPlaces.map((saved) => {
+                      const asPlaceResult: PlaceResult = {
+                        id: saved.placeId,
+                        source: saved.source,
+                        name: saved.name,
+                        category: saved.category,
+                        address: saved.address,
+                        city: saved.city,
+                        area: saved.area,
+                        coords: saved.coords,
+                        website: saved.website,
+                        phone: saved.phone,
+                        openingHours: saved.openingHours,
+                        attribution: saved.attribution,
+                      };
+                      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        `${saved.coords.lat},${saved.coords.lng}`,
+                      )}`;
+                      return (
+                        <article
+                          key={`${saved.source}:${saved.placeId}`}
+                          className="bg-light-surface-container-lowest border border-dashed border-light-outline rounded-xl p-4 flex flex-col justify-between gap-3"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-label text-label-sm text-light-primary">
+                                {saved.category}
+                              </span>
+                              <span className="font-body text-[11px] text-light-outline">
+                                {saved.attribution}
+                              </span>
+                            </div>
+                            <p className="font-title text-title-md text-light-on-surface mt-0.5">
+                              {saved.name}
+                            </p>
+                            <p className="font-body text-body-sm text-light-on-surface-variant flex items-center gap-1 mt-0.5">
+                              <MapPin className="w-3.5 h-3.5 text-light-primary shrink-0" aria-hidden="true" />
+                              <span>
+                                {saved.area}, {saved.city}
+                              </span>
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant/60">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {onHostAtPlace && (
+                                <button
+                                  type="button"
+                                  onClick={() => onHostAtPlace(asPlaceResult)}
+                                  className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1 rounded-md bg-light-primary text-light-on-primary font-label text-label-sm cursor-pointer"
+                                >
+                                  <PlusCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{t('places.hostHere')}</span>
+                                </button>
+                              )}
+                              <a
+                                href={mapsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="min-h-[38px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-light-outline-variant text-light-on-surface-variant hover:text-light-primary font-label text-label-sm"
+                              >
+                                <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{t('places.directions')}</span>
+                              </a>
+                            </div>
+
+                            {onToggleSavePlace && (
+                              <button
+                                type="button"
+                                onClick={() => onToggleSavePlace(asPlaceResult)}
+                                className="min-h-[38px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low text-light-primary border border-light-outline-variant font-label text-label-sm cursor-pointer"
+                              >
+                                <Bookmark className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 </div>
               )}

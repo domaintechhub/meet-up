@@ -15,6 +15,8 @@ import {
 import { roundToApproximateCoords } from './geo';
 import type { Locale } from './i18n';
 import { formatSupabaseMutationError, sanitizeHttpUrl } from './validation';
+import { sanitizePlaceText } from './placesSearch/relevance';
+import type { PlaceReportInput, PlaceReportRecord, PlaceResult } from './placesSearch/types';
 import type {
   ContactMethodType,
   Coordinates,
@@ -34,6 +36,7 @@ import type {
   SafeEnvironmentStatus,
   SafetyReport,
   SafetyReportStatus,
+  SavedPlaceRecord,
 } from '../types';
 
 const NEIGHBOR_PUBLIC_COLUMNS =
@@ -42,12 +45,15 @@ const NEIGHBOR_PUBLIC_COLUMNS =
 const NEIGHBOR_CONTACT_COLUMNS = 'neighbor_id, user_id, contact_email, contact_phone';
 
 const OPEN_TABLE_PUBLIC_COLUMNS =
-  'id, user_id, title, place_name, city, area, address, coords, category, location_and_time, schedule, schedule_iso, going_count, going_num, capacity, entry_fee_kes, image_url, description, why_visit, highlights, best_time, entry_info, host_name, price_tier, contact_method, contact_detail, contact_verify_note, kids_allowed, family_friendly, safe_environment, kids_verify_note, status, created_at';
+  'id, user_id, title, place_name, city, area, address, coords, category, location_and_time, schedule, schedule_iso, going_count, going_num, capacity, entry_fee_kes, image_url, description, why_visit, highlights, best_time, entry_info, host_name, price_tier, contact_method, contact_detail, contact_verify_note, kids_allowed, family_friendly, safe_environment, kids_verify_note, place_source, place_source_id, status, created_at';
 
 const MEETUP_REQUEST_COLUMNS =
   'id, user_id, recipient_user_id, person_id, person_name, person_avatar_url, neighborhood, spot, slot_label, slot_iso, note, status, created_at';
 
 const SAFETY_REPORT_COLUMNS = 'id, user_id, person_id, person_name, reason, note, status, created_at';
+
+const SAVED_PLACE_COLUMNS =
+  'id, place_id, source, name, category, address, city, area, coords, website, phone, opening_hours, attribution, created_at';
 
 export function generateStableId(prefix?: string): string {
   const raw =
@@ -466,6 +472,8 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     family_friendly: table.familyFriendly ?? null,
     safe_environment: table.safeEnvironment ?? null,
     kids_verify_note: table.kidsVerifyNote ?? null,
+    place_source: table.placeSource ?? null,
+    place_source_id: table.placeSourceId ?? null,
     created_at: table.createdAtIso,
     status: table.status,
   };
@@ -521,6 +529,12 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
         : undefined,
     kidsVerifyNote:
       typeof row.kids_verify_note === 'string' ? row.kids_verify_note : undefined,
+    placeSource:
+      row.place_source === 'osm' || row.place_source === 'google' || row.place_source === 'mapbox'
+        ? row.place_source
+        : undefined,
+    placeSourceId:
+      typeof row.place_source_id === 'string' ? row.place_source_id : undefined,
   };
 }
 
@@ -588,6 +602,7 @@ export interface SupabaseHydrationSnapshot {
   incomingRequests: MeetupRequest[];
   favoritePersonIds: string[];
   favoriteTableIds: string[];
+  savedPlaces: SavedPlaceRecord[];
   blockedIds: string[];
   reports: SafetyReport[];
 }
@@ -651,6 +666,7 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     writeStorage(STORAGE_KEYS.incomingRequests, []);
     writeStorage(STORAGE_KEYS.favoritesPeople, []);
     writeStorage(STORAGE_KEYS.favoritesTables, []);
+    writeStorage(STORAGE_KEYS.savedPlaces, []);
     writeStorage(STORAGE_KEYS.blockedIds, []);
     writeStorage(STORAGE_KEYS.reports, []);
 
@@ -663,12 +679,13 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
       incomingRequests: [],
       favoritePersonIds: [],
       favoriteTableIds: [],
+      savedPlaces: [],
       blockedIds: [],
       reports: [],
     };
   }
 
-  const [rsvpsRes, requestsRes, contactsRes, favoritesRes, blockedRes, reportsRes] =
+  const [rsvpsRes, requestsRes, contactsRes, favoritesRes, savedPlacesRes, blockedRes, reportsRes] =
     await Promise.all([
       supabase.from('table_rsvps').select('table_id, kind').eq('user_id', userId),
       supabase
@@ -678,6 +695,11 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
         .order('created_at', { ascending: false }),
       supabase.from('neighbor_contacts').select(NEIGHBOR_CONTACT_COLUMNS),
       supabase.from('favorites').select('target_type, target_id').eq('user_id', userId),
+      supabase
+        .from('saved_places')
+        .select(SAVED_PLACE_COLUMNS)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false }),
       supabase.from('blocked_neighbors').select('person_id').eq('user_id', userId),
       supabase
         .from('safety_reports')
@@ -762,6 +784,14 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     writeStorage(STORAGE_KEYS.favoritesTables, favoriteTableIds);
   }
 
+  let savedPlaces = getSavedPlaces();
+  if (!savedPlacesRes.error && Array.isArray(savedPlacesRes.data)) {
+    savedPlaces = savedPlacesRes.data.map((row) =>
+      mapRowToSavedPlace(row as Record<string, unknown>),
+    );
+    writeSavedPlaces(savedPlaces);
+  }
+
   let blockedIds = getBlockedNeighborIds();
   if (!blockedRes.error && Array.isArray(blockedRes.data)) {
     blockedIds = blockedRes.data.map((b) => String(b.person_id));
@@ -783,6 +813,7 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     incomingRequests,
     favoritePersonIds,
     favoriteTableIds,
+    savedPlaces,
     blockedIds,
     reports,
   };
@@ -1601,6 +1632,180 @@ export function resetPreferences(): { locale: Locale; dataSaver: boolean } {
   return { locale: 'en', dataSaver: false };
 }
 
+// ---------------------------------------------------------------------------
+// 8. Saved Places, Place Reports & Map Location Privacy Notice
+// ---------------------------------------------------------------------------
+
+function mapRowToSavedPlace(row: Record<string, unknown>): SavedPlaceRecord {
+  const source =
+    row.source === 'google' || row.source === 'mapbox' ? row.source : 'osm';
+  const rawCoords = (row.coords as Coordinates | null) ?? { lat: -1.2864, lng: 36.8172 };
+  return {
+    id: String(row.id),
+    placeId: String(row.place_id || row.placeId || ''),
+    source,
+    name: sanitizePlaceText(row.name, 160),
+    category: (row.category as PlaceCategory) || 'Cafes & Chai',
+    address: sanitizePlaceText(row.address, 200),
+    city: sanitizePlaceText(row.city, 60) || 'Kenya',
+    area: sanitizePlaceText(row.area, 80),
+    coords: {
+      lat: Number(rawCoords.lat),
+      lng: Number(rawCoords.lng),
+    },
+    website:
+      typeof row.website === 'string' ? sanitizeHttpUrl(row.website) ?? undefined : undefined,
+    phone: typeof row.phone === 'string' ? sanitizePlaceText(row.phone, 40) : undefined,
+    openingHours:
+      typeof row.opening_hours === 'string'
+        ? sanitizePlaceText(row.opening_hours, 120)
+        : undefined,
+    attribution: sanitizePlaceText(row.attribution, 80) || '© OpenStreetMap contributors',
+    createdAtIso: String(row.created_at || row.createdAtIso || new Date().toISOString()),
+  };
+}
+
+export function getSavedPlaces(): SavedPlaceRecord[] {
+  const stored = readStorage<SavedPlaceRecord[]>(STORAGE_KEYS.savedPlaces, []);
+  if (!Array.isArray(stored)) return [];
+  return stored.filter((item) => Boolean(item && item.placeId && item.name));
+}
+
+export function writeSavedPlaces(places: SavedPlaceRecord[]): void {
+  writeStorage(STORAGE_KEYS.savedPlaces, places);
+}
+
+export async function toggleSavePlace(
+  place: PlaceResult,
+): Promise<{ places: SavedPlaceRecord[]; saved: boolean }> {
+  const current = getSavedPlaces();
+  const exists = current.some((p) => p.placeId === place.id && p.source === place.source);
+
+  const sanitizedName = sanitizePlaceText(place.name, 160) || 'Kenyan Spot';
+  const sanitizedAddress = sanitizePlaceText(place.address, 200);
+  const sanitizedCity = sanitizePlaceText(place.city, 60) || 'Kenya';
+  const sanitizedArea = sanitizePlaceText(place.area, 80) || sanitizedCity;
+  const sanitizedWebsite = sanitizeHttpUrl(place.website) ?? undefined;
+  const sanitizedPhone = place.phone ? sanitizePlaceText(place.phone, 40) : undefined;
+  const sanitizedHours = place.openingHours
+    ? sanitizePlaceText(place.openingHours, 120)
+    : undefined;
+  const sanitizedAttribution =
+    sanitizePlaceText(place.attribution, 80) || '© OpenStreetMap contributors';
+
+  const record: SavedPlaceRecord = {
+    id: generateStableId('place'),
+    placeId: place.id,
+    source: place.source,
+    name: sanitizedName,
+    category: place.category,
+    address: sanitizedAddress,
+    city: sanitizedCity,
+    area: sanitizedArea,
+    coords: { lat: Number(place.coords.lat.toFixed(5)), lng: Number(place.coords.lng.toFixed(5)) },
+    website: sanitizedWebsite,
+    phone: sanitizedPhone,
+    openingHours: sanitizedHours,
+    attribution: sanitizedAttribution,
+    createdAtIso: new Date().toISOString(),
+  };
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    if (exists) {
+      const { error } = await supabase
+        .from('saved_places')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('source', place.source)
+        .eq('place_id', place.id);
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not remove saved place.'));
+      }
+    } else {
+      const { error } = await supabase.from('saved_places').upsert(
+        {
+          id: record.id,
+          user_id: user.id,
+          place_id: record.placeId,
+          source: record.source,
+          name: record.name,
+          category: record.category,
+          address: record.address,
+          city: record.city,
+          area: record.area,
+          coords: record.coords,
+          website: record.website ?? null,
+          phone: record.phone ?? null,
+          opening_hours: record.openingHours ?? null,
+          attribution: record.attribution,
+          created_at: record.createdAtIso,
+        },
+        { onConflict: 'user_id,source,place_id' },
+      );
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not save place.'));
+      }
+    }
+  }
+
+  const next = exists
+    ? current.filter((p) => !(p.placeId === place.id && p.source === place.source))
+    : [record, ...current];
+  writeSavedPlaces(next);
+  emitLocalDataChanged();
+  return { places: next, saved: !exists };
+}
+
+export function getPlaceReports(): PlaceReportRecord[] {
+  const stored = readStorage<PlaceReportRecord[]>(STORAGE_KEYS.placeReports, []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export async function submitPlaceReport(input: PlaceReportInput): Promise<PlaceReportRecord> {
+  const record: PlaceReportRecord = {
+    id: generateStableId('prep'),
+    placeSource: input.placeSource,
+    placeSourceId: sanitizePlaceText(input.placeSourceId, 200),
+    placeName: sanitizePlaceText(input.placeName, 160) || 'Map place',
+    reason: sanitizePlaceText(input.reason, 120) || 'Inaccurate details',
+    note: sanitizePlaceText(input.note || '', 1000),
+    status: 'submitted',
+    createdAtIso: new Date().toISOString(),
+  };
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase.from('place_reports').insert({
+      id: record.id,
+      user_id: user.id,
+      place_source: record.placeSource,
+      place_source_id: record.placeSourceId,
+      place_name: record.placeName,
+      reason: record.reason,
+      note: record.note,
+      status: 'submitted',
+      created_at: record.createdAtIso,
+    });
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not submit place report.'));
+    }
+  }
+
+  const next = [record, ...getPlaceReports()];
+  writeStorage(STORAGE_KEYS.placeReports, next);
+  emitLocalDataChanged();
+  return record;
+}
+
+export function hasAcceptedPlacesPrivacyNotice(): boolean {
+  return Boolean(readStorage<boolean>(STORAGE_KEYS.placesPrivacyNoticeSeen, false));
+}
+
+export function setAcceptedPlacesPrivacyNotice(): void {
+  writeStorage(STORAGE_KEYS.placesPrivacyNoticeSeen, true);
+}
+
 export function resetAllDemoData() {
   clearAllDemoStorage();
   emitLocalDataChanged();
@@ -1613,6 +1818,7 @@ export function resetAllDemoData() {
     incomingRequests: [] as MeetupRequest[],
     favoritePersonIds: [] as string[],
     favoriteTableIds: [] as string[],
+    savedPlaces: [] as SavedPlaceRecord[],
     blockedIds: [] as string[],
     reports: [] as SafetyReport[],
   };
