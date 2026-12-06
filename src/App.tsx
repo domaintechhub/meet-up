@@ -10,6 +10,8 @@ import { Footer } from './components/Footer';
 import { FreeTodayPage } from './components/FreeTodayPage';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
+import { QuickSearchModal } from './components/header/QuickSearchModal';
+import { SelectionCartDrawer } from './components/header/SelectionCartDrawer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { MyActivityPage } from './components/MyActivityPage';
 import { NotFoundPage } from './components/NotFoundPage';
@@ -141,6 +143,8 @@ export default function App() {
   );
   const [reports, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -322,7 +326,22 @@ export default function App() {
 
   useEffect(() => {
     setIsPostModalOpen(false);
+    setIsCartOpen(false);
+    setIsSearchOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (location.pathname.startsWith('/admin')) return;
+        e.preventDefault();
+        setIsCartOpen(false);
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -613,10 +632,57 @@ export default function App() {
     addToast('Demo data reset to defaults.', 'info');
   };
 
+  const handleClearCart = () => {
+    favoritePersonIds.forEach((id) => {
+      dataService.toggleFavoritePerson(id);
+    });
+    favoriteTableIds.forEach((id) => {
+      dataService.toggleFavoriteTable(id);
+    });
+    joinedTableIds.forEach((id) => {
+      dataService.toggleJoinTable(id);
+    });
+    waitlistTableIds.forEach((id) => {
+      dataService.toggleWaitlistTable(id);
+    });
+    sentRequests
+      .filter((r) => r.status !== 'cancelled')
+      .forEach((req) => {
+        dataService.cancelMeetupRequest(req.id);
+      });
+
+    setFavoritePersonIds([]);
+    setFavoriteTableIds([]);
+    setJoinedTableIds([]);
+    setWaitlistTableIds([]);
+    setSentRequests(dataService.getSentRequests());
+    addToast('Cleared all selections from your meetup bag.', 'info');
+  };
+
   const visibleNeighbors = neighbors.filter(
     (n) => n.status === 'active' && !blockedIds.includes(n.id),
   );
   const visibleOpenTables = openTables.filter((t) => t.status !== 'cancelled');
+  const selectedJoinedTables = visibleOpenTables.filter((table) =>
+    joinedTableIds.includes(table.id),
+  );
+  const selectedWaitlistTables = visibleOpenTables.filter((table) =>
+    waitlistTableIds.includes(table.id),
+  );
+  const selectedFavoriteTables = visibleOpenTables.filter((table) =>
+    favoriteTableIds.includes(table.id),
+  );
+  const selectedFavoriteNeighbors = visibleNeighbors.filter((person) =>
+    favoritePersonIds.includes(person.id),
+  );
+  const activeRequests = sentRequests.filter((req) => req.status !== 'cancelled');
+  const cartCount =
+    selectedJoinedTables.length +
+    selectedWaitlistTables.length +
+    selectedFavoriteTables.length +
+    selectedFavoriteNeighbors.length +
+    activeRequests.length;
+
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -632,6 +698,15 @@ export default function App() {
         <Header
           hideOnMobile={isMobilePeopleScreen}
           isAdmin={isAdmin}
+          cartCount={cartCount}
+          onOpenCart={() => {
+            setIsSearchOpen(false);
+            setIsCartOpen(true);
+          }}
+          onOpenSearch={() => {
+            setIsCartOpen(false);
+            setIsSearchOpen(true);
+          }}
           onNavigateHome={navigateHome}
           onNavigateBrowse={navigateBrowse}
           onNavigateActivityGuide={navigateActivityGuide}
@@ -860,7 +935,50 @@ export default function App() {
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
-      {!isAdminRoute && <MobileBottomNav />}
+      {!isAdminRoute && (
+        <>
+          <SelectionCartDrawer
+            isOpen={isCartOpen}
+            onClose={() => setIsCartOpen(false)}
+            joinedTables={selectedJoinedTables}
+            waitlistTables={selectedWaitlistTables}
+            favoriteTables={selectedFavoriteTables}
+            favoriteNeighbors={selectedFavoriteNeighbors}
+            activeRequests={activeRequests}
+            onOpenTable={navigateTableDetail}
+            onOpenPerson={(personId) => navigate(`/people/${personId}`)}
+            onRemoveFavoriteTable={handleToggleFavoriteTable}
+            onRemoveFavoritePerson={handleToggleFavoritePerson}
+            onLeaveJoinedTable={handleToggleJoinTable}
+            onLeaveWaitlistTable={handleToggleWaitlistTable}
+            onCancelRequest={handleCancelRequest}
+            onClearAll={handleClearCart}
+            onNavigateOpenTables={navigateOpenTables}
+            onNavigateBrowse={() => navigateBrowse('all')}
+            onNavigateActivity={navigateActivity}
+          />
+
+          <QuickSearchModal
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            neighbors={visibleNeighbors}
+            openTables={visibleOpenTables}
+            onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
+            onSelectTable={navigateTableDetail}
+            onSelectCity={navigateCityDetail}
+            onBrowseTopic={(topic, q, freeToday) => {
+              const params = new URLSearchParams();
+              if (topic) params.set('topic', topic);
+              if (q) params.set('q', q);
+              if (freeToday) params.set('free', '1');
+              const qs = params.toString();
+              navigate(qs ? `/browse?${qs}` : '/browse');
+            }}
+          />
+
+          <MobileBottomNav cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
+        </>
+      )}
     </div>
   );
 }

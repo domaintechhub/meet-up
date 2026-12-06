@@ -3,7 +3,15 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CalendarCheck, Coffee, Home, PenLine, Users } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 
-export const MobileBottomNav: React.FC = () => {
+interface MobileBottomNavProps {
+  cartCount?: number;
+  onOpenCart?: () => void;
+}
+
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+  cartCount = 0,
+  onOpenCart,
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const t = useT();
@@ -21,6 +29,7 @@ export const MobileBottomNav: React.FC = () => {
       label: t('nav.home'),
       Icon: Home,
       active: isHomeActive,
+      badge: 0,
       onClick: () => navigate('/'),
     },
     {
@@ -28,6 +37,7 @@ export const MobileBottomNav: React.FC = () => {
       label: t('nav.mobilePeople'),
       Icon: Users,
       active: isBrowseActive,
+      badge: 0,
       onClick: () => navigate('/browse'),
     },
     {
@@ -35,6 +45,7 @@ export const MobileBottomNav: React.FC = () => {
       label: t('nav.mobileTables'),
       Icon: Coffee,
       active: isOpenTablesActive,
+      badge: 0,
       onClick: () => navigate('/tables'),
     },
     {
@@ -42,6 +53,7 @@ export const MobileBottomNav: React.FC = () => {
       label: t('nav.mobilePost'),
       Icon: PenLine,
       active: isPostActive,
+      badge: 0,
       onClick: () => navigate('/post'),
     },
     {
@@ -49,7 +61,14 @@ export const MobileBottomNav: React.FC = () => {
       label: t('nav.mobileActivity'),
       Icon: CalendarCheck,
       active: isActivityActive,
-      onClick: () => navigate('/me'),
+      badge: cartCount,
+      onClick: () => {
+        if (onOpenCart) {
+          onOpenCart();
+        } else {
+          navigate('/me');
+        }
+      },
     },
   ];
 
@@ -79,7 +98,14 @@ export const MobileBottomNav: React.FC = () => {
                   className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-light-primary"
                 />
               )}
-              <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
+              <span className="relative inline-flex">
+                <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
+                {item.badge > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-[16px] text-center tabular-nums">
+                    {item.badge}
+                  </span>
+                )}
+              </span>
               <span className="font-label text-[11px] leading-[14px] tracking-tight whitespace-nowrap">
                 {item.label}
               </span>

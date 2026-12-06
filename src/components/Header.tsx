@@ -10,7 +10,9 @@ import {
   Languages,
   PenLine,
   PlusCircle,
+  Search,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
@@ -19,6 +21,9 @@ import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig
 interface HeaderProps {
   hideOnMobile?: boolean;
   isAdmin?: boolean;
+  cartCount?: number;
+  onOpenCart: () => void;
+  onOpenSearch: () => void;
   onNavigateHome: () => void;
   onNavigateBrowse: (neighborhood?: string, topic?: string, freeToday?: boolean) => void;
   onNavigateActivityGuide: (slug: string) => void;
@@ -37,6 +42,9 @@ const TABLET_MORE_PANEL_WIDTH = 264;
 export const Header: React.FC<HeaderProps> = ({
   hideOnMobile = false,
   isAdmin = false,
+  cartCount = 0,
+  onOpenCart,
+  onOpenSearch,
   onNavigateHome,
   onNavigateBrowse,
   onNavigateActivityGuide,
@@ -445,17 +453,73 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateActivity();
               }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActivityActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
               }`}
             >
               <span>{t('nav.myActivity')}</span>
+              {cartCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-white font-mono text-[10px] leading-none tabular-nums">
+                  {cartCount}
+                </span>
+              )}
             </button>
           </nav>
 
           <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+            <button
+              type="button"
+              data-no-glass="true"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  closeMenuImmediate();
+                }
+              }}
+              onClick={() => {
+                closeMenuImmediate();
+                onOpenSearch();
+              }}
+              aria-label="Quick search"
+              title="Quick search (⌘K)"
+              className="min-h-[44px] md:min-h-[40px] w-10 md:w-9 lg:w-10 inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              data-no-glass="true"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  closeMenuImmediate();
+                }
+              }}
+              onClick={() => {
+                closeMenuImmediate();
+                onOpenCart();
+              }}
+              aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
+              title="Your selected plans & likes"
+              className={`min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                cartCount > 0
+                  ? 'border-[#EC4899]/40 bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
+                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+              }`}
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span
+                className={`min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[11px] leading-[18px] text-center tabular-nums ${
+                  cartCount > 0
+                    ? 'bg-[#EC4899] text-white'
+                    : 'bg-light-surface-container text-light-on-surface-variant'
+                }`}
+              >
+                {cartCount}
+              </span>
+            </button>
+
             <Link
               to="/admin"
               aria-label={isAdmin ? 'Open Admin Dashboard' : 'Admin sign in'}
@@ -465,7 +529,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }
               }}
               onClick={closeMenuImmediate}
-              className={`min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 ${
+              className={`hidden sm:inline-flex min-h-[44px] md:min-h-[40px] items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 ${
                 isAdminActive
                   ? 'border-light-primary bg-light-primary text-light-on-primary'
                   : isAdmin

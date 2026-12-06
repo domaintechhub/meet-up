@@ -82,6 +82,14 @@ export function buildMenuConfig(handlers: {
               imageUrl: IMAGES.kenyaAcousticCowork,
               action: () => onNavigateActivityGuide('co-working'),
             },
+            {
+              id: 'p-books',
+              label: 'Books & film',
+              previewTitle: 'Bookshops & Silent Reading',
+              previewMeta: 'Karen & Arboretum tables',
+              imageUrl: IMAGES.kenyaBookshopReading,
+              action: () => onNavigateBrowse('all', 'Books'),
+            },
           ],
         },
         {
