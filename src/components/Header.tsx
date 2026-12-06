@@ -23,6 +23,7 @@ interface HeaderProps {
   hideOnMobile?: boolean;
   isAdmin?: boolean;
   cartCount?: number;
+  incomingPendingCount?: number;
   onOpenCart: () => void;
   onOpenSearch: () => void;
   onNavigateHome: () => void;
@@ -42,6 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
   hideOnMobile = false,
   isAdmin = false,
   cartCount = 0,
+  incomingPendingCount = 0,
   onOpenCart,
   onOpenSearch,
   onNavigateHome,
@@ -383,6 +385,14 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <span>{t('nav.myActivity')}</span>
+              {incomingPendingCount > 0 && (
+                <span
+                  aria-label={`${incomingPendingCount} pending incoming requests`}
+                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] leading-[18px] text-center tabular-nums"
+                >
+                  {incomingPendingCount}
+                </span>
+              )}
             </button>
           </nav>
 
@@ -574,11 +584,15 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                       </span>
                     </span>
-                    {cartCount > 0 && (
+                    {incomingPendingCount > 0 ? (
+                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                        {incomingPendingCount} new
+                      </span>
+                    ) : cartCount > 0 ? (
                       <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-none tabular-nums shrink-0">
                         {cartCount}
                       </span>
-                    )}
+                    ) : null}
                   </button>
 
                   <button

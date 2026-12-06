@@ -68,6 +68,13 @@ export interface DbNeighborRow {
   default_spot: string;
   open_times: OpenTimeSlot[] | null;
   favorite_spots: LocalSpot[] | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DbNeighborContactRow {
+  neighbor_id: string;
+  user_id: string;
   contact_email: string | null;
   contact_phone: string | null;
   created_at: string;
@@ -124,6 +131,7 @@ export interface DbTableRsvpRow {
 export interface DbMeetupRequestRow {
   id: string;
   user_id: string;
+  recipient_user_id: string;
   person_id: string;
   person_name: string;
   person_avatar_url: string | null;
@@ -386,6 +394,7 @@ export type AdminOpenTableFormInput = {
 
 export type AdminMeetupRequestFormInput = {
   id?: string;
+  recipientUserId?: string;
   personId: string;
   personName: string;
   personAvatarUrl?: string;

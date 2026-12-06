@@ -24,6 +24,7 @@ import type {
   DbBlockedNeighborRow,
   DbFavoriteRow,
   DbMeetupRequestRow,
+  DbNeighborContactRow,
   DbNeighborRow,
   DbOpenTableRow,
   DbSafetyReportRow,
@@ -35,7 +36,10 @@ function asStringArray(value: unknown): string[] {
   return value.map((item) => String(item)).filter((item) => item.trim().length > 0);
 }
 
-export function mapDbRowToAdminNeighbor(row: DbNeighborRow): AdminNeighbor {
+export function mapDbRowToAdminNeighbor(
+  row: DbNeighborRow,
+  contact?: DbNeighborContactRow | null,
+): AdminNeighbor {
   return {
     id: row.id,
     userId: row.user_id,
@@ -63,8 +67,8 @@ export function mapDbRowToAdminNeighbor(row: DbNeighborRow): AdminNeighbor {
     openTimes: Array.isArray(row.open_times) ? row.open_times : [],
     favoriteSpots: Array.isArray(row.favorite_spots) ? row.favorite_spots : [],
     isOwnPost: false,
-    contactEmail: row.contact_email ?? undefined,
-    contactPhone: row.contact_phone ?? undefined,
+    contactEmail: contact?.contact_email ?? undefined,
+    contactPhone: contact?.contact_phone ?? undefined,
   };
 }
 
@@ -108,8 +112,6 @@ export function mapAdminNeighborToDbInsert(
     default_spot: input.defaultSpot.trim(),
     open_times: input.openTimes,
     favorite_spots: input.favoriteSpots,
-    contact_email: input.contactEmail?.trim() || null,
-    contact_phone: input.contactPhone?.trim() || null,
   };
 }
 
@@ -136,8 +138,6 @@ export function mapAdminNeighborToDbUpdate(
     default_spot: input.defaultSpot.trim(),
     open_times: input.openTimes,
     favorite_spots: input.favoriteSpots,
-    contact_email: input.contactEmail?.trim() || null,
-    contact_phone: input.contactPhone?.trim() || null,
   };
 }
 
@@ -277,6 +277,8 @@ export function mapDbRowToAdminMeetupRequest(row: DbMeetupRequestRow): AdminMeet
   return {
     id: row.id,
     userId: row.user_id,
+    senderUserId: row.user_id,
+    recipientUserId: row.recipient_user_id,
     personId: row.person_id,
     personName: row.person_name,
     personAvatarUrl: row.person_avatar_url ?? undefined,
@@ -295,10 +297,12 @@ export function mapAdminMeetupRequestToDbInsert(
   input: AdminMeetupRequestFormInput,
   id: string,
   userId: string,
+  recipientUserId: string,
 ): Omit<DbMeetupRequestRow, 'created_at' | 'updated_at'> {
   return {
     id,
     user_id: userId,
+    recipient_user_id: recipientUserId,
     person_id: input.personId.trim(),
     person_name: input.personName.trim(),
     person_avatar_url: input.personAvatarUrl?.trim() || null,

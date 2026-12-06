@@ -18,6 +18,7 @@ export type NeighborStatus = 'active' | 'paused';
 
 export interface Neighbor {
   id: string;
+  userId?: string;
   name: string;
   initials?: string;
   avatarUrl?: string;
@@ -170,6 +171,9 @@ export type MeetupRequestStatus = 'pending' | 'accepted' | 'declined' | 'cancell
 
 export interface MeetupRequest {
   id: string;
+  senderUserId?: string;
+  recipientUserId?: string;
+  direction?: 'sent' | 'received';
   personId: string;
   personName: string;
   personAvatarUrl?: string;

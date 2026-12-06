@@ -11,13 +11,18 @@ import {
   TIME_SLOT_OPTIONS,
 } from '../lib/dates';
 import { generateStableId, uploadProfilePhoto } from '../lib/dataService';
-import { computeNeighborDistanceKm, formatDistanceKm, getNeighborhoodCoords } from '../lib/geo';
+import {
+  computeNeighborDistanceKm,
+  formatDistanceKm,
+  getNeighborhoodCoords,
+  roundToApproximateCoords,
+} from '../lib/geo';
 import { compressProfilePhoto } from '../lib/imageUpload';
 import { isValidKenyanPhoneOrEmail } from '../lib/validation';
 
 interface PostDetailsProps {
   onBack: () => void;
-  onPublishNeighbor: (neighbor: Neighbor) => void;
+  onPublishNeighbor: (neighbor: Neighbor) => Promise<boolean> | boolean | void;
 }
 
 const INTEREST_OPTIONS = [
@@ -30,7 +35,7 @@ const INTEREST_OPTIONS = [
 ];
 
 type FormErrors = Partial<
-  Record<'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule' | 'contact' | 'photo', string>
+  Record<'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule' | 'contact' | 'photo' | 'submit', string>
 >;
 
 export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeighbor }) => {
@@ -171,13 +176,14 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
     }
 
     setIsSubmitting(true);
+    setErrors((prev) => ({ ...prev, submit: undefined }));
     try {
       const contactCheck = isValidKenyanPhoneOrEmail(contact);
       const nextTimeIso = buildTimestampFromDayAndTime(dayKey, timeSlot);
       const relativeLabel = formatRelativeSlot(nextTimeIso);
       const isToday = isSameLocalDay(nextTimeIso);
       const memberSinceIso = new Date().toISOString();
-      const coords = getNeighborhoodCoords(neighborhood);
+      const coords = roundToApproximateCoords(getNeighborhoodCoords(neighborhood));
       const km = computeNeighborDistanceKm(neighborhood, coords, null);
 
       const topicMap: Record<string, string> = {
@@ -193,14 +199,14 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
       const trimmedBio = bio.trim();
       const uploadedAvatarUrl = photoFile ? await uploadProfilePhoto(photoFile) : undefined;
 
-      onPublishNeighbor({
+      const published = await onPublishNeighbor({
         id: generateStableId('neighbor'),
         name: trimmedName,
         initials,
         avatarUrl: uploadedAvatarUrl,
         neighborhood,
         coords,
-        distanceLabel: `${neighborhood} · ${formatDistanceKm(km)}`,
+        distanceLabel: `${neighborhood} · ${formatDistanceKm(km)} · approx. area`,
         memberSinceIso,
         memberSince: `${neighborhood} · ${formatMemberSince(memberSinceIso)}`,
         createdAtIso: memberSinceIso,
@@ -227,6 +233,10 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
         contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
       });
 
+      if (published === false) {
+        return;
+      }
+
       setPublishedNeighborhood(neighborhood);
       setErrors({});
       setName('');
@@ -238,6 +248,14 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
       setSpot('');
       setContact('');
       clearPhotoSelection();
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        submit:
+          err instanceof Error
+            ? err.message
+            : 'Could not publish your neighbor card right now. Please try again.',
+      }));
     } finally {
       setIsSubmitting(false);
     }
@@ -375,7 +393,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                   <input
                     id="field-photo"
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     onChange={handlePhotoChange}
                     disabled={isCompressingPhoto}
                     aria-describedby={errors.photo ? 'field-photo-error' : 'field-photo-hint'}
@@ -624,6 +642,16 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
               Your email or phone is never shown publicly and is only shared if you accept a meetup request.
             </p>
           </div>
+
+          {/* Submit Error */}
+          {errors.submit && (
+            <div
+              role="alert"
+              className="rounded-md bg-light-error-container/50 border border-light-error/40 p-3.5 text-light-error font-body text-body-sm"
+            >
+              {errors.submit}
+            </div>
+          )}
 
           {/* Confirmation Banner */}
           {publishedNeighborhood && (

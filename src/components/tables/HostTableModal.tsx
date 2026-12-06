@@ -20,7 +20,7 @@ import { CITIES, PLACE_CATEGORIES } from './OpenTablesFilterBar';
 interface HostTableModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddTable: (table: OpenTable) => void;
+  onAddTable: (table: OpenTable) => Promise<boolean> | boolean | void;
 }
 
 const MODAL_CITIES = CITIES.filter((c) => c !== 'all') as KenyanCity[];
@@ -50,9 +50,11 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   );
   const [hostContactDetail, setHostContactDetail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleCreateTable = (e: React.FormEvent) => {
+  const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const check = validateOpenTableInput({
       placeName: hostPlace,
       title: hostTitle,
@@ -114,21 +116,31 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
           : 'Verify; public space',
     };
 
-    onAddTable(newTable);
-    setHostTitle('');
-    setHostPlace('');
-    setHostCity('Nairobi');
-    setHostArea('');
-    setHostCategory('Cafes & Chai');
-    setHostSchedule('');
-    setHostEntryFee('');
-    setHostDescription('');
-    setHostPriceTier('');
-    setHostKidsAllowed('Likely');
-    setHostContactMethod('In-person / Phone (WhatsApp common)');
-    setHostContactDetail('');
-    setFormError(null);
-    onClose();
+    setIsSubmitting(true);
+    try {
+      const ok = await onAddTable(newTable);
+      if (ok === false) {
+        return;
+      }
+      setHostTitle('');
+      setHostPlace('');
+      setHostCity('Nairobi');
+      setHostArea('');
+      setHostCategory('Cafes & Chai');
+      setHostSchedule('');
+      setHostEntryFee('');
+      setHostDescription('');
+      setHostPriceTier('');
+      setHostKidsAllowed('Likely');
+      setHostContactMethod('In-person / Phone (WhatsApp common)');
+      setHostContactDetail('');
+      setFormError(null);
+      onClose();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not publish open table.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -355,9 +367,10 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
           </button>
           <button
             type="submit"
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+            disabled={isSubmitting}
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
           >
-            <span className="font-label text-label-lg">Publish place</span>
+            <span className="font-label text-label-lg">{isSubmitting ? 'Publishing...' : 'Publish place'}</span>
           </button>
         </div>
       </form>

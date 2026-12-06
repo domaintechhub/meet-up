@@ -12,7 +12,9 @@ import {
   formatRelativeSlot,
   isSameLocalDay,
 } from './dates';
+import { roundToApproximateCoords } from './geo';
 import type { Locale } from './i18n';
+import { formatSupabaseMutationError, sanitizeHttpUrl } from './validation';
 import type {
   ContactMethodType,
   Coordinates,
@@ -34,6 +36,19 @@ import type {
   SafetyReportStatus,
 } from '../types';
 
+const NEIGHBOR_PUBLIC_COLUMNS =
+  'id, user_id, name, initials, avatar_url, neighborhood, coords, distance_label, member_since, member_since_iso, status, status_label, free_today, card_bio, full_bio, tags, detail_interests, topics, next_time, next_time_iso, default_spot, open_times, favorite_spots, created_at';
+
+const NEIGHBOR_CONTACT_COLUMNS = 'neighbor_id, user_id, contact_email, contact_phone';
+
+const OPEN_TABLE_PUBLIC_COLUMNS =
+  'id, user_id, title, place_name, city, area, address, coords, category, location_and_time, schedule, schedule_iso, going_count, going_num, capacity, entry_fee_kes, image_url, description, why_visit, highlights, best_time, entry_info, host_name, price_tier, contact_method, contact_detail, contact_verify_note, kids_allowed, family_friendly, safe_environment, kids_verify_note, status, created_at';
+
+const MEETUP_REQUEST_COLUMNS =
+  'id, user_id, recipient_user_id, person_id, person_name, person_avatar_url, neighborhood, spot, slot_label, slot_iso, note, status, created_at';
+
+const SAFETY_REPORT_COLUMNS = 'id, user_id, person_id, person_name, reason, note, status, created_at';
+
 export function generateStableId(prefix?: string): string {
   const raw =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -46,32 +61,34 @@ export function isBackendEnabled(): boolean {
   return Boolean(isSupabaseConfigured && supabase);
 }
 
-async function getAuthenticatedUserId(): Promise<string | null> {
+async function getAuthenticatedSessionUser(): Promise<{
+  id: string;
+  emailConfirmed: boolean;
+} | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   try {
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
-    return data.user.id;
+    return {
+      id: data.user.id,
+      emailConfirmed: Boolean(data.user.email_confirmed_at),
+    };
   } catch {
     return null;
   }
 }
 
-function runSupabaseUserTask(
-  label: string,
-  task: (userId: string) => Promise<void>,
-): void {
-  if (!supabase || !isSupabaseConfigured) return;
-  void (async () => {
-    const userId = await getAuthenticatedUserId();
-    if (!userId) {
-      console.info(`[Supabase] Skipped "${label}" because no authenticated session is active.`);
-      return;
-    }
-    await task(userId);
-  })().catch((error) => {
-    console.warn(`[Supabase] ${label} failed, kept local state:`, error);
-  });
+async function requireAuthenticatedUser(options?: {
+  requireVerified?: boolean;
+}): Promise<{ id: string; emailConfirmed: boolean }> {
+  const user = await getAuthenticatedSessionUser();
+  if (!user) {
+    throw new Error('Please sign in to your account to save changes.');
+  }
+  if (options?.requireVerified && !user.emailConfirmed) {
+    throw new Error('Please verify your email address before posting or sending meetup requests.');
+  }
+  return user;
 }
 
 const LOCAL_DATA_CHANGED_EVENT = 'thirdplace:data-changed';
@@ -116,6 +133,7 @@ export function subscribePublicRealtime(onUpdate: () => void): () => void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_requests' }, triggerDebounced)
     .subscribe();
 
   return () => {
@@ -142,11 +160,20 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+function normalizeApproxCoords(coords: Coordinates | undefined | null): Coordinates | undefined {
+  if (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng)) {
+    return undefined;
+  }
+  return roundToApproximateCoords(coords);
+}
+
 function normalizeStoredNeighbor(raw: Neighbor): Neighbor {
   const nowIso = raw.createdAtIso || raw.memberSinceIso || new Date().toISOString();
   return {
     ...raw,
     id: raw.id || generateStableId('neighbor'),
+    coords: normalizeApproxCoords(raw.coords),
+    avatarUrl: sanitizeHttpUrl(raw.avatarUrl) ?? (raw.avatarUrl?.startsWith('data:image/') ? raw.avatarUrl : undefined),
     createdAtIso: nowIso,
     status: raw.status || 'active',
     isOwnPost: Boolean(raw.isOwnPost),
@@ -158,6 +185,8 @@ function normalizeStoredOpenTable(raw: OpenTable): OpenTable {
   return {
     ...raw,
     id: raw.id || generateStableId('table'),
+    imageUrl: sanitizeHttpUrl(raw.imageUrl) ?? raw.imageUrl,
+    contactDetail: sanitizeHttpUrl(raw.contactDetail) ?? undefined,
     createdAtIso: nowIso,
     status: raw.status || 'open',
     isOwnTable: Boolean(raw.isOwnTable),
@@ -209,6 +238,45 @@ function isUnwantedBrandArtifact(item: {
       text.includes('da20ff83') ||
       text.includes('e25ccdce'),
   );
+}
+
+/**
+ * Strip private contact fields from any neighbor card unless the viewer owns the
+ * card or has an accepted meetup request linking them with that neighbor.
+ */
+function stripUnauthorizedContacts(
+  neighbors: Neighbor[],
+  allRequests: MeetupRequest[],
+): Neighbor[] {
+  const acceptedPersonIds = new Set<string>();
+  const acceptedUserIds = new Set<string>();
+
+  for (const req of allRequests) {
+    if (req.status !== 'accepted') continue;
+    acceptedPersonIds.add(req.personId);
+    if (req.senderUserId) acceptedUserIds.add(req.senderUserId);
+    if (req.recipientUserId) acceptedUserIds.add(req.recipientUserId);
+  }
+
+  return neighbors.map((neighbor) => {
+    const canSeeContact =
+      neighbor.isOwnPost ||
+      acceptedPersonIds.has(neighbor.id) ||
+      Boolean(neighbor.userId && acceptedUserIds.has(neighbor.userId));
+
+    if (canSeeContact) {
+      return neighbor;
+    }
+
+    if (!neighbor.contactEmail && !neighbor.contactPhone) {
+      return neighbor;
+    }
+
+    const sanitized = { ...neighbor };
+    delete sanitized.contactEmail;
+    delete sanitized.contactPhone;
+    return sanitized;
+  });
 }
 
 export function readStoredNeighbors(): Neighbor[] {
@@ -299,14 +367,16 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 // ---------------------------------------------------------------------------
 
 function mapNeighborToRow(neighbor: Neighbor, userId: string) {
+  const approxCoords = normalizeApproxCoords(neighbor.coords);
+  const safeAvatarUrl = sanitizeHttpUrl(neighbor.avatarUrl);
   return {
     id: neighbor.id,
     user_id: userId,
     name: neighbor.name,
     initials: neighbor.initials ?? null,
-    avatar_url: neighbor.avatarUrl ?? null,
+    avatar_url: safeAvatarUrl,
     neighborhood: neighbor.neighborhood,
-    coords: neighbor.coords ?? null,
+    coords: approxCoords ?? null,
     distance_label: neighbor.distanceLabel,
     member_since: neighbor.memberSince,
     member_since_iso: neighbor.memberSinceIso,
@@ -324,8 +394,6 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     default_spot: neighbor.defaultSpot,
     open_times: neighbor.openTimes,
     favorite_spots: neighbor.favoriteSpots,
-    contact_email: neighbor.contactEmail ?? null,
-    contact_phone: neighbor.contactPhone ?? null,
   };
 }
 
@@ -333,13 +401,17 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
   const nextTimeIso = String(row.next_time_iso || new Date().toISOString());
   const memberSinceIso = String(row.member_since_iso || row.created_at || new Date().toISOString());
   const neighborhood = String(row.neighborhood || 'Kilimani');
+  const rowUserId = typeof row.user_id === 'string' ? row.user_id : undefined;
+
   return {
     id: String(row.id),
+    userId: rowUserId,
     name: String(row.name || ''),
     initials: typeof row.initials === 'string' ? row.initials : undefined,
-    avatarUrl: typeof row.avatar_url === 'string' ? row.avatar_url : undefined,
+    avatarUrl:
+      typeof row.avatar_url === 'string' ? sanitizeHttpUrl(row.avatar_url) ?? undefined : undefined,
     neighborhood,
-    coords: (row.coords as Coordinates | null) ?? undefined,
+    coords: normalizeApproxCoords(row.coords as Coordinates | null),
     distanceLabel: String(row.distance_label || `${neighborhood} · Nearby`),
     memberSinceIso,
     memberSince: String(row.member_since || `${neighborhood} · ${formatMemberSince(memberSinceIso)}`),
@@ -357,9 +429,7 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
     defaultSpot: String(row.default_spot || neighborhood),
     openTimes: Array.isArray(row.open_times) ? (row.open_times as OpenTimeSlot[]) : [],
     favoriteSpots: Array.isArray(row.favorite_spots) ? (row.favorite_spots as LocalSpot[]) : [],
-    isOwnPost: Boolean(userId && String(row.user_id || '') === userId),
-    contactEmail: typeof row.contact_email === 'string' ? row.contact_email : undefined,
-    contactPhone: typeof row.contact_phone === 'string' ? row.contact_phone : undefined,
+    isOwnPost: Boolean(userId && rowUserId === userId),
   };
 }
 
@@ -381,7 +451,7 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     going_num: table.goingNum,
     capacity: table.capacity ?? null,
     entry_fee_kes: table.entryFeeKes ?? 0,
-    image_url: table.imageUrl ?? null,
+    image_url: sanitizeHttpUrl(table.imageUrl),
     description: table.description,
     why_visit: table.whyVisit,
     highlights: table.highlights,
@@ -390,7 +460,7 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     host_name: table.hostName,
     price_tier: table.priceTier ?? null,
     contact_method: table.contactMethod ?? null,
-    contact_detail: table.contactDetail ?? null,
+    contact_detail: sanitizeHttpUrl(table.contactDetail),
     contact_verify_note: table.contactVerifyNote ?? null,
     kids_allowed: table.kidsAllowed ?? null,
     family_friendly: table.familyFriendly ?? null,
@@ -433,7 +503,10 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
       typeof row.contact_method === 'string'
         ? (row.contact_method as ContactMethodType)
         : undefined,
-    contactDetail: typeof row.contact_detail === 'string' ? row.contact_detail : undefined,
+    contactDetail:
+      typeof row.contact_detail === 'string'
+        ? sanitizeHttpUrl(row.contact_detail) ?? undefined
+        : undefined,
     contactVerifyNote:
       typeof row.contact_verify_note === 'string' ? row.contact_verify_note : undefined,
     kidsAllowed:
@@ -451,9 +524,23 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
   };
 }
 
-function mapRowToMeetupRequest(row: Record<string, unknown>): MeetupRequest {
+function mapRowToMeetupRequest(
+  row: Record<string, unknown>,
+  viewerUserId?: string | null,
+): MeetupRequest {
+  const senderUserId = typeof row.user_id === 'string' ? row.user_id : undefined;
+  const recipientUserId =
+    typeof row.recipient_user_id === 'string' ? row.recipient_user_id : undefined;
+  const direction =
+    viewerUserId && recipientUserId === viewerUserId && senderUserId !== viewerUserId
+      ? 'received'
+      : 'sent';
+
   return {
     id: String(row.id),
+    senderUserId,
+    recipientUserId,
+    direction,
     personId: String(row.person_id),
     personName: String(row.person_name || ''),
     personAvatarUrl: typeof row.person_avatar_url === 'string' ? row.person_avatar_url : undefined,
@@ -479,6 +566,15 @@ function mapRowToSafetyReport(row: Record<string, unknown>): SafetyReport {
   };
 }
 
+function sortIncomingRequests(items: MeetupRequest[]): MeetupRequest[] {
+  return [...items].sort((a, b) => {
+    const aPending = a.status === 'pending' ? 0 : 1;
+    const bPending = b.status === 'pending' ? 0 : 1;
+    if (aPending !== bPending) return aPending - bPending;
+    return new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime();
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 1. Load Data from Supabase (Public Directory + Authenticated User Rows)
 // ---------------------------------------------------------------------------
@@ -489,6 +585,7 @@ export interface SupabaseHydrationSnapshot {
   joinedTableIds: string[];
   waitlistTableIds: string[];
   sentRequests: MeetupRequest[];
+  incomingRequests: MeetupRequest[];
   favoritePersonIds: string[];
   favoriteTableIds: string[];
   blockedIds: string[];
@@ -498,11 +595,18 @@ export interface SupabaseHydrationSnapshot {
 export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot | null> {
   if (!supabase || !isSupabaseConfigured) return null;
 
-  const userId = await getAuthenticatedUserId();
+  const sessionUser = await getAuthenticatedSessionUser();
+  const userId = sessionUser?.id ?? null;
 
   const [neighborsRes, tablesRes] = await Promise.all([
-    supabase.from('neighbors').select('*').order('created_at', { ascending: false }),
-    supabase.from('open_tables').select('*').order('created_at', { ascending: false }),
+    supabase
+      .from('neighbors')
+      .select(NEIGHBOR_PUBLIC_COLUMNS)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('open_tables')
+      .select(OPEN_TABLE_PUBLIC_COLUMNS)
+      .order('created_at', { ascending: false }),
   ]);
 
   let neighbors = getNeighbors();
@@ -539,22 +643,24 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     openTables = dedupeById([...remoteTables, ...SEED_OPEN_TABLES]);
   }
 
-  // If no user is signed in, clear user-owned private lists
+  // If no user is signed in, clear user-owned private lists and strip contacts
   if (!userId) {
     writeStorage(STORAGE_KEYS.joinedTables, []);
     writeStorage(STORAGE_KEYS.waitlistTables, []);
     writeStorage(STORAGE_KEYS.sentRequests, []);
+    writeStorage(STORAGE_KEYS.incomingRequests, []);
     writeStorage(STORAGE_KEYS.favoritesPeople, []);
     writeStorage(STORAGE_KEYS.favoritesTables, []);
     writeStorage(STORAGE_KEYS.blockedIds, []);
     writeStorage(STORAGE_KEYS.reports, []);
 
     return {
-      neighbors,
+      neighbors: stripUnauthorizedContacts(neighbors, []),
       openTables,
       joinedTableIds: [],
       waitlistTableIds: [],
       sentRequests: [],
+      incomingRequests: [],
       favoritePersonIds: [],
       favoriteTableIds: [],
       blockedIds: [],
@@ -562,21 +668,23 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     };
   }
 
-  const [rsvpsRes, requestsRes, favoritesRes, blockedRes, reportsRes] = await Promise.all([
-    supabase.from('table_rsvps').select('table_id, kind').eq('user_id', userId),
-    supabase
-      .from('meetup_requests')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false }),
-    supabase.from('favorites').select('target_type, target_id').eq('user_id', userId),
-    supabase.from('blocked_neighbors').select('person_id').eq('user_id', userId),
-    supabase
-      .from('safety_reports')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false }),
-  ]);
+  const [rsvpsRes, requestsRes, contactsRes, favoritesRes, blockedRes, reportsRes] =
+    await Promise.all([
+      supabase.from('table_rsvps').select('table_id, kind').eq('user_id', userId),
+      supabase
+        .from('meetup_requests')
+        .select(MEETUP_REQUEST_COLUMNS)
+        .or(`user_id.eq.${userId},recipient_user_id.eq.${userId}`)
+        .order('created_at', { ascending: false }),
+      supabase.from('neighbor_contacts').select(NEIGHBOR_CONTACT_COLUMNS),
+      supabase.from('favorites').select('target_type, target_id').eq('user_id', userId),
+      supabase.from('blocked_neighbors').select('person_id').eq('user_id', userId),
+      supabase
+        .from('safety_reports')
+        .select(SAFETY_REPORT_COLUMNS)
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false }),
+    ]);
 
   let joinedTableIds = getJoinedTableIds();
   let waitlistTableIds = getWaitlistTableIds();
@@ -592,12 +700,54 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
   }
 
   let sentRequests = getSentRequests();
+  let incomingRequests = getIncomingRequests();
   if (!requestsRes.error && Array.isArray(requestsRes.data)) {
-    sentRequests = requestsRes.data
-      .map((row) => mapRowToMeetupRequest(row as Record<string, unknown>))
+    const allMapped = requestsRes.data
+      .map((row) => mapRowToMeetupRequest(row as Record<string, unknown>, userId))
       .filter((req) => !isUnwantedBrandArtifact(req));
+
+    sentRequests = allMapped.filter((req) => req.senderUserId === userId);
+    incomingRequests = sortIncomingRequests(
+      allMapped.filter(
+        (req) => req.recipientUserId === userId && req.senderUserId !== userId,
+      ),
+    );
     writeStorage(STORAGE_KEYS.sentRequests, sentRequests);
+    writeStorage(STORAGE_KEYS.incomingRequests, incomingRequests);
   }
+
+  // Merge authorized contacts (RLS returns own row + accepted counterpart rows)
+  if (!contactsRes.error && Array.isArray(contactsRes.data)) {
+    const byNeighborId = new Map<string, { email?: string; phone?: string }>();
+    const byUserId = new Map<string, { email?: string; phone?: string }>();
+    for (const row of contactsRes.data as Array<Record<string, unknown>>) {
+      const contact = {
+        email: typeof row.contact_email === 'string' ? row.contact_email : undefined,
+        phone: typeof row.contact_phone === 'string' ? row.contact_phone : undefined,
+      };
+      if (typeof row.neighbor_id === 'string') {
+        byNeighborId.set(row.neighbor_id, contact);
+      }
+      if (typeof row.user_id === 'string') {
+        byUserId.set(row.user_id, contact);
+      }
+    }
+
+    neighbors = neighbors.map((n) => {
+      const matched = byNeighborId.get(n.id) ?? (n.userId ? byUserId.get(n.userId) : undefined);
+      if (!matched) return n;
+      return {
+        ...n,
+        contactEmail: matched.email,
+        contactPhone: matched.phone,
+      };
+    });
+
+    const ownWithContacts = neighbors.filter((n) => n.isOwnPost);
+    writeStorage(STORAGE_KEYS.neighbors, ownWithContacts);
+  }
+
+  neighbors = stripUnauthorizedContacts(neighbors, [...sentRequests, ...incomingRequests]);
 
   let favoritePersonIds = getFavoritePersonIds();
   let favoriteTableIds = getFavoriteTableIds();
@@ -630,6 +780,7 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     joinedTableIds,
     waitlistTableIds,
     sentRequests,
+    incomingRequests,
     favoritePersonIds,
     favoriteTableIds,
     blockedIds,
@@ -643,13 +794,49 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 
 export function getNeighbors(): Neighbor[] {
   const deleted = new Set(getDeletedNeighborIds());
-  return dedupeById([...readStoredNeighbors(), ...getSeedNeighbors()]).filter(
+  const all = dedupeById([...readStoredNeighbors(), ...getSeedNeighbors()]).filter(
     (n) => !deleted.has(n.id),
   );
+  return stripUnauthorizedContacts(all, [...getSentRequests(), ...getIncomingRequests()]);
 }
 
-export function createNeighbor(neighbor: Neighbor): Neighbor[] {
-  const record = normalizeStoredNeighbor({ ...neighbor, isOwnPost: true });
+export async function createNeighbor(neighbor: Neighbor): Promise<Neighbor[]> {
+  const record = normalizeStoredNeighbor({
+    ...neighbor,
+    coords: normalizeApproxCoords(neighbor.coords),
+    isOwnPost: true,
+  });
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser({ requireVerified: true });
+    const { error: neighborError } = await supabase
+      .from('neighbors')
+      .upsert(mapNeighborToRow(record, user.id), { onConflict: 'id' });
+    if (neighborError) {
+      throw new Error(
+        formatSupabaseMutationError(neighborError, 'Could not publish your neighbor card.'),
+      );
+    }
+
+    if (record.contactEmail || record.contactPhone) {
+      const { error: contactError } = await supabase.from('neighbor_contacts').upsert(
+        {
+          neighbor_id: record.id,
+          user_id: user.id,
+          contact_email: record.contactEmail ?? null,
+          contact_phone: record.contactPhone ?? null,
+        },
+        { onConflict: 'neighbor_id' },
+      );
+      if (contactError) {
+        throw new Error(
+          formatSupabaseMutationError(contactError, 'Could not save your private contact details.'),
+        );
+      }
+    }
+    record.userId = user.id;
+  }
+
   const nextStored = [record, ...readStoredNeighbors().filter((n) => n.id !== record.id)];
   writeStoredNeighbors(nextStored);
   const deleted = getDeletedNeighborIds();
@@ -657,20 +844,10 @@ export function createNeighbor(neighbor: Neighbor): Neighbor[] {
     writeDeletedNeighborIds(deleted.filter((id) => id !== record.id));
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('create neighbor', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('neighbors')
-      .upsert(mapNeighborToRow(record, userId), { onConflict: 'id' });
-    if (error) throw error;
-  });
-
   return getNeighbors();
 }
 
-export function updateNeighbor(
+export async function updateNeighbor(
   personId: string,
   updates: Partial<
     Pick<
@@ -689,22 +866,9 @@ export function updateNeighbor(
       | 'topics'
     >
   >,
-): Neighbor[] {
-  const stored = readStoredNeighbors();
-  const existsInStored = stored.some((n) => n.id === personId);
-  let nextStored: Neighbor[];
-  if (existsInStored) {
-    nextStored = stored.map((n) => (n.id === personId ? { ...n, ...updates } : n));
-  } else {
-    const seedMatch = getSeedNeighbors().find((n) => n.id === personId);
-    nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
-  }
-  writeStoredNeighbors(nextStored);
-  emitLocalDataChanged();
-
-  runSupabaseUserTask('update neighbor', async (userId) => {
-    const client = supabase;
-    if (!client) return;
+): Promise<Neighbor[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
     const payload: Record<string, unknown> = {};
     if (updates.name !== undefined) payload.name = updates.name;
     if (updates.neighborhood !== undefined) payload.neighborhood = updates.neighborhood;
@@ -719,38 +883,51 @@ export function updateNeighbor(
     if (updates.tags !== undefined) payload.tags = updates.tags;
     if (updates.topics !== undefined) payload.topics = updates.topics;
 
-    if (Object.keys(payload).length === 0) return;
+    if (Object.keys(payload).length > 0) {
+      const { error } = await supabase
+        .from('neighbors')
+        .update(payload)
+        .eq('id', personId)
+        .eq('user_id', user.id);
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not update your neighbor card.'));
+      }
+    }
+  }
 
-    const { error } = await client
-      .from('neighbors')
-      .update(payload)
-      .eq('id', personId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
-
+  const stored = readStoredNeighbors();
+  const existsInStored = stored.some((n) => n.id === personId);
+  let nextStored: Neighbor[];
+  if (existsInStored) {
+    nextStored = stored.map((n) => (n.id === personId ? { ...n, ...updates } : n));
+  } else {
+    const seedMatch = getSeedNeighbors().find((n) => n.id === personId);
+    nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
+  }
+  writeStoredNeighbors(nextStored);
+  emitLocalDataChanged();
   return getNeighbors();
 }
 
-export function deleteNeighbor(personId: string): Neighbor[] {
+export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase
+      .from('neighbors')
+      .delete()
+      .eq('id', personId)
+      .eq('user_id', user.id);
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not remove your neighbor card.'));
+    }
+  }
+
   const nextStored = readStoredNeighbors().filter((n) => n.id !== personId);
   writeStoredNeighbors(nextStored);
   if (getSeedNeighbors().some((n) => n.id === personId)) {
     writeDeletedNeighborIds([...getDeletedNeighborIds(), personId]);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('delete neighbor', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('neighbors')
-      .delete()
-      .eq('id', personId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
-
   return getNeighbors();
 }
 
@@ -765,8 +942,19 @@ export function getOpenTables(): OpenTable[] {
   );
 }
 
-export function createOpenTable(table: OpenTable): OpenTable[] {
+export async function createOpenTable(table: OpenTable): Promise<OpenTable[]> {
   const record = normalizeStoredOpenTable({ ...table, isOwnTable: true });
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser({ requireVerified: true });
+    const { error } = await supabase
+      .from('open_tables')
+      .upsert(mapOpenTableToRow(record, user.id), { onConflict: 'id' });
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not publish open table.'));
+    }
+  }
+
   const nextStored = [record, ...readStoredOpenTables().filter((t) => t.id !== record.id)];
   writeStoredOpenTables(nextStored);
   const deleted = getDeletedTableIds();
@@ -774,20 +962,10 @@ export function createOpenTable(table: OpenTable): OpenTable[] {
     writeDeletedTableIds(deleted.filter((id) => id !== record.id));
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('create open table', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('open_tables')
-      .upsert(mapOpenTableToRow(record, userId), { onConflict: 'id' });
-    if (error) throw error;
-  });
-
   return getOpenTables();
 }
 
-export function updateOpenTable(
+export async function updateOpenTable(
   tableId: string,
   updates: Partial<
     Pick<
@@ -795,7 +973,30 @@ export function updateOpenTable(
       'title' | 'placeName' | 'schedule' | 'scheduleIso' | 'description' | 'capacity' | 'status'
     >
   >,
-): OpenTable[] {
+): Promise<OpenTable[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const payload: Record<string, unknown> = {};
+    if (updates.title !== undefined) payload.title = updates.title;
+    if (updates.placeName !== undefined) payload.place_name = updates.placeName;
+    if (updates.schedule !== undefined) payload.schedule = updates.schedule;
+    if (updates.scheduleIso !== undefined) payload.schedule_iso = updates.scheduleIso;
+    if (updates.description !== undefined) payload.description = updates.description;
+    if (updates.capacity !== undefined) payload.capacity = updates.capacity;
+    if (updates.status !== undefined) payload.status = updates.status;
+
+    if (Object.keys(payload).length > 0) {
+      const { error } = await supabase
+        .from('open_tables')
+        .update(payload)
+        .eq('id', tableId)
+        .eq('user_id', user.id);
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not update open table.'));
+      }
+    }
+  }
+
   const stored = readStoredOpenTables();
   const existsInStored = stored.some((t) => t.id === tableId);
   let nextStored: OpenTable[];
@@ -807,51 +1008,28 @@ export function updateOpenTable(
   }
   writeStoredOpenTables(nextStored);
   emitLocalDataChanged();
-
-  runSupabaseUserTask('update open table', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const payload: Record<string, unknown> = {};
-    if (updates.title !== undefined) payload.title = updates.title;
-    if (updates.placeName !== undefined) payload.place_name = updates.placeName;
-    if (updates.schedule !== undefined) payload.schedule = updates.schedule;
-    if (updates.scheduleIso !== undefined) payload.schedule_iso = updates.scheduleIso;
-    if (updates.description !== undefined) payload.description = updates.description;
-    if (updates.capacity !== undefined) payload.capacity = updates.capacity;
-    if (updates.status !== undefined) payload.status = updates.status;
-
-    if (Object.keys(payload).length === 0) return;
-
-    const { error } = await client
-      .from('open_tables')
-      .update(payload)
-      .eq('id', tableId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
-
   return getOpenTables();
 }
 
-export function deleteOpenTable(tableId: string): OpenTable[] {
+export async function deleteOpenTable(tableId: string): Promise<OpenTable[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase
+      .from('open_tables')
+      .delete()
+      .eq('id', tableId)
+      .eq('user_id', user.id);
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not delete open table.'));
+    }
+  }
+
   const nextStored = readStoredOpenTables().filter((t) => t.id !== tableId);
   writeStoredOpenTables(nextStored);
   if (SEED_OPEN_TABLES.some((t) => t.id === tableId)) {
     writeDeletedTableIds([...getDeletedTableIds(), tableId]);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('delete open table', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('open_tables')
-      .delete()
-      .eq('id', tableId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
-
   return getOpenTables();
 }
 
@@ -864,9 +1042,37 @@ export function writeJoinedTableIds(ids: string[]): void {
   writeStorage(STORAGE_KEYS.joinedTables, Array.from(new Set(ids)));
 }
 
-export function toggleJoinTable(tableId: string): { ids: string[]; joined: boolean } {
+export async function toggleJoinTable(
+  tableId: string,
+): Promise<{ ids: string[]; joined: boolean }> {
   const current = getJoinedTableIds();
   const isJoined = current.includes(tableId);
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    if (isJoined) {
+      const { error } = await supabase
+        .from('table_rsvps')
+        .delete()
+        .eq('table_id', tableId)
+        .eq('user_id', user.id)
+        .eq('kind', 'joined');
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not leave table.'));
+      }
+    } else {
+      const { error } = await supabase
+        .from('table_rsvps')
+        .upsert(
+          { table_id: tableId, user_id: user.id, kind: 'joined' },
+          { onConflict: 'table_id,user_id,kind' },
+        );
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not save seat at table.'));
+      }
+    }
+  }
+
   const ids = isJoined ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeJoinedTableIds(ids);
   if (isJoined) {
@@ -875,29 +1081,6 @@ export function toggleJoinTable(tableId: string): { ids: string[]; joined: boole
     setLocalMetaTimestamp(`rsvp:joined:${tableId}`);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('toggle table join', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    if (isJoined) {
-      const { error } = await client
-        .from('table_rsvps')
-        .delete()
-        .eq('table_id', tableId)
-        .eq('user_id', userId)
-        .eq('kind', 'joined');
-      if (error) throw error;
-    } else {
-      const { error } = await client
-        .from('table_rsvps')
-        .upsert(
-          { table_id: tableId, user_id: userId, kind: 'joined' },
-          { onConflict: 'table_id,user_id,kind' },
-        );
-      if (error) throw error;
-    }
-  });
-
   return { ids, joined: !isJoined };
 }
 
@@ -910,9 +1093,37 @@ export function writeWaitlistTableIds(ids: string[]): void {
   writeStorage(STORAGE_KEYS.waitlistTables, Array.from(new Set(ids)));
 }
 
-export function toggleWaitlistTable(tableId: string): { ids: string[]; waitlisted: boolean } {
+export async function toggleWaitlistTable(
+  tableId: string,
+): Promise<{ ids: string[]; waitlisted: boolean }> {
   const current = getWaitlistTableIds();
   const isWaitlisted = current.includes(tableId);
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    if (isWaitlisted) {
+      const { error } = await supabase
+        .from('table_rsvps')
+        .delete()
+        .eq('table_id', tableId)
+        .eq('user_id', user.id)
+        .eq('kind', 'waitlist');
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not leave waitlist.'));
+      }
+    } else {
+      const { error } = await supabase
+        .from('table_rsvps')
+        .upsert(
+          { table_id: tableId, user_id: user.id, kind: 'waitlist' },
+          { onConflict: 'table_id,user_id,kind' },
+        );
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not join waitlist.'));
+      }
+    }
+  }
+
   const ids = isWaitlisted ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeWaitlistTableIds(ids);
   if (isWaitlisted) {
@@ -921,34 +1132,11 @@ export function toggleWaitlistTable(tableId: string): { ids: string[]; waitliste
     setLocalMetaTimestamp(`rsvp:waitlist:${tableId}`);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('toggle table waitlist', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    if (isWaitlisted) {
-      const { error } = await client
-        .from('table_rsvps')
-        .delete()
-        .eq('table_id', tableId)
-        .eq('user_id', userId)
-        .eq('kind', 'waitlist');
-      if (error) throw error;
-    } else {
-      const { error } = await client
-        .from('table_rsvps')
-        .upsert(
-          { table_id: tableId, user_id: userId, kind: 'waitlist' },
-          { onConflict: 'table_id,user_id,kind' },
-        );
-      if (error) throw error;
-    }
-  });
-
   return { ids, waitlisted: !isWaitlisted };
 }
 
 // ---------------------------------------------------------------------------
-// 4. Meetup Requests CRUD (Load, Create, Update, Delete)
+// 4. Meetup Requests CRUD (Real Recipient Flow)
 // ---------------------------------------------------------------------------
 
 export function getSentRequests(): MeetupRequest[] {
@@ -967,76 +1155,174 @@ export function writeSentRequests(requests: MeetupRequest[]): void {
   writeStorage(STORAGE_KEYS.sentRequests, requests.map(normalizeMeetupRequest));
 }
 
-export function sendMeetupRequest(request: MeetupRequest): MeetupRequest[] {
-  const record = normalizeMeetupRequest(request);
+export function getIncomingRequests(): MeetupRequest[] {
+  const stored = readStorage<MeetupRequest[]>(STORAGE_KEYS.incomingRequests, []);
+  if (!Array.isArray(stored)) return [];
+  const filtered = sortIncomingRequests(
+    stored
+      .map((req) => normalizeMeetupRequest({ ...req, direction: 'received' }))
+      .filter((req) => !isUnwantedBrandArtifact(req)),
+  );
+  if (filtered.length !== stored.length) {
+    writeStorage(STORAGE_KEYS.incomingRequests, filtered);
+  }
+  return filtered;
+}
+
+export function writeIncomingRequests(requests: MeetupRequest[]): void {
+  writeStorage(
+    STORAGE_KEYS.incomingRequests,
+    sortIncomingRequests(
+      requests.map((req) => normalizeMeetupRequest({ ...req, direction: 'received' })),
+    ),
+  );
+}
+
+export async function sendMeetupRequest(request: MeetupRequest): Promise<MeetupRequest[]> {
+  const existingPending = getSentRequests().some(
+    (r) => r.personId === request.personId && r.status === 'pending',
+  );
+  if (existingPending) {
+    throw new Error('You already have a pending meetup request with this neighbor.');
+  }
+
+  const targetLocal = getNeighbors().find((n) => n.id === request.personId);
+  if (targetLocal?.isOwnPost) {
+    throw new Error('You cannot send a meetup request to your own neighbor card.');
+  }
+
+  const record = normalizeMeetupRequest({
+    ...request,
+    direction: 'sent',
+    status: 'pending',
+  });
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser({ requireVerified: true });
+
+    let recipientUserId = record.recipientUserId || targetLocal?.userId;
+    if (!recipientUserId) {
+      const { data: targetRow } = await supabase
+        .from('neighbors')
+        .select('user_id')
+        .eq('id', record.personId)
+        .maybeSingle();
+      if (targetRow && typeof targetRow.user_id === 'string') {
+        recipientUserId = targetRow.user_id;
+      }
+    }
+
+    if (!recipientUserId) {
+      throw new Error(
+        'This neighbor card is a community preview and does not have a registered recipient account yet.',
+      );
+    }
+
+    if (recipientUserId === user.id) {
+      throw new Error('You cannot send a meetup request to your own neighbor card.');
+    }
+
+    const { error } = await supabase.from('meetup_requests').insert({
+      id: record.id,
+      user_id: user.id,
+      recipient_user_id: recipientUserId,
+      person_id: record.personId,
+      person_name: record.personName,
+      person_avatar_url: sanitizeHttpUrl(record.personAvatarUrl),
+      neighborhood: record.neighborhood,
+      spot: record.spot,
+      slot_label: record.slotLabel,
+      slot_iso: record.slotIso,
+      note: record.note,
+      status: 'pending',
+      created_at: record.createdAtIso,
+    });
+
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not send meetup request.'));
+    }
+
+    record.senderUserId = user.id;
+    record.recipientUserId = recipientUserId;
+
+    void supabase.functions
+      .invoke('meetup-request-notify', {
+        body: { requestId: record.id, event: 'created' },
+      })
+      .catch(() => {
+        // Email notification failures never undo a persisted request.
+      });
+  }
+
   const next = [record, ...getSentRequests()];
   writeSentRequests(next);
   emitLocalDataChanged();
-
-  runSupabaseUserTask('create meetup request', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client.from('meetup_requests').upsert(
-      {
-        id: record.id,
-        user_id: userId,
-        person_id: record.personId,
-        person_name: record.personName,
-        person_avatar_url: record.personAvatarUrl ?? null,
-        neighborhood: record.neighborhood,
-        spot: record.spot,
-        slot_label: record.slotLabel,
-        slot_iso: record.slotIso,
-        note: record.note,
-        status: record.status,
-        created_at: record.createdAtIso,
-      },
-      { onConflict: 'id' },
-    );
-    if (error) throw error;
-  });
-
   return next;
 }
 
-export function cancelMeetupRequest(requestId: string): MeetupRequest[] {
-  const next = getSentRequests().filter((r) => r.id !== requestId);
-  writeSentRequests(next);
-  emitLocalDataChanged();
-
-  runSupabaseUserTask('delete meetup request', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
+export async function cancelMeetupRequest(requestId: string): Promise<MeetupRequest[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase
       .from('meetup_requests')
-      .delete()
+      .update({ status: 'cancelled' })
       .eq('id', requestId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
+      .eq('user_id', user.id);
 
-  return next;
-}
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not cancel meetup request.'));
+    }
+  }
 
-export function acceptMeetupRequest(requestId: string): MeetupRequest[] {
   const next = getSentRequests().map((r) =>
-    r.id === requestId ? { ...r, status: 'accepted' as const } : r,
+    r.id === requestId ? { ...r, status: 'cancelled' as const } : r,
   );
   writeSentRequests(next);
   emitLocalDataChanged();
-
-  runSupabaseUserTask('update meetup request status', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('meetup_requests')
-      .update({ status: 'accepted' })
-      .eq('id', requestId)
-      .eq('user_id', userId);
-    if (error) throw error;
-  });
-
   return next;
+}
+
+export async function respondToMeetupRequest(
+  requestId: string,
+  decision: 'accepted' | 'declined',
+): Promise<MeetupRequest[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser({ requireVerified: true });
+    const { data, error } = await supabase
+      .from('meetup_requests')
+      .update({ status: decision })
+      .eq('id', requestId)
+      .eq('recipient_user_id', user.id)
+      .select(MEETUP_REQUEST_COLUMNS)
+      .single();
+
+    if (error || !data) {
+      throw new Error(
+        formatSupabaseMutationError(error, `Could not mark request as ${decision}.`),
+      );
+    }
+
+    void supabase.functions
+      .invoke('meetup-request-notify', {
+        body: { requestId, event: decision },
+      })
+      .catch(() => {
+        // Notification failure is non-blocking.
+      });
+  }
+
+  const nextIncoming = getIncomingRequests().map((r) =>
+    r.id === requestId ? { ...r, status: decision } : r,
+  );
+  writeIncomingRequests(nextIncoming);
+
+  const sent = getSentRequests();
+  if (sent.some((r) => r.id === requestId)) {
+    writeSentRequests(sent.map((r) => (r.id === requestId ? { ...r, status: decision } : r)));
+  }
+
+  emitLocalDataChanged();
+  return sortIncomingRequests(nextIncoming);
 }
 
 // ---------------------------------------------------------------------------
@@ -1052,9 +1338,37 @@ export function writeFavoritePersonIds(ids: string[]): void {
   writeStorage(STORAGE_KEYS.favoritesPeople, Array.from(new Set(ids)));
 }
 
-export function toggleFavoritePerson(personId: string): { ids: string[]; isFavorite: boolean } {
+export async function toggleFavoritePerson(
+  personId: string,
+): Promise<{ ids: string[]; isFavorite: boolean }> {
   const current = getFavoritePersonIds();
   const exists = current.includes(personId);
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    if (exists) {
+      const { error } = await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('target_type', 'person')
+        .eq('target_id', personId);
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not remove saved neighbor.'));
+      }
+    } else {
+      const { error } = await supabase
+        .from('favorites')
+        .upsert(
+          { user_id: user.id, target_type: 'person', target_id: personId },
+          { onConflict: 'user_id,target_type,target_id' },
+        );
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not save neighbor.'));
+      }
+    }
+  }
+
   const ids = exists ? current.filter((id) => id !== personId) : [...current, personId];
   writeFavoritePersonIds(ids);
   if (exists) {
@@ -1063,29 +1377,6 @@ export function toggleFavoritePerson(personId: string): { ids: string[]; isFavor
     setLocalMetaTimestamp(`fav:person:${personId}`);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('toggle favorite person', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    if (exists) {
-      const { error } = await client
-        .from('favorites')
-        .delete()
-        .eq('user_id', userId)
-        .eq('target_type', 'person')
-        .eq('target_id', personId);
-      if (error) throw error;
-    } else {
-      const { error } = await client
-        .from('favorites')
-        .upsert(
-          { user_id: userId, target_type: 'person', target_id: personId },
-          { onConflict: 'user_id,target_type,target_id' },
-        );
-      if (error) throw error;
-    }
-  });
-
   return { ids, isFavorite: !exists };
 }
 
@@ -1098,9 +1389,37 @@ export function writeFavoriteTableIds(ids: string[]): void {
   writeStorage(STORAGE_KEYS.favoritesTables, Array.from(new Set(ids)));
 }
 
-export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorite: boolean } {
+export async function toggleFavoriteTable(
+  tableId: string,
+): Promise<{ ids: string[]; isFavorite: boolean }> {
   const current = getFavoriteTableIds();
   const exists = current.includes(tableId);
+
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    if (exists) {
+      const { error } = await supabase
+        .from('favorites')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('target_type', 'table')
+        .eq('target_id', tableId);
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not remove saved table.'));
+      }
+    } else {
+      const { error } = await supabase
+        .from('favorites')
+        .upsert(
+          { user_id: user.id, target_type: 'table', target_id: tableId },
+          { onConflict: 'user_id,target_type,target_id' },
+        );
+      if (error) {
+        throw new Error(formatSupabaseMutationError(error, 'Could not save open table.'));
+      }
+    }
+  }
+
   const ids = exists ? current.filter((id) => id !== tableId) : [...current, tableId];
   writeFavoriteTableIds(ids);
   if (exists) {
@@ -1109,29 +1428,6 @@ export function toggleFavoriteTable(tableId: string): { ids: string[]; isFavorit
     setLocalMetaTimestamp(`fav:table:${tableId}`);
   }
   emitLocalDataChanged();
-
-  runSupabaseUserTask('toggle favorite table', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    if (exists) {
-      const { error } = await client
-        .from('favorites')
-        .delete()
-        .eq('user_id', userId)
-        .eq('target_type', 'table')
-        .eq('target_id', tableId);
-      if (error) throw error;
-    } else {
-      const { error } = await client
-        .from('favorites')
-        .upsert(
-          { user_id: userId, target_type: 'table', target_id: tableId },
-          { onConflict: 'user_id,target_type,target_id' },
-        );
-      if (error) throw error;
-    }
-  });
-
   return { ids, isFavorite: !exists };
 }
 
@@ -1148,45 +1444,45 @@ export function writeBlockedNeighborIds(ids: string[]): void {
   writeStorage(STORAGE_KEYS.blockedIds, Array.from(new Set(ids)));
 }
 
-export function blockNeighbor(personId: string): string[] {
+export async function blockNeighbor(personId: string): Promise<string[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase
+      .from('blocked_neighbors')
+      .upsert(
+        { user_id: user.id, person_id: personId },
+        { onConflict: 'user_id,person_id' },
+      );
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not block profile.'));
+    }
+  }
+
   const current = getBlockedNeighborIds();
   const next = current.includes(personId) ? current : [...current, personId];
   writeBlockedNeighborIds(next);
   setLocalMetaTimestamp(`block:${personId}`);
   emitLocalDataChanged();
-
-  runSupabaseUserTask('block neighbor', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('blocked_neighbors')
-      .upsert(
-        { user_id: userId, person_id: personId },
-        { onConflict: 'user_id,person_id' },
-      );
-    if (error) throw error;
-  });
-
   return next;
 }
 
-export function unblockNeighbor(personId: string): string[] {
+export async function unblockNeighbor(personId: string): Promise<string[]> {
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase
+      .from('blocked_neighbors')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('person_id', personId);
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not unblock profile.'));
+    }
+  }
+
   const next = getBlockedNeighborIds().filter((id) => id !== personId);
   writeBlockedNeighborIds(next);
   removeLocalMetaTimestamp(`block:${personId}`);
   emitLocalDataChanged();
-
-  runSupabaseUserTask('unblock neighbor', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client
-      .from('blocked_neighbors')
-      .delete()
-      .eq('user_id', userId)
-      .eq('person_id', personId);
-    if (error) throw error;
-  });
-
   return next;
 }
 
@@ -1199,11 +1495,11 @@ export function writeReports(reports: SafetyReport[]): void {
   writeStorage(STORAGE_KEYS.reports, reports.map(normalizeSafetyReport));
 }
 
-export function submitReport(
+export async function submitReport(
   report: Omit<SafetyReport, 'id' | 'createdAtIso' | 'status'> &
     Partial<Pick<SafetyReport, 'id' | 'createdAtIso' | 'status'>>,
   alsoBlock = false,
-): { reports: SafetyReport[]; blockedIds: string[] } {
+): Promise<{ reports: SafetyReport[]; blockedIds: string[] }> {
   const record = normalizeSafetyReport({
     id: report.id || generateStableId('rep'),
     personId: report.personId,
@@ -1213,16 +1509,13 @@ export function submitReport(
     createdAtIso: report.createdAtIso || new Date().toISOString(),
     status: report.status || 'submitted',
   });
-  const nextReports = [record, ...getReports()];
-  writeReports(nextReports);
 
-  runSupabaseUserTask('create safety report', async (userId) => {
-    const client = supabase;
-    if (!client) return;
-    const { error } = await client.from('safety_reports').upsert(
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser();
+    const { error } = await supabase.from('safety_reports').upsert(
       {
         id: record.id,
-        user_id: userId,
+        user_id: user.id,
         person_id: record.personId,
         person_name: record.personName,
         reason: record.reason,
@@ -1232,42 +1525,46 @@ export function submitReport(
       },
       { onConflict: 'id' },
     );
-    if (error) throw error;
-  });
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not submit safety report.'));
+    }
+  }
 
-  const blockedIds = alsoBlock ? blockNeighbor(report.personId) : getBlockedNeighborIds();
+  const nextReports = [record, ...getReports()];
+  writeReports(nextReports);
+
+  const blockedIds = alsoBlock
+    ? await blockNeighbor(report.personId)
+    : getBlockedNeighborIds();
   emitLocalDataChanged();
   return { reports: nextReports, blockedIds };
 }
 
 // ---------------------------------------------------------------------------
-// 7. Media Upload (User-Scoped Storage Path)
+// 7. Media Upload (User-Scoped Storage Path, 2 MB + MIME enforced)
 // ---------------------------------------------------------------------------
 
 export async function uploadProfilePhoto(photo: Blob): Promise<string> {
-  if (supabase && isSupabaseConfigured) {
-    const userId = await getAuthenticatedUserId();
-    if (userId) {
-      const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
-      const path = `${userId}/${generateStableId('avatar')}.${ext}`;
-      try {
-        const { error } = await supabase.storage.from('avatars').upload(path, photo, {
-          contentType: photo.type || 'image/jpeg',
-          upsert: false,
-        });
-        if (!error) {
-          const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-          if (data?.publicUrl) {
-            return data.publicUrl;
-          }
-        } else {
-          console.warn('[Supabase] Avatar upload failed, using local data URL:', error.message);
-        }
-      } catch (err) {
-        console.warn('[Supabase] Avatar upload failed, using local data URL:', err);
-      }
+  if (isBackendEnabled() && supabase) {
+    const user = await requireAuthenticatedUser({ requireVerified: true });
+    const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${user.id}/${generateStableId('avatar')}.${ext}`;
+    const { error } = await supabase.storage.from('avatars').upload(path, photo, {
+      contentType: photo.type || 'image/jpeg',
+      upsert: false,
+    });
+    if (error) {
+      throw new Error(
+        formatSupabaseMutationError(error, 'Failed to upload profile photo. Please try a smaller JPEG, PNG, or WebP image.'),
+      );
     }
+    const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+    if (!data?.publicUrl) {
+      throw new Error('Uploaded photo, but could not obtain its public URL.');
+    }
+    return data.publicUrl;
   }
+
   try {
     return await blobToDataUrl(photo);
   } catch {
@@ -1313,6 +1610,7 @@ export function resetAllDemoData() {
     joinedTableIds: [] as string[],
     waitlistTableIds: [] as string[],
     sentRequests: [] as MeetupRequest[],
+    incomingRequests: [] as MeetupRequest[],
     favoritePersonIds: [] as string[],
     favoriteTableIds: [] as string[],
     blockedIds: [] as string[],

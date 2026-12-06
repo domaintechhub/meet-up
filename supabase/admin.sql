@@ -59,6 +59,12 @@ CREATE POLICY "neighbors_admin_all" ON public.neighbors
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "neighbor_contacts_admin_all" ON public.neighbor_contacts;
+CREATE POLICY "neighbor_contacts_admin_all" ON public.neighbor_contacts
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
 DROP POLICY IF EXISTS "open_tables_admin_all" ON public.open_tables;
 CREATE POLICY "open_tables_admin_all" ON public.open_tables
   FOR ALL TO authenticated

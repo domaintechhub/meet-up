@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, CalendarPlus, CheckCircle2, Flag, Heart, MapPin, MessageCircle, ShieldBan, X } from 'lucide-react';
+import { ArrowLeft, Calendar, CalendarPlus, CheckCircle2, Flag, Heart, Mail, MapPin, MessageCircle, ShieldBan, X } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
 import { formatMemberSince, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
@@ -21,14 +21,13 @@ interface PersonDetailProps {
   isFavorite: boolean;
   isBlocked: boolean;
   existingRequest?: MeetupRequest | null;
-  onToggleFavorite: () => void;
-  onBlockPerson: () => void;
-  onUnblockPerson: () => void;
-  onReportPerson: (reason: string, note: string, alsoBlock: boolean) => void;
-  onSimulateAcceptRequest?: (requestId: string) => void;
+  onToggleFavorite: () => Promise<boolean> | boolean | void;
+  onBlockPerson: () => Promise<boolean> | boolean | void;
+  onUnblockPerson: () => Promise<boolean> | boolean | void;
+  onReportPerson: (reason: string, note: string, alsoBlock: boolean) => Promise<boolean> | boolean | void;
   onBack: () => void;
-  onSendRequest: (request: MeetupRequest) => void;
-  onNotify: (message: string, variant?: 'success' | 'info') => void;
+  onSendRequest: (request: MeetupRequest) => Promise<boolean> | boolean | void;
+  onNotify: (message: string, variant?: 'success' | 'info' | 'error') => void;
 }
 
 export const PersonDetail: React.FC<PersonDetailProps> = ({
@@ -41,7 +40,6 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   onBlockPerson,
   onUnblockPerson,
   onReportPerson,
-  onSimulateAcceptRequest,
   onBack,
   onSendRequest,
   onNotify,
@@ -81,8 +79,15 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
     `Jambo ${firstName}, I'm nearby in ${person.neighborhood} and would love to meet at ${initialSpot} (${initialSlot}) if you're still free!`,
   );
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
   const [lastSentRequest, setLastSentRequest] = useState<MeetupRequest | null>(null);
   const [safetyModalMode, setSafetyModalMode] = useState<'report' | 'block' | null>(null);
+
+  const activeRequest = existingRequest || lastSentRequest;
+  const hasBlockingRequest = Boolean(
+    activeRequest && (activeRequest.status === 'pending' || activeRequest.status === 'accepted'),
+  );
+  const canSendRequest = !person.isOwnPost && !hasBlockingRequest;
 
   useEffect(() => {
     const slotObj = computedSlots[0];
@@ -117,6 +122,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
 
   const handleOpenConfirm = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canSendRequest) return;
     const check = validateMeetupRequestInput({
       personId: person.id,
       spot: selectedSpot,
@@ -127,7 +133,8 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
     setIsConfirmOpen(true);
   };
 
-  const handleConfirmSend = () => {
+  const handleConfirmSend = async () => {
+    if (isSubmittingRequest || !canSendRequest) return;
     const check = validateMeetupRequestInput({
       personId: person.id,
       spot: selectedSpot,
@@ -147,10 +154,19 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
       note: introNote.trim(),
       createdAtIso: new Date().toISOString(),
       status: 'pending',
+      recipientUserId: person.userId,
+      direction: 'sent',
     };
-    onSendRequest(newRequest);
-    setLastSentRequest(newRequest);
-    setIsConfirmOpen(false);
+    setIsSubmittingRequest(true);
+    try {
+      const ok = await onSendRequest(newRequest);
+      setIsConfirmOpen(false);
+      if (ok !== false) {
+        setLastSentRequest(newRequest);
+      }
+    } finally {
+      setIsSubmittingRequest(false);
+    }
   };
 
   return (
@@ -242,7 +258,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                     </span>
                   </div>
                   <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    {person.neighborhood} · {computedDistance} · {computedMemberSince}
+                    {person.neighborhood} · {computedDistance} (approximate area) · {computedMemberSince}
                   </p>
                 </div>
               </div>
@@ -409,164 +425,222 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
 
         {/* Right Column: Suggest a Meetup Card */}
         <aside className="lg:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-md">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
-              {t('person.suggestMeetup')}
-            </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-              Send {firstName} a short intro note. Your contact details are only shared if they accept.
-            </p>
-          </div>
-
-          <form id="meetup-request-form" onSubmit={handleOpenConfirm} className="flex flex-col gap-gutter-md">
-            <label
-              data-component-id="input-field-text"
-              data-component-type="input-field"
-              data-component-variant="text"
-              className="flex flex-col gap-1.5"
-            >
-              <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                Time slot
-              </span>
-              <input
-                id="selected-slot-input"
-                type="text"
-                readOnly
-                value={selectedSlot}
-                className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-mono text-mono-sm tabular-nums"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                Preferred spot
-              </span>
-              <select
-                id="spot-select"
-                value={selectedSpot}
-                onChange={(e) => handleChangeSpot(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+          {person.isOwnPost ? (
+            <div className="flex flex-col gap-3">
+              <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                This is your neighbor card
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                Neighbors can send you a short intro note from here. Your phone or email stays hidden unless you accept their request in My activity.
+              </p>
+              <Link
+                to="/me"
+                className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
               >
-                {person.favoriteSpots.map((spot) => (
-                  <option key={spot.name} value={spot.name}>
-                    {spot.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Manage requests in {t('nav.myActivity')}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  {t('person.suggestMeetup')}
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                  Send {firstName} a short intro note. Their contact details are only shared if they accept.
+                </p>
+              </div>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
-                Your intro note
-              </span>
-              <textarea
-                id="intro-note"
-                rows={4}
-                required
-                value={introNote}
-                onChange={(e) => setIntroNote(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
-              />
-            </label>
-
-            {(existingRequest || lastSentRequest) && (() => {
-              const activeRequest = existingRequest || lastSentRequest!;
-              const whatsappDigits = (person.contactPhone || '').replace(/[^\d]/g, '');
-              const whatsappHref = whatsappDigits
-                ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-                    `Jambo ${firstName}, thanks for accepting my meetup request on ThirdPlace for ${activeRequest.slotLabel} at ${activeRequest.spot}!`,
-                  )}`
-                : null;
-
-              return (
-                <div
-                  id="request-sent-banner"
-                  role="status"
-                  className="rounded-lg bg-light-surface-container-lowest border border-light-tertiary p-4 flex flex-col gap-3"
+              <form id="meetup-request-form" onSubmit={handleOpenConfirm} className="flex flex-col gap-gutter-md">
+                <label
+                  data-component-id="input-field-text"
+                  data-component-type="input-field"
+                  data-component-variant="text"
+                  className="flex flex-col gap-1.5"
                 >
-                  <div className="flex items-start gap-2.5 text-light-tertiary">
-                    <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-                    <div className="flex flex-col gap-1">
-                      <p className="font-title text-title-sm text-light-on-surface">
-                        {activeRequest.status === 'accepted'
-                          ? `${firstName} accepted your meetup request`
-                          : `Meetup request sent to ${firstName}`}
-                      </p>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        {activeRequest.status === 'accepted'
-                          ? 'You can coordinate final details on WhatsApp or add this hangout to your calendar.'
-                          : 'Saved to My activity. Add it to your calendar or test acceptance below.'}
-                      </p>
+                  <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+                    Time slot
+                  </span>
+                  <input
+                    id="selected-slot-input"
+                    type="text"
+                    readOnly
+                    value={selectedSlot}
+                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-mono text-mono-sm tabular-nums"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+                    Preferred spot
+                  </span>
+                  <select
+                    id="spot-select"
+                    value={selectedSpot}
+                    onChange={(e) => handleChangeSpot(e.target.value)}
+                    disabled={!canSendRequest}
+                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-60"
+                  >
+                    {person.favoriteSpots.map((spot) => (
+                      <option key={spot.name} value={spot.name}>
+                        {spot.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
+                    Your intro note
+                  </span>
+                  <textarea
+                    id="intro-note"
+                    rows={4}
+                    required
+                    disabled={!canSendRequest}
+                    value={introNote}
+                    onChange={(e) => setIntroNote(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-60"
+                  />
+                </label>
+
+                {activeRequest && (() => {
+                  const whatsappDigits = (person.contactPhone || '').replace(/[^\d]/g, '');
+                  const whatsappHref = whatsappDigits
+                    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+                        `Jambo ${firstName}, thanks for accepting my meetup request on ThirdPlace for ${activeRequest.slotLabel} at ${activeRequest.spot}!`,
+                      )}`
+                    : null;
+                  const emailHref = person.contactEmail
+                    ? `mailto:${person.contactEmail}?subject=${encodeURIComponent(
+                        `ThirdPlace meetup at ${activeRequest.spot}`,
+                      )}`
+                    : null;
+
+                  const bannerTitle =
+                    activeRequest.status === 'accepted'
+                      ? `${firstName} accepted your meetup request`
+                      : activeRequest.status === 'declined'
+                        ? `${firstName} declined this request`
+                        : activeRequest.status === 'cancelled'
+                          ? 'You cancelled your previous request'
+                          : `Meetup request sent to ${firstName}`;
+
+                  const bannerBody =
+                    activeRequest.status === 'accepted'
+                      ? 'You can coordinate final details below or add this hangout to your calendar.'
+                      : activeRequest.status === 'declined'
+                        ? 'You can suggest another time or explore other neighbors nearby.'
+                        : activeRequest.status === 'cancelled'
+                          ? 'Want to pick a new time? Send a fresh request below.'
+                          : `Saved to ${t('nav.myActivity')}. You will be able to message ${firstName} once they accept.`;
+
+                  return (
+                    <div
+                      id="request-sent-banner"
+                      role="status"
+                      className={`rounded-lg bg-light-surface-container-lowest border p-4 flex flex-col gap-3 ${
+                        activeRequest.status === 'declined'
+                          ? 'border-light-error/40'
+                          : activeRequest.status === 'cancelled'
+                            ? 'border-light-outline-variant'
+                            : 'border-light-tertiary'
+                      }`}
+                    >
+                      <div
+                        className={`flex items-start gap-2.5 ${
+                          activeRequest.status === 'declined'
+                            ? 'text-light-error'
+                            : activeRequest.status === 'cancelled'
+                              ? 'text-light-on-surface-variant'
+                              : 'text-light-tertiary'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                        <div className="flex flex-col gap-1">
+                          <p className="font-title text-title-sm text-light-on-surface">
+                            {bannerTitle}
+                          </p>
+                          <p className="font-body text-body-sm text-light-on-surface-variant">
+                            {bannerBody}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {activeRequest.status === 'accepted' && whatsappHref && (
+                          <a
+                            href={whatsappHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 font-label text-label-md"
+                          >
+                            <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                            <span>{t('person.messageWhatsApp')}</span>
+                          </a>
+                        )}
+
+                        {activeRequest.status === 'accepted' && emailHref && (
+                          <a
+                            href={emailHref}
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 font-label text-label-md"
+                          >
+                            <Mail className="w-4 h-4" aria-hidden="true" />
+                            <span>Email {firstName}</span>
+                          </a>
+                        )}
+
+                        {activeRequest.status !== 'declined' && activeRequest.status !== 'cancelled' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadCalendarIcs({
+                                id: activeRequest.id,
+                                title: `Meetup with ${person.name}`,
+                                location: `${activeRequest.spot}, ${person.neighborhood}`,
+                                description: activeRequest.note,
+                                startIso: activeRequest.slotIso,
+                              })
+                            }
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
+                          >
+                            <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                            <span>Add to calendar</span>
+                          </button>
+                        )}
+                        <Link
+                          to="/me"
+                          className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low font-label text-label-md"
+                        >
+                          {t('nav.myActivity')}
+                        </Link>
+                      </div>
                     </div>
-                  </div>
+                  );
+                })()}
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    {activeRequest.status === 'accepted' && whatsappHref && (
-                      <a
-                        href={whatsappHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 font-label text-label-md"
-                      >
-                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                        <span>{t('person.messageWhatsApp')}</span>
-                      </a>
-                    )}
-
-                    {activeRequest.status !== 'accepted' && onSimulateAcceptRequest && (
-                      <button
-                        type="button"
-                        onClick={() => onSimulateAcceptRequest(activeRequest.id)}
-                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-tertiary border border-light-tertiary/40 hover:bg-light-surface-container font-label text-label-md cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                        <span>Demo: mark accepted</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        downloadCalendarIcs({
-                          id: activeRequest.id,
-                          title: `Meetup with ${person.name}`,
-                          location: `${activeRequest.spot}, ${person.neighborhood}`,
-                          description: activeRequest.note,
-                          startIso: activeRequest.slotIso,
-                        })
-                      }
-                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
-                    >
-                      <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                      <span>Add to calendar</span>
-                    </button>
-                    <Link
-                      to="/me"
-                      className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low font-label text-label-md"
-                    >
-                      {t('nav.myActivity')}
-                    </Link>
-                  </div>
-                </div>
-              );
-            })()}
-
-            <button
-              id="submit-meetup-btn"
-              data-component-id="button-primary"
-              data-component-type="button"
-              data-component-variant="primary"
-              type="submit"
-              disabled={Boolean(existingRequest || lastSentRequest)}
-              className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
-                existingRequest || lastSentRequest ? 'opacity-50 pointer-events-none' : ''
-              }`}
-            >
-              <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                {existingRequest || lastSentRequest ? t('person.requestSent') : t('person.sendRequest')}
-              </span>
-            </button>
-          </form>
+                <button
+                  id="submit-meetup-btn"
+                  data-component-id="button-primary"
+                  data-component-type="button"
+                  data-component-variant="primary"
+                  type="submit"
+                  disabled={!canSendRequest}
+                  className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
+                    !canSendRequest ? 'opacity-50 pointer-events-none' : ''
+                  }`}
+                >
+                  <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                    {activeRequest?.status === 'accepted'
+                      ? 'Request accepted'
+                      : activeRequest?.status === 'pending'
+                        ? t('person.requestSent')
+                        : t('person.sendRequest')}
+                  </span>
+                </button>
+              </form>
+            </>
+          )}
         </aside>
       </div>
 
@@ -622,10 +696,11 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleConfirmSend}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+                disabled={isSubmittingRequest}
+                onClick={() => void handleConfirmSend()}
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg cursor-pointer"
               >
-                Confirm &amp; send request
+                {isSubmittingRequest ? 'Sending...' : 'Confirm & send request'}
               </button>
             </div>
       </Modal>
@@ -635,11 +710,11 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
           personName={person.name}
           onClose={() => setSafetyModalMode(null)}
           onSubmitReport={(reason, note, alsoBlock) => {
-            onReportPerson(reason, note, alsoBlock);
+            void onReportPerson(reason, note, alsoBlock);
             setSafetyModalMode(null);
           }}
           onConfirmBlock={() => {
-            onBlockPerson();
+            void onBlockPerson();
             setSafetyModalMode(null);
           }}
         />

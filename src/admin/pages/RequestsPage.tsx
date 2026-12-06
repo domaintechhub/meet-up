@@ -19,6 +19,7 @@ import type { AdminMeetupRequest, AdminMeetupRequestFormInput, SortDirection } f
 
 function createEmptyRequestForm(): AdminMeetupRequestFormInput {
   return {
+    recipientUserId: '',
     personId: '',
     personName: '',
     personAvatarUrl: '',
@@ -34,6 +35,7 @@ function createEmptyRequestForm(): AdminMeetupRequestFormInput {
 function requestToForm(r: AdminMeetupRequest): AdminMeetupRequestFormInput {
   return {
     id: r.id,
+    recipientUserId: r.recipientUserId ?? '',
     personId: r.personId,
     personName: r.personName,
     personAvatarUrl: r.personAvatarUrl ?? '',
@@ -466,6 +468,19 @@ export const RequestsPage: React.FC = () => {
                 className="w-full min-h-[44px] px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block font-label text-label-md mb-1">
+              Recipient User ID (auto-derived from Person ID if blank)
+            </label>
+            <input
+              type="text"
+              value={form.recipientUserId ?? ''}
+              onChange={(e) => setForm((p) => ({ ...p, recipientUserId: e.target.value }))}
+              placeholder="UUID of recipient auth user"
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

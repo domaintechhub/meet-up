@@ -96,6 +96,16 @@ export function formatDistanceKm(km: number): string {
   return `${Math.round(km)} km away`;
 }
 
+export function roundToApproximateCoords(coords: Coordinates): Coordinates {
+  // ~0.0045 degrees latitude/longitude is roughly 500 meters near the equator (Kenya).
+  const step = 0.0045;
+  const roundStep = (val: number) => Number((Math.round(val / step) * step).toFixed(4));
+  return {
+    lat: roundStep(coords.lat),
+    lng: roundStep(coords.lng),
+  };
+}
+
 export function computeNeighborDistanceKm(
   neighborhood: string,
   personCoords?: Coordinates,

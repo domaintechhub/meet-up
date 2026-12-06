@@ -1,5 +1,6 @@
 export function isValidEmail(value: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+  const trimmed = value.trim();
+  return trimmed.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 }
 
 export function normalizeKenyanPhone(value: string): string | null {
@@ -33,6 +34,21 @@ export function isValidKenyanPhoneOrEmail(value: string): {
   return { valid: false };
 }
 
+export function sanitizeHttpUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function validateOpenTableInput(input: {
   placeName: string;
   title: string;
@@ -42,8 +58,22 @@ export function validateOpenTableInput(input: {
   hostContact?: string;
   contactDetail?: string;
 }): { valid: boolean; error?: string } {
-  if (!input.placeName.trim() || !input.title.trim() || !input.schedule.trim() || !input.description.trim()) {
+  const placeName = input.placeName.trim();
+  const title = input.title.trim();
+  const schedule = input.schedule.trim();
+  const description = input.description.trim();
+
+  if (!placeName || !title || !schedule || !description) {
     return { valid: false, error: 'Place name, title, schedule, and description are required.' };
+  }
+  if (placeName.length < 2 || placeName.length > 120) {
+    return { valid: false, error: 'Place name must be between 2 and 120 characters.' };
+  }
+  if (title.length < 3 || title.length > 120) {
+    return { valid: false, error: 'Table title must be between 3 and 120 characters.' };
+  }
+  if (description.length < 10 || description.length > 2000) {
+    return { valid: false, error: 'Description must be between 10 and 2000 characters.' };
   }
   if (input.entryFeeKes !== undefined && input.entryFeeKes !== '') {
     const parsed = typeof input.entryFeeKes === 'number' ? input.entryFeeKes : Number(input.entryFeeKes);
@@ -58,13 +88,8 @@ export function validateOpenTableInput(input: {
     }
   }
   if (input.contactDetail !== undefined && input.contactDetail.trim() !== '') {
-    try {
-      const parsedUrl = new URL(input.contactDetail.trim());
-      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-        return { valid: false, error: 'Website link must start with https:// or http://.' };
-      }
-    } catch {
-      return { valid: false, error: 'Please enter a valid website link (starting with https://).' };
+    if (!sanitizeHttpUrl(input.contactDetail)) {
+      return { valid: false, error: 'Please enter a valid website link starting with https:// or http://.' };
     }
   }
   return { valid: true };
@@ -77,11 +102,16 @@ export function validateMeetupRequestInput(input: {
   note: string;
   senderContact?: string;
 }): { valid: boolean; error?: string } {
-  if (!input.personId.trim() || !input.spot.trim() || !input.slotLabel.trim()) {
+  const spot = input.spot.trim();
+  const note = input.note.trim();
+  if (!input.personId.trim() || !spot || !input.slotLabel.trim()) {
     return { valid: false, error: 'Neighbor, spot, and time slot are required.' };
   }
-  if (!input.note.trim()) {
-    return { valid: false, error: 'Please write a short intro note.' };
+  if (spot.length < 2 || spot.length > 120) {
+    return { valid: false, error: 'Preferred spot must be between 2 and 120 characters.' };
+  }
+  if (note.length < 5 || note.length > 500) {
+    return { valid: false, error: 'Please write an intro note between 5 and 500 characters.' };
   }
   if (input.senderContact !== undefined && input.senderContact.trim() !== '') {
     const contactCheck = isValidKenyanPhoneOrEmail(input.senderContact);
@@ -97,8 +127,12 @@ export function validateSafetyReportInput(input: {
   note?: string;
   reporterEmail?: string;
 }): { valid: boolean; error?: string } {
-  if (!input.reason.trim()) {
+  const reason = input.reason.trim();
+  if (reason.length < 3 || reason.length > 120) {
     return { valid: false, error: 'Please select a reason.' };
+  }
+  if (input.note && input.note.length > 1000) {
+    return { valid: false, error: 'Report details must be 1000 characters or fewer.' };
   }
   if (input.reporterEmail !== undefined && input.reporterEmail.trim() !== '') {
     if (!isValidEmail(input.reporterEmail)) {
@@ -106,4 +140,33 @@ export function validateSafetyReportInput(input: {
     }
   }
   return { valid: true };
+}
+
+export function formatSupabaseMutationError(err: unknown, fallback: string): string {
+  const raw =
+    err && typeof err === 'object' && 'message' in err
+      ? String((err as { message: unknown }).message)
+      : err instanceof Error
+        ? err.message
+        : fallback;
+
+  if (raw.includes('EMAIL_NOT_VERIFIED')) {
+    return 'Please verify your email address before posting or sending requests.';
+  }
+  if (raw.includes('RATE_LIMIT:')) {
+    return raw.replace(/^.*RATE_LIMIT:\s*/i, '').trim();
+  }
+  if (raw.includes('idx_meetup_requests_unique_pending')) {
+    return 'You already have a pending meetup request with this neighbor.';
+  }
+  if (raw.includes('chk_meetup_requests_no_self')) {
+    return 'You cannot send a meetup request to your own neighbor card.';
+  }
+  if (raw.includes('row-level security')) {
+    return 'Please sign in with a verified account to perform this action.';
+  }
+  if (raw.includes('chk_')) {
+    return 'One or more fields did not meet the required format or length.';
+  }
+  return raw || fallback;
 }

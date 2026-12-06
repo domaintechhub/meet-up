@@ -29,10 +29,10 @@ interface BrowseMeetupsProps {
   isPostModalOpen: boolean;
   onOpenPostModal: () => void;
   onClosePostModal: () => void;
-  onAddNeighbor: (neighbor: Neighbor) => void;
+  onAddNeighbor: (neighbor: Neighbor) => Promise<boolean> | boolean | void;
   onSelectNeighbor: (neighbor: Neighbor) => void;
-  onSendRequest: (request: MeetupRequest) => void;
-  onNotify?: (message: string, variant?: 'success' | 'info') => void;
+  onSendRequest: (request: MeetupRequest) => Promise<boolean> | boolean | void;
+  onNotify?: (message: string, variant?: 'success' | 'info' | 'error') => void;
 }
 
 export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
@@ -140,7 +140,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           ? computeStatusBadge(person.nextTimeIso)
           : person.statusLabel;
       const distanceKm = computeNeighborDistanceKm(person.neighborhood, person.coords, userCoords);
-      const distanceLabel = `${person.neighborhood} · ${formatDistanceKm(distanceKm)}`;
+      const distanceLabel = `${person.neighborhood} · ${formatDistanceKm(distanceKm)} · approx. area`;
 
       return {
         ...person,
@@ -246,6 +246,8 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       spot: person.defaultSpot,
       time: person.nextTime,
       nextTimeIso: person.nextTimeIso,
+      userId: person.userId,
+      isOwnPost: person.isOwnPost,
     });
   };
 

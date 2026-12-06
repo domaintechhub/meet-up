@@ -224,7 +224,7 @@ const SwipeablePersonCard: React.FC<SwipeablePersonCardProps> = ({
               </p>
               <div className="flex items-center gap-1 mt-0.5">
                 <span className="font-body text-[12px] leading-[15px] text-[#56423D] truncate">
-                  {person.neighborhood}
+                  {person.neighborhood} · approx.
                 </span>
                 <span
                   aria-hidden="true"

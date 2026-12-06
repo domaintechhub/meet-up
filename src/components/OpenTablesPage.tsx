@@ -30,10 +30,10 @@ interface OpenTablesPageProps {
   joinedTableIds: string[];
   waitlistTableIds: string[];
   favoriteTableIds: string[];
-  onToggleJoinTable: (tableId: string) => void;
-  onToggleWaitlistTable: (tableId: string) => void;
-  onToggleFavoriteTable: (tableId: string) => void;
-  onAddTable: (table: OpenTable) => void;
+  onToggleJoinTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleWaitlistTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onAddTable: (table: OpenTable) => Promise<boolean> | boolean | void;
 }
 
 export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({

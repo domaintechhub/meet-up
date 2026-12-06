@@ -1,52 +1,90 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarPlus, CheckCircle2, Clock, Coffee, Heart, Trash2, Users } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Clock, Coffee, Heart, Inbox, Trash2, Users, XCircle } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { downloadCalendarIcs } from '../lib/ics';
 import { MeetupRequest } from '../types';
 import { SafeImage } from './SafeImage';
 
-type ActivityTab = 'requests' | 'tables' | 'posts' | 'saved';
+type ActivityTab = 'incoming' | 'requests' | 'tables' | 'posts' | 'saved';
 
 interface MyActivityPageProps {
   requests: MeetupRequest[];
+  incomingRequests: MeetupRequest[];
   tables: OpenTable[];
   joinedTableIds: string[];
   neighbors: Neighbor[];
   favoritePersonIds: string[];
   favoriteTableIds: string[];
-  onCancelRequest: (requestId: string) => void;
-  onSimulateAcceptRequest: (requestId: string) => void;
-  onLeaveTable: (tableId: string) => void;
-  onDeleteOwnPost: (personId: string) => void;
-  onToggleFavoritePerson: (personId: string) => void;
-  onToggleFavoriteTable: (tableId: string) => void;
+  onCancelRequest: (requestId: string) => Promise<boolean> | boolean | void;
+  onRespondRequest: (
+    requestId: string,
+    decision: 'accepted' | 'declined',
+  ) => Promise<boolean> | boolean | void;
+  onLeaveTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onDeleteOwnPost: (personId: string) => Promise<boolean> | boolean | void;
+  onToggleFavoritePerson: (personId: string) => Promise<boolean> | boolean | void;
+  onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
 }
 
 export const MyActivityPage: React.FC<MyActivityPageProps> = ({
   requests,
+  incomingRequests,
   tables,
   joinedTableIds,
   neighbors,
   favoritePersonIds,
   favoriteTableIds,
   onCancelRequest,
-  onSimulateAcceptRequest,
+  onRespondRequest,
   onLeaveTable,
   onDeleteOwnPost,
   onToggleFavoritePerson,
   onToggleFavoriteTable,
 }) => {
   const t = useT();
-  const [activeTab, setActiveTab] = useState<ActivityTab>('requests');
+  const pendingIncomingCount = useMemo(
+    () => incomingRequests.filter((r) => r.status === 'pending').length,
+    [incomingRequests],
+  );
+  const [activeTab, setActiveTab] = useState<ActivityTab>(() =>
+    incomingRequests.some((r) => r.status === 'pending') ? 'incoming' : 'requests',
+  );
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+
+  const sortedIncoming = useMemo(() => {
+    const rank = (status: MeetupRequest['status']) =>
+      status === 'pending' ? 0 : status === 'accepted' ? 1 : 2;
+    return [...incomingRequests].sort((a, b) => {
+      const diff = rank(a.status) - rank(b.status);
+      if (diff !== 0) return diff;
+      return new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime();
+    });
+  }, [incomingRequests]);
+
+  const handleDecision = async (requestId: string, decision: 'accepted' | 'declined') => {
+    if (busyRequestId) return;
+    setBusyRequestId(requestId);
+    try {
+      await onRespondRequest(requestId, decision);
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
 
   const joinedTables = tables.filter((t) => joinedTableIds.includes(t.id));
   const ownPosts = neighbors.filter((n) => n.isOwnPost);
   const savedPeople = neighbors.filter((n) => favoritePersonIds.includes(n.id));
   const savedTables = tables.filter((t) => favoriteTableIds.includes(t.id));
 
-  const tabs: Array<{ id: ActivityTab; label: string; count: number }> = [
+  const tabs: Array<{ id: ActivityTab; label: string; count: number; highlight?: boolean }> = [
+    {
+      id: 'incoming',
+      label: 'Incoming requests',
+      count: pendingIncomingCount > 0 ? pendingIncomingCount : incomingRequests.length,
+      highlight: pendingIncomingCount > 0,
+    },
     { id: 'requests', label: t('activity.requestsSent'), count: requests.length },
     { id: 'tables', label: t('activity.tablesJoined'), count: joinedTables.length },
     { id: 'posts', label: t('activity.myPosts'), count: ownPosts.length },
@@ -60,12 +98,12 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
       className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
     >
       <div className="flex flex-col gap-1 max-w-2xl">
-        <p className="font-mono text-mono-sm text-light-tertiary">Local activity</p>
+        <p className="font-mono text-mono-sm text-light-tertiary">Activity</p>
         <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">
           {t('activity.title')}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-          Manage your meetup requests, saved seats at open tables, and neighbor cards stored in this browser.
+          Manage incoming and sent meetup requests, saved seats at open tables, and your neighbor cards.
         </p>
       </div>
 
@@ -93,7 +131,11 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               <span>{tab.label}</span>
               <span
                 className={`font-mono text-mono-sm px-1.5 py-0.5 rounded-full tabular-nums ${
-                  isSelected ? 'bg-white/20 text-white' : 'bg-light-surface-container text-light-on-surface'
+                  isSelected
+                    ? 'bg-white/20 text-white'
+                    : tab.highlight
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container text-light-on-surface'
                 }`}
               >
                 {tab.count}
@@ -102,6 +144,130 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
           );
         })}
       </div>
+
+      {/* Tab 0: Incoming Requests */}
+      {activeTab === 'incoming' && (
+        <section aria-label="Incoming requests" className="flex flex-col gap-4">
+          {sortedIncoming.length === 0 ? (
+            <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-10 text-center flex flex-col items-center gap-3">
+              <Inbox className="w-9 h-9 text-light-outline" aria-hidden="true" />
+              <h2 className="font-title text-title-lg text-light-on-surface">
+                No incoming meetup requests yet
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+                When a neighbor responds to your neighbor card, their request will appear here for you to accept or decline.
+              </p>
+              <Link
+                to="/post"
+                className="min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
+              >
+                {t('nav.postDetails')}
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {sortedIncoming.map((req) => {
+                const isBusy = busyRequestId === req.id;
+                return (
+                  <article
+                    key={req.id}
+                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="font-title text-title-md text-light-on-surface truncate">
+                            Request for {req.personName}
+                          </h2>
+                          <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                            {req.spot} · {req.slotLabel} ({req.neighborhood})
+                          </p>
+                        </div>
+
+                        <span
+                          className={`font-label text-label-sm px-2.5 py-1 rounded-full shrink-0 ${
+                            req.status === 'accepted'
+                              ? 'bg-light-surface-container-low text-light-tertiary border border-light-tertiary/30'
+                              : req.status === 'declined'
+                                ? 'bg-red-50 text-light-error border border-light-error/30'
+                                : req.status === 'cancelled'
+                                  ? 'bg-light-surface-container-low text-light-outline border border-light-outline-variant'
+                                  : 'bg-light-surface-container text-light-primary border border-light-primary/30'
+                          }`}
+                        >
+                          {req.status === 'accepted'
+                            ? 'Accepted — contact shared'
+                            : req.status === 'declined'
+                              ? 'Declined'
+                              : req.status === 'cancelled'
+                                ? 'Cancelled'
+                                : 'Pending your reply'}
+                        </span>
+                      </div>
+
+                      <p className="font-body text-body-md text-light-on-surface-variant bg-light-surface-container-low rounded-md p-3 border border-light-outline-variant">
+                        &ldquo;{req.note}&rdquo;
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
+                      {req.status === 'pending' ? (
+                        <div className="flex flex-wrap items-center gap-2 w-full justify-end">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleDecision(req.id, 'declined')}
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-error hover:bg-light-surface-container disabled:opacity-60 font-label text-label-md cursor-pointer"
+                          >
+                            <XCircle className="w-4 h-4" aria-hidden="true" />
+                            <span>Decline</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleDecision(req.id, 'accepted')}
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 disabled:opacity-60 font-label text-label-md cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                            <span>{isBusy ? 'Saving...' : 'Accept & share contact'}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                          <Link
+                            to={`/people/${req.personId}`}
+                            className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low font-label text-label-md"
+                          >
+                            View card
+                          </Link>
+                          {req.status === 'accepted' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadCalendarIcs({
+                                  id: req.id,
+                                  title: `ThirdPlace meetup at ${req.spot}`,
+                                  location: `${req.spot}, ${req.neighborhood}`,
+                                  description: req.note,
+                                  startIso: req.slotIso,
+                                })
+                              }
+                              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
+                            >
+                              <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                              <span>Add to calendar</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Tab 1: Requests Sent */}
       {activeTab === 'requests' && (
@@ -180,43 +346,44 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          downloadCalendarIcs({
-                            id: req.id,
-                            title: `Meetup with ${req.personName}`,
-                            location: `${req.spot}, ${req.neighborhood}`,
-                            description: req.note,
-                            startIso: req.slotIso,
-                          })
-                        }
-                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
-                      >
-                        <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                        <span>Add to calendar</span>
-                      </button>
-
-                      {req.status === 'pending' && (
+                      {req.status !== 'declined' && req.status !== 'cancelled' && (
                         <button
                           type="button"
-                          onClick={() => onSimulateAcceptRequest(req.id)}
-                          className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-light-tertiary hover:bg-light-surface-container-low font-label text-label-md cursor-pointer"
+                          onClick={() =>
+                            downloadCalendarIcs({
+                              id: req.id,
+                              title: `Meetup with ${req.personName}`,
+                              location: `${req.spot}, ${req.neighborhood}`,
+                              description: req.note,
+                              startIso: req.slotIso,
+                            })
+                          }
+                          className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md cursor-pointer"
                         >
-                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                          <span>Demo: mark accepted</span>
+                          <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                          <span>Add to calendar</span>
                         </button>
+                      )}
+                      {req.status === 'accepted' && (
+                        <Link
+                          to={`/people/${req.personId}`}
+                          className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 font-label text-label-md"
+                        >
+                          View contact
+                        </Link>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onCancelRequest(req.id)}
-                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-light-error hover:bg-light-surface-container-low font-label text-label-md cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      <span>Cancel request</span>
-                    </button>
+                    {req.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => void onCancelRequest(req.id)}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-light-error hover:bg-light-surface-container-low font-label text-label-md cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        <span>Cancel request</span>
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}

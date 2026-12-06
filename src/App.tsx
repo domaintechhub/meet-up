@@ -3,9 +3,11 @@ import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
 import { ActivityPage } from './components/ActivityPage';
+import { AuthGateModal } from './components/AuthGateModal';
 import { BrowseMeetups } from './components/BrowseMeetups';
 import { CitiesPage } from './components/CitiesPage';
 import { CityDetailPage } from './components/CityDetailPage';
+import { DemoModeBanner } from './components/DemoModeBanner';
 import { Footer } from './components/Footer';
 import { FreeTodayPage } from './components/FreeTodayPage';
 import { Header } from './components/Header';
@@ -26,6 +28,7 @@ import { ToastContainer, ToastItem } from './components/Toast';
 import { Neighbor, OpenTable } from './data/neighbors';
 import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
 import { usePreferences, useT } from './contexts/AppPreferencesContext';
+import { useAuth } from './contexts/AuthContext';
 import { useGeolocation } from './hooks/useGeolocation';
 import * as dataService from './lib/dataService';
 import { supabase } from './supabaseClient';
@@ -39,14 +42,19 @@ interface PersonRouteProps {
   favoritePersonIds: string[];
   blockedIds: string[];
   sentRequests: MeetupRequest[];
-  onToggleFavoritePerson: (personId: string) => void;
-  onBlockPerson: (personId: string, personName: string) => void;
-  onUnblockPerson: (personId: string, personName: string) => void;
-  onReportPerson: (personId: string, personName: string, reason: string, note: string, alsoBlock: boolean) => void;
-  onSimulateAcceptRequest: (requestId: string) => void;
+  onToggleFavoritePerson: (personId: string) => Promise<boolean>;
+  onBlockPerson: (personId: string, personName: string) => Promise<boolean>;
+  onUnblockPerson: (personId: string, personName: string) => Promise<boolean>;
+  onReportPerson: (
+    personId: string,
+    personName: string,
+    reason: string,
+    note: string,
+    alsoBlock: boolean,
+  ) => Promise<boolean>;
   onBack: () => void;
-  onSendRequest: (request: MeetupRequest) => void;
-  onNotify: (message: string, variant?: 'success' | 'info') => void;
+  onSendRequest: (request: MeetupRequest) => Promise<boolean>;
+  onNotify: (message: string, variant?: 'success' | 'info' | 'error') => void;
 }
 
 function PersonDetailRoute({
@@ -59,7 +67,6 @@ function PersonDetailRoute({
   onBlockPerson,
   onUnblockPerson,
   onReportPerson,
-  onSimulateAcceptRequest,
   onBack,
   onSendRequest,
   onNotify,
@@ -92,7 +99,12 @@ function PersonDetailRoute({
     );
   }
 
-  const existingRequest = sentRequests.find((r) => r.personId === person.id) ?? null;
+  const existingRequest =
+    sentRequests.find(
+      (r) => r.personId === person.id && (r.status === 'pending' || r.status === 'accepted'),
+    ) ??
+    sentRequests.find((r) => r.personId === person.id) ??
+    null;
 
   return (
     <PersonDetail
@@ -107,7 +119,6 @@ function PersonDetailRoute({
       onReportPerson={(reason, note, alsoBlock) =>
         onReportPerson(person.id, person.name, reason, note, alsoBlock)
       }
-      onSimulateAcceptRequest={onSimulateAcceptRequest}
       onBack={onBack}
       onSendRequest={onSendRequest}
       onNotify={onNotify}
@@ -119,6 +130,14 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const { resetPreferences } = usePreferences();
+  const {
+    session,
+    user,
+    isEmailVerified,
+    requireAuth,
+    peekPendingAction,
+    consumePendingAction,
+  } = useAuth();
   const t = useT();
 
   const [neighbors, setNeighbors] = useState<Neighbor[]>(() => dataService.getNeighbors());
@@ -131,6 +150,9 @@ export default function App() {
   );
   const [sentRequests, setSentRequests] = useState<MeetupRequest[]>(() =>
     dataService.getSentRequests(),
+  );
+  const [incomingRequests, setIncomingRequests] = useState<MeetupRequest[]>(() =>
+    dataService.getIncomingRequests(),
   );
   const [favoritePersonIds, setFavoritePersonIds] = useState<string[]>(() =>
     dataService.getFavoritePersonIds(),
@@ -156,13 +178,16 @@ export default function App() {
     clearLocation,
   } = useGeolocation();
 
-  const addToast = useCallback((message: string, variant: 'success' | 'info' = 'success') => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev, { id, message, variant }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
-  }, []);
+  const addToast = useCallback(
+    (message: string, variant: 'success' | 'info' | 'error' = 'success') => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [...prev, { id, message, variant }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, 4500);
+    },
+    [],
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -190,6 +215,7 @@ export default function App() {
           setJoinedTableIds(snapshot.joinedTableIds);
           setWaitlistTableIds(snapshot.waitlistTableIds);
           setSentRequests(snapshot.sentRequests);
+          setIncomingRequests(snapshot.incomingRequests);
           setFavoritePersonIds(snapshot.favoritePersonIds);
           setFavoriteTableIds(snapshot.favoriteTableIds);
           setBlockedIds(snapshot.blockedIds);
@@ -229,6 +255,7 @@ export default function App() {
       setJoinedTableIds(dataService.getJoinedTableIds());
       setWaitlistTableIds(dataService.getWaitlistTableIds());
       setSentRequests(dataService.getSentRequests());
+      setIncomingRequests(dataService.getIncomingRequests());
       setFavoritePersonIds(dataService.getFavoritePersonIds());
       setFavoriteTableIds(dataService.getFavoriteTableIds());
       setBlockedIds(dataService.getBlockedNeighborIds());
@@ -495,126 +522,419 @@ export default function App() {
     navigate(`/people/${person.id}`);
   };
 
-  const handleAddNeighbor = (newNeighbor: Neighbor) => {
-    setNeighbors(dataService.createNeighbor(newNeighbor));
-    addToast(`Published ${newNeighbor.name}'s card to ${newNeighbor.neighborhood}.`);
-  };
+  const handleAddNeighbor = useCallback(
+    async (newNeighbor: Neighbor): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'publish your neighbor card',
+          requireVerified: true,
+          pendingAction: { type: 'add_neighbor', neighbor: newNeighbor },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const nextNeighbors = await dataService.createNeighbor(newNeighbor);
+        setNeighbors(nextNeighbors);
+        addToast(`Published ${newNeighbor.name}'s card to ${newNeighbor.neighborhood}.`);
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not publish your neighbor card.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
-  const handleSendRequest = (request: MeetupRequest) => {
-    setSentRequests(dataService.sendMeetupRequest(request));
-    addToast(`Meetup request sent to ${request.personName}.`);
-  };
+  const handleSendRequest = useCallback(
+    async (request: MeetupRequest): Promise<boolean> => {
+      const targetNeighbor = neighbors.find((n) => n.id === request.personId);
+      if (
+        targetNeighbor?.isOwnPost ||
+        (user?.id && targetNeighbor?.userId && targetNeighbor.userId === user.id)
+      ) {
+        addToast('You cannot send a meetup request to your own card.', 'info');
+        return false;
+      }
 
-  const handleCancelRequest = (requestId: string) => {
-    setSentRequests(dataService.cancelMeetupRequest(requestId));
-    addToast('Meetup request cancelled.', 'info');
-  };
+      if (
+        !requireAuth({
+          actionLabel: 'send a meetup request',
+          requireVerified: true,
+          pendingAction: { type: 'send_request', request },
+        })
+      ) {
+        return false;
+      }
 
-  const handleSimulateAcceptRequest = (requestId: string) => {
-    setSentRequests(dataService.acceptMeetupRequest(requestId));
-    addToast('Request marked accepted. You can now contact them on WhatsApp from their profile.');
-  };
+      try {
+        const nextSent = await dataService.sendMeetupRequest(request);
+        setSentRequests(nextSent);
+        addToast(`Meetup request sent to ${request.personName}.`);
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not send your meetup request.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, neighbors, requireAuth, user?.id],
+  );
 
-  const handleToggleJoinTable = (tableId: string) => {
-    const table = openTables.find((t) => t.id === tableId);
-    const { ids, joined } = dataService.toggleJoinTable(tableId);
-    setJoinedTableIds(ids);
-    if (table) {
-      addToast(
-        joined ? `Seat saved at ${table.placeName}.` : `Left ${table.placeName} table.`,
-        joined ? 'success' : 'info',
-      );
-    }
-  };
+  const handleCancelRequest = useCallback(
+    async (requestId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'cancel this meetup request',
+          pendingAction: { type: 'cancel_request', requestId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const nextSent = await dataService.cancelMeetupRequest(requestId);
+        setSentRequests(nextSent);
+        addToast('Meetup request cancelled.', 'info');
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not cancel this request.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
-  const handleToggleWaitlistTable = (tableId: string) => {
-    const table = openTables.find((t) => t.id === tableId);
-    const { ids, waitlisted } = dataService.toggleWaitlistTable(tableId);
-    setWaitlistTableIds(ids);
-    if (table) {
-      addToast(
-        waitlisted
-          ? `Added to waitlist for ${table.placeName}.`
-          : `Removed from waitlist for ${table.placeName}.`,
-        waitlisted ? 'success' : 'info',
-      );
-    }
-  };
+  const handleRespondRequest = useCallback(
+    async (requestId: string, decision: 'accepted' | 'declined'): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'respond to this meetup request',
+          requireVerified: true,
+          pendingAction: { type: 'respond_request', requestId, decision },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const nextIncoming = await dataService.respondToMeetupRequest(requestId, decision);
+        setIncomingRequests(nextIncoming);
+        setSentRequests(dataService.getSentRequests());
+        addToast(
+          decision === 'accepted'
+            ? 'Request accepted. Your private contact details are now shared with them.'
+            : 'Meetup request declined.',
+          decision === 'accepted' ? 'success' : 'info',
+        );
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update this meetup request.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
-  const handleToggleFavoritePerson = (personId: string) => {
-    const person = neighbors.find((n) => n.id === personId);
-    const { ids, isFavorite } = dataService.toggleFavoritePerson(personId);
-    setFavoritePersonIds(ids);
-    if (person) {
-      addToast(
-        isFavorite ? `Saved ${person.name} to My activity.` : `Removed ${person.name} from saved.`,
-        isFavorite ? 'success' : 'info',
-      );
-    }
-  };
+  const handleToggleJoinTable = useCallback(
+    async (tableId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'save a seat at this open table',
+          pendingAction: { type: 'toggle_join_table', tableId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const table = openTables.find((t) => t.id === tableId);
+        const { ids, joined } = await dataService.toggleJoinTable(tableId);
+        setJoinedTableIds(ids);
+        if (table) {
+          addToast(
+            joined ? `Seat saved at ${table.placeName}.` : `Left ${table.placeName} table.`,
+            joined ? 'success' : 'info',
+          );
+        }
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update your seat.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, openTables, requireAuth],
+  );
 
-  const handleToggleFavoriteTable = (tableId: string) => {
-    const table = openTables.find((t) => t.id === tableId);
-    const { ids, isFavorite } = dataService.toggleFavoriteTable(tableId);
-    setFavoriteTableIds(ids);
-    if (table) {
-      addToast(
-        isFavorite
-          ? `Saved ${table.placeName} to My activity.`
-          : `Removed ${table.placeName} from saved.`,
-        isFavorite ? 'success' : 'info',
-      );
-    }
-  };
+  const handleToggleWaitlistTable = useCallback(
+    async (tableId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'update your waitlist status',
+          pendingAction: { type: 'toggle_waitlist_table', tableId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const table = openTables.find((t) => t.id === tableId);
+        const { ids, waitlisted } = await dataService.toggleWaitlistTable(tableId);
+        setWaitlistTableIds(ids);
+        if (table) {
+          addToast(
+            waitlisted
+              ? `Added to waitlist for ${table.placeName}.`
+              : `Removed from waitlist for ${table.placeName}.`,
+            waitlisted ? 'success' : 'info',
+          );
+        }
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update waitlist.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, openTables, requireAuth],
+  );
 
-  const handleBlockPerson = (personId: string, personName: string) => {
-    setBlockedIds(dataService.blockNeighbor(personId));
-    addToast(`${personName} was blocked and hidden from your directory.`, 'info');
-  };
+  const handleToggleFavoritePerson = useCallback(
+    async (personId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'save this neighbor',
+          pendingAction: { type: 'toggle_favorite_person', personId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const person = neighbors.find((n) => n.id === personId);
+        const { ids, isFavorite } = await dataService.toggleFavoritePerson(personId);
+        setFavoritePersonIds(ids);
+        if (person) {
+          addToast(
+            isFavorite
+              ? `Saved ${person.name} to My activity.`
+              : `Removed ${person.name} from saved.`,
+            isFavorite ? 'success' : 'info',
+          );
+        }
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update saved neighbors.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, neighbors, requireAuth],
+  );
 
-  const handleUnblockPerson = (personId: string, personName: string) => {
-    setBlockedIds(dataService.unblockNeighbor(personId));
-    addToast(`${personName} was unblocked.`);
-  };
+  const handleToggleFavoriteTable = useCallback(
+    async (tableId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'save this open table',
+          pendingAction: { type: 'toggle_favorite_table', tableId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const table = openTables.find((t) => t.id === tableId);
+        const { ids, isFavorite } = await dataService.toggleFavoriteTable(tableId);
+        setFavoriteTableIds(ids);
+        if (table) {
+          addToast(
+            isFavorite
+              ? `Saved ${table.placeName} to My activity.`
+              : `Removed ${table.placeName} from saved.`,
+            isFavorite ? 'success' : 'info',
+          );
+        }
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update saved tables.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, openTables, requireAuth],
+  );
 
-  const handleReportPerson = (
-    personId: string,
-    personName: string,
-    reason: string,
-    note: string,
-    alsoBlock: boolean,
-  ) => {
-    const result = dataService.submitReport(
-      {
-        personId,
-        personName,
-        reason,
-        note,
-      },
-      alsoBlock,
-    );
-    setReports(result.reports);
-    setBlockedIds(result.blockedIds);
-    addToast(
-      alsoBlock
-        ? `Report saved (${result.reports.length}) and ${personName} was blocked.`
-        : `Thank you. Your report about ${personName} has been recorded locally.`,
-      'info',
-    );
-  };
+  const handleBlockPerson = useCallback(
+    async (personId: string, personName: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'block this neighbor',
+          pendingAction: { type: 'block_person', personId, personName },
+        })
+      ) {
+        return false;
+      }
+      try {
+        setBlockedIds(await dataService.blockNeighbor(personId));
+        addToast(`${personName} was blocked and hidden from your directory.`, 'info');
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not block neighbor.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
-  const handleAddTable = (newTable: OpenTable) => {
-    const updatedTables = dataService.createOpenTable(newTable);
-    const { ids } = dataService.toggleJoinTable(newTable.id);
-    setOpenTables(updatedTables);
-    setJoinedTableIds(ids);
-    addToast(`Published open table at ${newTable.placeName}.`);
-  };
+  const handleUnblockPerson = useCallback(
+    async (personId: string, personName: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'unblock this neighbor',
+          pendingAction: { type: 'unblock_person', personId, personName },
+        })
+      ) {
+        return false;
+      }
+      try {
+        setBlockedIds(await dataService.unblockNeighbor(personId));
+        addToast(`${personName} was unblocked.`);
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not unblock neighbor.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
-  const handleDeleteOwnPost = (personId: string) => {
-    setNeighbors(dataService.deleteNeighbor(personId));
-    addToast('Your neighbor card was removed.', 'info');
-  };
+  const handleReportPerson = useCallback(
+    async (
+      personId: string,
+      personName: string,
+      reason: string,
+      note: string,
+      alsoBlock: boolean,
+    ): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'submit a safety report',
+          pendingAction: {
+            type: 'report_person',
+            personId,
+            personName,
+            reason,
+            note,
+            alsoBlock,
+          },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const result = await dataService.submitReport(
+          {
+            personId,
+            personName,
+            reason,
+            note,
+          },
+          alsoBlock,
+        );
+        setReports(result.reports);
+        setBlockedIds(result.blockedIds);
+        addToast(
+          alsoBlock
+            ? `Report saved (${result.reports.length}) and ${personName} was blocked.`
+            : `Thank you. Your report about ${personName} has been submitted.`,
+          'info',
+        );
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not submit safety report.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
+
+  const handleAddTable = useCallback(
+    async (newTable: OpenTable): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'publish an open table',
+          requireVerified: true,
+          pendingAction: { type: 'add_table', table: newTable },
+        })
+      ) {
+        return false;
+      }
+      try {
+        const updatedTables = await dataService.createOpenTable(newTable);
+        const { ids } = await dataService.toggleJoinTable(newTable.id);
+        setOpenTables(updatedTables);
+        setJoinedTableIds(ids);
+        addToast(`Published open table at ${newTable.placeName}.`);
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not publish open table.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
+
+  const handleDeleteOwnPost = useCallback(
+    async (personId: string): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'remove your neighbor card',
+          pendingAction: { type: 'delete_own_post', personId },
+        })
+      ) {
+        return false;
+      }
+      try {
+        setNeighbors(await dataService.deleteNeighbor(personId));
+        addToast('Your neighbor card was removed.', 'info');
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not remove your neighbor card.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
 
   const handleResetDemoData = () => {
     const fresh = dataService.resetAllDemoData();
@@ -623,6 +943,7 @@ export default function App() {
     setJoinedTableIds(fresh.joinedTableIds);
     setWaitlistTableIds(fresh.waitlistTableIds);
     setSentRequests(fresh.sentRequests);
+    setIncomingRequests(fresh.incomingRequests);
     setFavoritePersonIds(fresh.favoritePersonIds);
     setFavoriteTableIds(fresh.favoriteTableIds);
     setBlockedIds(fresh.blockedIds);
@@ -632,32 +953,149 @@ export default function App() {
     addToast('Demo data reset to defaults.', 'info');
   };
 
-  const handleClearCart = () => {
-    favoritePersonIds.forEach((id) => {
-      dataService.toggleFavoritePerson(id);
-    });
-    favoriteTableIds.forEach((id) => {
-      dataService.toggleFavoriteTable(id);
-    });
-    joinedTableIds.forEach((id) => {
-      dataService.toggleJoinTable(id);
-    });
-    waitlistTableIds.forEach((id) => {
-      dataService.toggleWaitlistTable(id);
-    });
-    sentRequests
-      .filter((r) => r.status !== 'cancelled')
-      .forEach((req) => {
-        dataService.cancelMeetupRequest(req.id);
-      });
+  const handleClearCart = useCallback(async () => {
+    if (
+      !requireAuth({
+        actionLabel: 'clear your saved plans',
+        pendingAction: { type: 'clear_cart' },
+      })
+    ) {
+      return;
+    }
+    try {
+      await Promise.all([
+        ...favoritePersonIds.map((id) => dataService.toggleFavoritePerson(id)),
+        ...favoriteTableIds.map((id) => dataService.toggleFavoriteTable(id)),
+        ...joinedTableIds.map((id) => dataService.toggleJoinTable(id)),
+        ...waitlistTableIds.map((id) => dataService.toggleWaitlistTable(id)),
+        ...sentRequests
+          .filter((r) => r.status === 'pending')
+          .map((req) => dataService.cancelMeetupRequest(req.id)),
+      ]);
+      setFavoritePersonIds([]);
+      setFavoriteTableIds([]);
+      setJoinedTableIds([]);
+      setWaitlistTableIds([]);
+      setSentRequests(dataService.getSentRequests());
+      addToast('Cleared all selections from your meetup bag.', 'info');
+    } catch (err) {
+      addToast(
+        err instanceof Error ? err.message : 'Could not clear all selections.',
+        'error',
+      );
+    }
+  }, [
+    addToast,
+    favoritePersonIds,
+    favoriteTableIds,
+    joinedTableIds,
+    requireAuth,
+    sentRequests,
+    waitlistTableIds,
+  ]);
 
-    setFavoritePersonIds([]);
-    setFavoriteTableIds([]);
-    setJoinedTableIds([]);
-    setWaitlistTableIds([]);
-    setSentRequests(dataService.getSentRequests());
-    addToast('Cleared all selections from your meetup bag.', 'info');
-  };
+  useEffect(() => {
+    if (!session) return;
+    if (
+      location.pathname === '/login' ||
+      location.pathname === '/signin' ||
+      location.pathname === '/signup'
+    ) {
+      return;
+    }
+    const stored = peekPendingAction();
+    if (!stored) return;
+
+    const needsVerified =
+      stored.action.type === 'send_request' ||
+      stored.action.type === 'add_neighbor' ||
+      stored.action.type === 'add_table' ||
+      stored.action.type === 'respond_request';
+
+    if (needsVerified && !isEmailVerified) {
+      requireAuth({
+        actionLabel: 'complete this action',
+        requireVerified: true,
+        pendingAction: stored.action,
+      });
+      return;
+    }
+
+    const action = consumePendingAction();
+    if (!action) return;
+
+    switch (action.type) {
+      case 'send_request':
+        void handleSendRequest(action.request);
+        break;
+      case 'toggle_join_table':
+        void handleToggleJoinTable(action.tableId);
+        break;
+      case 'toggle_waitlist_table':
+        void handleToggleWaitlistTable(action.tableId);
+        break;
+      case 'toggle_favorite_person':
+        void handleToggleFavoritePerson(action.personId);
+        break;
+      case 'toggle_favorite_table':
+        void handleToggleFavoriteTable(action.tableId);
+        break;
+      case 'add_neighbor':
+        void handleAddNeighbor(action.neighbor);
+        break;
+      case 'add_table':
+        void handleAddTable(action.table);
+        break;
+      case 'delete_own_post':
+        void handleDeleteOwnPost(action.personId);
+        break;
+      case 'block_person':
+        void handleBlockPerson(action.personId, action.personName);
+        break;
+      case 'unblock_person':
+        void handleUnblockPerson(action.personId, action.personName);
+        break;
+      case 'report_person':
+        void handleReportPerson(
+          action.personId,
+          action.personName,
+          action.reason,
+          action.note,
+          action.alsoBlock,
+        );
+        break;
+      case 'respond_request':
+        void handleRespondRequest(action.requestId, action.decision);
+        break;
+      case 'cancel_request':
+        void handleCancelRequest(action.requestId);
+        break;
+      case 'clear_cart':
+        void handleClearCart();
+        break;
+    }
+  }, [
+    consumePendingAction,
+    handleAddNeighbor,
+    handleAddTable,
+    handleBlockPerson,
+    handleCancelRequest,
+    handleClearCart,
+    handleDeleteOwnPost,
+    handleReportPerson,
+    handleRespondRequest,
+    handleSendRequest,
+    handleToggleFavoritePerson,
+    handleToggleFavoriteTable,
+    handleToggleJoinTable,
+    handleToggleWaitlistTable,
+    handleUnblockPerson,
+    isEmailVerified,
+    location.pathname,
+    peekPendingAction,
+    requireAuth,
+    session,
+  ]);
 
   const visibleNeighbors = neighbors.filter(
     (n) => n.status === 'active' && !blockedIds.includes(n.id),
@@ -676,6 +1114,7 @@ export default function App() {
     favoritePersonIds.includes(person.id),
   );
   const activeRequests = sentRequests.filter((req) => req.status !== 'cancelled');
+  const incomingPendingCount = incomingRequests.filter((req) => req.status === 'pending').length;
   const cartCount =
     selectedJoinedTables.length +
     selectedWaitlistTables.length +
@@ -694,11 +1133,13 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
+      {!isAdminRoute && <DemoModeBanner />}
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen}
           isAdmin={isAdmin}
           cartCount={cartCount}
+          incomingPendingCount={incomingPendingCount}
           onOpenCart={() => {
             setIsSearchOpen(false);
             setIsCartOpen(true);
@@ -771,7 +1212,6 @@ export default function App() {
               onBlockPerson={handleBlockPerson}
               onUnblockPerson={handleUnblockPerson}
               onReportPerson={handleReportPerson}
-              onSimulateAcceptRequest={handleSimulateAcceptRequest}
               onBack={() => navigateBrowse('all')}
               onSendRequest={handleSendRequest}
               onNotify={addToast}
@@ -826,13 +1266,14 @@ export default function App() {
             <ProtectedRoute>
               <MyActivityPage
                 requests={sentRequests}
+                incomingRequests={incomingRequests}
                 tables={openTables}
                 joinedTableIds={joinedTableIds}
                 neighbors={neighbors}
                 favoritePersonIds={favoritePersonIds}
                 favoriteTableIds={favoriteTableIds}
                 onCancelRequest={handleCancelRequest}
-                onSimulateAcceptRequest={handleSimulateAcceptRequest}
+                onRespondRequest={handleRespondRequest}
                 onLeaveTable={handleToggleJoinTable}
                 onDeleteOwnPost={handleDeleteOwnPost}
                 onToggleFavoritePerson={handleToggleFavoritePerson}
@@ -934,6 +1375,7 @@ export default function App() {
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <AuthGateModal />
 
       {!isAdminRoute && (
         <>
@@ -978,6 +1420,7 @@ export default function App() {
 
           <MobileBottomNav
             cartCount={cartCount}
+            incomingPendingCount={incomingPendingCount}
             isAdmin={isAdmin}
             onOpenCart={() => {
               setIsSearchOpen(false);

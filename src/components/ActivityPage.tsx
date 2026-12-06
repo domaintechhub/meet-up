@@ -21,11 +21,11 @@ interface ActivityPageProps {
   favoritePersonIds: string[];
   favoriteTableIds: string[];
   onSelectNeighbor: (person: Neighbor) => void;
-  onSendRequest: (request: MeetupRequest) => void;
-  onToggleFavoritePerson: (personId: string) => void;
-  onToggleJoinTable: (tableId: string) => void;
-  onToggleWaitlistTable: (tableId: string) => void;
-  onToggleFavoriteTable: (tableId: string) => void;
+  onSendRequest: (request: MeetupRequest) => Promise<boolean> | boolean | void;
+  onToggleFavoritePerson: (personId: string) => Promise<boolean> | boolean | void;
+  onToggleJoinTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleWaitlistTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
 }
 
 export const ActivityPage: React.FC<ActivityPageProps> = ({
@@ -63,7 +63,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
         return {
           ...n,
           distanceKm: km,
-          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)}`,
+          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)} · approx. area`,
         };
       });
   }, [guide, neighbors, userCoords]);
@@ -230,6 +230,8 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
                     spot: p.defaultSpot,
                     time: p.nextTime,
                     nextTimeIso: p.nextTimeIso,
+                    userId: p.userId,
+                    isOwnPost: p.isOwnPost,
                   })
                 }
               />

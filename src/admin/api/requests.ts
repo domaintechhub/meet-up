@@ -94,7 +94,23 @@ export async function createMeetupRequestAdmin(
   const client = requireSupabase();
   const userId = await getAuthenticatedUserIdOrThrow();
   const id = input.id?.trim() || generateAdminId('req');
-  const rowPayload = mapAdminMeetupRequestToDbInsert(input, id, userId);
+
+  let recipientUserId = input.recipientUserId?.trim() || '';
+  if (!recipientUserId && input.personId.trim()) {
+    const { data: neighborRow } = await client
+      .from('neighbors')
+      .select('user_id')
+      .eq('id', input.personId.trim())
+      .maybeSingle();
+    if (neighborRow && typeof neighborRow.user_id === 'string') {
+      recipientUserId = neighborRow.user_id;
+    }
+  }
+  if (!recipientUserId) {
+    throw new Error('Recipient User ID is required (could not derive from Person ID).');
+  }
+
+  const rowPayload = mapAdminMeetupRequestToDbInsert(input, id, userId, recipientUserId);
 
   const { data, error } = await client
     .from('meetup_requests')
@@ -122,19 +138,24 @@ export async function updateMeetupRequestAdmin(
 ): Promise<AdminMeetupRequest> {
   if (!supabase) return previewUpdateRequest(id, input);
   const client = requireSupabase();
+  const updatePayload: Record<string, unknown> = {
+    person_id: input.personId.trim(),
+    person_name: input.personName.trim(),
+    person_avatar_url: input.personAvatarUrl?.trim() || null,
+    neighborhood: input.neighborhood.trim(),
+    spot: input.spot.trim(),
+    slot_label: input.slotLabel.trim(),
+    slot_iso: input.slotIso.trim(),
+    note: input.note.trim(),
+    status: input.status,
+  };
+  if (input.recipientUserId?.trim()) {
+    updatePayload.recipient_user_id = input.recipientUserId.trim();
+  }
+
   const { data, error } = await client
     .from('meetup_requests')
-    .update({
-      person_id: input.personId.trim(),
-      person_name: input.personName.trim(),
-      person_avatar_url: input.personAvatarUrl?.trim() || null,
-      neighborhood: input.neighborhood.trim(),
-      spot: input.spot.trim(),
-      slot_label: input.slotLabel.trim(),
-      slot_iso: input.slotIso.trim(),
-      note: input.note.trim(),
-      status: input.status,
-    })
+    .update(updatePayload)
     .eq('id', id)
     .select('*')
     .single();

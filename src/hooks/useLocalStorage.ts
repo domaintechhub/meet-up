@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   joinedTables: 'thirdplace_joined_tables_v1',
   waitlistTables: 'thirdplace_waitlist_tables_v1',
   sentRequests: 'thirdplace_sent_requests_v1',
+  incomingRequests: 'thirdplace_incoming_requests_v1',
   favoritesPeople: 'thirdplace_fav_people_v1',
   favoritesTables: 'thirdplace_fav_tables_v1',
   blockedIds: 'thirdplace_blocked_ids_v1',

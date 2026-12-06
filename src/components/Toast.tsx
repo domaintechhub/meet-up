@@ -1,10 +1,10 @@
 import React from 'react';
-import { CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 export interface ToastItem {
   id: string;
   message: string;
-  variant?: 'success' | 'info';
+  variant?: 'success' | 'info' | 'error';
 }
 
 interface ToastContainerProps {
@@ -24,11 +24,17 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          role="status"
-          className="pointer-events-auto rounded-lg bg-[#141A15] text-white border border-white/15 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+          role={toast.variant === 'error' ? 'alert' : 'status'}
+          className={`pointer-events-auto rounded-lg text-white shadow-xl px-4 py-3 flex items-center justify-between gap-3 border ${
+            toast.variant === 'error'
+              ? 'bg-[#3B1714] border-[#F49B92]/40'
+              : 'bg-[#141A15] border-white/15'
+          }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            {toast.variant === 'info' ? (
+            {toast.variant === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-[#FFB4AB] shrink-0" aria-hidden="true" />
+            ) : toast.variant === 'info' ? (
               <Info className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />
             ) : (
               <CheckCircle2 className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />

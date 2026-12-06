@@ -20,6 +20,7 @@ import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 
 interface MobileBottomNavProps {
   cartCount?: number;
+  incomingPendingCount?: number;
   isAdmin?: boolean;
   onOpenCart: () => void;
   onOpenSearch: () => void;
@@ -28,6 +29,7 @@ interface MobileBottomNavProps {
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   cartCount = 0,
+  incomingPendingCount = 0,
   isAdmin = false,
   onOpenCart,
   onOpenSearch,
@@ -126,8 +128,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       label: locale === 'sw' ? 'Menyu' : 'Menu',
       Icon: menuOpen ? X : Menu,
       active: isMenuActive,
-      badge: 0,
-      hasDot: isSecondaryRoute && !menuOpen,
+      badge: incomingPendingCount,
+      hasDot: isSecondaryRoute && !menuOpen && incomingPendingCount === 0,
       onClick: () => setMenuOpen((prev) => !prev),
     },
   ];
@@ -234,9 +236,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
                     <CalendarCheck className="w-4 h-4" aria-hidden="true" />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {t('nav.myActivity')}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-title text-label-lg text-light-on-surface truncate">
+                        {t('nav.myActivity')}
+                      </span>
+                      {incomingPendingCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                          {incomingPendingCount}
+                        </span>
+                      )}
                     </span>
                     <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
                       {locale === 'sw' ? 'Maombi & zilizohifadhiwa' : 'Requests & saved'}

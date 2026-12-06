@@ -11,18 +11,25 @@ import {
   TIME_SLOT_OPTIONS,
 } from '../../lib/dates';
 import { generateStableId } from '../../lib/dataService';
-import { computeNeighborDistanceKm, formatDistanceKm, getNeighborhoodCoords } from '../../lib/geo';
+import {
+  computeNeighborDistanceKm,
+  formatDistanceKm,
+  getNeighborhoodCoords,
+  roundToApproximateCoords,
+} from '../../lib/geo';
 import { isValidKenyanPhoneOrEmail } from '../../lib/validation';
 import { Coordinates } from '../../types';
 import { Modal } from '../Modal';
 
-type QuickPostErrors = Partial<Record<'name' | 'neighborhood' | 'bio' | 'schedule' | 'contact', string>>;
+type QuickPostErrors = Partial<
+  Record<'name' | 'neighborhood' | 'bio' | 'schedule' | 'contact' | 'submit', string>
+>;
 
 interface QuickPostModalProps {
   isOpen: boolean;
   userCoords: Coordinates | null;
   onClose: () => void;
-  onAddNeighbor: (neighbor: Neighbor) => void;
+  onAddNeighbor: (neighbor: Neighbor) => Promise<boolean> | boolean | void;
 }
 
 export const QuickPostModal: React.FC<QuickPostModalProps> = ({
@@ -40,9 +47,11 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
   const [postTimeSlot, setPostTimeSlot] = useState('');
   const [postContact, setPostContact] = useState('');
   const [postErrors, setPostErrors] = useState<QuickPostErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handlePostSubmit = (e: React.FormEvent) => {
+  const handlePostSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const errs: QuickPostErrors = {};
     const trimmedName = postName.trim();
     const trimmedBio = postBio.trim();
@@ -81,7 +90,7 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
     const relativeLabel = formatRelativeSlot(nextTimeIso);
     const isToday = isSameLocalDay(nextTimeIso);
     const memberSinceIso = new Date().toISOString();
-    const coords = getNeighborhoodCoords(postNeighborhood);
+    const coords = roundToApproximateCoords(getNeighborhoodCoords(postNeighborhood));
     const km = computeNeighborDistanceKm(postNeighborhood, coords, userCoords);
 
     const newNeighbor: Neighbor = {
@@ -90,7 +99,7 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
       initials,
       neighborhood: postNeighborhood,
       coords,
-      distanceLabel: `${postNeighborhood} · ${formatDistanceKm(km)}`,
+      distanceLabel: `${postNeighborhood} · ${formatDistanceKm(km)} · approx. area`,
       memberSinceIso,
       memberSince: `${postNeighborhood} · ${formatMemberSince(memberSinceIso)}`,
       createdAtIso: memberSinceIso,
@@ -112,16 +121,31 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
       contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
     };
 
-    onAddNeighbor(newNeighbor);
-    setPostName('');
-    setPostNeighborhood('');
-    setPostBio('');
-    setPostTopic('Coffee');
-    setPostDayKey('');
-    setPostTimeSlot('');
-    setPostContact('');
-    setPostErrors({});
-    onClose();
+    setIsSubmitting(true);
+    setPostErrors((prev) => ({ ...prev, submit: undefined }));
+    try {
+      const ok = await onAddNeighbor(newNeighbor);
+      if (ok === false) {
+        return;
+      }
+      setPostName('');
+      setPostNeighborhood('');
+      setPostBio('');
+      setPostTopic('Coffee');
+      setPostDayKey('');
+      setPostTimeSlot('');
+      setPostContact('');
+      setPostErrors({});
+      onClose();
+    } catch (err) {
+      setPostErrors((prev) => ({
+        ...prev,
+        submit:
+          err instanceof Error ? err.message : 'Could not publish your card right now.',
+      }));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -357,6 +381,12 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
           <strong className="text-light-on-surface font-semibold">Private:</strong> Your email or phone stays hidden until you accept.
         </p>
 
+        {postErrors.submit && (
+          <p role="alert" className="font-body text-body-sm text-light-error bg-light-error-container/40 border border-light-error/30 rounded-md px-3 py-2">
+            {postErrors.submit}
+          </p>
+        )}
+
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-gutter-sm pt-2">
           <button
             id="cancel-post-modal"
@@ -373,13 +403,14 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
           </button>
           <button
             type="submit"
+            disabled={isSubmitting}
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"
-            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              Publish my card
+              {isSubmitting ? 'Publishing...' : 'Publish my card'}
             </span>
           </button>
         </div>

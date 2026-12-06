@@ -8,6 +8,7 @@ import type {
   AdminNeighbor,
   AdminNeighborFormInput,
   AdminQueryParams,
+  DbNeighborContactRow,
   DbNeighborRow,
   PaginatedResult,
 } from '../types';
@@ -39,6 +40,53 @@ const ALLOWED_SORT_COLUMNS = new Set([
   'updated_at',
 ]);
 
+async function fetchContactsByNeighborIds(
+  ids: string[],
+): Promise<Map<string, DbNeighborContactRow>> {
+  const map = new Map<string, DbNeighborContactRow>();
+  if (!supabase || ids.length === 0) return map;
+  const { data } = await supabase
+    .from('neighbor_contacts')
+    .select('neighbor_id, user_id, contact_email, contact_phone, created_at, updated_at')
+    .in('neighbor_id', ids);
+  for (const row of (data ?? []) as DbNeighborContactRow[]) {
+    map.set(row.neighbor_id, row);
+  }
+  return map;
+}
+
+async function upsertNeighborContact(
+  neighborId: string,
+  userId: string,
+  contactEmail?: string,
+  contactPhone?: string,
+): Promise<DbNeighborContactRow | null> {
+  if (!supabase) return null;
+  const email = contactEmail?.trim() || null;
+  const phone = contactPhone?.trim() || null;
+  if (!email && !phone) {
+    await supabase.from('neighbor_contacts').delete().eq('neighbor_id', neighborId);
+    return null;
+  }
+  const { data, error } = await supabase
+    .from('neighbor_contacts')
+    .upsert(
+      {
+        neighbor_id: neighborId,
+        user_id: userId,
+        contact_email: email,
+        contact_phone: phone,
+      },
+      { onConflict: 'neighbor_id' },
+    )
+    .select('neighbor_id, user_id, contact_email, contact_phone, created_at, updated_at')
+    .single();
+  if (error) {
+    throw new Error(formatSupabaseError(error, 'Failed to save neighbor contact details.'));
+  }
+  return (data as DbNeighborContactRow) ?? null;
+}
+
 export async function listNeighbors(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminNeighbor>> {
@@ -54,7 +102,7 @@ export async function listNeighbors(
   const search = sanitizePostgrestSearch(params.search);
   if (search) {
     query = query.or(
-      `name.ilike.%${search}%,neighborhood.ilike.%${search}%,default_spot.ilike.%${search}%,contact_email.ilike.%${search}%`,
+      `name.ilike.%${search}%,neighborhood.ilike.%${search}%,default_spot.ilike.%${search}%`,
     );
   }
 
@@ -84,8 +132,11 @@ export async function listNeighbors(
     throw new Error(formatSupabaseError(error, 'Failed to load neighbors.'));
   }
 
+  const neighborRows = (data ?? []) as DbNeighborRow[];
+  const contactsMap = await fetchContactsByNeighborIds(neighborRows.map((r) => r.id));
+
   return {
-    rows: ((data ?? []) as DbNeighborRow[]).map(mapDbRowToAdminNeighbor),
+    rows: neighborRows.map((row) => mapDbRowToAdminNeighbor(row, contactsMap.get(row.id))),
     totalCount: count ?? 0,
   };
 }
@@ -107,6 +158,13 @@ export async function createNeighborAdmin(input: AdminNeighborFormInput): Promis
     throw new Error(formatSupabaseError(error, 'Failed to create neighbor.'));
   }
 
+  const contactRow = await upsertNeighborContact(
+    id,
+    userId,
+    input.contactEmail,
+    input.contactPhone,
+  );
+
   await writeAuditLog({
     action: 'create',
     tableName: 'neighbors',
@@ -114,7 +172,7 @@ export async function createNeighborAdmin(input: AdminNeighborFormInput): Promis
     details: { name: rowPayload.name, neighborhood: rowPayload.neighborhood, status: rowPayload.status },
   });
 
-  return mapDbRowToAdminNeighbor(data as DbNeighborRow);
+  return mapDbRowToAdminNeighbor(data as DbNeighborRow, contactRow);
 }
 
 export async function updateNeighborAdmin(
@@ -136,6 +194,14 @@ export async function updateNeighborAdmin(
     throw new Error(formatSupabaseError(error, 'Failed to update neighbor.'));
   }
 
+  const neighborRow = data as DbNeighborRow;
+  const contactRow = await upsertNeighborContact(
+    id,
+    neighborRow.user_id,
+    input.contactEmail,
+    input.contactPhone,
+  );
+
   await writeAuditLog({
     action: 'update',
     tableName: 'neighbors',
@@ -143,7 +209,7 @@ export async function updateNeighborAdmin(
     details: { name: input.name, neighborhood: input.neighborhood, status: input.status },
   });
 
-  return mapDbRowToAdminNeighbor(data as DbNeighborRow);
+  return mapDbRowToAdminNeighbor(neighborRow, contactRow);
 }
 
 export async function toggleNeighborStatusAdmin(
@@ -163,6 +229,8 @@ export async function toggleNeighborStatusAdmin(
     throw new Error(formatSupabaseError(error, 'Failed to update neighbor status.'));
   }
 
+  const contactsMap = await fetchContactsByNeighborIds([id]);
+
   await writeAuditLog({
     action: 'update',
     tableName: 'neighbors',
@@ -170,7 +238,7 @@ export async function toggleNeighborStatusAdmin(
     details: { status: nextStatus },
   });
 
-  return mapDbRowToAdminNeighbor(data as DbNeighborRow);
+  return mapDbRowToAdminNeighbor(data as DbNeighborRow, contactsMap.get(id));
 }
 
 export async function bulkUpdateNeighborStatus(
