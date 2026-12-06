@@ -116,16 +116,20 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            data-no-glass="true"
             aria-pressed={isFavorite}
             aria-label={isFavorite ? `Remove ${person.name} from saved` : `Save ${person.name}`}
             onClick={() => onToggleFavorite(person.id)}
-            className={`w-11 h-11 rounded-full inline-flex items-center justify-center border transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] ${
-              isFavorite
-                ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent)]'
-                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)]'
-            }`}
+            className="w-10 h-10 inline-flex items-center justify-center bg-transparent border-0 shadow-none transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EC4899] rounded-md"
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+            <Heart
+              className={`w-5 h-5 stroke-[2] transition-colors duration-150 ${
+                isFavorite
+                  ? 'text-[#EC4899] fill-[#EC4899]'
+                  : 'text-light-on-surface-variant hover:text-[#EC4899]'
+              }`}
+              aria-hidden="true"
+            />
           </button>
           <button
             type="button"

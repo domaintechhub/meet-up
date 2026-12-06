@@ -65,16 +65,20 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           </button>
           <button
             type="button"
+            data-no-glass="true"
             aria-pressed={isFavorite}
             aria-label={isFavorite ? `Remove ${place.placeName} from saved` : `Save ${place.placeName}`}
             onClick={() => onToggleFavoriteTable(place.id)}
-            className={`absolute top-3 right-3 w-11 h-11 rounded-full inline-flex items-center justify-center border shadow-sm transition-colors cursor-pointer ${
-              isFavorite
-                ? 'bg-light-primary text-light-on-primary border-light-primary'
-                : 'bg-light-surface-container-lowest/95 text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low'
-            }`}
+            className="absolute top-2.5 right-2.5 w-11 h-11 inline-flex items-center justify-center bg-transparent border-0 shadow-none transition-transform duration-150 hover:scale-110 active:scale-95 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-md"
           >
-            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+            <Heart
+              className={`w-6 h-6 stroke-[2] transition-colors duration-150 ${
+                isFavorite
+                  ? 'text-[#EC4899] fill-[#EC4899] drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]'
+                  : 'text-white fill-transparent drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]'
+              }`}
+              aria-hidden="true"
+            />
           </button>
         </div>
 

@@ -257,15 +257,13 @@ const SwipeablePersonCard: React.FC<SwipeablePersonCardProps> = ({
             aria-label={
               isFavorite ? `Remove ${person.name} from saved` : `Save ${person.name}`
             }
-            className={`w-16 h-16 rounded-full border inline-flex items-center justify-center shadow-2xl active:scale-95 transition-all cursor-pointer ${
-              isFavorite
-                ? 'bg-light-primary border-white/25 text-white'
-                : 'bg-[#231917] border-[#FFF8F6]/20 text-[#FFF8F6]'
-            }`}
+            className="w-14 h-14 inline-flex items-center justify-center bg-transparent border-0 shadow-none hover:scale-110 active:scale-95 transition-transform cursor-pointer"
           >
             <Heart
-              className={`w-7 h-7 transition-colors ${
-                isFavorite ? 'fill-white text-white' : 'fill-[#FFF8F6] text-[#FFF8F6]'
+              className={`w-8 h-8 stroke-[2] transition-colors ${
+                isFavorite
+                  ? 'fill-[#EC4899] text-[#EC4899] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]'
+                  : 'text-white fill-transparent drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]'
               }`}
               aria-hidden="true"
             />
