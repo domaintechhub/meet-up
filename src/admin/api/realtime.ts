@@ -14,6 +14,7 @@ export interface AdminRealtimeCallbacks {
     eventType: 'INSERT' | 'UPDATE' | 'DELETE',
     request: AdminMeetupRequest | null,
   ) => void;
+  onDirectoryChange?: () => void;
 }
 
 export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () => void {
@@ -21,6 +22,7 @@ export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () =>
     return subscribeLocalDataChanges(() => {
       callbacks.onReportChange?.('UPDATE', null);
       callbacks.onRequestChange?.('UPDATE', null);
+      callbacks.onDirectoryChange?.();
     });
   }
 
@@ -46,6 +48,21 @@ export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () =>
         callbacks.onRequestChange?.(eventType, mapped);
       },
     )
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, () => {
+      callbacks.onDirectoryChange?.();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, () => {
+      callbacks.onDirectoryChange?.();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, () => {
+      callbacks.onDirectoryChange?.();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'favorites' }, () => {
+      callbacks.onDirectoryChange?.();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_neighbors' }, () => {
+      callbacks.onDirectoryChange?.();
+    })
     .subscribe();
 
   return () => {

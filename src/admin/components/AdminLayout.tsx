@@ -38,12 +38,14 @@ export const AdminLayout: React.FC = () => {
   const [setupModalOpen, setSetupModalOpen] = useState(false);
   const [pendingRequests, setPendingRequests] = useState(0);
   const [unresolvedReports, setUnresolvedReports] = useState(0);
+  const [socialActivityCount, setSocialActivityCount] = useState(0);
 
   const loadBadges = useCallback(async () => {
     try {
       const stats = await fetchDashboardStats();
       setPendingRequests(stats.meetupRequestsPending);
       setUnresolvedReports(stats.safetyReportsUnresolved);
+      setSocialActivityCount(stats.tableRsvpsTotal + stats.favoritesTotal);
     } catch {
       // Badge sync failures are surfaced in active page calls; avoid noisy double toasts here
     }
@@ -56,6 +58,9 @@ export const AdminLayout: React.FC = () => {
         void loadBadges();
       },
       onRequestChange: () => {
+        void loadBadges();
+      },
+      onDirectoryChange: () => {
         void loadBadges();
       },
     });
@@ -87,7 +92,12 @@ export const AdminLayout: React.FC = () => {
           icon: CalendarClock,
           badgeCount: pendingRequests,
         },
-        { to: '/admin/rsvps', label: 'RSVPs & Social', icon: Activity },
+        {
+          to: '/admin/rsvps',
+          label: 'RSVPs & Social',
+          icon: Activity,
+          badgeCount: socialActivityCount,
+        },
         {
           to: '/admin/reports',
           label: 'Safety Reports',

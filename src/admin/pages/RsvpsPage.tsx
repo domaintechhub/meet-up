@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Heart, Plus, Trash2 } from 'lucide-react';
+import { listNeighbors } from '../api/neighbors';
+import { subscribeAdminRealtime } from '../api/realtime';
 import {
   bulkUpdateRsvpKind,
   createBlockedNeighborAdmin,
@@ -12,6 +14,7 @@ import {
   listFavorites,
   listTableRsvps,
 } from '../api/rsvps';
+import { listOpenTables } from '../api/tables';
 import { useAdminContext } from '../components/AdminRoute';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
@@ -25,6 +28,17 @@ import type {
   RsvpKind,
   SortDirection,
 } from '../types';
+
+interface TableSummary {
+  placeName: string;
+  city: string;
+  entryFeeKes: number;
+}
+
+interface NeighborSummary {
+  name: string;
+  neighborhood: string;
+}
 
 type ActiveTab = 'rsvps' | 'favorites' | 'blocked';
 
@@ -47,6 +61,8 @@ export const RsvpsPage: React.FC = () => {
   const [rsvps, setRsvps] = useState<AdminTableRsvp[]>([]);
   const [favorites, setFavorites] = useState<AdminFavorite[]>([]);
   const [blocked, setBlocked] = useState<AdminBlockedNeighbor[]>([]);
+  const [tableLookup, setTableLookup] = useState<Record<string, TableSummary>>({});
+  const [neighborLookup, setNeighborLookup] = useState<Record<string, NeighborSummary>>({});
 
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,6 +84,34 @@ export const RsvpsPage: React.FC = () => {
     setSelectedIds([]);
   };
 
+  const loadLookups = useCallback(async () => {
+    try {
+      const [tablesRes, neighborsRes] = await Promise.all([
+        listOpenTables({ page: 1, pageSize: 200 }),
+        listNeighbors({ page: 1, pageSize: 200 }),
+      ]);
+      const nextTables: Record<string, TableSummary> = {};
+      for (const t of tablesRes.rows) {
+        nextTables[t.id] = {
+          placeName: t.placeName,
+          city: t.city,
+          entryFeeKes: t.entryFeeKes ?? 0,
+        };
+      }
+      const nextNeighbors: Record<string, NeighborSummary> = {};
+      for (const n of neighborsRes.rows) {
+        nextNeighbors[n.id] = {
+          name: n.name,
+          neighborhood: n.neighborhood,
+        };
+      }
+      setTableLookup(nextTables);
+      setNeighborLookup(nextNeighbors);
+    } catch {
+      // Non-fatal: fallback to raw IDs if directory lookup fails
+    }
+  }, []);
+
   const loadRows = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -81,15 +125,15 @@ export const RsvpsPage: React.FC = () => {
         sortDir,
       };
       if (tab === 'rsvps') {
-        const res = await listTableRsvps(query);
+        const [res] = await Promise.all([listTableRsvps(query), loadLookups()]);
         setRsvps(res.rows);
         setTotalCount(res.totalCount);
       } else if (tab === 'favorites') {
-        const res = await listFavorites(query);
+        const [res] = await Promise.all([listFavorites(query), loadLookups()]);
         setFavorites(res.rows);
         setTotalCount(res.totalCount);
       } else {
-        const res = await listBlockedNeighbors(query);
+        const [res] = await Promise.all([listBlockedNeighbors(query), loadLookups()]);
         setBlocked(res.rows);
         setTotalCount(res.totalCount);
       }
@@ -100,10 +144,16 @@ export const RsvpsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [tab, page, pageSize, search, statusFilter, sortBy, sortDir, onNotify]);
+  }, [tab, page, pageSize, search, statusFilter, sortBy, sortDir, onNotify, loadLookups]);
 
   useEffect(() => {
     void loadRows();
+    const unsubscribe = subscribeAdminRealtime({
+      onDirectoryChange: () => {
+        void loadRows();
+      },
+    });
+    return unsubscribe;
   }, [loadRows]);
 
   const handleSortChange = (colKey: string) => {
@@ -183,9 +233,27 @@ export const RsvpsPage: React.FC = () => {
     () => [
       {
         key: 'table_id',
-        label: 'Open Table ID',
+        label: 'Open Table',
         sortKey: 'table_id',
-        render: (row) => <span className="font-mono text-mono-sm">{row.tableId}</span>,
+        render: (row) => {
+          const table = tableLookup[row.tableId];
+          return (
+            <div className="min-w-0">
+              <div className="font-title text-body-md font-semibold text-light-on-surface truncate">
+                {table ? table.placeName : row.tableId}
+              </div>
+              <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                {table
+                  ? `${table.city} · ${
+                      table.entryFeeKes > 0
+                        ? `KES ${table.entryFeeKes.toLocaleString('en-KE')}`
+                        : 'Free entry'
+                    } · ${row.tableId}`
+                  : row.tableId}
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: 'user_id',
@@ -235,7 +303,7 @@ export const RsvpsPage: React.FC = () => {
         ),
       },
     ],
-    [],
+    [tableLookup],
   );
 
   const favoriteColumns: DataTableColumn<AdminFavorite>[] = useMemo(
@@ -245,16 +313,40 @@ export const RsvpsPage: React.FC = () => {
         label: 'Target Type',
         sortKey: 'target_type',
         render: (row) => (
-          <span className="px-2 py-0.5 rounded-full bg-light-surface-container font-mono text-[11px]">
-            {row.targetType}
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EC4899]/10 text-[#EC4899] font-mono text-[11px]">
+            <Heart className="w-3 h-3 fill-[#EC4899]" aria-hidden="true" />
+            {row.targetType === 'table' ? 'Place / Table' : 'Neighbor'}
           </span>
         ),
       },
       {
         key: 'target_id',
-        label: 'Target ID',
+        label: 'Liked Target',
         sortKey: 'target_id',
-        render: (row) => <span className="font-mono text-mono-sm">{row.targetId}</span>,
+        render: (row) => {
+          const table = row.targetType === 'table' ? tableLookup[row.targetId] : undefined;
+          const neighbor = row.targetType === 'person' ? neighborLookup[row.targetId] : undefined;
+          const displayName = table?.placeName || neighbor?.name || row.targetId;
+          const subtext = table
+            ? `${table.city} · ${
+                table.entryFeeKes > 0
+                  ? `KES ${table.entryFeeKes.toLocaleString('en-KE')}`
+                  : 'Free entry'
+              } · ${row.targetId}`
+            : neighbor
+              ? `${neighbor.neighborhood} · ${row.targetId}`
+              : row.targetId;
+          return (
+            <div className="min-w-0">
+              <div className="font-title text-body-md font-semibold text-light-on-surface truncate">
+                {displayName}
+              </div>
+              <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                {subtext}
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: 'user_id',
@@ -288,16 +380,28 @@ export const RsvpsPage: React.FC = () => {
         ),
       },
     ],
-    [],
+    [tableLookup, neighborLookup],
   );
 
   const blockedColumns: DataTableColumn<AdminBlockedNeighbor>[] = useMemo(
     () => [
       {
         key: 'person_id',
-        label: 'Blocked Person ID',
+        label: 'Blocked Neighbor',
         sortKey: 'person_id',
-        render: (row) => <span className="font-mono text-mono-sm">{row.personId}</span>,
+        render: (row) => {
+          const neighbor = neighborLookup[row.personId];
+          return (
+            <div className="min-w-0">
+              <div className="font-title text-body-md font-semibold text-light-on-surface truncate">
+                {neighbor ? neighbor.name : row.personId}
+              </div>
+              <div className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                {neighbor ? `${neighbor.neighborhood} · ${row.personId}` : row.personId}
+              </div>
+            </div>
+          );
+        },
       },
       {
         key: 'user_id',
@@ -331,7 +435,7 @@ export const RsvpsPage: React.FC = () => {
         ),
       },
     ],
-    [],
+    [neighborLookup],
   );
 
   const handleExportCsv = () => {
@@ -341,6 +445,7 @@ export const RsvpsPage: React.FC = () => {
         [
           { label: 'ID', getValue: (r) => r.id },
           { label: 'User ID', getValue: (r) => r.userId },
+          { label: 'Place Name', getValue: (r) => tableLookup[r.tableId]?.placeName ?? '' },
           { label: 'Table ID', getValue: (r) => r.tableId },
           { label: 'Kind', getValue: (r) => r.kind },
           { label: 'Created At', getValue: (r) => r.createdAtIso },
@@ -354,6 +459,13 @@ export const RsvpsPage: React.FC = () => {
           { label: 'ID', getValue: (r) => r.id },
           { label: 'User ID', getValue: (r) => r.userId },
           { label: 'Type', getValue: (r) => r.targetType },
+          {
+            label: 'Target Name',
+            getValue: (r) =>
+              r.targetType === 'table'
+                ? (tableLookup[r.targetId]?.placeName ?? '')
+                : (neighborLookup[r.targetId]?.name ?? ''),
+          },
           { label: 'Target ID', getValue: (r) => r.targetId },
           { label: 'Created At', getValue: (r) => r.createdAtIso },
         ],
@@ -364,6 +476,7 @@ export const RsvpsPage: React.FC = () => {
         'thirdplace-blocked-neighbors.csv',
         [
           { label: 'User ID', getValue: (r) => r.userId },
+          { label: 'Blocked Neighbor', getValue: (r) => neighborLookup[r.personId]?.name ?? '' },
           { label: 'Blocked Person ID', getValue: (r) => r.personId },
           { label: 'Created At', getValue: (r) => r.createdAtIso },
         ],

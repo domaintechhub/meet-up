@@ -235,19 +235,56 @@ export interface AdminDashboardStats {
   neighborsTotal: number;
   neighborsActive: number;
   neighborsPaused: number;
+  neighborsFreeToday: number;
   openTablesTotal: number;
   openTablesOpen: number;
   openTablesFull: number;
   openTablesCancelled: number;
   meetupRequestsTotal: number;
   meetupRequestsPending: number;
+  meetupRequestsAccepted: number;
   tableRsvpsTotal: number;
+  rsvpsJoined: number;
+  rsvpsWaitlist: number;
   favoritesTotal: number;
+  favoritesPeople: number;
+  favoritesTables: number;
   blockedNeighborsTotal: number;
   safetyReportsTotal: number;
   safetyReportsUnresolved: number;
   usersTotal: number;
   signupsThisWeek: number;
+  estimatedSelectionFeesKes: number;
+}
+
+export interface AdminTopicCount {
+  topic: string;
+  label: string;
+  count: number;
+  color: string;
+}
+
+export interface AdminDistributionItem {
+  label: string;
+  count: number;
+}
+
+export interface AdminPopularTable {
+  id: string;
+  placeName: string;
+  city: string;
+  goingNum: number;
+  rsvpCount: number;
+  favoriteCount: number;
+  entryFeeKes: number;
+}
+
+export interface AdminDashboardInsights {
+  topicCounts: AdminTopicCount[];
+  categoryCounts: AdminDistributionItem[];
+  cityCounts: AdminDistributionItem[];
+  activityLast30Days: AdminDailySignup[];
+  popularTables: AdminPopularTable[];
 }
 
 export interface AdminDailySignup {
@@ -281,7 +318,7 @@ export interface AdminMediaFile {
 
 export interface AdminActivityItem {
   id: string;
-  kind: 'audit' | 'report' | 'request' | 'neighbor' | 'table';
+  kind: 'audit' | 'report' | 'request' | 'neighbor' | 'table' | 'rsvp' | 'favorite';
   title: string;
   subtitle: string;
   createdAtIso: string;

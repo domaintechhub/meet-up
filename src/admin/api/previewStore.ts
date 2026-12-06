@@ -235,28 +235,149 @@ export function previewDashboardStats(): AdminDashboardStats {
   const neighbors = getNeighbors();
   const tables = getOpenTables();
   const requests = getSentRequests();
-  const rsvps = getJoinedTableIds().length + getWaitlistTableIds().length;
-  const favorites = getFavoritePersonIds().length + getFavoriteTableIds().length;
+  const joinedIds = getJoinedTableIds();
+  const waitlistIds = getWaitlistTableIds();
+  const favPersonIds = getFavoritePersonIds();
+  const favTableIds = getFavoriteTableIds();
   const blocked = getBlockedNeighborIds().length;
   const reports = getReports();
+
+  const selectedTableIds = new Set([...joinedIds, ...waitlistIds, ...favTableIds]);
+  const estimatedSelectionFeesKes = tables.reduce((sum, table) => {
+    if (selectedTableIds.has(table.id) && table.entryFeeKes && table.entryFeeKes > 0) {
+      return sum + table.entryFeeKes;
+    }
+    return sum;
+  }, 0);
 
   return {
     neighborsTotal: neighbors.length,
     neighborsActive: neighbors.filter((n) => n.status === 'active').length,
     neighborsPaused: neighbors.filter((n) => n.status === 'paused').length,
+    neighborsFreeToday: neighbors.filter((n) => n.status === 'active' && n.freeToday).length,
     openTablesTotal: tables.length,
     openTablesOpen: tables.filter((t) => t.status === 'open').length,
     openTablesFull: tables.filter((t) => t.status === 'full').length,
     openTablesCancelled: tables.filter((t) => t.status === 'cancelled').length,
     meetupRequestsTotal: requests.length,
     meetupRequestsPending: requests.filter((r) => r.status === 'pending').length,
-    tableRsvpsTotal: rsvps,
-    favoritesTotal: favorites,
+    meetupRequestsAccepted: requests.filter((r) => r.status === 'accepted').length,
+    tableRsvpsTotal: joinedIds.length + waitlistIds.length,
+    rsvpsJoined: joinedIds.length,
+    rsvpsWaitlist: waitlistIds.length,
+    favoritesTotal: favPersonIds.length + favTableIds.length,
+    favoritesPeople: favPersonIds.length,
+    favoritesTables: favTableIds.length,
     blockedNeighborsTotal: blocked,
     safetyReportsTotal: reports.length,
     safetyReportsUnresolved: reports.filter((r) => r.status !== 'resolved').length,
     usersTotal: 0,
     signupsThisWeek: 0,
+    estimatedSelectionFeesKes,
+  };
+}
+
+export function previewDashboardInsights(): import('../types').AdminDashboardInsights {
+  const neighbors = getNeighbors();
+  const tables = getOpenTables();
+  const requests = getSentRequests();
+  const rsvps = getLiveRsvps();
+  const favorites = getLiveFavorites();
+  const reports = getReports();
+
+  const topicDefs = [
+    { topic: 'Coffee', label: 'Coffee & chai', color: '#6F3E1D' },
+    { topic: 'Walks', label: 'Nature walks', color: '#1F5C2C' },
+    { topic: 'Board games', label: 'Board games', color: '#006763' },
+    { topic: 'Co-working', label: 'Co-working', color: '#3730A3' },
+    { topic: 'Books', label: 'Books & film', color: '#6B3460' },
+  ];
+
+  const topicCounts = topicDefs.map((def) => ({
+    topic: def.topic,
+    label: def.label,
+    color: def.color,
+    count: neighbors.filter((n) => n.status === 'active' && n.topics.includes(def.topic)).length,
+  }));
+
+  const categoryMap = new Map<string, number>();
+  const cityMap = new Map<string, number>();
+
+  for (const table of tables) {
+    categoryMap.set(table.category, (categoryMap.get(table.category) ?? 0) + 1);
+    cityMap.set(table.city, (cityMap.get(table.city) ?? 0) + 1);
+  }
+
+  const categoryCounts = Array.from(categoryMap.entries())
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count);
+
+  const cityCounts = Array.from(cityMap.entries())
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  const dayCounts = new Map<string, number>();
+  for (let i = 29; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - i);
+    dayCounts.set(d.toISOString().slice(0, 10), 0);
+  }
+
+  const bumpDate = (iso: string | undefined) => {
+    if (!iso) return;
+    const key = iso.slice(0, 10);
+    if (dayCounts.has(key)) {
+      dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
+    }
+  };
+
+  neighbors.forEach((n) => bumpDate(n.createdAtIso));
+  tables.forEach((t) => bumpDate(t.createdAtIso));
+  requests.forEach((r) => bumpDate(r.createdAtIso));
+  rsvps.forEach((r) => bumpDate(r.createdAtIso));
+  favorites.forEach((f) => bumpDate(f.createdAtIso));
+  reports.forEach((r) => bumpDate(r.createdAtIso));
+
+  const activityLast30Days: AdminDailySignup[] = Array.from(dayCounts.entries()).map(
+    ([signupDate, signupCount]) => ({ signupDate, signupCount }),
+  );
+
+  const rsvpCountByTable = new Map<string, number>();
+  for (const rsvp of rsvps) {
+    rsvpCountByTable.set(rsvp.tableId, (rsvpCountByTable.get(rsvp.tableId) ?? 0) + 1);
+  }
+  const favCountByTable = new Map<string, number>();
+  for (const fav of favorites) {
+    if (fav.targetType === 'table') {
+      favCountByTable.set(fav.targetId, (favCountByTable.get(fav.targetId) ?? 0) + 1);
+    }
+  }
+
+  const popularTables = tables
+    .filter((t) => t.status !== 'cancelled')
+    .map((table) => ({
+      id: table.id,
+      placeName: table.placeName,
+      city: table.city,
+      goingNum: table.goingNum,
+      rsvpCount: rsvpCountByTable.get(table.id) ?? 0,
+      favoriteCount: favCountByTable.get(table.id) ?? 0,
+      entryFeeKes: table.entryFeeKes ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.rsvpCount * 5 + b.favoriteCount * 4 + b.goingNum -
+        (a.rsvpCount * 5 + a.favoriteCount * 4 + a.goingNum),
+    )
+    .slice(0, 5);
+
+  return {
+    topicCounts,
+    categoryCounts,
+    cityCounts,
+    activityLast30Days,
+    popularTables,
   };
 }
 
@@ -277,9 +398,13 @@ export function previewLatestActivity(): AdminActivityItem[] {
   const auditLogs = readAuditLogs();
   const reports = getReports();
   const requests = getSentRequests();
+  const rsvps = getLiveRsvps();
+  const favorites = getLiveFavorites();
+  const tablesById = new Map(getOpenTables().map((t) => [t.id, t]));
+  const neighborsById = new Map(getNeighbors().map((n) => [n.id, n]));
 
   const items: AdminActivityItem[] = [
-    ...auditLogs.slice(0, 6).map((a) => ({
+    ...auditLogs.slice(0, 5).map((a) => ({
       id: `audit-${a.id}`,
       kind: 'audit' as const,
       title: `Admin ${a.action.replace(/_/g, ' ')} on ${a.tableName}`,
@@ -303,6 +428,31 @@ export function previewLatestActivity(): AdminActivityItem[] {
       createdAtIso: req.createdAtIso,
       href: '/admin/requests',
     })),
+    ...rsvps.slice(0, 4).map((rsvp) => {
+      const table = tablesById.get(rsvp.tableId);
+      return {
+        id: `rsvp-${rsvp.id}`,
+        kind: 'rsvp' as const,
+        title: `${rsvp.kind === 'joined' ? 'Seat saved' : 'Waitlisted'}: ${table?.placeName ?? rsvp.tableId}`,
+        subtitle: table ? `${table.area}, ${table.city} · ${table.schedule}` : rsvp.tableId,
+        createdAtIso: rsvp.createdAtIso,
+        href: '/admin/rsvps',
+      };
+    }),
+    ...favorites.slice(0, 4).map((fav) => {
+      const label =
+        fav.targetType === 'table'
+          ? tablesById.get(fav.targetId)?.placeName ?? fav.targetId
+          : neighborsById.get(fav.targetId)?.name ?? fav.targetId;
+      return {
+        id: `fav-${fav.id}`,
+        kind: 'favorite' as const,
+        title: `Liked ${fav.targetType}: ${label}`,
+        subtitle: `Saved to meetup bag`,
+        createdAtIso: fav.createdAtIso,
+        href: '/admin/rsvps',
+      };
+    }),
   ];
   items.sort((a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime());
   return items.slice(0, 12);
