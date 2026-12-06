@@ -4,6 +4,7 @@ import { ArrowRight, Calendar, PlusCircle, Sun } from 'lucide-react';
 import { KENYA_NEIGHBORHOODS, MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { isSameLocalDay } from '../lib/dates';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
@@ -73,7 +74,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   }, [neighbors, selectedNeighborhood, userCoords]);
 
   const todayTables = useMemo(() => {
-    return tables.filter((t) => {
+    const matched = tables.filter((t) => {
       if (!t.scheduleIso || !isSameLocalDay(t.scheduleIso)) return false;
       if (selectedNeighborhood !== 'all') {
         const areaMatch = selectedNeighborhood.toLowerCase().includes(t.area.toLowerCase()) ||
@@ -82,6 +83,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
       }
       return true;
     });
+    return dedupeTableCardsForDisplay(matched);
   }, [tables, selectedNeighborhood]);
 
   return (

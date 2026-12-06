@@ -47,6 +47,48 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
         imageUrl: IMAGES.placeK1Courtyard,
         person: neighbors[1],
       },
+      {
+        id: 'm-karura',
+        title: 'Karura Deck',
+        sub: 'Limuru Rd',
+        imageUrl: IMAGES.placeKaruraRiverCafe,
+        person: neighbors[4] || neighbors[0],
+      },
+      {
+        id: 'm-oldtown',
+        title: 'Jahazi House',
+        sub: 'Old Town',
+        imageUrl: IMAGES.placeOldtownMombasa,
+        person: neighbors[2] || neighbors[0],
+      },
+      {
+        id: 'm-dunga',
+        title: 'Dunga Sunset',
+        sub: 'Kisumu',
+        imageUrl: IMAGES.placeDungaKisumu,
+        person: neighbors[5] || neighbors[0],
+      },
+      {
+        id: 'm-arboretum',
+        title: 'Arboretum',
+        sub: 'State House',
+        imageUrl: IMAGES.placeArboretumNairobi,
+        person: neighbors[3] || neighbors[0],
+      },
+      {
+        id: 'm-safari',
+        title: 'Nairobi Park',
+        sub: 'Magadi Rd',
+        imageUrl: IMAGES.kenyaSavannaWildlife,
+        person: neighbors[0],
+      },
+      {
+        id: 'm-flamingos',
+        title: 'Lake Nakuru',
+        sub: 'Rift Valley',
+        imageUrl: IMAGES.kenyaRiftFlamingos,
+        person: neighbors[1],
+      },
     ];
     return [...base, ...base];
   }, [neighbors]);
@@ -170,12 +212,13 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             <div className="flex items-center justify-center py-4">
               <div className="relative flex items-center justify-center">
                 <img
-                  src={IMAGES.kenyaBaoCoffeeTable}
-                  alt="Bao board and coffee"
+                  src={IMAGES.kenyaAcousticCowork}
+                  alt="Co-working over coffee and passionfruit juice"
                   width={256}
                   height={288}
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-32 h-36 object-cover rounded-xl shadow-md -rotate-6 border-2 border-white"
                 />
                 <img
@@ -185,15 +228,17 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                   height={320}
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-36 h-40 object-cover rounded-xl shadow-xl z-10 -ml-8 border-2 border-white"
                 />
                 <img
-                  src={IMAGES.kenyaKaruraWalk}
-                  alt="Karura Forest walk"
+                  src={IMAGES.kenyaElephantSanctuary}
+                  alt="Sheldrick elephant sanctuary visit"
                   width={256}
                   height={288}
                   loading="lazy"
                   decoding="async"
+                  referrerPolicy="no-referrer"
                   className="w-32 h-36 object-cover rounded-xl shadow-md rotate-6 -ml-8 border-2 border-white"
                 />
               </div>
@@ -281,8 +326,8 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
           >
             <div className="h-56 md:h-64 overflow-hidden">
               <SafeImage
-                src={IMAGES.placeK1Courtyard}
-                alt="Sunday craft market and shared tables in Parklands, Nairobi"
+                src={IMAGES.kenyaMuseumCourtyard}
+                alt="Neighbors talking over coffee and notebooks in a sunlit Kenyan courtyard"
                 width={1200}
                 height={896}
                 className="w-full h-full object-cover"

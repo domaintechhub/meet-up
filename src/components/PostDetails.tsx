@@ -695,6 +695,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({ onBack, onPublishNeigh
                       alt="Uploaded profile preview"
                       width={48}
                       height={48}
+                      referrerPolicy="no-referrer"
                       className="w-12 h-12 rounded-full object-cover object-top shrink-0 border border-light-outline-variant"
                     />
                   ) : (

@@ -292,6 +292,7 @@ export const NeighborsPage: React.FC = () => {
               <img
                 src={row.avatarUrl}
                 alt={row.name}
+                referrerPolicy="no-referrer"
                 className="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0"
               />
             ) : (
@@ -586,6 +587,7 @@ export const NeighborsPage: React.FC = () => {
                   <img
                     src={form.avatarUrl}
                     alt="Avatar preview"
+                    referrerPolicy="no-referrer"
                     className="w-12 h-12 rounded-full object-cover border border-light-outline-variant"
                   />
                 ) : (

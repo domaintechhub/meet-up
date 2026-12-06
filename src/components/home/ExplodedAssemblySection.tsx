@@ -161,8 +161,8 @@ export const StaggeredParallaxGallery: React.FC<StaggeredParallaxGalleryProps> =
           className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-md text-left cursor-pointer"
         >
           <SafeImage
-            src={IMAGES.placeArborKilimani}
-            alt="The Arbor Courtyard in Kilimani"
+            src={IMAGES.heroNairobiThirdplace}
+            alt="Sunlit Nairobi courtyard morning coffee table"
             width={800}
             height={860}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -181,15 +181,15 @@ export const StaggeredParallaxGallery: React.FC<StaggeredParallaxGalleryProps> =
           className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-lg text-left cursor-pointer"
         >
           <SafeImage
-            src={IMAGES.kenyaBaoCoffeeTable}
-            alt="Bao and coffee table in Westlands"
+            src={IMAGES.placeK1Courtyard}
+            alt="Sunday market courtyard meetup in Parklands"
             width={800}
             height={860}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
           <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
-            <p className="font-mono text-[11px] text-white/90">Westlands, Nairobi</p>
-            <p className="font-title text-title-md">Weekly Bao &amp; chess</p>
+            <p className="font-mono text-[11px] text-white/90">Parklands, Nairobi</p>
+            <p className="font-title text-title-md">Weekly Bao &amp; markets</p>
           </div>
         </motion.button>
 
@@ -201,8 +201,8 @@ export const StaggeredParallaxGallery: React.FC<StaggeredParallaxGalleryProps> =
           className="group relative aspect-[4/4.3] rounded-2xl overflow-hidden border border-light-outline-variant shadow-md text-left cursor-pointer"
         >
           <SafeImage
-            src={IMAGES.kenyaKaruraWalk}
-            alt="Shaded trail walk at Karura Forest"
+            src={IMAGES.placeKaruraRiverCafe}
+            alt="Wooden forest cafe deck at Karura River"
             width={800}
             height={860}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

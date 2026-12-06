@@ -1,8 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Sprout } from 'lucide-react';
-import authTerracottaPlants from '../assets/images/auth_terracotta_plants_1796415412077.jpg';
-import authWelcomeScene from '../assets/images/auth_welcome_scene_1796415410792.jpg';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
+  Sprout,
+} from 'lucide-react';
+import { IMAGES } from '../assets/images';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 
@@ -16,23 +24,65 @@ interface SignInLocationState {
   from?: string;
 }
 
+type AuthViewMode = 'signin' | 'forgot' | 'recovery';
+
+function formatAuthError(message: string): {
+  summary: string;
+  showRecoveryHint: boolean;
+} {
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid login credentials') || lower.includes('invalid_credentials')) {
+    return {
+      summary:
+        'Email or password did not match. Double-check your password, reset it below, resend your confirmation email, or sign up if you have not created an account here yet.',
+      showRecoveryHint: true,
+    };
+  }
+  if (lower.includes('email not confirmed')) {
+    return {
+      summary:
+        'Your email address has not been confirmed yet. Check your inbox (or spam folder) or resend the confirmation email below.',
+      showRecoveryHint: true,
+    };
+  }
+  return {
+    summary: message,
+    showRecoveryHint: false,
+  };
+}
+
 export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const initialState = location.state as SignInLocationState | null;
 
+  const [mode, setMode] = useState<AuthViewMode>(() => {
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hash.includes('type=recovery') ||
+        window.location.search.includes('mode=recovery'))
+    ) {
+      return 'recovery';
+    }
+    return 'signin';
+  });
+
   const [email, setEmail] = useState(initialState?.email ?? '');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResendingConfirmation, setIsResendingConfirmation] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [signupSuccessMessage, setSignupSuccessMessage] = useState<string | null>(
+  const [showRecoveryHint, setShowRecoveryHint] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(
     initialState?.fromSignup
-      ? 'Your account has been created. Please check your email and verify your address before logging in.'
+      ? 'Your account has been created. Please check your email and verify your address before signing in.'
       : null,
   );
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
-  const [plantsImgFailed, setPlantsImgFailed] = useState(false);
 
   useEffect(() => {
     const state = location.state as SignInLocationState | null;
@@ -40,34 +90,65 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       setEmail(state.email);
     }
     if (state?.fromSignup) {
-      setSignupSuccessMessage(
-        'Your account has been created. Please check your email and verify your address before logging in.',
+      setStatusMessage(
+        'Your account has been created. Please check your email and verify your address before signing in.',
       );
     }
   }, [location.state]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!supabase) return;
+    let mounted = true;
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setSignedInEmail(data.session?.user?.email ?? null);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      setSignedInEmail(session?.user?.email ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setMode('recovery');
+        setErrorMessage(null);
+        setStatusMessage('Choose a new password for your account.');
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
     if (!isValidEmail(trimmedEmail)) {
       setErrorMessage('Please enter a valid email address.');
+      setShowRecoveryHint(false);
       return;
     }
     if (!password) {
       setErrorMessage('Please enter your password.');
+      setShowRecoveryHint(false);
       return;
     }
     if (!supabase) {
       setErrorMessage(
-        'Supabase is not configured yet. Add your project URL in src/supabaseClient.js first.',
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
       );
+      setShowRecoveryHint(false);
       return;
     }
 
     setErrorMessage(null);
-    setSignupSuccessMessage(null);
+    setShowRecoveryHint(false);
+    setStatusMessage(null);
     setIsSubmitting(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -76,12 +157,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        const formatted = formatAuthError(error.message);
+        setErrorMessage(formatted.summary);
+        setShowRecoveryHint(formatted.showRecoveryHint);
         return;
       }
 
       if (!data.session) {
-        setErrorMessage('Check your email and confirm your account before logging in.');
+        setErrorMessage('Check your email and confirm your account before signing in.');
+        setShowRecoveryHint(true);
         return;
       }
 
@@ -95,6 +179,116 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!isValidEmail(trimmedEmail)) {
+      setErrorMessage('Please enter the email address for your account.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMessage('Supabase is not configured yet.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: `${window.location.origin}/login?mode=recovery`,
+      });
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+      setStatusMessage(
+        `If an account exists for ${trimmedEmail}, we sent a password reset link. Check your inbox and spam folder.`,
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to send reset email.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdatePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    if (newPassword.length < 6) {
+      setErrorMessage('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMessage('Supabase is not configured yet.');
+      return;
+    }
+
+    setErrorMessage(null);
+    setStatusMessage(null);
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+      onNotify?.('Password updated. You are signed in.', 'success');
+      navigate('/', { replace: true });
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to update password.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    if (isResendingConfirmation || !supabase) return;
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!isValidEmail(trimmedEmail)) {
+      setErrorMessage('Enter your email address above first so we can resend confirmation.');
+      return;
+    }
+
+    setIsResendingConfirmation(true);
+    setErrorMessage(null);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: trimmedEmail,
+        options: {
+          emailRedirectTo: `${window.location.origin}/login`,
+        },
+      });
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+      setShowRecoveryHint(false);
+      setStatusMessage(
+        `Confirmation link sent to ${trimmedEmail}. Open the link in your email, then sign in.`,
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not resend confirmation email.');
+    } finally {
+      setIsResendingConfirmation(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSignedInEmail(null);
+    setStatusMessage('Signed out.');
   };
 
   return (
@@ -122,18 +316,18 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
             </p>
           </div>
 
-          <div className="w-full max-w-[270px] aspect-square flex items-center justify-center">
+          <div className="w-full max-w-[300px] aspect-[4/3] rounded-xl overflow-hidden border border-light-outline-variant shadow-sm flex items-center justify-center bg-light-surface-container">
             {welcomeImgFailed ? (
-              <div className="w-48 h-48 rounded-full bg-light-surface-container flex items-center justify-center text-light-tertiary">
+              <div className="w-full h-full flex items-center justify-center text-light-tertiary">
                 <Sprout className="w-16 h-16" aria-hidden="true" />
               </div>
             ) : (
               <img
-                src={authWelcomeScene}
-                alt="Neighbor watering potted plants in warm terracotta pots"
+                src={IMAGES.kenyaChaiTable}
+                alt="Kenyan friends sharing masala chai, mandazi, and coffee at a sunlit veranda table"
                 referrerPolicy="no-referrer"
                 onError={() => setWelcomeImgFailed(true)}
-                className="w-full h-full object-contain mix-blend-multiply select-none pointer-events-none"
+                className="w-full h-full object-cover select-none pointer-events-none"
               />
             )}
           </div>
@@ -155,112 +349,325 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                 Hello! Welcome to ThirdPlace
               </p>
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                Sign in to your account
+                {mode === 'forgot'
+                  ? 'Reset your password'
+                  : mode === 'recovery'
+                    ? 'Choose a new password'
+                    : 'Sign in to your account'}
               </h1>
             </div>
 
-            {signupSuccessMessage && (
-              <p
-                role="status"
-                className="font-body text-body-sm text-light-tertiary bg-light-surface-container-low border border-light-tertiary/35 rounded-lg px-3.5 py-2.5 flex items-start gap-2.5"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{signupSuccessMessage}</span>
-              </p>
-            )}
-
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">E-mail</span>
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (errorMessage) setErrorMessage(null);
-                  }}
-                  placeholder="Your e-mail here"
-                  className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">Password</span>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    placeholder="Your password here"
-                    className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
-                  />
+            {signedInEmail && mode === 'signin' && (
+              <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3">
+                <p className="font-body text-body-sm text-light-on-surface">
+                  Signed in as <span className="font-mono text-light-tertiary">{signedInEmail}</span>.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/"
+                    className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary font-label text-label-md"
+                  >
+                    Continue to site
+                  </Link>
                   <button
                     type="button"
                     data-no-glass="true"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    onClick={() => void handleSignOut()}
+                    className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer"
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="w-4 h-4" aria-hidden="true" />
-                    )}
+                    Switch account
                   </button>
                 </div>
-              </label>
-
-              <div className="pt-3 flex flex-col items-center gap-3">
-                <button
-                  type="submit"
-                  data-no-glass="true"
-                  disabled={isSubmitting}
-                  className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
-                >
-                  {isSubmitting ? 'Signing in...' : 'Sign in'}
-                </button>
-
-                {errorMessage && (
-                  <p
-                    role="alert"
-                    className="w-full font-body text-body-sm text-light-error bg-light-error-container/50 border border-light-error/30 rounded-md px-3 py-2 flex items-start gap-2"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{errorMessage}</span>
-                  </p>
-                )}
-
-                <p className="font-body text-body-sm text-light-on-surface-variant text-center">
-                  Don&apos;t have an account?{' '}
-                  <Link
-                    to="/signup"
-                    className="font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
-                  >
-                    Sign up
-                  </Link>
-                </p>
               </div>
-            </form>
-          </div>
+            )}
 
-          <div className="w-full flex justify-center pt-1">
-            {plantsImgFailed ? null : (
-              <img
-                src={authTerracottaPlants}
-                alt="Potted green plants in patterned terracotta pots"
-                referrerPolicy="no-referrer"
-                onError={() => setPlantsImgFailed(true)}
-                className="w-36 sm:w-44 h-auto object-contain mix-blend-multiply select-none pointer-events-none"
-              />
+            {statusMessage && (
+              <div
+                role="status"
+                className="font-body text-body-sm text-light-tertiary bg-light-surface-container-low border border-light-tertiary/35 rounded-lg px-3.5 py-2.5 flex flex-col gap-2"
+              >
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{statusMessage}</span>
+                </div>
+                {mode === 'signin' && email.trim() && (
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    disabled={isResendingConfirmation}
+                    onClick={() => void handleResendConfirmation()}
+                    className="self-start ml-6 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                  >
+                    {isResendingConfirmation ? 'Sending...' : 'Resend confirmation email'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {mode === 'signin' && (
+              <form onSubmit={handleSignInSubmit} noValidate className="flex flex-col gap-5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errorMessage) {
+                        setErrorMessage(null);
+                        setShowRecoveryHint(false);
+                      }
+                    }}
+                    placeholder="Your e-mail here"
+                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                  />
+                </label>
+
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="signin-password"
+                      className="font-label text-label-md text-light-on-surface"
+                    >
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => {
+                        setMode('forgot');
+                        setErrorMessage(null);
+                        setShowRecoveryHint(false);
+                        setStatusMessage(null);
+                      }}
+                      className="font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      id="signin-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (errorMessage) {
+                          setErrorMessage(null);
+                          setShowRecoveryHint(false);
+                        }
+                      }}
+                      placeholder="Your password here"
+                      className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                    />
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-3 flex flex-col items-center gap-3">
+                  <button
+                    type="submit"
+                    data-no-glass="true"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
+                  >
+                    {isSubmitting ? 'Signing in...' : 'Sign in'}
+                  </button>
+
+                  {errorMessage && (
+                    <div
+                      role="alert"
+                      className="w-full font-body text-body-sm text-light-error bg-light-error-container/50 border border-light-error/30 rounded-md px-3 py-2.5 flex flex-col gap-2"
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{errorMessage}</span>
+                      </div>
+                      {showRecoveryHint && (
+                        <div className="flex flex-wrap items-center gap-3 pl-6 pt-0.5">
+                          <button
+                            type="button"
+                            data-no-glass="true"
+                            onClick={() => {
+                              setMode('forgot');
+                              setErrorMessage(null);
+                              setShowRecoveryHint(false);
+                            }}
+                            className="inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Reset password</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-no-glass="true"
+                            disabled={isResendingConfirmation}
+                            onClick={() => void handleResendConfirmation()}
+                            className="inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                          >
+                            <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {isResendingConfirmation ? 'Sending...' : 'Resend confirmation'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="font-body text-body-sm text-light-on-surface-variant text-center">
+                    Don&apos;t have an account?{' '}
+                    <Link
+                      to="/signup"
+                      className="font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                    >
+                      Sign up
+                    </Link>
+                  </p>
+                </div>
+              </form>
+            )}
+
+            {mode === 'forgot' && (
+              <form onSubmit={handleForgotPasswordSubmit} noValidate className="flex flex-col gap-5">
+                <p className="font-body text-body-md text-light-on-surface-variant text-center">
+                  Enter the email address for your ThirdPlace account and we&apos;ll send a link to
+                  set a new password.
+                </p>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Your e-mail here"
+                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                  />
+                </label>
+
+                <div className="pt-2 flex flex-col items-center gap-3">
+                  <button
+                    type="submit"
+                    data-no-glass="true"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
+                  >
+                    {isSubmitting ? 'Sending link...' : 'Send reset link'}
+                  </button>
+
+                  {errorMessage && (
+                    <p
+                      role="alert"
+                      className="w-full font-body text-body-sm text-light-error bg-light-error-container/50 border border-light-error/30 rounded-md px-3 py-2 flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMessage}</span>
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={() => {
+                      setMode('signin');
+                      setErrorMessage(null);
+                      setStatusMessage(null);
+                    }}
+                    className="font-label text-label-md text-light-on-surface underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
+                  >
+                    Back to sign in
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {mode === 'recovery' && (
+              <form onSubmit={handleUpdatePasswordSubmit} noValidate className="flex flex-col gap-5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    New password
+                  </span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="At least 6 characters"
+                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Confirm new password
+                  </span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={confirmNewPassword}
+                    onChange={(e) => {
+                      setConfirmNewPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Confirm new password"
+                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                  />
+                </label>
+
+                <div className="pt-2 flex flex-col items-center gap-3">
+                  <button
+                    type="submit"
+                    data-no-glass="true"
+                    disabled={isSubmitting}
+                    className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
+                  >
+                    {isSubmitting ? 'Saving...' : 'Update password'}
+                  </button>
+
+                  {errorMessage && (
+                    <p
+                      role="alert"
+                      className="w-full font-body text-body-sm text-light-error bg-light-error-container/50 border border-light-error/30 rounded-md px-3 py-2 flex items-start gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      <span>{errorMessage}</span>
+                    </p>
+                  )}
+                </div>
+              </form>
             )}
           </div>
+
+          <div className="pt-2" />
         </section>
       </div>
     </main>

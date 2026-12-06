@@ -42,7 +42,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     subtitle: 'Nyeri AA pour-overs, cardamom masala chai, and relaxed garden tables.',
     description:
       'Meet a neighbor for 45 minutes over freshly roasted Kenyan beans or spiced dawa tea. No networking decks or awkward pitches, just unhurried conversation at bright courtyard cafes.',
-    imageUrl: IMAGES.placeArborKilimani,
+    imageUrl: IMAGES.kenyaChaiTable,
     typicalDuration: '45–60 min',
     typicalBudget: 'KES 350–650 (pay your own cup)',
     bestHours: '10:00 AM – 4:30 PM',
@@ -119,7 +119,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     subtitle: 'Focused two-hour laptop sessions followed by shared lunch, chai, or coastal coffee.',
     description:
       'Work alongside remote engineers, designers, writers, and students at quiet neighborhood cafes with dependable Wi-Fi and plug points, then close laptops for a real lunch chat.',
-    imageUrl: IMAGES.neighborAmina,
+    imageUrl: IMAGES.kenyaAcousticCowork,
     typicalDuration: '2 hrs focus + 30 min break',
     typicalBudget: 'Free seat (order coffee or lunch)',
     bestHours: '9:30 AM – 1:30 PM or 2:00 PM – 4:30 PM',
@@ -213,7 +213,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Independent bookshops, acacia lawns, and Oloolua mornings',
     description:
       'Unhurried weekend mornings among tall acacia trees, local bookshops, and open-air lawns. Ideal for slow East African fiction swaps, garden espresso, and peaceful forest trails.',
-    imageUrl: IMAGES.placeArboretumNairobi,
+    imageUrl: IMAGES.kenyaBookshopReading,
     bestHours: '9:30 AM – 1:00 PM',
     gettingAround: 'Along Langata Rd, Karen Rd, and Ngong–Karen link roads.',
     vibeNotes: [
@@ -235,7 +235,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Coastal kahawa tungu, quiet laptop mornings, and ocean-breeze walks',
     description:
       'Blend productive morning co-working near Links Road with golden-hour walks along Nyali Beach Boardwalk or hop across Nyali Bridge into Mombasa Old Town for spiced kahawa tungu.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.kenyaAcousticCowork,
     bestHours: '9:30 AM – 12:30 PM & 4:30 PM – 6:30 PM',
     gettingAround: 'Connected via Links Rd, 1st Ave Nyali, and Nyali Bridge toward Old Town.',
     vibeNotes: [
@@ -279,7 +279,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'National museums, historic towers, city parks, and central markets',
     description:
       'Nairobi’s civic core links Museum Hill, City Square, and Nairobi City Park with easy matatu and SGR access. Ideal for heritage museum mornings, quiet reading at the central library, and afternoon walks past KICC.',
-    imageUrl: IMAGES.heroNairobiThirdplace,
+    imageUrl: IMAGES.kenyaMuseumCourtyard,
     bestHours: '9:30 AM – 4:30 PM',
     gettingAround: 'Walkable between Moi Avenue, Museum Hill, and Uhuru Park via Uhuru Highway and Kenyatta Ave.',
     vibeNotes: [
@@ -301,7 +301,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Carved Swahili doors, Fort Jesus heritage, and spiced kahawa tungu',
     description:
       'Centuries of Indian Ocean maritime trade come alive along the narrow coral-stone alleys of Mombasa Island. Pair an afternoon walk past Fort Jesus and carved wooden balconies with fresh halwa and kahawa tungu.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.kenyaHeritageFort,
     bestHours: '4:00 PM – 6:30 PM',
     gettingAround: 'Easy tuk-tuk or walking routes from Ndia Kuu Rd, Fort Jesus, and Likoni Ferry.',
     vibeNotes: [
@@ -323,7 +323,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Flamingo soda lakes, Menengai Crater views, and highland coffee',
     description:
       'Set in the heart of the Great Rift Valley, Nakuru pairs sunlit Milimani verandas with quick access to Lake Nakuru National Park, Menengai Crater rim hikes, and geothermal lakes across the valley floor.',
-    imageUrl: IMAGES.placeArborKilimani,
+    imageUrl: IMAGES.kenyaRiftFlamingos,
     bestHours: '8:00 AM – 11:30 AM & 4:00 PM – 6:00 PM',
     gettingAround: 'Centered around Milimani, Kenyatta Ave, and Menengai Crater Rd.',
     vibeNotes: [
@@ -345,7 +345,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Highland running trails, cypress forests, and cool morning tea',
     description:
       'Kenya’s highland athletics capital sits in Uasin Gishu, offering crisp morning air, Kaptagat forest trails, and easy weekend day trips toward Mount Elgon and Saiwa Swamp.',
-    imageUrl: IMAGES.placeKaruraRiverCafe,
+    imageUrl: IMAGES.kenyaKaruraWalk,
     bestHours: '7:30 AM – 11:00 AM',
     gettingAround: 'Accessible via Eldoret–Kaptagat Rd, Elgon View, and Uganda Rd.',
     vibeNotes: [
@@ -366,7 +366,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'White coral sands, turquoise lagoons, dhows, and kitesurf winds',
     description:
       'Stretching along Kenya’s South Coast in Kwale County, Diani blends calm reef-sheltered swimming with kitesurfing, sunset dhow sails, and quick inland trips to Shimba Hills and Mwaluganje.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.kenyaCoastDiani,
     bestHours: '7:00 AM – 10:30 AM & 4:00 PM – 6:30 PM',
     gettingAround: 'Tuk-tuks and matatus run continuously along Diani Beach Rd and from Ukunda Airstrip.',
     vibeNotes: [
@@ -409,7 +409,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Marine park coral gardens, ancient Gedi ruins, and coastal breezes',
     description:
       'A historic north-coast resort town blending Italian-Kenyan cafe culture with pristine coral gardens at Malindi Marine National Park and the 10th-century Swahili stone ruins of Gedi.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.kenyaHeritageFort,
     bestHours: '8:30 AM – 12:00 PM & 4:00 PM – 6:00 PM',
     gettingAround: 'Tuk-tuks connect Malindi town, Marine Park beaches, and the Mombasa–Malindi highway toward Gedi.',
     vibeNotes: [
@@ -431,7 +431,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Sea turtle nesting bays, mangrove creeks, and coastal dry forest',
     description:
       'Set beside a protected marine park and Mida Creek mangroves, Watamu draws swimmers, paddleboarders, and birdwatchers to quiet coves and the rare coastal woodland of Arabuko Sokoke.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.kenyaAcousticCowork,
     bestHours: '7:30 AM – 11:30 AM & 4:00 PM – 6:00 PM',
     gettingAround: 'Easy tuk-tuk and boda hops between Watamu village, Turtle Bay, Mida Creek, and Arabuko Sokoke.',
     vibeNotes: [
@@ -453,7 +453,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Breezy creek beaches, Mnarani ruins, and sacred Mijikenda forests',
     description:
       'Framed by a deep coastal creek between Mombasa and Malindi, Kilifi offers calm beaches, 14th-century Mnarani Swahili ruins, and access to sacred Mijikenda Kaya forests.',
-    imageUrl: IMAGES.placeOldtownMombasa,
+    imageUrl: IMAGES.placeArboretumNairobi,
     bestHours: '9:00 AM – 12:00 PM & 4:30 PM – 6:30 PM',
     gettingAround: 'Located along the B8 coastal highway with tuk-tuks linking Bofa Beach, Kilifi Bridge, and Rabai.',
     vibeNotes: [
@@ -475,7 +475,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Freshwater lake shores, Hell’s Gate gorges, and Mount Longonot hikes',
     description:
       'Just northwest of Nairobi down the Rift escarpment, Naivasha is a weekend favorite for lakeside birding, cycling past zebras in Hell’s Gate National Park, and climbing Mount Longonot’s crater rim.',
-    imageUrl: IMAGES.placeDungaKisumu,
+    imageUrl: IMAGES.kenyaHellsGateCycling,
     bestHours: '7:30 AM – 11:30 AM & 4:30 PM – 6:30 PM',
     gettingAround: 'Accessible via the Nairobi–Nakuru highway and Moi South Lake Rd around Lake Naivasha.',
     vibeNotes: [
@@ -497,7 +497,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Equator mornings, Mount Kenya north slopes, and wildlife conservancies',
     description:
       'Sitting right on the equator beneath Mount Kenya’s jagged peaks, Nanyuki is the springboard to Ngare Ndare Forest, Ol Pejeta Conservancy, and community-led wildlife landscapes across Laikipia.',
-    imageUrl: IMAGES.kenyaKaruraWalk,
+    imageUrl: IMAGES.kenyaElephantSanctuary,
     bestHours: '8:00 AM – 12:00 PM',
     gettingAround: 'Connected via the A2 Nyeri–Nanyuki highway and domestic flights to Nanyuki Airstrip.',
     vibeNotes: [
@@ -519,7 +519,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Highland coffee estates, Aberdare mist forests, and waterfalls',
     description:
       'Nestled between Mount Kenya and the Aberdare Range, Nyeri is rich in Kenyan AA coffee estates, cool tea hills, historic Outspan roots, and misty mountain waterfalls.',
-    imageUrl: IMAGES.placeKaruraRiverCafe,
+    imageUrl: IMAGES.kenyaChaiTable,
     bestHours: '8:30 AM – 3:30 PM',
     gettingAround: 'Reached via the A2 highway north from Nairobi through Karatina and Nyeri town.',
     vibeNotes: [
@@ -541,7 +541,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Gateway to the Maasai Mara plains and Maasai cultural heritage',
     description:
       'Narok is the bustling Rift Valley gateway town leading out to the Maasai Mara National Reserve, known for Maasai markets, warm nyama choma stops, and Great Migration departures.',
-    imageUrl: IMAGES.heroNairobiThirdplace,
+    imageUrl: IMAGES.kenyaMaasaiMaraPlains,
     bestHours: '8:00 AM – 4:00 PM',
     gettingAround: 'Located along the B3 highway west from Mai Mahiu toward Sekenani and Talek gates.',
     vibeNotes: [
@@ -562,7 +562,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Rolling emerald tea estates, misty mornings, and birding trails',
     description:
       'Famous across Kenya for its sweeping green tea plantations and fresh highland rains, Kericho offers peaceful estate walks, farm-fresh milky tea tastings, and forest birdwatching.',
-    imageUrl: IMAGES.placeArboretumNairobi,
+    imageUrl: IMAGES.kenyaHighlandsTea,
     bestHours: '8:30 AM – 12:30 PM',
     gettingAround: 'Sits along the B1 Nakuru–Kisumu highway with easy local transport around tea estates.',
     vibeNotes: [
@@ -604,7 +604,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Boardwalk swamp trails, Mount Elgon caves, and bustling western markets',
     description:
       'Centered in fertile Trans-Nzoia between Cherangani Hills and Mount Elgon, Kitale is the base for walking the tree-house boardwalks of Saiwa Swamp and exploring Mount Elgon’s Kitum Cave.',
-    imageUrl: IMAGES.placeKaruraRiverCafe,
+    imageUrl: IMAGES.kenyaSavannaWildlife,
     bestHours: '8:00 AM – 12:00 PM',
     gettingAround: 'Reached from Eldoret via the A1 highway, with local links to Saiwa Swamp and Endebess.',
     vibeNotes: [
@@ -668,7 +668,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'UNESCO 16th-century dry-stone enclosures and Lake Victoria shores',
     description:
       'In southwestern Kenya near the Lake Victoria basin, Migori is home to Thimlich Ohinga, Kenya’s largest and best-preserved dry-stone walled archaeological settlement.',
-    imageUrl: IMAGES.placeArborKilimani,
+    imageUrl: IMAGES.kenyaMuseumCourtyard,
     bestHours: '9:00 AM – 4:00 PM',
     gettingAround: 'Located along the A1 Kisii–Isebania highway, with local roads westward to Thimlich Ohinga.',
     vibeNotes: [
@@ -688,7 +688,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Scenic hill views, Ol Donyo Sabuk hikes, and easy Nairobi day trips',
     description:
       'Just southeast of Nairobi, Machakos is a lively historic hill town known for sweeping Mua and Iveti ridge vistas and nearby hikes up flat-topped Ol Donyo Sabuk.',
-    imageUrl: IMAGES.kenyaKaruraWalk,
+    imageUrl: IMAGES.kenyaHellsGateCycling,
     bestHours: '8:30 AM – 4:30 PM',
     gettingAround: 'Under 90 minutes from Nairobi via Mombasa Rd and the Machakos turnoff.',
     vibeNotes: [
@@ -709,7 +709,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Gateway to the Jade Sea, fossil beds, and volcanic lake islands',
     description:
       'The northern hub of Turkana County bridges desert landscapes with Lake Turkana, the world’s largest permanent desert lake, and the UNESCO World Heritage fossil and island parks of Sibiloi and Central Island.',
-    imageUrl: IMAGES.placeDungaKisumu,
+    imageUrl: IMAGES.kenyaRiftFlamingos,
     bestHours: '7:00 AM – 10:30 AM & 4:30 PM – 6:30 PM',
     gettingAround: 'Reached via domestic flights to Lodwar Airstrip or overland expeditions; verify local logistics.',
     vibeNotes: [
@@ -731,7 +731,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Highland coffee slopes, Imenti forest, and untamed Meru rivers',
     description:
       'On the fertile northeastern slopes of Mount Kenya, Meru pairs lush coffee and miraa farming hills with wild, river-crossed Meru National Park and adjacent Bisanadi Reserve.',
-    imageUrl: IMAGES.placeKaruraRiverCafe,
+    imageUrl: IMAGES.kenyaElephantSanctuary,
     bestHours: '8:00 AM – 4:00 PM',
     gettingAround: 'Reached via the scenic Embu–Meru or Nanyuki–Meru highways.',
     vibeNotes: [
@@ -752,7 +752,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Misty volcanic crater forest rising above northern deserts',
     description:
       'A surprising green mountain oasis in northern Kenya, Marsabit is famous for its forested volcanic craters, Lake Paradise, and rich Cushitic pastoralist culture.',
-    imageUrl: IMAGES.placeArboretumNairobi,
+    imageUrl: IMAGES.kenyaHighlandsTea,
     bestHours: '7:30 AM – 11:30 AM',
     gettingAround: 'Connected via the A2 Isiolo–Moyale highway; verify local travel conditions before heading north.',
     vibeNotes: [
@@ -772,7 +772,7 @@ export const CITY_GUIDES: CityGuide[] = [
     tagline: 'Crossroads to Samburu, Buffalo Springs, and Lewa conservancy',
     description:
       'Where central Kenya’s highlands meet the arid northern frontier, Isiolo is the main hub for reaching Lewa Wildlife Conservancy, Buffalo Springs, and Samburu National Reserve.',
-    imageUrl: IMAGES.heroNairobiThirdplace,
+    imageUrl: IMAGES.kenyaMaasaiMaraPlains,
     bestHours: '8:00 AM – 4:00 PM',
     gettingAround: 'Located at the end of the paved A2 highway north of Nanyuki with flights into Isiolo Airport.',
     vibeNotes: [

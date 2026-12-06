@@ -53,7 +53,7 @@ const JournalLeftPage: React.FC<{
         className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-black/15 via-black/5 to-transparent z-10"
       />
 
-      {/* Top Metadata & Mini Tilted Polaroid Scrapbook Accent */}
+      {/* Top Metadata & Category Stamp */}
       <div className="relative z-[1] flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-wider text-light-tertiary truncate">
@@ -64,19 +64,9 @@ const JournalLeftPage: React.FC<{
           </span>
         </div>
 
-        {place.imageUrl && (
-          <div className="hidden sm:block w-16 h-16 md:w-20 md:h-20 bg-white p-1 pb-3 rounded-[4px] shadow-md -rotate-3 shrink-0 border border-black/5">
-            <SafeImage
-              src={place.imageUrl}
-              alt=""
-              width={160}
-              height={160}
-              eager
-              wrapperClassName="w-full h-full overflow-hidden rounded-[2px] bg-light-surface-container"
-              className="w-full h-full object-cover rounded-[2px]"
-            />
-          </div>
-        )}
+        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md border border-[#DDC0BA] bg-white/80 font-mono text-[10px] text-[#56423D] shrink-0">
+          {place.category}
+        </span>
       </div>
 
       {/* Main Journal Note */}
@@ -382,6 +372,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                       height={410}
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover opacity-80"
                     />
                   ) : (
@@ -415,6 +406,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                       height={410}
                       loading="lazy"
                       decoding="async"
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
                   ) : (

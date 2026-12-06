@@ -23,6 +23,7 @@ import {
   matchesKidsFilter,
   TierFilterOption,
 } from '../lib/placeInfo';
+import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -194,12 +195,13 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
 
   const filteredTables = useMemo(() => {
-    return baseFilteredTables.filter((item) => {
+    const matched = baseFilteredTables.filter((item) => {
       const matchesKids = matchesKidsFilter(item, selectedKids);
       const matchesTier = selectedTier === 'all' || item.priceTier === selectedTier;
       const matchesContact = !onlyOfficialContact || hasOfficialContactInfo(item);
       return matchesKids && matchesTier && matchesContact;
     });
+    return dedupeTableCardsForDisplay(matched);
   }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
 
   const hasFilters =

@@ -278,10 +278,404 @@ export const INITIAL_NEIGHBORS: Neighbor[] = SEED_NEIGHBORS;
 
 type SeedOpenTableInput = Omit<OpenTable, 'createdAtIso' | 'status' | 'isOwnTable'>;
 
+function hashPlaceId(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function pickFromPool(id: string, pool: readonly string[]): string {
+  return pool[hashPlaceId(id) % pool.length];
+}
+
+const SAVANNA_POOL = [
+  IMAGES.kenyaMaasaiMaraPlains,
+  IMAGES.kenyaSavannaWildlife,
+  IMAGES.kenyaElephantSanctuary,
+] as const;
+
+const FOREST_TRAIL_POOL = [
+  IMAGES.kenyaKaruraWalk,
+  IMAGES.placeArboretumNairobi,
+  IMAGES.kenyaHighlandsTea,
+  IMAGES.placeKaruraRiverCafe,
+  IMAGES.kenyaHellsGateCycling,
+] as const;
+
+const RIFT_WATER_POOL = [
+  IMAGES.kenyaRiftFlamingos,
+  IMAGES.kenyaHellsGateCycling,
+  IMAGES.placeDungaKisumu,
+] as const;
+
+const COAST_POOL = [
+  IMAGES.kenyaCoastDiani,
+  IMAGES.placeOldtownMombasa,
+  IMAGES.kenyaHeritageFort,
+] as const;
+
+const HERITAGE_POOL = [
+  IMAGES.kenyaMuseumCourtyard,
+  IMAGES.kenyaHeritageFort,
+  IMAGES.placeOldtownMombasa,
+  IMAGES.heroNairobiThirdplace,
+  IMAGES.placeK1Courtyard,
+] as const;
+
+const CAFE_CHAI_POOL = [
+  IMAGES.kenyaChaiTable,
+  IMAGES.placeArborKilimani,
+  IMAGES.kenyaBaoCoffeeTable,
+  IMAGES.kenyaAcousticCowork,
+  IMAGES.kenyaBookshopReading,
+  IMAGES.heroNairobiThirdplace,
+  IMAGES.kenyaMuseumCourtyard,
+  IMAGES.placeKaruraRiverCafe,
+] as const;
+
+const MARKET_MUSIC_POOL = [
+  IMAGES.placeK1Courtyard,
+  IMAGES.heroNairobiThirdplace,
+  IMAGES.kenyaMuseumCourtyard,
+  IMAGES.kenyaBaoCoffeeTable,
+  IMAGES.placeDungaKisumu,
+] as const;
+
+const EXACT_PLACE_IMAGES: Record<string, string> = {
+  'nairobi-national-park': IMAGES.kenyaSavannaWildlife,
+  'giraffe-centre': IMAGES.kenyaKaruraWalk,
+  'david-sheldrick-wildlife-trust': IMAGES.kenyaElephantSanctuary,
+  'bomas-of-kenya': IMAGES.heroNairobiThirdplace,
+  'nairobi-national-museum': IMAGES.kenyaMuseumCourtyard,
+  'fort-jesus': IMAGES.kenyaHeritageFort,
+  'kisumu-impala-sanctuary': IMAGES.placeDungaKisumu,
+  'lake-nakuru-national-park': IMAGES.kenyaRiftFlamingos,
+  'aberdare-national-park': IMAGES.kenyaHighlandsTea,
+  'amboseli-national-park': IMAGES.kenyaMaasaiMaraPlains,
+  'arabuko-sokoke-national-park': IMAGES.placeArboretumNairobi,
+  'central-island-national-park': IMAGES.kenyaRiftFlamingos,
+  'chyulu-hills-national-park': IMAGES.kenyaKaruraWalk,
+  'hells-gate-national-park': IMAGES.kenyaHellsGateCycling,
+  'kakamega-forest-national-reserve': IMAGES.placeKaruraRiverCafe,
+  'kisite-mpunguti-marine-national-park': IMAGES.kenyaCoastDiani,
+  'kora-national-park': IMAGES.kenyaSavannaWildlife,
+  'maasai-mara-national-reserve': IMAGES.kenyaMaasaiMaraPlains,
+  'malindi-marine-national-park': IMAGES.kenyaCoastDiani,
+  'malka-mari-national-park': IMAGES.kenyaHellsGateCycling,
+  'marsabit-national-park': IMAGES.kenyaHighlandsTea,
+  'meru-national-park': IMAGES.kenyaSavannaWildlife,
+  'mombasa-marine-national-park': IMAGES.placeOldtownMombasa,
+  'mount-elgon-national-park': IMAGES.kenyaKaruraWalk,
+  'mount-kenya-national-park': IMAGES.kenyaHighlandsTea,
+  'mount-longonot-national-park': IMAGES.kenyaHellsGateCycling,
+  'ol-donyo-sabuk-national-park': IMAGES.placeArboretumNairobi,
+  'ruma-national-park': IMAGES.kenyaMaasaiMaraPlains,
+  'samburu-national-reserve': IMAGES.kenyaElephantSanctuary,
+  'tsavo-east-national-park': IMAGES.kenyaElephantSanctuary,
+  'tsavo-west-national-park': IMAGES.kenyaMaasaiMaraPlains,
+  'watamu-marine-national-park': IMAGES.kenyaCoastDiani,
+  'ol-pejeta-conservancy': IMAGES.kenyaSavannaWildlife,
+  'lewa-wildlife-conservancy': IMAGES.kenyaMaasaiMaraPlains,
+  'karen-blixen-museum': IMAGES.kenyaBookshopReading,
+  'nairobi-international-book-fair': IMAGES.kenyaBookshopReading,
+  'rift-valley-book-fair': IMAGES.kenyaMuseumCourtyard,
+  'pallet-cafe': IMAGES.kenyaAcousticCowork,
+  'connect-coffee-roasters': IMAGES.kenyaAcousticCowork,
+  'spring-valley-coffee': IMAGES.kenyaBookshopReading,
+  'tin-roof-cafe': IMAGES.placeArborKilimani,
+  'artcaffe-westgate': IMAGES.kenyaBaoCoffeeTable,
+  'cafesserie-nyali': IMAGES.placeOldtownMombasa,
+  'tea-coffee-estate-tour': IMAGES.kenyaHighlandsTea,
+  'mountain-biking-kenya': IMAGES.kenyaHellsGateCycling,
+  'rock-climbing-kenya': IMAGES.kenyaHighlandsTea,
+};
+
+function resolvePlacePool(input: SeedOpenTableInput): readonly string[] {
+  const exact = EXACT_PLACE_IMAGES[input.id];
+  if (exact) return [exact];
+
+  const key = `${input.id} ${input.placeName} ${input.city} ${input.area}`.toLowerCase();
+
+  if (key.includes('sheldrick') || key.includes('elephant')) {
+    return [IMAGES.kenyaElephantSanctuary, IMAGES.kenyaSavannaWildlife, IMAGES.kenyaMaasaiMaraPlains];
+  }
+  if (key.includes('book-fair') || key.includes('bookshop') || key.includes('reading') || key.includes('university-of-nairobi')) {
+    return [IMAGES.kenyaBookshopReading, IMAGES.kenyaAcousticCowork, IMAGES.kenyaMuseumCourtyard];
+  }
+  if (key.includes('hells-gate') || key.includes('mountain-biking') || key.includes('rock-climbing') || key.includes('menengai')) {
+    return [IMAGES.kenyaHellsGateCycling, IMAGES.kenyaRiftFlamingos, IMAGES.kenyaHighlandsTea];
+  }
+  if (key.includes('karura')) return [IMAGES.placeKaruraRiverCafe, IMAGES.kenyaKaruraWalk];
+  if (key.includes('arboretum')) return [IMAGES.placeArboretumNairobi, IMAGES.kenyaKaruraWalk];
+  if (key.includes('arbor courtyard')) return [IMAGES.placeArborKilimani, IMAGES.kenyaChaiTable];
+  if (key.includes('k1 clubhouse') || key.includes('k1 courtyard') || key.includes('k1-flea')) {
+    return [IMAGES.placeK1Courtyard, IMAGES.heroNairobiThirdplace];
+  }
+  if (key.includes('westgate') || key.includes('bao')) {
+    return [IMAGES.kenyaBaoCoffeeTable, IMAGES.placeArborKilimani, IMAGES.kenyaAcousticCowork];
+  }
+
+  if (
+    key.includes('dunga') ||
+    key.includes('kisumu') ||
+    key.includes('mfangano') ||
+    key.includes('rusinga') ||
+    key.includes('tilapia') ||
+    ((input.city === 'Kisumu' || input.city === 'Homa Bay') && input.category === 'Lakeside & Coast')
+  ) {
+    return [IMAGES.placeDungaKisumu, IMAGES.kenyaRiftFlamingos, IMAGES.kenyaCoastDiani];
+  }
+
+  if (
+    key.includes('kahawa') ||
+    key.includes('oldtown') ||
+    key.includes('jahazi') ||
+    key.includes('halwa') ||
+    key.includes('mahamri')
+  ) {
+    return [IMAGES.placeOldtownMombasa, IMAGES.kenyaHeritageFort, IMAGES.kenyaCoastDiani];
+  }
+
+  if (
+    key.includes('fort-jesus') ||
+    key.includes('gedi') ||
+    key.includes('mnarani') ||
+    key.includes('swahili-house') ||
+    key.includes('lamu-old-town') ||
+    key.includes('lamu-museum') ||
+    key.includes('lamu-cultural') ||
+    key.includes('maulid') ||
+    key.includes('idd-ul-fitr') ||
+    key.includes('thimlich') ||
+    key.includes('jumba') ||
+    key.includes('takwa') ||
+    key.includes('rabai') ||
+    key.includes('museum') ||
+    key.includes('gallery') ||
+    key.includes('kicc') ||
+    key.includes('uhuru-gardens') ||
+    key.includes('archives') ||
+    key.includes('bomas') ||
+    key.includes('madaraka') ||
+    key.includes('mashujaa') ||
+    key.includes('jamhuri') ||
+    key.includes('city-walking-tour') ||
+    key.includes('kongonis') ||
+    key.includes('national-theatre')
+  ) {
+    return HERITAGE_POOL;
+  }
+
+  if (
+    key.includes('diani') ||
+    key.includes('watamu') ||
+    key.includes('malindi') ||
+    key.includes('kilifi') ||
+    key.includes('nyali') ||
+    key.includes('bamburi') ||
+    key.includes('shanzu') ||
+    key.includes('silversands') ||
+    key.includes('tiwi') ||
+    key.includes('galu') ||
+    key.includes('shela') ||
+    key.includes('manda') ||
+    key.includes('pate') ||
+    key.includes('marine') ||
+    key.includes('kisite') ||
+    key.includes('kiunga') ||
+    key.includes('reef') ||
+    key.includes('snorkel') ||
+    key.includes('scuba') ||
+    key.includes('kite') ||
+    key.includes('windsurf') ||
+    key.includes('sailing') ||
+    key.includes('dhow') ||
+    key.includes('sport-fishing') ||
+    key.includes('whitesands') ||
+    key.includes('baobab-beach') ||
+    key.includes('lamu-serena') ||
+    key.includes('mombasa-serena') ||
+    key.includes('madafu') ||
+    key.includes('samaki') ||
+    key.includes('seafood') ||
+    input.city === 'Kwale' ||
+    input.city === 'Diani' ||
+    input.city === 'Watamu' ||
+    input.city === 'Malindi' ||
+    ((input.city === 'Lamu' || input.city === 'Mombasa' || input.city === 'Kilifi') &&
+      input.category === 'Lakeside & Coast')
+  ) {
+    return COAST_POOL;
+  }
+
+  if (
+    key.includes('lake-nakuru') ||
+    key.includes('lake-bogoria') ||
+    key.includes('lake-elementaita') ||
+    key.includes('lake-naivasha') ||
+    key.includes('lake-turkana') ||
+    key.includes('lake-baringo') ||
+    key.includes('longonot') ||
+    key.includes('central-island') ||
+    key.includes('sibiloi') ||
+    key.includes('crater') ||
+    key.includes('birdwatching') ||
+    key.includes('kayaking') ||
+    input.city === 'Lodwar' ||
+    input.city === 'Baringo' ||
+    ((input.city === 'Naivasha' || input.city === 'Nakuru') && input.category !== 'Cafes & Chai')
+  ) {
+    return [...RIFT_WATER_POOL, IMAGES.kenyaHighlandsTea];
+  }
+
+  if (
+    key.includes('nairobi-national-park') ||
+    key.includes('giraffe-centre') ||
+    key.includes('maasai-mara') ||
+    key.includes('amboseli') ||
+    key.includes('tsavo') ||
+    key.includes('samburu') ||
+    key.includes('meru-national-park') ||
+    key.includes('bisanadi') ||
+    key.includes('kora') ||
+    key.includes('shaba') ||
+    key.includes('buffalo-springs') ||
+    key.includes('ruma') ||
+    key.includes('marsabit') ||
+    key.includes('conservancy') ||
+    key.includes('conservancies') ||
+    key.includes('safari') ||
+    key.includes('migration') ||
+    key.includes('balloon') ||
+    key.includes('camel') ||
+    key.includes('horseback') ||
+    key.includes('stargazing') ||
+    key.includes('maasai-village') ||
+    key.includes('maasai-dancing') ||
+    key.includes('maasai-enkipaata') ||
+    input.city === 'Narok' ||
+    input.city === 'Kajiado' ||
+    input.city === 'Samburu' ||
+    input.city === 'Isiolo' ||
+    input.city === 'Voi' ||
+    input.city === 'Tana River'
+  ) {
+    return SAVANNA_POOL;
+  }
+
+  if (
+    key.includes('mount-kenya') ||
+    key.includes('mount-elgon') ||
+    key.includes('aberdare') ||
+    key.includes('chyulu') ||
+    key.includes('ol-donyo') ||
+    key.includes('ngare-ndare') ||
+    key.includes('kakamega') ||
+    key.includes('saiwa') ||
+    key.includes('crying-stone') ||
+    key.includes('arabuko') ||
+    key.includes('oloolua') ||
+    key.includes('tea') ||
+    key.includes('milky-tea') ||
+    key.includes('kericho') ||
+    key.includes('nyeri') ||
+    key.includes('nanyuki') ||
+    key.includes('eldoret') ||
+    key.includes('iten') ||
+    key.includes('kitale') ||
+    key.includes('nyahururu') ||
+    key.includes('embu') ||
+    key.includes('kiambu') ||
+    key.includes('machakos') ||
+    key.includes('makueni') ||
+    key.includes('trekking') ||
+    key.includes('mountaineering') ||
+    key.includes('canopy') ||
+    key.includes('cave') ||
+    key.includes('whitewater')
+  ) {
+    return FOREST_TRAIL_POOL;
+  }
+
+  if (
+    input.category === 'Cafes & Chai' ||
+    key.includes('chai') ||
+    key.includes('coffee') ||
+    key.includes('java') ||
+    key.includes('kaldi') ||
+    key.includes('cafe') ||
+    key.includes('artcaffe') ||
+    key.includes('talisman') ||
+    key.includes('stanley') ||
+    key.includes('norfolk') ||
+    key.includes('sankara') ||
+    key.includes('silver-springs') ||
+    key.includes('mandazi') ||
+    key.includes('chapati') ||
+    key.includes('samosa') ||
+    key.includes('buns') ||
+    key.includes('juice')
+  ) {
+    return CAFE_CHAI_POOL;
+  }
+
+  if (
+    input.category === 'Markets & Music' ||
+    key.includes('market') ||
+    key.includes('festival') ||
+    key.includes('craft') ||
+    key.includes('soapstone') ||
+    key.includes('nyama')
+  ) {
+    return MARKET_MUSIC_POOL;
+  }
+
+  if (input.category === 'Parks & Trails') return FOREST_TRAIL_POOL;
+  if (input.category === 'Lakeside & Coast') return COAST_POOL;
+  if (input.category === 'Culture & Heritage') return HERITAGE_POOL;
+  return CAFE_CHAI_POOL;
+}
+
+function pickPlaceImage(
+  input: SeedOpenTableInput,
+  avoidGlobal: readonly (string | undefined)[],
+  avoidCity: readonly (string | undefined)[],
+  avoidCategory: readonly (string | undefined)[],
+): string {
+  if (input.imageUrl) return input.imageUrl;
+  const pool = resolvePlacePool(input);
+  const start = hashPlaceId(input.id) % pool.length;
+  const allAvoid = new Set([...avoidGlobal, ...avoidCity, ...avoidCategory].filter(Boolean));
+  for (let offset = 0; offset < pool.length; offset += 1) {
+    const candidate = pool[(start + offset) % pool.length];
+    if (!allAvoid.has(candidate)) {
+      return candidate;
+    }
+  }
+  const primaryAvoid = new Set([avoidGlobal[0], avoidCity[0], avoidCategory[0]].filter(Boolean));
+  for (let offset = 0; offset < pool.length; offset += 1) {
+    const candidate = pool[(start + offset) % pool.length];
+    if (!primaryAvoid.has(candidate)) {
+      return candidate;
+    }
+  }
+  for (let offset = 0; offset < pool.length; offset += 1) {
+    const candidate = pool[(start + offset) % pool.length];
+    if (candidate !== avoidGlobal[0]) {
+      return candidate;
+    }
+  }
+  return pickFromPool(input.id, pool);
+}
+
 function createSeedOpenTable(input: SeedOpenTableInput): OpenTable {
   const isFull = typeof input.capacity === 'number' && input.goingNum >= input.capacity;
   return {
     ...input,
+    imageUrl: input.imageUrl,
     contactVerifyNote:
       input.contactVerifyNote ??
       (input.contactMethod || input.contactDetail
@@ -298,7 +692,7 @@ function createSeedOpenTable(input: SeedOpenTableInput): OpenTable {
   };
 }
 
-export const SEED_OPEN_TABLES: OpenTable[] = [
+const RAW_SEED_OPEN_TABLES: OpenTable[] = [
   createSeedOpenTable({
     id: 'sketch-nyeri-coffee',
     title: 'Sketch & Nyeri Pour-Over',
@@ -502,7 +896,7 @@ export const SEED_OPEN_TABLES: OpenTable[] = [
     goingNum: 3,
     capacity: 8,
     entryFeeKes: 0,
-    imageUrl: IMAGES.placeArborKilimani,
+    imageUrl: IMAGES.kenyaChaiTable,
     description:
       'Casual mid-morning coffee table for remote workers, students, and creatives in Nakuru looking to swap notes or plan weekend hikes up Menengai.',
     whyVisit:
@@ -533,7 +927,7 @@ export const SEED_OPEN_TABLES: OpenTable[] = [
     goingNum: 5,
     capacity: 10,
     entryFeeKes: 200,
-    imageUrl: IMAGES.placeKaruraRiverCafe,
+    imageUrl: IMAGES.kenyaHighlandsTea,
     description:
       'An easy morning walk beneath cool highland cypress trees followed by milky Kenyan tea and mandazi in the garden.',
     whyVisit:
@@ -8912,5 +9306,23 @@ export const SEED_OPEN_TABLES: OpenTable[] = [
     safeEnvironment: 'Verify; public space',
   }),
 ];
+
+export const SEED_OPEN_TABLES: OpenTable[] = (() => {
+  const result: OpenTable[] = [];
+  const lastByCity = new Map<string, string[]>();
+  const lastByCategory = new Map<string, string[]>();
+
+  for (let i = 0; i < RAW_SEED_OPEN_TABLES.length; i += 1) {
+    const entry = RAW_SEED_OPEN_TABLES[i];
+    const avoidGlobal = [result[i - 1]?.imageUrl, result[i - 2]?.imageUrl];
+    const cityHistory = lastByCity.get(entry.city) ?? [];
+    const catHistory = lastByCategory.get(entry.category) ?? [];
+    const chosen = pickPlaceImage(entry, avoidGlobal, cityHistory, catHistory);
+    result.push({ ...entry, imageUrl: chosen });
+    lastByCity.set(entry.city, [chosen, ...cityHistory].slice(0, 3));
+    lastByCategory.set(entry.category, [chosen, ...catHistory].slice(0, 3));
+  }
+  return result;
+})();
 
 export const OPEN_TABLES: OpenTable[] = SEED_OPEN_TABLES;

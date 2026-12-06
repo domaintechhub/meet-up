@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Sparkles, Wallet } from 
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { ACTIVITY_GUIDES, getActivityBySlug } from '../data/menuPages';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
@@ -69,10 +70,11 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
 
   const matchingTables = useMemo(() => {
     if (!guide) return [];
-    return tables.filter((t) => {
+    const matched = tables.filter((t) => {
       const hay = `${t.title} ${t.category} ${t.description} ${t.highlights.join(' ')}`.toLowerCase();
       return guide.tableKeywords.some((kw) => hay.includes(kw));
     });
+    return dedupeTableCardsForDisplay(matched);
   }, [guide, tables]);
 
   if (!guide) {

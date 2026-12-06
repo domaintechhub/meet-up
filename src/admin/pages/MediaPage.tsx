@@ -269,6 +269,7 @@ export const MediaPage: React.FC = () => {
                     src={file.publicUrl}
                     alt={file.name}
                     loading="lazy"
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                   <label className="absolute top-2 left-2 w-8 h-8 rounded-md bg-white/90 border border-black/15 flex items-center justify-center cursor-pointer">
@@ -354,6 +355,7 @@ export const MediaPage: React.FC = () => {
               <img
                 src={previewFile.publicUrl}
                 alt={previewFile.name}
+                referrerPolicy="no-referrer"
                 className="max-h-[55vh] w-auto object-contain"
               />
             </div>

@@ -524,6 +524,7 @@ export const ReportsPage: React.FC = () => {
                         <img
                           src={reportedNeighbor.avatarUrl}
                           alt={reportedNeighbor.name}
+                          referrerPolicy="no-referrer"
                           className="w-12 h-12 rounded-full object-cover border border-light-outline-variant shrink-0"
                         />
                       ) : (

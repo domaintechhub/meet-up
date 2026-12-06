@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Sprout } from 'lucide-react';
-import authTerracottaPlants from '../assets/images/auth_terracotta_plants_1796415412077.jpg';
-import authWelcomeScene from '../assets/images/auth_welcome_scene_1796415410792.jpg';
+import { IMAGES } from '../assets/images';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 
@@ -10,7 +9,7 @@ interface SignUpPageProps {
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
 }
 
-export const SignUpPage: React.FC<SignUpPageProps> = () => {
+export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const navigate = useNavigate();
 
   const [name, setName] = useState('');
@@ -24,14 +23,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
-  const [plantsImgFailed, setPlantsImgFailed] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
     const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
 
     if (!trimmedName) {
       setErrorMessage('Please enter your name.');
@@ -55,7 +53,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
     }
     if (!supabase) {
       setErrorMessage(
-        'Supabase is not configured yet. Add your project URL in src/supabaseClient.js first.',
+        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
       );
       return;
     }
@@ -67,6 +65,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
         email: trimmedEmail,
         password,
         options: {
+          emailRedirectTo: `${window.location.origin}/login`,
           data: {
             full_name: trimmedName,
           },
@@ -78,8 +77,17 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
         return;
       }
 
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setErrorMessage(
+          'An account with this email already exists. Try signing in or resetting your password.',
+        );
+        return;
+      }
+
       if (data.session) {
-        await supabase.auth.signOut();
+        onNotify?.('Welcome to ThirdPlace! Your account is ready.', 'success');
+        navigate('/', { replace: true });
+        return;
       }
 
       navigate('/login', {
@@ -121,18 +129,18 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
             </p>
           </div>
 
-          <div className="w-full max-w-[270px] aspect-square flex items-center justify-center">
+          <div className="w-full max-w-[300px] aspect-[4/3] rounded-xl overflow-hidden border border-light-outline-variant shadow-sm flex items-center justify-center bg-light-surface-container">
             {welcomeImgFailed ? (
-              <div className="w-48 h-48 rounded-full bg-light-surface-container flex items-center justify-center text-light-tertiary">
+              <div className="w-full h-full flex items-center justify-center text-light-tertiary">
                 <Sprout className="w-16 h-16" aria-hidden="true" />
               </div>
             ) : (
               <img
-                src={authWelcomeScene}
-                alt="Neighbor watering potted plants in warm terracotta pots"
+                src={IMAGES.heroNairobiThirdplace}
+                alt="Neighbors chatting over Kenyan coffee and books in a sunny courtyard"
                 referrerPolicy="no-referrer"
                 onError={() => setWelcomeImgFailed(true)}
-                className="w-full h-full object-contain mix-blend-multiply select-none pointer-events-none"
+                className="w-full h-full object-cover select-none pointer-events-none"
               />
             )}
           </div>
@@ -328,17 +336,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = () => {
             </form>
           </div>
 
-          <div className="w-full flex justify-center pt-1">
-            {plantsImgFailed ? null : (
-              <img
-                src={authTerracottaPlants}
-                alt="Potted green plants in patterned terracotta pots"
-                referrerPolicy="no-referrer"
-                onError={() => setPlantsImgFailed(true)}
-                className="w-36 sm:w-44 h-auto object-contain mix-blend-multiply select-none pointer-events-none"
-              />
-            )}
-          </div>
+          <div className="pt-2" />
         </section>
       </div>
     </main>

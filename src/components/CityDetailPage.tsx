@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Navigation } from 'lucid
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { CITY_GUIDES, getCityGuideBySlug } from '../data/menuPages';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
@@ -63,7 +64,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
 
   const localTables = useMemo(() => {
     if (!guide) return [];
-    return tables.filter((t) => {
+    const matched = tables.filter((t) => {
       if (t.city.toLowerCase() !== guide.city.toLowerCase()) return false;
       if (guide.city === 'Nairobi') {
         if (guide.slug === 'kilimani') return t.area.toLowerCase().includes('kilimani') || t.area.toLowerCase().includes('state house');
@@ -73,6 +74,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
       }
       return true;
     });
+    return dedupeTableCardsForDisplay(matched);
   }, [guide, tables]);
 
   if (!guide) {

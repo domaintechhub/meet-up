@@ -42,21 +42,27 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
   const spotlightNeighbor = neighbors[spotlightNeighborIdx % neighbors.length] || neighbors[0];
 
   const surroundingMosaicItems = useMemo(() => {
-    const placeImages = [
-      IMAGES.placeArborKilimani,
-      IMAGES.placeArboretumNairobi,
-      IMAGES.placeKaruraRiverCafe,
-      IMAGES.placeK1Courtyard,
-      IMAGES.placeOldtownMombasa,
-      IMAGES.placeDungaKisumu,
+    const storyImages = [
+      IMAGES.kenyaChaiTable,
+      IMAGES.kenyaCoastDiani,
+      IMAGES.kenyaSavannaWildlife,
+      IMAGES.kenyaRiftFlamingos,
+      IMAGES.kenyaHighlandsTea,
+      IMAGES.kenyaHeritageFort,
+      IMAGES.kenyaElephantSanctuary,
+      IMAGES.kenyaMaasaiMaraPlains,
+      IMAGES.kenyaMuseumCourtyard,
+      IMAGES.kenyaBookshopReading,
+      IMAGES.kenyaAcousticCowork,
+      IMAGES.kenyaHellsGateCycling,
     ];
-    return Array.from({ length: 12 }, (_, idx) => {
+    return storyImages.map((imageUrl, idx) => {
       const person = neighbors[idx % neighbors.length];
       return {
         key: `mosaic-${idx}`,
         neighborIdx: idx % neighbors.length,
         person,
-        imageUrl: idx < neighbors.length && person.avatarUrl ? person.avatarUrl : placeImages[idx % placeImages.length],
+        imageUrl,
       };
     });
   }, [neighbors]);
@@ -338,6 +344,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               height={1024}
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
@@ -368,12 +375,13 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
             className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group"
           >
             <img
-              src={IMAGES.placeArboretumNairobi}
-              alt="Explore Kenyan open tables and third places"
+              src={IMAGES.kenyaSavannaWildlife}
+              alt="Explore Kenyan open tables, parks, and third places"
               width={1200}
               height={896}
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />

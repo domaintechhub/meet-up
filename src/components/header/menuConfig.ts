@@ -55,7 +55,7 @@ export function buildMenuConfig(handlers: {
               label: 'Coffee & chai',
               previewTitle: 'Nyeri AA & Sketching',
               previewMeta: 'Coffee & chai guide',
-              imageUrl: IMAGES.neighborWanjiku,
+              imageUrl: IMAGES.kenyaChaiTable,
               action: () => onNavigateActivityGuide('coffee'),
             },
             {
@@ -79,7 +79,7 @@ export function buildMenuConfig(handlers: {
               label: 'Co-working',
               previewTitle: 'Kahawa & Co-working',
               previewMeta: 'Laptop & lunch guide',
-              imageUrl: IMAGES.neighborAmina,
+              imageUrl: IMAGES.kenyaAcousticCowork,
               action: () => onNavigateActivityGuide('co-working'),
             },
           ],
@@ -200,7 +200,7 @@ export function buildMenuConfig(handlers: {
               label: 'Nairobi · Karen',
               previewTitle: 'Karen',
               previewMeta: 'Bookshops & Arboretum',
-              imageUrl: IMAGES.placeArboretumNairobi,
+              imageUrl: IMAGES.kenyaBookshopReading,
               action: () => onNavigateCityDetail('karen'),
             },
             {
@@ -208,7 +208,7 @@ export function buildMenuConfig(handlers: {
               label: 'Mombasa · Nyali',
               previewTitle: 'Nyali & Old Town',
               previewMeta: 'Coastal kahawa & co-working',
-              imageUrl: IMAGES.placeOldtownMombasa,
+              imageUrl: IMAGES.kenyaCoastDiani,
               action: () => onNavigateCityDetail('nyali'),
             },
             {

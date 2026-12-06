@@ -70,6 +70,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           height={height}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
+          referrerPolicy="no-referrer"
           fetchPriority={eager ? 'high' : lowPriority ? 'low' : undefined}
           draggable={draggable}
           onLoad={() => setLoaded(true)}
