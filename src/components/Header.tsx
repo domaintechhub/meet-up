@@ -9,7 +9,6 @@ import {
   Coffee,
   Languages,
   PenLine,
-  PlusCircle,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -278,7 +277,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-3 sm:px-gutter-md md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-between gap-2 md:gap-2.5 lg:gap-4 xl:gap-6"
+          className="relative max-w-[1280px] mx-auto px-4 md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-center md:justify-between gap-2 md:gap-2.5 lg:gap-4 xl:gap-6"
         >
           <button
             type="button"
@@ -468,7 +467,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-1.5 lg:gap-2 shrink-0">
             <button
               type="button"
               data-no-glass="true"
@@ -558,21 +557,6 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-light-primary shrink-0" aria-hidden="true" />
               <span>{locale === 'en' ? 'SW' : 'EN'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onClickPostYourDetails}
-              data-component-id="button-with-icon"
-              data-component-type="button"
-              data-component-variant="with-icon"
-              className="md:hidden inline-flex items-center justify-center gap-1 min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <PlusCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="font-label text-[12px] leading-[16px] whitespace-nowrap" data-design-text-token="label-lg">
-                <span className="sm:hidden">Post</span>
-                <span className="hidden sm:inline">{t('nav.postCard')}</span>
-              </span>
             </button>
 
             <button

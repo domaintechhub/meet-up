@@ -976,7 +976,19 @@ export default function App() {
             }}
           />
 
-          <MobileBottomNav cartCount={cartCount} onOpenCart={() => setIsCartOpen(true)} />
+          <MobileBottomNav
+            cartCount={cartCount}
+            isAdmin={isAdmin}
+            onOpenCart={() => {
+              setIsSearchOpen(false);
+              setIsCartOpen(true);
+            }}
+            onOpenSearch={() => {
+              setIsCartOpen(false);
+              setIsSearchOpen(true);
+            }}
+            onPostDetails={handleClickPostYourDetails}
+          />
         </>
       )}
     </div>
