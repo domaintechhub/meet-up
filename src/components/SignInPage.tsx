@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Database,
   Eye,
   EyeOff,
   KeyRound,
@@ -349,14 +350,78 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                 Hello! Welcome to ThirdPlace
               </p>
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                {mode === 'forgot'
-                  ? 'Reset your password'
-                  : mode === 'recovery'
-                    ? 'Choose a new password'
-                    : 'Sign in to your account'}
+                {!supabase
+                  ? 'Local Directory Mode active'
+                  : mode === 'forgot'
+                    ? 'Reset your password'
+                    : mode === 'recovery'
+                      ? 'Choose a new password'
+                      : 'Sign in to your account'}
               </h1>
             </div>
 
+            {!supabase ? (
+              <div className="rounded-2xl border border-light-primary/25 bg-light-surface-container-low p-5 flex flex-col gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-light-primary/12 text-light-primary flex items-center justify-center shrink-0">
+                    <Database className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-title text-title-md text-light-on-surface">
+                      No sign-in needed right now
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Supabase cloud authentication is not connected yet, so ThirdPlace is running in
+                      Local Directory Mode. Your neighbor card, meetup requests, and saved spots
+                      work immediately in this browser.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
+                  <Link
+                    to="/post"
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container font-label text-label-lg"
+                  >
+                    Post your details
+                  </Link>
+                  <Link
+                    to="/me"
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-lg"
+                  >
+                    My activity
+                  </Link>
+                  <Link
+                    to="/admin"
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:border-light-primary font-label text-label-lg"
+                  >
+                    Admin console
+                  </Link>
+                </div>
+
+                <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
+                  <p className="font-label text-label-md text-light-on-surface">
+                    Want cloud accounts across devices?
+                  </p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Add{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      VITE_SUPABASE_URL
+                    </code>{' '}
+                    and{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      VITE_SUPABASE_ANON_KEY
+                    </code>{' '}
+                    to your environment secrets, run{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      supabase/schema.sql
+                    </code>
+                    , and restart the app.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
             {signedInEmail && mode === 'signin' && (
               <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col gap-3">
                 <p className="font-body text-body-sm text-light-on-surface">
@@ -664,6 +729,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                   )}
                 </div>
               </form>
+            )}
+              </>
             )}
           </div>
 

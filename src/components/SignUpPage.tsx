@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Eye, EyeOff, Sprout } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Database, Eye, EyeOff, Sprout } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
@@ -162,10 +162,65 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 Hello! Welcome to ThirdPlace
               </p>
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                Create your account
+                {!supabase ? 'Local Directory Mode active' : 'Create your account'}
               </h1>
             </div>
 
+            {!supabase ? (
+              <div className="rounded-2xl border border-light-primary/25 bg-light-surface-container-low p-5 flex flex-col gap-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-light-primary/12 text-light-primary flex items-center justify-center shrink-0">
+                    <Database className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-title text-title-md text-light-on-surface">
+                      Start posting without an account
+                    </h2>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Supabase cloud authentication is not connected yet. You can publish your
+                      neighbor card, RSVP to open tables, and manage your activity right away using
+                      local browser storage.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
+                  <Link
+                    to="/post"
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container font-label text-label-lg"
+                  >
+                    Post your details
+                  </Link>
+                  <Link
+                    to="/browse"
+                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-lg"
+                  >
+                    Browse neighbors
+                  </Link>
+                </div>
+
+                <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
+                  <p className="font-label text-label-md text-light-on-surface">
+                    Connecting Supabase later?
+                  </p>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">
+                    Add{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      VITE_SUPABASE_URL
+                    </code>{' '}
+                    and{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      VITE_SUPABASE_ANON_KEY
+                    </code>{' '}
+                    to your environment secrets, run{' '}
+                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      supabase/schema.sql
+                    </code>
+                    , and restart the app.
+                  </p>
+                </div>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-md text-light-on-surface">Name</span>
@@ -334,6 +389,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 </p>
               </div>
             </form>
+            )}
           </div>
 
           <div className="pt-2" />

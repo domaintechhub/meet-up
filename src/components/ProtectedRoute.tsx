@@ -47,6 +47,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     };
   }, []);
 
+  if (!supabase) {
+    return <>{children}</>;
+  }
+
   if (checking) {
     return (
       <main
