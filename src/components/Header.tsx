@@ -8,10 +8,12 @@ import {
   Clock,
   Coffee,
   Languages,
+  Menu,
   PenLine,
   Search,
   ShieldCheck,
   ShoppingBag,
+  X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
@@ -35,8 +37,6 @@ interface HeaderProps {
   onNavigateActivity: () => void;
   onClickPostYourDetails: () => void;
 }
-
-const TABLET_MORE_PANEL_WIDTH = 264;
 
 export const Header: React.FC<HeaderProps> = ({
   hideOnMobile = false,
@@ -66,10 +66,8 @@ export const Header: React.FC<HeaderProps> = ({
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [panelLeft, setPanelLeft] = useState<number>(0);
   const [panelWidth, setPanelWidth] = useState<number>(0);
-  const [moreLeft, setMoreLeft] = useState<number>(0);
 
   const headerContainerRef = useRef<HTMLDivElement | null>(null);
-  const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
   const triggerRefs = useRef<Record<DropdownKey, HTMLButtonElement | null>>({
     people: null,
     tables: null,
@@ -89,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
   const isAdminActive = pathname.startsWith('/admin');
-  const isMoreRouteActive = isPostActive || isActivityActive || isFreeTodayActive;
+  const isMoreRouteActive = isPostActive || isActivityActive || isFreeTodayActive || isAdminActive;
 
   const computePanelBounds = (key: DropdownKey) => {
     const container = headerContainerRef.current;
@@ -103,21 +101,6 @@ export const Header: React.FC<HeaderProps> = ({
     const clampedLeft = Math.max(16, Math.min(desiredLeft, containerRect.width - targetWidth - 16));
     setPanelWidth(targetWidth);
     setPanelLeft(clampedLeft);
-  };
-
-  const computeMoreBounds = () => {
-    const container = headerContainerRef.current;
-    const trigger = moreTriggerRef.current;
-    if (!container || !trigger) return;
-    const containerRect = container.getBoundingClientRect();
-    const triggerRect = trigger.getBoundingClientRect();
-    const triggerCenter = triggerRect.left - containerRect.left + triggerRect.width / 2;
-    const desiredLeft = triggerCenter - TABLET_MORE_PANEL_WIDTH / 2;
-    const clampedLeft = Math.max(
-      16,
-      Math.min(desiredLeft, containerRect.width - TABLET_MORE_PANEL_WIDTH - 16),
-    );
-    setMoreLeft(clampedLeft);
   };
 
   useEffect(() => {
@@ -134,14 +117,8 @@ export const Header: React.FC<HeaderProps> = ({
         setIsMoreOpen(false);
         return;
       }
-      if (window.innerWidth >= 1024 && isMoreOpen) {
-        setIsMoreOpen(false);
-      }
       if (activeDropdown) {
         computePanelBounds(activeDropdown);
-      }
-      if (isMoreOpen && window.innerWidth < 1024) {
-        computeMoreBounds();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -150,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);
     };
-  }, [activeDropdown, isMoreOpen]);
+  }, [activeDropdown]);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {
@@ -215,7 +192,6 @@ export const Header: React.FC<HeaderProps> = ({
     setHoveredItemId(null);
     moreOpenedByHoverRef.current = byHover;
     setIsMoreOpen(true);
-    computeMoreBounds();
   };
 
   const menuData = useMemo(
@@ -389,58 +365,6 @@ export const Header: React.FC<HeaderProps> = ({
             })}
 
             <button
-              ref={moreTriggerRef}
-              type="button"
-              data-no-glass="true"
-              aria-expanded={isMoreOpen}
-              aria-haspopup="true"
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
-                  openMoreMenu(true);
-                }
-              }}
-              onClick={() => {
-                if (isMoreOpen && !moreOpenedByHoverRef.current) {
-                  closeMenuImmediate();
-                } else {
-                  openMoreMenu(false);
-                }
-              }}
-              className={`md:inline-flex lg:hidden min-h-[40px] items-center justify-center gap-1 px-2 py-1.5 rounded-full font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isMoreOpen || isMoreRouteActive
-                  ? 'text-light-primary bg-light-surface-container'
-                  : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
-              }`}
-            >
-              <span>{t('nav.more')}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${isMoreOpen ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-
-            <button
-              type="button"
-              data-no-glass="true"
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
-                  closeMenuImmediate();
-                }
-              }}
-              onClick={() => {
-                closeMenuImmediate();
-                onNavigateMyDetails();
-              }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                isPostActive
-                  ? 'text-light-primary bg-light-surface-container'
-                  : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
-              }`}
-            >
-              <span>{t('nav.myDetails')}</span>
-            </button>
-
-            <button
               type="button"
               data-no-glass="true"
               onPointerEnter={(e) => {
@@ -452,18 +376,13 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateActivity();
               }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center gap-1.5 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActivityActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
               }`}
             >
               <span>{t('nav.myActivity')}</span>
-              {cartCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-white font-mono text-[10px] leading-none tabular-nums">
-                  {cartCount}
-                </span>
-              )}
             </button>
           </nav>
 
@@ -482,7 +401,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Quick search"
               title="Quick search (⌘K)"
-              className="min-h-[44px] md:min-h-[40px] w-10 md:w-9 lg:w-10 inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
+              className="min-h-[40px] w-10 inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
             </button>
@@ -501,7 +420,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
               title="Your selected plans & likes"
-              className={`min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 cartCount > 0
                   ? 'border-[#EC4899]/40 bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
                   : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
@@ -519,46 +438,6 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             </button>
 
-            <Link
-              to="/admin"
-              aria-label={isAdmin ? 'Open Admin Dashboard' : 'Admin sign in'}
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
-                  closeMenuImmediate();
-                }
-              }}
-              onClick={closeMenuImmediate}
-              className={`hidden sm:inline-flex min-h-[44px] md:min-h-[40px] items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border font-label text-[12px] sm:text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 ${
-                isAdminActive
-                  ? 'border-light-primary bg-light-primary text-light-on-primary'
-                  : isAdmin
-                    ? 'border-light-primary/40 bg-light-surface-container text-light-primary hover:bg-light-surface-container-high'
-                    : 'border-light-primary/35 bg-light-surface-container-low text-light-primary hover:bg-light-surface-container'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Admin</span>
-            </Link>
-
-            <button
-              type="button"
-              data-no-glass="true"
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
-                  closeMenuImmediate();
-                }
-              }}
-              onClick={() => {
-                closeMenuImmediate();
-                toggleLocale();
-              }}
-              aria-label={locale === 'en' ? 'Switch language to Kiswahili' : 'Switch language to English'}
-              className="min-h-[44px] md:min-h-[40px] inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container font-mono text-[11px] sm:text-mono-sm uppercase cursor-pointer transition-colors whitespace-nowrap shrink-0"
-            >
-              <Languages className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-light-primary shrink-0" aria-hidden="true" />
-              <span>{locale === 'en' ? 'SW' : 'EN'}</span>
-            </button>
-
             <button
               type="button"
               onPointerEnter={(e) => {
@@ -570,7 +449,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-5 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
@@ -578,6 +457,42 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="hidden xl:inline">{t('nav.postDetails')}</span>
               </span>
               <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              data-no-glass="true"
+              aria-expanded={isMoreOpen}
+              aria-haspopup="true"
+              aria-label="Open menu and preferences"
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  openMoreMenu(true);
+                }
+              }}
+              onClick={() => {
+                if (isMoreOpen && !moreOpenedByHoverRef.current) {
+                  closeMenuImmediate();
+                } else {
+                  openMoreMenu(false);
+                }
+              }}
+              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                isMoreOpen || isMoreRouteActive
+                  ? 'border-light-primary bg-light-surface-container text-light-primary'
+                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+              }`}
+            >
+              {isMoreOpen ? (
+                <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Menu className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
+              <span className="hidden lg:inline">{locale === 'sw' ? 'Menyu' : 'Menu'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${isMoreOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
             </button>
           </div>
 
@@ -601,26 +516,25 @@ export const Header: React.FC<HeaderProps> = ({
                 initial={
                   prefersReducedMotion
                     ? false
-                    : { opacity: 0, y: -6, scale: 0.98, x: moreLeft }
+                    : { opacity: 0, y: -6, scale: 0.98 }
                 }
-                animate={{ opacity: 1, y: 0, scale: 1, x: moreLeft }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
-                transition={{
-                  x: { type: 'spring', stiffness: 420, damping: 34 },
-                  opacity: { duration: 0.16 },
-                  scale: { duration: 0.16 },
-                }}
-                style={{ left: 0, width: TABLET_MORE_PANEL_WIDTH }}
-                className="hidden md:block lg:hidden absolute top-full pt-2.5 z-40"
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="hidden md:block absolute top-full right-4 lg:right-5 xl:right-page-margin pt-2.5 z-40 w-72"
               >
                 <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-2 flex flex-col gap-1">
+                  <div className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#5A675D]">
+                    {locale === 'sw' ? 'Njia za haraka & Mipangilio' : 'Shortcuts & Preferences'}
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       closeMenuImmediate();
                       onNavigateMyDetails();
                     }}
-                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                       isPostActive
                         ? 'bg-[#E4EFDC] text-[#1B4D26]'
                         : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
@@ -643,24 +557,29 @@ export const Header: React.FC<HeaderProps> = ({
                       closeMenuImmediate();
                       onNavigateActivity();
                     }}
-                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                    className={`w-full min-h-[44px] flex items-start justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                       isActivityActive
                         ? 'bg-[#E4EFDC] text-[#1B4D26]'
                         : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
                     }`}
                   >
-                    <CalendarCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]" aria-hidden="true" />
-                    <span className="min-w-0 flex flex-col">
-                      <span className="font-title text-[14px] leading-[18px] font-semibold">
-                        {t('nav.myActivity')}
-                      </span>
-                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
-                        {t('nav.moreMyActivityHint')}
+                    <span className="flex items-start gap-3 min-w-0">
+                      <CalendarCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="min-w-0 flex flex-col">
+                        <span className="font-title text-[14px] leading-[18px] font-semibold">
+                          {t('nav.myActivity')}
+                        </span>
+                        <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
+                          {t('nav.moreMyActivityHint')}
+                        </span>
                       </span>
                     </span>
+                    {cartCount > 0 && (
+                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-none tabular-nums shrink-0">
+                        {cartCount}
+                      </span>
+                    )}
                   </button>
-
-                  <div className="my-0.5 border-t border-black/10" />
 
                   <button
                     type="button"
@@ -668,7 +587,7 @@ export const Header: React.FC<HeaderProps> = ({
                       closeMenuImmediate();
                       onNavigateFreeToday();
                     }}
-                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
                       isFreeTodayActive
                         ? 'bg-[#E4EFDC] text-[#1B4D26]'
                         : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
@@ -684,6 +603,44 @@ export const Header: React.FC<HeaderProps> = ({
                       </span>
                     </span>
                   </button>
+
+                  <div className="my-1 border-t border-black/10" />
+
+                  <button
+                    type="button"
+                    onClick={() => toggleLocale()}
+                    className="w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left text-[#172119] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <Languages className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {locale === 'en' ? 'Language' : 'Lugha'}
+                      </span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#F3EFEA] font-mono text-[11px] font-semibold uppercase text-[#172119]">
+                      {locale === 'en' ? 'EN → SW' : 'SW → EN'}
+                    </span>
+                  </button>
+
+                  <Link
+                    to="/admin"
+                    onClick={closeMenuImmediate}
+                    className={`w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                      isAdminActive
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {isAdmin ? 'Admin Console' : 'Admin Sign In'}
+                      </span>
+                    </span>
+                    <span className="font-mono text-[11px] text-[#5A675D]">
+                      {isAdmin ? 'Active' : '/admin'}
+                    </span>
+                  </Link>
                 </div>
               </motion.div>
             )}
