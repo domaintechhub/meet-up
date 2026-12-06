@@ -1,19 +1,41 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Armchair,
   ArrowLeft,
+  ArrowRight,
+  Calendar,
+  CalendarCheck,
   CalendarPlus,
+  Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Coffee,
   Compass,
   ExternalLink,
   Globe,
   Heart,
+  Leaf,
+  LocateFixed,
   MapPin,
+  ShieldCheck,
+  Star,
+  User,
   Users,
+  X,
 } from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
+import type { GeolocationStatus } from '../hooks/useGeolocation';
+import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import {
+  computeNeighborDistanceKm,
+  formatDistanceKm,
+  getPlaceCoords,
+  haversineKm,
+} from '../lib/geo';
 import { formatKesFee } from '../lib/i18n';
 import { downloadCalendarIcs } from '../lib/ics';
 import {
@@ -25,7 +47,10 @@ import {
   formatSafeEnvDetail,
   sanitizeExternalUrl,
 } from '../lib/placeInfo';
+import { dedupeTableCardsForDisplay, getPlaceGalleryImages } from '../lib/tableImages';
+import type { Coordinates } from '../types';
 import { MeetSafelyCard } from './MeetSafelyCard';
+import { Modal } from './Modal';
 import { SafeImage } from './SafeImage';
 import { ShareButton } from './ShareButton';
 
@@ -35,10 +60,32 @@ interface TableDetailPageProps {
   waitlistTableIds: string[];
   favoriteTableIds: string[];
   neighbors: Neighbor[];
+  userCoords?: Coordinates | null;
+  geoStatus?: GeolocationStatus;
+  onRequestLocation?: () => void;
   onToggleJoinTable: (tableId: string) => void;
   onToggleWaitlistTable: (tableId: string) => void;
   onToggleFavoriteTable: (tableId: string) => void;
   onNotify: (message: string, variant?: 'success' | 'info') => void;
+}
+
+type DetailTab = 'expect' | 'kids' | 'contact' | 'nearby';
+
+interface LiveNearbyNeighbor {
+  person: Neighbor;
+  distanceKm: number;
+  distanceLabel: string;
+  liveStatusLabel: string;
+  liveFreeToday: boolean;
+  liveNextTime: string;
+}
+
+interface LiveNearbyTable {
+  table: OpenTable;
+  distanceKm: number;
+  distanceLabel: string;
+  goingCount: number;
+  spotsLeft: number;
 }
 
 export const TableDetailPage: React.FC<TableDetailPageProps> = ({
@@ -47,6 +94,9 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   waitlistTableIds,
   favoriteTableIds,
   neighbors,
+  userCoords = null,
+  geoStatus = 'idle',
+  onRequestLocation,
   onToggleJoinTable,
   onToggleWaitlistTable,
   onToggleFavoriteTable,
@@ -56,17 +106,118 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const navigate = useNavigate();
   const { locale } = usePreferences();
 
+  const [activeTab, setActiveTab] = useState<DetailTab>('expect');
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
   const place = useMemo(() => tables.find((t) => t.id === id), [tables, id]);
 
-  const matchingNeighbors = useMemo(() => {
+  useEffect(() => {
+    setActiveTab('expect');
+    setHeroIdx(0);
+    setGalleryOpen(false);
+  }, [place?.id]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowTick(Date.now());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const galleryImages = useMemo(() => {
     if (!place) return [];
-    return neighbors.filter(
-      (n) =>
-        n.neighborhood.toLowerCase().includes(place.area.toLowerCase()) ||
-        n.neighborhood.toLowerCase().includes(place.city.toLowerCase()) ||
-        n.name === place.hostName,
-    );
-  }, [place, neighbors]);
+    return getPlaceGalleryImages(place, 4);
+  }, [place]);
+
+  const placeCoords = useMemo(() => {
+    if (!place) return null;
+    return getPlaceCoords(place.city, place.area, place.coords);
+  }, [place]);
+
+  const referenceCoords = userCoords || placeCoords;
+
+  const nearbyNeighbors = useMemo<LiveNearbyNeighbor[]>(() => {
+    if (!place || !referenceCoords) return [];
+    const cityLower = place.city.toLowerCase();
+    const areaLower = place.area.toLowerCase();
+
+    return neighbors
+      .filter((n) => n.status === 'active')
+      .map((person) => {
+        const distKm = computeNeighborDistanceKm(person.neighborhood, person.coords, referenceCoords);
+        const liveFreeToday = person.nextTimeIso
+          ? isSameLocalDay(person.nextTimeIso)
+          : person.freeToday;
+        const liveStatusLabel = person.nextTimeIso
+          ? computeStatusBadge(person.nextTimeIso)
+          : person.statusLabel;
+        const liveNextTime = person.nextTimeIso
+          ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
+          : person.nextTime;
+
+        return {
+          person,
+          distanceKm: distKm,
+          distanceLabel: formatDistanceKm(distKm),
+          liveStatusLabel,
+          liveFreeToday,
+          liveNextTime,
+        };
+      })
+      .filter(({ person, distanceKm }) => {
+        const nbLower = person.neighborhood.toLowerCase();
+        return (
+          distanceKm <= 35 ||
+          nbLower.includes(areaLower) ||
+          nbLower.includes(cityLower) ||
+          person.name === place.hostName
+        );
+      })
+      .sort((a, b) => {
+        if (a.person.name === place.hostName && b.person.name !== place.hostName) return -1;
+        if (b.person.name === place.hostName && a.person.name !== place.hostName) return 1;
+        if (a.liveFreeToday !== b.liveFreeToday) return a.liveFreeToday ? -1 : 1;
+        return a.distanceKm - b.distanceKm;
+      })
+      .slice(0, 6);
+  }, [place, neighbors, referenceCoords, nowTick]);
+
+  const nearbyTables = useMemo<LiveNearbyTable[]>(() => {
+    if (!place || !referenceCoords) return [];
+    const candidates = tables
+      .filter((t) => t.id !== place.id && t.status !== 'cancelled')
+      .map((table) => {
+        const targetCoords = getPlaceCoords(table.city, table.area, table.coords);
+        const distanceKm = haversineKm(referenceCoords, targetCoords);
+        return { table, distanceKm };
+      })
+      .filter(
+        ({ table, distanceKm }) =>
+          distanceKm <= 35 ||
+          table.city.toLowerCase() === place.city.toLowerCase() ||
+          table.area.toLowerCase() === place.area.toLowerCase(),
+      )
+      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .slice(0, 4);
+
+    const dedupedTables = dedupeTableCardsForDisplay(candidates.map((c) => c.table));
+
+    return candidates.map((item, idx) => {
+      const table = dedupedTables[idx] || item.table;
+      const joinedByMe = joinedTableIds.includes(table.id);
+      const goingCount = table.goingNum + (joinedByMe ? 1 : 0);
+      const cap = table.capacity ?? 10;
+      return {
+        table,
+        distanceKm: item.distanceKm,
+        distanceLabel: formatDistanceKm(item.distanceKm),
+        goingCount,
+        spotsLeft: Math.max(0, cap - goingCount),
+      };
+    });
+  }, [tables, place, referenceCoords, joinedTableIds]);
 
   if (!place) {
     return (
@@ -84,7 +235,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
         </p>
         <Link
           to="/tables"
-          className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
+          className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Back to all open tables</span>
@@ -102,316 +253,1085 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const isFull = spotsLeft === 0 && !isJoined;
   const priceTierLabel = formatPriceTierLabel(place.priceTier);
   const officialUrl = sanitizeExternalUrl(place.contactDetail);
-  const hasExtendedVisitorInfo = Boolean(
-    place.priceTier ||
-      place.contactMethod ||
-      officialUrl ||
-      place.kidsAllowed ||
-      place.familyFriendly ||
-      place.safeEnvironment,
-  );
+  const activeHeroImage = galleryImages[heroIdx] || place.imageUrl || '';
+  const previewThumbOne = galleryImages[1] || galleryImages[0] || activeHeroImage;
+  const previewThumbTwo = galleryImages[2] || galleryImages[0] || activeHeroImage;
+  const kidsCardThumb = galleryImages[2] || galleryImages[0] || activeHeroImage;
+  const contactCardThumb = galleryImages[3] || galleryImages[1] || activeHeroImage;
+  const promoCardBg = galleryImages[2] || galleryImages[1] || activeHeroImage;
+
+  const nearbyCount = nearbyNeighbors.length + nearbyTables.length;
+
+  const handleCycleHero = () => {
+    if (galleryImages.length <= 1) return;
+    setHeroIdx((prev) => (prev + 1) % galleryImages.length);
+  };
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
-    >
-      <div>
-        <button
-          type="button"
-          onClick={() => navigate('/tables')}
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full cursor-pointer"
-        >
-          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-          <span>Back to open tables</span>
-        </button>
-      </div>
-
-      <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden flex flex-col">
-        {place.imageUrl && (
-          <div className="aspect-[16/8] max-h-[420px] w-full bg-light-surface-container-low overflow-hidden">
-            <SafeImage
-              src={place.imageUrl}
-              alt={`${place.placeName} in ${place.area}, ${place.city}`}
-              width={1200}
-              height={600}
-              eager
-              fallbackLabel={place.placeName}
-              className="w-full h-full object-cover"
-            />
-          </div>
+    <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
+      {/* Cinematic Botanical Hero Banner */}
+      <section className="relative w-full overflow-hidden bg-[#122115]">
+        {activeHeroImage && (
+          <SafeImage
+            src={activeHeroImage}
+            alt={`${place.placeName} in ${place.area}, ${place.city}`}
+            width={1600}
+            height={720}
+            eager
+            fallbackLabel={place.placeName}
+            wrapperClassName="absolute inset-0 w-full h-full overflow-hidden bg-[#122115]"
+            className="w-full h-full object-cover"
+          />
         )}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#0A170C]/90 via-[#0A170C]/60 to-[#0A170C]/25"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/55 to-transparent"
+        />
 
-        <div className="p-5 sm:p-8 flex flex-col gap-gutter-lg">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div className="flex flex-col gap-1.5">
-              <p className="font-mono text-mono-sm text-light-tertiary">
-                {place.category} · {place.area}, {place.city}
-              </p>
-              <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">
+        <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin pt-4 pb-14 sm:pt-6 sm:pb-20">
+          <div className="mb-4">
+            <button
+              type="button"
+              onClick={() => navigate('/tables')}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/25 text-white font-label text-[13px] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Back to open tables</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end">
+            <div className="md:col-span-8 flex flex-col items-start gap-3">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#2E7D32] text-white font-label text-[12px] font-semibold shadow-sm">
+                <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{place.city}, Kenya</span>
+              </span>
+
+              <h1 className="font-headline text-[32px] leading-[1.1] sm:text-[42px] lg:text-[48px] font-semibold text-white tracking-tight text-balance max-w-2xl">
                 {place.placeName}
               </h1>
-              <p className="font-title text-title-md text-light-primary">
-                {place.title} · {place.schedule}
-              </p>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <span
-                className={`font-mono text-mono-sm px-3 py-2 rounded-full border tabular-nums ${
-                  isFull
-                    ? 'bg-light-surface-container text-light-error border-light-error/30'
-                    : 'text-light-tertiary bg-light-surface-container-low border-light-outline-variant'
-                }`}
-              >
-                {isFull
-                  ? `Full (${displayGoing}/${capacity})`
-                  : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
-              </span>
-
-              <button
-                type="button"
-                aria-pressed={isFavorite}
-                onClick={() => onToggleFavoriteTable(place.id)}
-                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer ${
-                  isFavorite
-                    ? 'bg-light-primary text-light-on-primary border-light-primary'
-                    : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
-                }`}
-              >
-                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
-                <span>{isFavorite ? 'Saved' : 'Save'}</span>
-              </button>
-
-              <ShareButton
-                title={`${place.title} at ${place.placeName} · ThirdPlace Kenya`}
-                text={`Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`}
-                onNotify={(msg) => onNotify(msg, 'info')}
-              />
-
-              {isFull ? (
-                <button
-                  type="button"
-                  onClick={() => onToggleWaitlistTable(place.id)}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
-                    isWaitlisted
-                      ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
-                      : 'bg-light-on-surface text-light-surface border-light-on-surface hover:opacity-90'
-                  }`}
-                >
-                  <span className="font-label text-label-lg">
-                    {isWaitlisted ? 'On waitlist' : 'Join waitlist'}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14px] text-white/95 font-medium">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <Users className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />
+                  <span>
+                    {isFull
+                      ? `Full (${displayGoing}/${capacity})`
+                      : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                   </span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onToggleJoinTable(place.id)}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md border transition-colors duration-state-change cursor-pointer ${
-                    isJoined
-                      ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
-                      : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
-                  }`}
-                >
-                  {isJoined ? (
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                  ) : (
-                    <Armchair className="w-4 h-4" aria-hidden="true" />
-                  )}
-                  <span className="font-label text-label-lg">
-                    {isJoined ? 'Seat saved' : 'Save my seat at this table'}
-                  </span>
-                </button>
-              )}
-
-              {isJoined && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadCalendarIcs({
-                      id: place.id,
-                      title: `${place.title} at ${place.placeName}`,
-                      location: place.address,
-                      description: `${place.description} Hosted by ${place.hostName}.`,
-                      startIso: place.scheduleIso,
-                      durationMinutes: 90,
-                    })
-                  }
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
-                >
-                  <CalendarPlus className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                  <span>Add to calendar</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          <p className="font-body text-body-lg text-light-on-surface-variant max-w-3xl text-pretty">
-            {place.whyVisit}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4">
-            <div>
-              <span className="font-label text-label-sm text-light-on-surface-variant block">Location</span>
-              <span className="font-body text-body-md text-light-on-surface flex items-start gap-1.5 mt-0.5">
-                <MapPin className="w-4 h-4 text-light-primary shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{place.address}</span>
-              </span>
-            </div>
-            <div>
-              <span className="font-label text-label-sm text-light-on-surface-variant block">Best time to go</span>
-              <span className="font-body text-body-md text-light-on-surface mt-0.5 block">{place.bestTime}</span>
-            </div>
-            <div>
-              <span className="font-label text-label-sm text-light-on-surface-variant block">Entry &amp; ordering</span>
-              <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
-                {formatKesFee(place.entryFeeKes, locale)}
-                {priceTierLabel ? ` · ${priceTierLabel}` : ''} · {place.entryInfo}
-              </span>
-            </div>
-            <div>
-              <span className="font-label text-label-sm text-light-on-surface-variant block">Host</span>
-              <span className="font-body text-body-md text-light-on-surface mt-0.5 block">{place.hostName}</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <h2 className="font-title text-title-md text-light-on-surface">
-              What to expect at the table
-            </h2>
-            <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl text-pretty">
-              {place.description} Hosted by {place.hostName}.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {place.highlights.map((highlight) => (
-                <span
-                  key={highlight}
-                  className="font-label text-label-sm bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant px-3 py-1 rounded-full"
-                >
-                  {highlight}
                 </span>
-              ))}
-            </div>
-          </div>
-
-          {hasExtendedVisitorInfo && (
-            <section
-              aria-label="Family suitability and contact details"
-              className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md"
-            >
-              <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 sm:p-5 flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-light-tertiary shrink-0" aria-hidden="true" />
-                  <h2 className="font-title text-title-sm text-light-on-surface">
-                    Kids, family &amp; environment
-                  </h2>
-                </div>
-                <dl className="divide-y divide-light-outline-variant/60 text-body-sm font-body">
-                  <div className="py-2 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-light-on-surface-variant">Kids allowed</dt>
-                    <dd className="text-light-on-surface font-medium sm:text-right">
-                      {formatKidsAllowedDetail(place.kidsAllowed)}
-                    </dd>
-                  </div>
-                  <div className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-light-on-surface-variant">Family setting</dt>
-                    <dd className="text-light-on-surface font-medium sm:text-right">
-                      {formatFamilyEnvDetail(place.familyFriendly)}
-                    </dd>
-                  </div>
-                  <div className="py-2 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-light-on-surface-variant">Safety &amp; rules</dt>
-                    <dd className="text-light-on-surface font-medium sm:text-right">
-                      {formatSafeEnvDetail(place.safeEnvironment)}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
-                  {place.kidsVerifyNote ||
-                    'Details are community-compiled. Confirm current age rules or opening conditions before visiting.'}
-                </p>
+                <span aria-hidden="true" className="text-white/45">
+                  |
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-[#F2C94C] shrink-0" aria-hidden="true" />
+                  <span>
+                    {place.schedule} · {place.bestTime}
+                  </span>
+                </span>
               </div>
 
-              <div className="rounded-lg bg-light-surface-container-low border border-light-outline-variant p-4 sm:p-5 flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-light-primary shrink-0" aria-hidden="true" />
-                  <h2 className="font-title text-title-sm text-light-on-surface">
-                    Contact &amp; verification
-                  </h2>
+              <p className="font-body text-[15px] sm:text-[16px] leading-[1.5] text-white/90 max-w-xl text-pretty">
+                {place.whyVisit}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {isFull ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleWaitlistTable(place.id)}
+                    className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-label text-[14px] font-semibold shadow-md transition-colors cursor-pointer ${
+                      isWaitlisted
+                        ? 'bg-white text-[#1B4D26]'
+                        : 'bg-[#2E7D32] hover:bg-[#256629] text-white'
+                    }`}
+                  >
+                    <span>{isWaitlisted ? 'On waitlist' : 'Join waitlist'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onToggleJoinTable(place.id)}
+                    className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-label text-[14px] font-semibold shadow-md transition-colors cursor-pointer ${
+                      isJoined
+                        ? 'bg-white text-[#1B4D26]'
+                        : 'bg-[#2E7D32] hover:bg-[#256629] text-white'
+                    }`}
+                  >
+                    {isJoined ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Armchair className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{isJoined ? 'Seat saved' : 'Save to My Table'}</span>
+                  </button>
+                )}
+
+                <ShareButton
+                  variant="hero"
+                  align="left"
+                  title={`${place.title} at ${place.placeName} · ThirdPlace Kenya`}
+                  text={`Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`}
+                  onNotify={(msg) => onNotify(msg, 'info')}
+                />
+              </div>
+            </div>
+
+            {galleryImages.length > 1 && (
+              <div className="md:col-span-4 hidden sm:flex md:flex-col items-center md:items-end gap-3 relative">
+                {[
+                  { src: previewThumbOne, idx: 1 % galleryImages.length, label: 'Scene preview 1' },
+                  { src: previewThumbTwo, idx: 2 % galleryImages.length, label: 'Scene preview 2' },
+                ].map((thumb) => {
+                  const isActiveThumb = heroIdx === thumb.idx;
+                  return (
+                    <button
+                      key={thumb.label}
+                      type="button"
+                      onClick={() => setHeroIdx(thumb.idx)}
+                      aria-label={`Show ${place.placeName} ${thumb.label.toLowerCase()}`}
+                      className={`relative w-[170px] md:w-[228px] lg:w-[248px] aspect-[16/9] rounded-xl overflow-hidden border-2 shadow-lg transition-all cursor-pointer ${
+                        isActiveThumb
+                          ? 'border-[#A3CE91] ring-2 ring-[#A3CE91]/50'
+                          : 'border-white/75 hover:border-white'
+                      }`}
+                    >
+                      <SafeImage
+                        src={thumb.src}
+                        alt={`${place.placeName} — ${thumb.label}`}
+                        width={440}
+                        height={248}
+                        eager
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  onClick={handleCycleHero}
+                  aria-label="Next hero photo"
+                  className="w-10 h-10 rounded-full bg-white text-[#172119] shadow-xl border border-black/10 flex items-center justify-center hover:scale-105 transition-transform cursor-pointer md:absolute md:-right-4 md:bottom-5 z-10"
+                >
+                  <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Main Overlapping Content Card */}
+      <div className="relative z-20 max-w-[1280px] mx-auto px-4 md:px-page-margin -mt-8 sm:-mt-12 pb-6">
+        <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl shadow-[0_14px_44px_rgba(20,26,21,0.08)] p-5 sm:p-7 lg:p-8 flex flex-col gap-6">
+          {/* Top Breadcrumb, Title, and Action Pills */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+              <div className="flex flex-col gap-1.5">
+                <p className="font-label text-[13px] tracking-tight">
+                  <span className="text-[#2E7D32] font-semibold">{place.category}</span>
+                  <span className="text-light-on-surface-variant mx-1.5" aria-hidden="true">
+                    &gt;
+                  </span>
+                  <span className="text-light-on-surface-variant">
+                    {place.area}, {place.city}
+                  </span>
+                </p>
+
+                <h2 className="font-headline text-[24px] sm:text-[30px] leading-[1.2] font-semibold text-light-on-surface">
+                  {place.placeName}
+                </h2>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] font-semibold text-light-on-surface pt-0.5">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                    <span>{place.title}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                    <span>{place.schedule}</span>
+                  </span>
                 </div>
-                <dl className="divide-y divide-light-outline-variant/60 text-body-sm font-body">
-                  <div className="py-2 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-light-on-surface-variant">Contact method</dt>
-                    <dd className="text-light-on-surface font-medium sm:text-right">
-                      {formatContactMethodDetail(place.contactMethod)}
-                    </dd>
-                  </div>
-                  <div className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
-                    <dt className="text-light-on-surface-variant">Official link</dt>
-                    <dd className="sm:text-right">
-                      {officialUrl ? (
-                        <a
-                          href={officialUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary hover:underline underline-offset-4"
-                        >
-                          <span>{formatDomainLabel(officialUrl)}</span>
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        </a>
-                      ) : place.contactMethod === 'Website + Phone' ||
-                        place.contactMethod === 'Email + Website + Phone' ? (
-                        <span className="text-light-on-surface-variant">
-                          Website &amp; phone directory channel (confirm current link locally)
-                        </span>
-                      ) : (
-                        <span className="text-light-on-surface-variant">
-                          No official website listed yet
-                        </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold px-3.5 py-2 rounded-full border tabular-nums ${
+                    isFull
+                      ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
+                      : 'bg-[#E4EFDC] text-[#1B4D26] border-[#C6DAB6]'
+                  }`}
+                >
+                  <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {isFull
+                      ? `Full (${displayGoing}/${capacity})`
+                      : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  aria-pressed={isFavorite}
+                  onClick={() => onToggleFavoriteTable(place.id)}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer ${
+                    isFavorite
+                      ? 'bg-[#2E7D32] text-white border-[#2E7D32]'
+                      : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+                  <span>{isFavorite ? 'Saved' : 'Save'}</span>
+                </button>
+
+                <ShareButton
+                  variant="pill"
+                  align="right"
+                  title={`${place.title} at ${place.placeName} · ThirdPlace Kenya`}
+                  text={`Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`}
+                  onNotify={(msg) => onNotify(msg, 'info')}
+                />
+
+                {isFull ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleWaitlistTable(place.id)}
+                    className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
+                      isWaitlisted
+                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                        : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
+                    }`}
+                  >
+                    <span>{isWaitlisted ? 'On waitlist' : 'Join waitlist'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onToggleJoinTable(place.id)}
+                    className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
+                      isJoined
+                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                        : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
+                    }`}
+                  >
+                    {isJoined ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{isJoined ? 'Seat saved' : 'Save my seat at this table'}</span>
+                  </button>
+                )}
+
+                {isJoined && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadCalendarIcs({
+                        id: place.id,
+                        title: `${place.title} at ${place.placeName}`,
+                        location: place.address,
+                        description: `${place.description} Hosted by ${place.hostName}.`,
+                        startIso: place.scheduleIso,
+                        durationMinutes: 90,
+                      })
+                    }
+                    className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
+                  >
+                    <CalendarPlus className="w-4 h-4 text-[#2E7D32]" aria-hidden="true" />
+                    <span>Add to calendar</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <p className="font-body text-[15px] leading-[1.6] text-light-on-surface-variant max-w-4xl text-pretty">
+              {place.whyVisit}
+            </p>
+          </div>
+
+          {/* Warm Sand Quick-Info Bar + View Gallery Tile */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div className="lg:col-span-9 bg-light-surface-container-low border border-[#EFE3D7] rounded-xl p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-light-on-surface shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
+                    Location
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
+                    {place.address}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-4 h-4 text-light-on-surface shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
+                    Best time to go
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
+                    {place.bestTime}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Coffee className="w-4 h-4 text-light-on-surface shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
+                    Entry &amp; ordering
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
+                    {formatKesFee(place.entryFeeKes, locale)}
+                    {priceTierLabel ? ` · ${priceTierLabel}` : ''} · {place.entryInfo}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <User className="w-4 h-4 text-light-on-surface shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <span className="font-label text-label-sm text-light-on-surface-variant block">
+                    Host
+                  </span>
+                  <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
+                    {place.hostName}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(true)}
+              className="lg:col-span-3 relative rounded-xl overflow-hidden min-h-[112px] h-full border border-light-outline-variant group cursor-pointer w-full text-left"
+            >
+              {previewThumbOne && (
+                <SafeImage
+                  src={previewThumbOne}
+                  alt={`${place.placeName} photo gallery`}
+                  width={480}
+                  height={270}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
+              <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black/75 group-hover:bg-[#16361D] text-white font-label text-[12px] font-semibold transition-colors">
+                <span>View gallery</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </button>
+          </div>
+
+          {/* Interactive Tab Bar */}
+          <div
+            role="tablist"
+            aria-label="Table sections"
+            className="border-b border-light-outline-variant flex items-center gap-1 sm:gap-2 overflow-x-auto -mx-1 px-1"
+          >
+            {(
+              [
+                { id: 'expect' as const, label: 'What to expect', Icon: Star },
+                { id: 'kids' as const, label: 'Kids & family', Icon: Users },
+                { id: 'contact' as const, label: 'Contact & verification', Icon: ShieldCheck },
+                {
+                  id: 'nearby' as const,
+                  label: nearbyCount > 0 ? `Nearby (${nearbyCount})` : 'Nearby',
+                  Icon: MapPin,
+                },
+              ] as const
+            ).map(({ id: tabId, label, Icon }) => {
+              const isSelected = activeTab === tabId;
+              return (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => setActiveTab(tabId)}
+                  className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 border-b-2 font-label text-[14px] whitespace-nowrap transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-[#2E7D32] text-[#172119] font-semibold'
+                      : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isSelected ? 'text-[#2E7D32]' : 'text-light-on-surface-variant'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Main 8/4 Two-Column Body */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Main Content */}
+            <div className="lg:col-span-8 flex flex-col gap-5">
+              {activeTab === 'expect' && (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+                    {/* Featured Photo + Table Description Card */}
+                    <div className="md:col-span-7 bg-white border border-light-outline-variant rounded-2xl overflow-hidden flex flex-col">
+                      {activeHeroImage && (
+                        <div className="aspect-[16/10] w-full bg-light-surface-container-low overflow-hidden">
+                          <SafeImage
+                            src={activeHeroImage}
+                            alt={`${place.placeName} meetup setting`}
+                            width={800}
+                            height={500}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
                       )}
-                    </dd>
+                      <div className="p-5 flex flex-col gap-3 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Leaf className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                          <h3 className="font-title text-title-md text-light-on-surface">
+                            What to expect at the table
+                          </h3>
+                        </div>
+                        <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                          {place.description} Hosted by {place.hostName}.
+                        </p>
+                        <div className="flex flex-wrap gap-2 pt-1 mt-auto">
+                          {place.highlights.map((highlight) => (
+                            <span
+                              key={highlight}
+                              className="inline-flex items-center gap-1.5 font-label text-label-sm bg-[#F2F7EE] text-[#1B4D26] border border-[#D4E4C8] px-3 py-1 rounded-full"
+                            >
+                              <Check className="w-3.5 h-3.5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                              <span>{highlight}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Stacked Summary Cards */}
+                    <div className="md:col-span-5 flex flex-col gap-4">
+                      {/* Kids, Family & Environment Card */}
+                      <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-4 flex flex-col gap-3">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                          <h3 className="font-title text-title-sm text-light-on-surface">
+                            Kids, family &amp; environment
+                          </h3>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-3">
+                          <ul className="space-y-2 text-[13px] text-light-on-surface flex-1 min-w-0">
+                            <li className="flex items-start gap-1.5">
+                              <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{formatKidsAllowedDetail(place.kidsAllowed)}</span>
+                            </li>
+                            <li className="flex items-start gap-1.5">
+                              <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{formatFamilyEnvDetail(place.familyFriendly)}</span>
+                            </li>
+                            <li className="flex items-start gap-1.5">
+                              <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{formatSafeEnvDetail(place.safeEnvironment)}</span>
+                            </li>
+                          </ul>
+                          {kidsCardThumb && (
+                            <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#E5D7C8] shrink-0">
+                              <SafeImage
+                                src={kidsCardThumb}
+                                alt={`${place.placeName} family setting`}
+                                width={192}
+                                height={192}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="font-body text-[12px] leading-[1.45] text-light-on-surface-variant">
+                          {place.kidsVerifyNote ||
+                            'Details are community-compiled. Confirm current age rules or opening conditions before travelling.'}
+                        </p>
+                      </div>
+
+                      {/* Contact & Verification Card */}
+                      <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-4 flex flex-col gap-3 flex-1">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                          <h3 className="font-title text-title-sm text-light-on-surface">
+                            Contact &amp; verification
+                          </h3>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-3">
+                          <ul className="space-y-2 text-[13px] text-light-on-surface flex-1 min-w-0">
+                            <li className="flex items-start gap-1.5">
+                              <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{formatContactMethodDetail(place.contactMethod)}</span>
+                            </li>
+                            <li className="flex items-start gap-1.5">
+                              <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                              {officialUrl ? (
+                                <a
+                                  href={officialUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-semibold text-[#1B4D26] hover:underline underline-offset-4 break-all"
+                                >
+                                  <span>{formatDomainLabel(officialUrl)}</span>
+                                  <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                </a>
+                              ) : (
+                                <span className="text-light-on-surface-variant">
+                                  No official website listed yet
+                                </span>
+                              )}
+                            </li>
+                            {priceTierLabel && (
+                              <li className="flex items-start gap-1.5">
+                                <Check className="w-4 h-4 text-[#2E7D32] shrink-0 mt-0.5" aria-hidden="true" />
+                                <span>Budget: {priceTierLabel}</span>
+                              </li>
+                            )}
+                          </ul>
+                          {contactCardThumb && (
+                            <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#E5D7C8] shrink-0">
+                              <SafeImage
+                                src={contactCardThumb}
+                                alt={`${place.placeName} entrance view`}
+                                width={192}
+                                height={192}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="font-body text-[12px] leading-[1.45] text-light-on-surface-variant">
+                          {place.contactVerifyNote ||
+                            'Not independently verified. Check the official site or confirm locally before travelling.'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  {priceTierLabel && (
-                    <div className="py-2 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
-                      <dt className="text-light-on-surface-variant">Budget tier</dt>
-                      <dd className="text-light-on-surface font-medium sm:text-right">
-                        {priceTierLabel}
-                      </dd>
+
+                  <MeetSafelyCard />
+
+                  {nearbyNeighbors.length > 0 && (
+                    <div className="pt-2 flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-title text-title-md text-light-on-surface">
+                          Neighbors who hang out nearby
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('nearby')}
+                          className="font-label text-label-md text-[#2E7D32] hover:underline underline-offset-4 cursor-pointer"
+                        >
+                          View all nearby ({nearbyNeighbors.length})
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-2.5">
+                        {nearbyNeighbors.slice(0, 4).map(({ person, distanceLabel, liveFreeToday }) => (
+                          <Link
+                            key={person.id}
+                            to={`/people/${person.id}`}
+                            className="inline-flex items-center gap-2.5 min-h-[44px] px-3.5 py-2 rounded-full bg-light-surface-container-low border border-[#EFE3D7] hover:border-[#2E7D32] transition-colors duration-state-change"
+                          >
+                            <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-[#E5D7C8]">
+                              <SafeImage
+                                src={person.avatarUrl}
+                                alt={person.name}
+                                width={56}
+                                height={56}
+                                fallbackInitials={
+                                  person.initials ||
+                                  person.name
+                                    .split(/\s+/)
+                                    .map((w) => w[0])
+                                    .join('')
+                                    .slice(0, 2)
+                                    .toUpperCase()
+                                }
+                                className="w-full h-full object-cover object-top"
+                              />
+                            </div>
+                            <span className="font-label text-label-md text-light-on-surface whitespace-nowrap">
+                              {person.name}
+                            </span>
+                            <span className="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">
+                              {person.neighborhood} · {distanceLabel}
+                            </span>
+                            {liveFreeToday && (
+                              <span className="font-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E4EFDC] text-[#1B4D26] whitespace-nowrap">
+                                Free today
+                              </span>
+                            )}
+                          </Link>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </dl>
-                <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
-                  {place.contactVerifyNote ||
-                    'Not independently verified. Check the official website or confirm by phone/WhatsApp before travelling.'}
-                </p>
+                </>
+              )}
+
+              {activeTab === 'kids' && (
+                <div className="flex flex-col gap-5">
+                  <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-5 sm:p-6 flex flex-col gap-4">
+                    <div className="flex items-center gap-2.5">
+                      <Users className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                      <h3 className="font-title text-title-md text-light-on-surface">
+                        Kids, family &amp; environment details
+                      </h3>
+                    </div>
+                    <dl className="divide-y divide-light-outline-variant/70 text-body-md font-body">
+                      <div className="py-3 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                        <dt className="text-light-on-surface-variant">Kids allowed</dt>
+                        <dd className="text-light-on-surface font-medium sm:text-right">
+                          {formatKidsAllowedDetail(place.kidsAllowed)}
+                        </dd>
+                      </div>
+                      <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                        <dt className="text-light-on-surface-variant">Family setting</dt>
+                        <dd className="text-light-on-surface font-medium sm:text-right">
+                          {formatFamilyEnvDetail(place.familyFriendly)}
+                        </dd>
+                      </div>
+                      <div className="py-3 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                        <dt className="text-light-on-surface-variant">Safety &amp; rules</dt>
+                        <dd className="text-light-on-surface font-medium sm:text-right">
+                          {formatSafeEnvDetail(place.safeEnvironment)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
+                      {place.kidsVerifyNote ||
+                        'Details are community-compiled. Confirm current age rules or opening conditions before travelling.'}
+                    </p>
+                  </div>
+                  <MeetSafelyCard />
+                </div>
+              )}
+
+              {activeTab === 'contact' && (
+                <div className="flex flex-col gap-5">
+                  <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-5 sm:p-6 flex flex-col gap-4">
+                    <div className="flex items-center gap-2.5">
+                      <Globe className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                      <h3 className="font-title text-title-md text-light-on-surface">
+                        Contact &amp; verification details
+                      </h3>
+                    </div>
+                    <dl className="divide-y divide-light-outline-variant/70 text-body-md font-body">
+                      <div className="py-3 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                        <dt className="text-light-on-surface-variant">Contact method</dt>
+                        <dd className="text-light-on-surface font-medium sm:text-right">
+                          {formatContactMethodDetail(place.contactMethod)}
+                        </dd>
+                      </div>
+                      <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
+                        <dt className="text-light-on-surface-variant">Official link</dt>
+                        <dd className="sm:text-right">
+                          {officialUrl ? (
+                            <a
+                              href={officialUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 font-label text-label-md text-[#1B4D26] hover:underline underline-offset-4"
+                            >
+                              <span>{formatDomainLabel(officialUrl)}</span>
+                              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                            </a>
+                          ) : place.contactMethod === 'Website + Phone' ||
+                            place.contactMethod === 'Email + Website + Phone' ? (
+                            <span className="text-light-on-surface-variant">
+                              Website &amp; phone directory channel (confirm current link locally)
+                            </span>
+                          ) : (
+                            <span className="text-light-on-surface-variant">
+                              No official website listed yet
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                      {priceTierLabel && (
+                        <div className="py-3 last:pb-0 flex flex-col sm:flex-row sm:justify-between gap-1">
+                          <dt className="text-light-on-surface-variant">Budget tier</dt>
+                          <dd className="text-light-on-surface font-medium sm:text-right">
+                            {priceTierLabel}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                    <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
+                      {place.contactVerifyNote ||
+                        'Not independently verified. Check the official website or confirm by phone/WhatsApp before travelling.'}
+                    </p>
+                  </div>
+                  <MeetSafelyCard />
+                </div>
+              )}
+
+              {activeTab === 'nearby' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-[#F4F8F1] border border-[#D7E6CE] px-4 py-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MapPin className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                      <p className="font-body text-body-sm text-[#1B4D26]">
+                        {userCoords
+                          ? 'Live distances calculated from your current GPS location.'
+                          : `Showing real distances & availability near ${place.placeName} (${place.area}, ${place.city}).`}
+                      </p>
+                    </div>
+                    {onRequestLocation && (
+                      <button
+                        type="button"
+                        onClick={onRequestLocation}
+                        disabled={geoStatus === 'loading'}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#C6DAB6] hover:border-[#2E7D32] text-[#1B4D26] font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                      >
+                        <LocateFixed className="w-3.5 h-3.5 text-[#2E7D32]" aria-hidden="true" />
+                        <span>
+                          {geoStatus === 'loading'
+                            ? 'Locating...'
+                            : userCoords
+                              ? 'Update GPS location'
+                              : 'Use my live location'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    <h3 className="font-title text-title-md text-light-on-surface">
+                      Neighbors near {place.area} &amp; {place.city}
+                    </h3>
+                    {nearbyNeighbors.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {nearbyNeighbors.map(
+                          ({
+                            person,
+                            distanceLabel,
+                            liveStatusLabel,
+                            liveFreeToday,
+                            liveNextTime,
+                          }) => (
+                            <Link
+                              key={person.id}
+                              to={`/people/${person.id}`}
+                              className="flex items-start gap-3.5 p-4 rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] hover:border-[#2E7D32] transition-colors"
+                            >
+                              <div className="w-12 h-12 rounded-full overflow-hidden border border-[#E5D7C8] shrink-0">
+                                <SafeImage
+                                  src={person.avatarUrl}
+                                  alt={`Portrait of ${person.name}`}
+                                  width={96}
+                                  height={96}
+                                  fallbackInitials={
+                                    person.initials ||
+                                    person.name
+                                      .split(/\s+/)
+                                      .map((w) => w[0])
+                                      .join('')
+                                      .slice(0, 2)
+                                      .toUpperCase()
+                                  }
+                                  className="w-full h-full object-cover object-top"
+                                />
+                              </div>
+
+                              <div className="min-w-0 flex-1 flex flex-col gap-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="font-title text-title-sm text-light-on-surface truncate">
+                                    {person.name}
+                                  </p>
+                                  <span
+                                    className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                                      liveFreeToday
+                                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                                        : 'bg-white text-light-on-surface-variant border border-light-outline-variant'
+                                    }`}
+                                  >
+                                    {liveStatusLabel}
+                                  </span>
+                                </div>
+                                <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                                  {person.neighborhood} · {distanceLabel}
+                                </p>
+                                <p className="font-mono text-[11px] text-[#2E7D32] truncate">
+                                  {person.defaultSpot} · {liveNextTime}
+                                </p>
+                              </div>
+
+                              <ArrowRight
+                                className="w-4 h-4 text-[#2E7D32] shrink-0 self-center"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          ),
+                        )}
+                      </div>
+                    ) : (
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        No neighborhood profiles found within 35 km of {place.area} yet. Browse all{' '}
+                        <Link
+                          to="/browse"
+                          className="text-[#2E7D32] font-semibold underline underline-offset-4"
+                        >
+                          neighbors in Kenya
+                        </Link>
+                        .
+                      </p>
+                    )}
+                  </div>
+
+                  {nearbyTables.length > 0 && (
+                    <div className="flex flex-col gap-3">
+                      <h3 className="font-title text-title-md text-light-on-surface">
+                        More open tables nearby
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        {nearbyTables.map(({ table: other, distanceLabel, goingCount, spotsLeft: otherSpots }) => (
+                          <Link
+                            key={other.id}
+                            to={`/tables/${other.id}`}
+                            className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-light-outline-variant hover:border-[#2E7D32] transition-colors"
+                          >
+                            <div className="w-20 h-16 rounded-xl overflow-hidden border border-light-outline-variant shrink-0">
+                              <SafeImage
+                                src={other.imageUrl}
+                                alt={other.placeName}
+                                width={160}
+                                height={128}
+                                fallbackLabel={other.placeName}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                              <p className="font-title text-title-sm text-light-on-surface truncate">
+                                {other.placeName}
+                              </p>
+                              <p className="font-body text-body-sm text-light-on-surface-variant truncate">
+                                {other.area} · {distanceLabel}
+                              </p>
+                              <p className="font-mono text-[11px] text-[#2E7D32] truncate tabular-nums">
+                                {other.schedule} · {goingCount} going · {otherSpots} left
+                              </p>
+                            </div>
+                            <ChevronRight
+                              className="w-4 h-4 text-[#2E7D32] shrink-0"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right Sticky Sidebar */}
+            <aside className="lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-20">
+              <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                  <Leaf className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                  <h3 className="font-title text-title-md text-light-on-surface">At a glance</h3>
+                </div>
+
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-start gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#E4EFDC] text-[#2E7D32] flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-label text-label-sm text-light-on-surface-variant block">
+                        Location
+                      </span>
+                      <span className="font-body text-body-md font-medium text-light-on-surface block">
+                        {place.address}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#E4EFDC] text-[#2E7D32] flex items-center justify-center shrink-0">
+                      <Clock className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-label text-label-sm text-light-on-surface-variant block">
+                        Best time to go
+                      </span>
+                      <span className="font-body text-body-md font-medium text-light-on-surface block">
+                        {place.bestTime}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#E4EFDC] text-[#2E7D32] flex items-center justify-center shrink-0">
+                      <Coffee className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-label text-label-sm text-light-on-surface-variant block">
+                        Entry fee
+                      </span>
+                      <span className="font-body text-body-md font-medium text-light-on-surface block">
+                        {formatKesFee(place.entryFeeKes, locale)}
+                        {priceTierLabel ? ` · ${priceTierLabel}` : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="w-8 h-8 rounded-full bg-[#E4EFDC] text-[#2E7D32] flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="font-label text-label-sm text-light-on-surface-variant block">
+                        Host
+                      </span>
+                      <span className="font-body text-body-md font-medium text-light-on-surface block">
+                        {place.hostName}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </section>
-          )}
 
-          <MeetSafelyCard />
+              {/* Botanical Explore Promo Card */}
+              <div className="relative rounded-2xl overflow-hidden min-h-[240px] flex flex-col items-center justify-center text-center p-6 text-white shadow-md">
+                {promoCardBg && (
+                  <SafeImage
+                    src={promoCardBg}
+                    alt={`${place.city} hangout spots`}
+                    width={600}
+                    height={400}
+                    wrapperClassName="absolute inset-0 w-full h-full overflow-hidden bg-[#133219]"
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-b from-[#173D1E]/85 via-[#133219]/88 to-[#0B200F]/95"
+                />
 
-          {matchingNeighbors.length > 0 && (
-            <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-2.5">
-              <h2 className="font-title text-title-md text-light-on-surface">
-                Neighbors who hang out nearby
-              </h2>
-              <div className="flex flex-wrap gap-2.5">
-                {matchingNeighbors.map((person) => (
+                <div className="relative z-10 flex flex-col items-center gap-2">
+                  <span className="w-10 h-10 rounded-full bg-[#2E7D32]/75 border border-[#A3CE91]/40 flex items-center justify-center mb-1">
+                    <Leaf className="w-5 h-5 text-[#A3CE91]" aria-hidden="true" />
+                  </span>
+                  <h3 className="font-headline text-[22px] leading-[1.2] font-semibold text-white text-balance">
+                    Experience {place.category} in {place.city}
+                  </h3>
+                  <p className="font-body text-[13px] text-white/85 max-w-[240px]">
+                    Good places. Warm company. Real-world tables nearby.
+                  </p>
                   <Link
-                    key={person.id}
-                    to={`/people/${person.id}`}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-md bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change"
+                    to={`/tables?city=${encodeURIComponent(place.city)}`}
+                    className="mt-3 min-h-[42px] inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#A3CE91] hover:bg-[#B4DC9F] text-[#112A16] font-label text-[13px] font-semibold transition-colors shadow-sm"
                   >
-                    <span className="font-label text-label-md text-light-on-surface">{person.name}</span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant">View profile</span>
+                    <span>Explore more places</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
-                ))}
+                </div>
               </div>
+            </aside>
+          </div>
+        </article>
+      </div>
+
+      {/* Photo Gallery Modal */}
+      <Modal
+        isOpen={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        titleId="table-gallery-title"
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-light-outline-variant">
+          <h2 id="table-gallery-title" className="font-headline text-headline-sm text-light-on-surface">
+            {place.placeName} · Gallery
+          </h2>
+          <button
+            type="button"
+            onClick={() => setGalleryOpen(false)}
+            aria-label="Close gallery"
+            className="w-10 h-10 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="pt-4 flex flex-col gap-4">
+          <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-light-surface-container-low">
+            {activeHeroImage && (
+              <SafeImage
+                src={activeHeroImage}
+                alt={`${place.placeName} photo ${heroIdx + 1}`}
+                width={1200}
+                height={750}
+                className="w-full h-full object-cover"
+              />
+            )}
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  onClick={() =>
+                    setHeroIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
+                  }
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-[#172119] shadow-lg flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  onClick={handleCycleHero}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-[#172119] shadow-lg flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {galleryImages.length > 1 && (
+            <div className="grid grid-cols-4 gap-2.5">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  onClick={() => setHeroIdx(idx)}
+                  aria-label={`Select photo ${idx + 1}`}
+                  className={`aspect-[16/10] rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                    heroIdx === idx
+                      ? 'border-[#2E7D32] ring-2 ring-[#2E7D32]/35'
+                      : 'border-transparent opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  <SafeImage
+                    src={imgUrl}
+                    alt={`${place.placeName} thumbnail ${idx + 1}`}
+                    width={320}
+                    height={200}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
             </div>
           )}
         </div>
-      </article>
+      </Modal>
     </main>
   );
 };

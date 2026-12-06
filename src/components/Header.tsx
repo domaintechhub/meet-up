@@ -286,7 +286,7 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             className="inline-flex items-center gap-1.5 lg:gap-2 min-h-[44px] md:min-h-[40px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Coffee className="w-[19px] h-[19px] sm:w-[21px] sm:h-[21px] lg:w-6 lg:h-6 text-light-primary shrink-0" aria-hidden="true" />
+            <Coffee className="w-[19px] h-[19px] sm:w-[21px] sm:h-[21px] lg:w-6 lg:h-6 text-[#8C4A27] shrink-0" aria-hidden="true" />
             <span
               className="font-headline text-[18px] leading-[24px] sm:text-[21px] sm:leading-[26px] lg:text-[23px] lg:leading-[28px] xl:text-headline-md tracking-tight whitespace-nowrap"
               data-design-text-token="headline-md"
@@ -522,7 +522,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-5 py-1.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-5 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
@@ -565,7 +565,7 @@ export const Header: React.FC<HeaderProps> = ({
                 style={{ left: 0, width: TABLET_MORE_PANEL_WIDTH }}
                 className="hidden md:block lg:hidden absolute top-full pt-2.5 z-40"
               >
-                <div className="bg-white text-[#231917] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-2 flex flex-col gap-1">
+                <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-2 flex flex-col gap-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -574,16 +574,16 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                       isPostActive
-                        ? 'bg-[#FFF1ED] text-[#9D3D26]'
-                        : 'text-[#231917] hover:bg-[#FFF8F6] hover:text-[#9D3D26]'
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
                     }`}
                   >
-                    <PenLine className="w-4 h-4 mt-0.5 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                    <PenLine className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]" aria-hidden="true" />
                     <span className="min-w-0 flex flex-col">
                       <span className="font-title text-[14px] leading-[18px] font-semibold">
                         {t('nav.myDetails')}
                       </span>
-                      <span className="font-body text-[12px] leading-[16px] text-[#56423D]">
+                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
                         {t('nav.moreMyDetailsHint')}
                       </span>
                     </span>
@@ -597,16 +597,16 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                       isActivityActive
-                        ? 'bg-[#FFF1ED] text-[#9D3D26]'
-                        : 'text-[#231917] hover:bg-[#FFF8F6] hover:text-[#9D3D26]'
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
                     }`}
                   >
-                    <CalendarCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                    <CalendarCheck className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]" aria-hidden="true" />
                     <span className="min-w-0 flex flex-col">
                       <span className="font-title text-[14px] leading-[18px] font-semibold">
                         {t('nav.myActivity')}
                       </span>
-                      <span className="font-body text-[12px] leading-[16px] text-[#56423D]">
+                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
                         {t('nav.moreMyActivityHint')}
                       </span>
                     </span>
@@ -622,16 +622,16 @@ export const Header: React.FC<HeaderProps> = ({
                     }}
                     className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
                       isFreeTodayActive
-                        ? 'bg-[#FFF1ED] text-[#9D3D26]'
-                        : 'text-[#231917] hover:bg-[#FFF8F6] hover:text-[#9D3D26]'
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
                     }`}
                   >
-                    <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                    <Clock className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]" aria-hidden="true" />
                     <span className="min-w-0 flex flex-col">
                       <span className="font-title text-[14px] leading-[18px] font-semibold">
                         {t('browse.freeToday')}
                       </span>
-                      <span className="font-body text-[12px] leading-[16px] text-[#56423D]">
+                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
                         {t('nav.moreFreeTodayHint')}
                       </span>
                     </span>

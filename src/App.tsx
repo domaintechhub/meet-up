@@ -204,9 +204,16 @@ export default function App() {
       hydrateFromSupabase();
     });
 
+    const unsubscribeRealtime = dataService.subscribePublicRealtime(() => {
+      if (!cancelled) {
+        hydrateFromSupabase();
+      }
+    });
+
     return () => {
       cancelled = true;
       subscription.unsubscribe();
+      unsubscribeRealtime();
     };
   }, []);
 
@@ -720,6 +727,9 @@ export default function App() {
               waitlistTableIds={waitlistTableIds}
               favoriteTableIds={favoriteTableIds}
               neighbors={visibleNeighbors}
+              userCoords={userCoords}
+              geoStatus={geoStatus}
+              onRequestLocation={requestLocation}
               onToggleJoinTable={handleToggleJoinTable}
               onToggleWaitlistTable={handleToggleWaitlistTable}
               onToggleFavoriteTable={handleToggleFavoriteTable}

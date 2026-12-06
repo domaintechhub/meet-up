@@ -5,17 +5,73 @@ export const NEIGHBORHOOD_COORDS: Record<string, Coordinates> = {
   Westlands: { lat: -1.2673, lng: 36.8035 },
   Karen: { lat: -1.3192, lng: 36.7115 },
   Lavington: { lat: -1.2797, lng: 36.7689 },
+  Kileleshwa: { lat: -1.2835, lng: 36.7794 },
+  Parklands: { lat: -1.2611, lng: 36.8172 },
+  Gigiri: { lat: -1.2329, lng: 36.8058 },
+  Runda: { lat: -1.2194, lng: 36.8179 },
+  Langata: { lat: -1.3489, lng: 36.7478 },
+  CBD: { lat: -1.2864, lng: 36.8172 },
+  Nairobi: { lat: -1.2864, lng: 36.8172 },
   'Nyali, Mombasa': { lat: -4.0315, lng: 39.7082 },
+  Mombasa: { lat: -4.0435, lng: 39.6682 },
   'Milimani, Kisumu': { lat: -0.1066, lng: 34.7568 },
+  Kisumu: { lat: -0.0917, lng: 34.768 },
   Nakuru: { lat: -0.2833, lng: 36.0667 },
   Eldoret: { lat: 0.5143, lng: 35.2698 },
+  Diani: { lat: -4.3167, lng: 39.5667 },
+  Kwale: { lat: -4.1737, lng: 39.4521 },
+  Kilifi: { lat: -3.6305, lng: 39.8499 },
+  Watamu: { lat: -3.3526, lng: 40.0191 },
+  Malindi: { lat: -3.2192, lng: 40.1169 },
+  Lamu: { lat: -2.2717, lng: 40.902 },
+  Naivasha: { lat: -0.7172, lng: 36.431 },
+  Narok: { lat: -1.0783, lng: 35.8601 },
+  Kajiado: { lat: -1.8524, lng: 36.7768 },
+  Nyeri: { lat: -0.4201, lng: 36.9476 },
+  Nanyuki: { lat: 0.0167, lng: 37.0667 },
+  Nyahururu: { lat: 0.0381, lng: 36.3634 },
+  Kericho: { lat: -0.3677, lng: 35.2831 },
+  Machakos: { lat: -1.5177, lng: 37.2634 },
+  Kiambu: { lat: -1.1714, lng: 36.8356 },
+  Kakamega: { lat: 0.2827, lng: 34.7519 },
+  Kitale: { lat: 1.0157, lng: 35.0062 },
+  Kisii: { lat: -0.6817, lng: 34.7667 },
+  Meru: { lat: 0.047, lng: 37.6498 },
+  Embu: { lat: -0.5311, lng: 37.4506 },
+  Voi: { lat: -3.396, lng: 38.5561 },
 };
 
 // Default reference point in central Kilimani, Nairobi when user location has not been shared
 export const DEFAULT_REFERENCE_COORDS: Coordinates = NEIGHBORHOOD_COORDS.Kilimani;
 
 export function getNeighborhoodCoords(neighborhood: string): Coordinates {
-  return NEIGHBORHOOD_COORDS[neighborhood] || DEFAULT_REFERENCE_COORDS;
+  if (NEIGHBORHOOD_COORDS[neighborhood]) {
+    return NEIGHBORHOOD_COORDS[neighborhood];
+  }
+  const lower = neighborhood.toLowerCase();
+  const matchedKey = Object.keys(NEIGHBORHOOD_COORDS).find((k) =>
+    lower.includes(k.toLowerCase()),
+  );
+  return matchedKey ? NEIGHBORHOOD_COORDS[matchedKey] : DEFAULT_REFERENCE_COORDS;
+}
+
+export function getPlaceCoords(city: string, area?: string, coords?: Coordinates): Coordinates {
+  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lng)) {
+    return coords;
+  }
+  if (area && NEIGHBORHOOD_COORDS[area]) {
+    return NEIGHBORHOOD_COORDS[area];
+  }
+  if (city && NEIGHBORHOOD_COORDS[city]) {
+    return NEIGHBORHOOD_COORDS[city];
+  }
+  if (area) {
+    const areaMatch = Object.keys(NEIGHBORHOOD_COORDS).find((k) =>
+      area.toLowerCase().includes(k.toLowerCase()),
+    );
+    if (areaMatch) return NEIGHBORHOOD_COORDS[areaMatch];
+  }
+  return getNeighborhoodCoords(city);
 }
 
 export function haversineKm(a: Coordinates, b: Coordinates): number {

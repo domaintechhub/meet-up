@@ -6,9 +6,11 @@ import { Neighbor, OpenTable } from '../data/neighbors';
 import { GeolocationStatus } from '../hooks/useGeolocation';
 import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
 import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { useSearchTheme } from '../hooks/useSearchTheme';
 import { Coordinates, MeetupRequest } from '../types';
 import { BrowseRibbonHero } from './BrowseRibbonHero';
 import { BrowseFilterBar, BrowseSortOption } from './browse/BrowseFilterBar';
+import { HighlightText } from './browse/HighlightText';
 import { MobilePeopleView } from './browse/MobilePeopleView';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { QuickPostModal } from './browse/QuickPostModal';
@@ -151,9 +153,32 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     });
   }, [neighbors, userCoords]);
 
-  const filteredNeighbors = useMemo(() => {
+  const hasFilters =
+    Boolean(searchQuery.trim()) ||
+    selectedNeighborhood !== 'all' ||
+    selectedTopics.length > 0 ||
+    freeTodayOnly ||
+    sortBy !== 'soonest';
+
+  const { themeStyle } = useSearchTheme(searchQuery, selectedTopics);
+
+  const { matchingNeighbors, displayNeighbors } = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    const matches = enrichedNeighbors.filter((person) => {
+    const sortList = (list: EnrichedNeighbor[]) =>
+      [...list].sort((a, b) => {
+        if (sortBy === 'nearest') {
+          return a.distanceKm - b.distanceKm;
+        }
+        if (sortBy === 'newest') {
+          return new Date(b.memberSinceIso).getTime() - new Date(a.memberSinceIso).getTime();
+        }
+        return new Date(a.nextTimeIso).getTime() - new Date(b.nextTimeIso).getTime();
+      });
+
+    const matching: EnrichedNeighbor[] = [];
+    const nonMatching: EnrichedNeighbor[] = [];
+
+    for (const person of enrichedNeighbors) {
       const searchable = [
         person.name,
         person.neighborhood,
@@ -174,26 +199,24 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         selectedTopics.length === 0 || selectedTopics.some((topic) => person.topics.includes(topic));
       const matchesFree = !freeTodayOnly || person.freeToday;
 
-      return matchesQuery && matchesNeighborhood && matchesTopic && matchesFree;
-    });
-
-    return [...matches].sort((a, b) => {
-      if (sortBy === 'nearest') {
-        return a.distanceKm - b.distanceKm;
+      if (matchesQuery && matchesNeighborhood && matchesTopic && matchesFree) {
+        matching.push(person);
+      } else {
+        nonMatching.push(person);
       }
-      if (sortBy === 'newest') {
-        return new Date(b.memberSinceIso).getTime() - new Date(a.memberSinceIso).getTime();
-      }
-      return new Date(a.nextTimeIso).getTime() - new Date(b.nextTimeIso).getTime();
-    });
-  }, [enrichedNeighbors, searchQuery, selectedNeighborhood, selectedTopics, freeTodayOnly, sortBy]);
+    }
 
-  const hasFilters =
-    Boolean(searchQuery.trim()) ||
-    selectedNeighborhood !== 'all' ||
-    selectedTopics.length > 0 ||
-    freeTodayOnly ||
-    sortBy !== 'soonest';
+    const sortedMatching = sortList(matching);
+    const sortedNonMatching = hasFilters ? sortList(nonMatching) : [];
+
+    return {
+      matchingNeighbors: sortedMatching,
+      displayNeighbors: [
+        ...sortedMatching.map((person) => ({ person, isMatch: true })),
+        ...sortedNonMatching.map((person) => ({ person, isMatch: false })),
+      ],
+    };
+  }, [enrichedNeighbors, searchQuery, selectedNeighborhood, selectedTopics, freeTodayOnly, sortBy, hasFilters]);
 
   const resetFilters = () => {
     setSearchParams({}, { replace: true });
@@ -236,9 +259,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
 
   return (
     <>
-      <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+      <main id="main-content" tabIndex={-1} style={themeStyle} className="flex-1 flex flex-col focus:outline-none">
         <MobilePeopleView
-          neighbors={filteredNeighbors}
+          neighbors={matchingNeighbors}
           allNeighborsCount={enrichedNeighbors.length}
           selectedNeighborhood={selectedNeighborhood}
           freeTodayOnly={freeTodayOnly}
@@ -289,7 +312,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           <section className="flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <p id="results-count" className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                Showing {filteredNeighbors.length} {filteredNeighbors.length === 1 ? 'neighbor' : 'neighbors'} nearby
+                Showing {matchingNeighbors.length} {matchingNeighbors.length === 1 ? 'neighbor' : 'neighbors'} nearby
               </p>
               {hasFilters && (
                 <button
@@ -299,7 +322,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-tertiary"
                   data-component-type="button"
                   data-component-variant="tertiary"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[color,background-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     {t('browse.clearFilters')}
@@ -308,12 +331,14 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
               )}
             </div>
 
-            {filteredNeighbors.length > 0 ? (
+            {matchingNeighbors.length > 0 ? (
               <div id="people-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                {filteredNeighbors.map((person) => (
+                {displayNeighbors.map(({ person, isMatch }) => (
                   <NeighborCard
                     key={person.id}
                     person={person}
+                    searchQuery={searchQuery}
+                    isDimmed={hasFilters && !isMatch}
                     isFavorite={favoritePersonIds.includes(person.id)}
                     onSelectNeighbor={onSelectNeighbor}
                     onToggleFavorite={onToggleFavoritePerson}
@@ -363,35 +388,59 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
-              {openTables.slice(0, 2).map((table) => (
-                <article
-                  key={table.id}
-                  data-component-id="card-elevated"
-                  data-component-type="card"
-                  data-component-variant="elevated"
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col justify-between gap-3"
-                >
-                  <header className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
-                        {table.title}
-                      </h3>
-                      <p className="font-body text-body-sm text-light-on-surface-variant text-balance" data-design-text-token="body-sm">
-                        {table.locationAndTime}
+              {openTables.slice(0, 2).map((table) => {
+                const normalizedQuery = searchQuery.trim().toLowerCase();
+                const tableSearchable = [
+                  table.title,
+                  table.locationAndTime,
+                  table.hostName,
+                  table.description,
+                  table.area,
+                  table.city,
+                ]
+                  .join(' ')
+                  .toLowerCase();
+                const tableDimmed = Boolean(normalizedQuery) && !tableSearchable.includes(normalizedQuery);
+
+                return (
+                  <article
+                    key={table.id}
+                    data-component-id="card-elevated"
+                    data-component-type="card"
+                    data-component-variant="elevated"
+                    className={`bg-light-surface-container-lowest border rounded-lg p-5 flex flex-col justify-between gap-3 transition-[border-color,opacity] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none ${
+                      tableDimmed
+                        ? 'opacity-70 border-light-outline-variant hover:opacity-95'
+                        : 'border-light-outline-variant hover:border-[var(--color-accent-border)]'
+                    }`}
+                  >
+                    <header className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                          <HighlightText text={table.title} query={searchQuery} />
+                        </h3>
+                        <p className="font-body text-body-sm text-light-on-surface-variant text-balance" data-design-text-token="body-sm">
+                          <HighlightText text={table.locationAndTime} query={searchQuery} />
+                        </p>
+                      </div>
+                      <span
+                        className="font-mono text-mono-sm text-light-tertiary bg-light-surface-container-low px-2.5 py-1 rounded-full shrink-0"
+                        data-design-text-token="mono-sm"
+                      >
+                        {table.goingCount}
+                      </span>
+                    </header>
+                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+                      <HighlightText text={table.description} query={searchQuery} />
+                    </p>
+                    {table.hostName && (
+                      <p className="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">
+                        Hosted by <HighlightText text={table.hostName} query={searchQuery} />
                       </p>
-                    </div>
-                    <span
-                      className="font-mono text-mono-sm text-light-tertiary bg-light-surface-container-low px-2.5 py-1 rounded-full shrink-0"
-                      data-design-text-token="mono-sm"
-                    >
-                      {table.goingCount}
-                    </span>
-                  </header>
-                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
-                    {table.description}
-                  </p>
-                </article>
-              ))}
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
         </div>

@@ -25,13 +25,13 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
         <div
           key={toast.id}
           role="status"
-          className="pointer-events-auto rounded-lg bg-[#231917] text-white border border-white/15 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+          className="pointer-events-auto rounded-lg bg-[#141A15] text-white border border-white/15 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {toast.variant === 'info' ? (
-              <Info className="w-4 h-4 text-[#FFDACF] shrink-0" aria-hidden="true" />
+              <Info className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="w-4 h-4 text-[#6CE5D6] shrink-0" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />
             )}
             <p className="font-body text-body-sm text-white text-pretty">{toast.message}</p>
           </div>

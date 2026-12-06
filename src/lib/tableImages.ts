@@ -215,3 +215,9 @@ export function dedupeTableCardsForDisplay(tables: OpenTable[]): OpenTable[] {
     };
   });
 }
+
+export function getPlaceGalleryImages(place: OpenTable, count = 4): string[] {
+  const candidates = getOrderedCandidates(place);
+  return candidates.slice(0, Math.max(1, count));
+}
+

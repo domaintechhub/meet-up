@@ -93,6 +93,40 @@ export function subscribeLocalDataChanges(callback: () => void): () => void {
   };
 }
 
+export function subscribePublicRealtime(onUpdate: () => void): () => void {
+  const unsubscribeLocal = subscribeLocalDataChanges(onUpdate);
+  if (!supabase || !isSupabaseConfigured) {
+    return unsubscribeLocal;
+  }
+
+  let debounceTimer: number | null = null;
+  const triggerDebounced = () => {
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer);
+    }
+    debounceTimer = window.setTimeout(() => {
+      debounceTimer = null;
+      onUpdate();
+    }, 250);
+  };
+
+  const client = supabase;
+  const channel = client
+    .channel('public-directory-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced)
+    .subscribe();
+
+  return () => {
+    unsubscribeLocal();
+    if (debounceTimer !== null) {
+      window.clearTimeout(debounceTimer);
+    }
+    void client.removeChannel(channel);
+  };
+}
+
 export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

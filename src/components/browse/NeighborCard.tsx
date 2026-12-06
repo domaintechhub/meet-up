@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
+import { HighlightText } from './HighlightText';
 
 export interface EnrichedNeighbor extends Neighbor {
   distanceKm: number;
@@ -10,6 +11,8 @@ export interface EnrichedNeighbor extends Neighbor {
 
 interface NeighborCardProps {
   person: EnrichedNeighbor;
+  searchQuery?: string;
+  isDimmed?: boolean;
   isFavorite: boolean;
   onSelectNeighbor: (person: Neighbor) => void;
   onToggleFavorite: (personId: string) => void;
@@ -18,6 +21,8 @@ interface NeighborCardProps {
 
 export const NeighborCard: React.FC<NeighborCardProps> = ({
   person,
+  searchQuery = '',
+  isDimmed = false,
   isFavorite,
   onSelectNeighbor,
   onToggleFavorite,
@@ -30,7 +35,11 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
       data-component-id="card-action"
       data-component-type="card"
       data-component-variant="action"
-      className="person-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-light-outline transition-colors duration-state-change ease-state-change"
+      className={`person-card h-full bg-light-surface-container-lowest border rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-[border-color,opacity,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none ${
+        isDimmed
+          ? 'opacity-70 border-light-outline-variant hover:opacity-95'
+          : 'border-light-outline-variant hover:border-[var(--color-accent)]'
+      }`}
     >
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-3">
@@ -38,7 +47,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
             type="button"
             data-no-glass="true"
             onClick={() => onSelectNeighbor(person)}
-            className="flex items-center gap-3 min-w-0 text-left group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-md"
+            className="flex items-center gap-3 min-w-0 text-left group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] rounded-md"
           >
             <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
               <SafeImage
@@ -60,21 +69,21 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
             </div>
             <div className="min-w-0">
               <h2
-                className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change truncate"
+                className="font-title text-title-lg text-light-on-surface group-hover:text-[var(--color-accent)] transition-colors duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none truncate"
                 data-design-text-token="title-lg"
               >
-                {person.name}
+                <HighlightText text={person.name} query={searchQuery} />
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
-                {person.distanceLabel}
+                <HighlightText text={person.distanceLabel} query={searchQuery} />
               </p>
             </div>
           </button>
 
           <span
-            className={`font-label text-label-md px-2.5 py-1 rounded-full shrink-0 ${
+            className={`font-label text-label-md px-2.5 py-1 rounded-full shrink-0 transition-[color,background-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none ${
               person.freeToday
-                ? 'text-light-tertiary bg-light-surface-container-low'
+                ? 'text-[var(--color-accent)] bg-[var(--color-accent-soft)]'
                 : 'text-light-on-surface-variant bg-light-surface-container'
             }`}
             data-design-text-token="label-md"
@@ -84,7 +93,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
         </header>
 
         <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
-          {person.cardBio}
+          <HighlightText text={person.cardBio} query={searchQuery} />
         </p>
 
         <div className="flex flex-wrap gap-1.5">
@@ -94,7 +103,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
               className="font-label text-label-sm bg-light-surface-container-low text-light-on-surface-variant px-2.5 py-1 rounded-full"
               data-design-text-token="label-sm"
             >
-              {tag}
+              <HighlightText text={tag} query={searchQuery} />
             </span>
           ))}
         </div>
@@ -102,7 +111,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
 
       <footer className="flex items-center justify-between gap-2 pt-3 border-t border-light-outline-variant">
         <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums truncate" data-design-text-token="mono-sm">
-          {person.nextTime}
+          <HighlightText text={person.nextTime} query={searchQuery} />
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
@@ -110,10 +119,10 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
             aria-pressed={isFavorite}
             aria-label={isFavorite ? `Remove ${person.name} from saved` : `Save ${person.name}`}
             onClick={() => onToggleFavorite(person.id)}
-            className={`w-11 h-11 rounded-full inline-flex items-center justify-center border transition-colors cursor-pointer ${
+            className={`w-11 h-11 rounded-full inline-flex items-center justify-center border transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] ${
               isFavorite
-                ? 'bg-light-surface-container-low text-light-primary border-light-primary'
-                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container-low'
+                ? 'bg-[var(--color-accent-soft)] text-[var(--color-accent)] border-[var(--color-accent)]'
+                : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)]'
             }`}
           >
             <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -124,7 +133,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
             data-component-id="button-primary"
             data-component-type="button"
             data-component-variant="primary"
-            className="say-hello-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change shrink-0 cursor-pointer"
+            className="say-hello-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[background-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none shrink-0 cursor-pointer"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
               {t('browse.sayHello')}

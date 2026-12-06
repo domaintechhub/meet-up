@@ -135,14 +135,13 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                 <button
                   key={act.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setRhythmActivity(act.id);
                     setRhythmTab('neighbors');
                   }}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-light-primary text-light-on-primary border-light-primary'
-                      : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container-low'
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                    active ? act.activeClass : act.inactiveClass
                   }`}
                 >
                   <Icon className="w-[18px] h-[18px]" aria-hidden="true" />

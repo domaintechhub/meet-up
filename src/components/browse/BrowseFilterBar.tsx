@@ -6,7 +6,7 @@ import { GeolocationStatus } from '../../hooks/useGeolocation';
 
 export type BrowseSortOption = 'soonest' | 'nearest' | 'newest';
 
-const TOPIC_OPTIONS = [
+export const TOPIC_OPTIONS = [
   { id: 'all', label: 'All topics' },
   { id: 'Coffee', label: 'Coffee & chai' },
   { id: 'Walks', label: 'Nature walks' },
@@ -80,7 +80,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                 value={searchQuery}
                 onChange={(e) => onChangeSearch(e.target.value)}
                 placeholder={t('browse.searchPlaceholder')}
-                className="w-full pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+                className="w-full pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
               />
             </div>
           </label>
@@ -94,7 +94,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
             id="neighborhood-select"
             value={selectedNeighborhood}
             onChange={(e) => onChangeNeighborhood(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
           >
             {NEIGHBORHOOD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -112,7 +112,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
             id="sort-select"
             value={sortBy}
             onChange={(e) => onChangeSort(e.target.value as BrowseSortOption)}
-            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
           >
             <option value="soonest">{t('browse.sortSoonest')}</option>
             <option value="nearest">{t('browse.sortNearest')}</option>
@@ -138,10 +138,10 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                   data-component-id={isSelected ? 'chip-filter-selected' : 'chip-action'}
                   data-component-type="chip"
                   data-component-variant="filter"
-                  className={`topic-chip inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-colors duration-state-change ease-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`topic-chip inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] ${
                     isSelected
-                      ? 'bg-light-primary text-light-on-primary border-light-primary'
-                      : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+                      ? 'bg-[var(--color-accent)] text-white border-[var(--color-accent)]'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)] hover:bg-[var(--color-accent-soft)]'
                   }`}
                 >
                   <span className="font-label text-label-md" data-design-text-token="label-md">
@@ -161,15 +161,15 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
               aria-pressed={freeTodayOnly}
               type="button"
               onClick={onToggleFreeToday}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none cursor-pointer ${
                 freeTodayOnly
-                  ? 'bg-light-primary text-light-on-primary border-light-primary'
-                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+                  ? 'bg-[var(--color-accent)] text-white border-[var(--color-accent)]'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)] hover:bg-[var(--color-accent-soft)]'
               }`}
             >
               <Clock
-                className={`w-[18px] h-[18px] ${
-                  freeTodayOnly ? 'text-light-on-primary' : 'text-light-tertiary'
+                className={`w-[18px] h-[18px] transition-colors duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none ${
+                  freeTodayOnly ? 'text-white' : 'text-[var(--color-accent)]'
                 }`}
                 aria-hidden="true"
               />
@@ -189,10 +189,10 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                   setShowLocationPrompt((prev) => !prev);
                 }
               }}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none cursor-pointer ${
                 geoStatus === 'granted'
-                  ? 'bg-light-tertiary text-light-on-tertiary border-light-tertiary'
-                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
+                  ? 'bg-[var(--color-accent)] text-white border-[var(--color-accent)]'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)] hover:bg-[var(--color-accent-soft)]'
               }`}
             >
               <LocateFixed className="w-[17px] h-[17px]" aria-hidden="true" />
@@ -231,7 +231,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                 setShowLocationPrompt(false);
                 onRequestLocation();
               }}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-md bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-label text-label-md cursor-pointer transition-colors duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none"
             >
               Use my location
             </button>

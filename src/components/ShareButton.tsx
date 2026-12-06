@@ -6,10 +6,19 @@ interface ShareButtonProps {
   title: string;
   text: string;
   url?: string;
+  variant?: 'default' | 'hero' | 'pill';
+  align?: 'left' | 'right';
   onNotify?: (message: string) => void;
 }
 
-export const ShareButton: React.FC<ShareButtonProps> = ({ title, text, url, onNotify }) => {
+export const ShareButton: React.FC<ShareButtonProps> = ({
+  title,
+  text,
+  url,
+  variant = 'default',
+  align = 'left',
+  onNotify,
+}) => {
   const [showFallbackMenu, setShowFallbackMenu] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -44,15 +53,27 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ title, text, url, onNo
     }
   };
 
+  const buttonClass =
+    variant === 'hero'
+      ? 'min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-sm text-white border border-white/40 transition-colors duration-state-change cursor-pointer font-label text-label-md whitespace-nowrap'
+      : variant === 'pill'
+        ? 'min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer font-label text-label-md whitespace-nowrap'
+        : 'min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer font-label text-label-md whitespace-nowrap';
+
+  const iconClass =
+    variant === 'hero'
+      ? 'w-4 h-4 text-white shrink-0'
+      : 'w-4 h-4 text-light-primary shrink-0';
+
   return (
     <div className="relative inline-flex flex-col items-start">
       <button
         type="button"
         onClick={handleShareClick}
         aria-expanded={showFallbackMenu}
-        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer font-label text-label-md"
+        className={buttonClass}
       >
-        <Share2 className="w-4 h-4 text-light-primary" aria-hidden="true" />
+        <Share2 className={iconClass} aria-hidden="true" />
         <span>Share</span>
       </button>
 
@@ -60,14 +81,16 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ title, text, url, onNo
         <div
           role="region"
           aria-label="Share options"
-          className="mt-2 p-2.5 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-lg flex flex-wrap items-center gap-2 z-20"
+          className={`absolute top-full mt-2 p-2.5 rounded-xl bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant shadow-xl flex items-center gap-2 z-30 ${
+            align === 'right' ? 'right-0' : 'left-0'
+          }`}
         >
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setShowFallbackMenu(false)}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#128C7E] text-white hover:opacity-95 transition-opacity font-label text-label-md whitespace-nowrap"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#128C7E] text-white hover:opacity-95 transition-opacity font-label text-label-md whitespace-nowrap"
           >
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
             <span>WhatsApp</span>
@@ -76,7 +99,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ title, text, url, onNo
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md whitespace-nowrap cursor-pointer"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md whitespace-nowrap cursor-pointer"
           >
             {copied ? (
               <>

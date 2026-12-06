@@ -125,12 +125,54 @@ export const FAN_CARDS = [
 ];
 
 export const ACTIVITY_RHYTHMS = [
-  { id: 'all', Icon: LayoutGrid, label: 'All activities' },
-  { id: 'Coffee', Icon: Coffee, label: 'Coffee & chai' },
-  { id: 'Walks', Icon: Trees, label: 'Nature walks' },
-  { id: 'Board games', Icon: Puzzle, label: 'Board games' },
-  { id: 'Co-working', Icon: Laptop, label: 'Co-working' },
-  { id: 'Books', Icon: BookOpen, label: 'Books & film' },
+  {
+    id: 'all',
+    Icon: LayoutGrid,
+    label: 'All activities',
+    activeClass: 'bg-[#9D3D26] text-white border-[#9D3D26] shadow-sm',
+    inactiveClass: 'bg-[#FDF2EF] text-[#83301C] border-[#E8C5BC] hover:bg-[#FAE4DE] hover:border-[#9D3D26]',
+    iconPillClass: 'bg-[#FDF2EF] text-[#9D3D26] border border-[#E8C5BC]',
+  },
+  {
+    id: 'Coffee',
+    Icon: Coffee,
+    label: 'Coffee & chai',
+    activeClass: 'bg-[#6F3E1D] text-white border-[#6F3E1D] shadow-sm',
+    inactiveClass: 'bg-[#F9EFE7] text-[#5C3114] border-[#DFC2AA] hover:bg-[#F3E2D3] hover:border-[#6F3E1D]',
+    iconPillClass: 'bg-[#6F3E1D] text-white',
+  },
+  {
+    id: 'Walks',
+    Icon: Trees,
+    label: 'Nature walks',
+    activeClass: 'bg-[#1F5C2C] text-white border-[#1F5C2C] shadow-sm',
+    inactiveClass: 'bg-[#EDF6EE] text-[#184B23] border-[#B4D6B9] hover:bg-[#DFF0E1] hover:border-[#1F5C2C]',
+    iconPillClass: 'bg-[#1F5C2C] text-white',
+  },
+  {
+    id: 'Board games',
+    Icon: Puzzle,
+    label: 'Board games',
+    activeClass: 'bg-[#006763] text-white border-[#006763] shadow-sm',
+    inactiveClass: 'bg-[#EAF6F5] text-[#00524F] border-[#A7D5D2] hover:bg-[#D9EFEF] hover:border-[#006763]',
+    iconPillClass: 'bg-[#006763] text-white',
+  },
+  {
+    id: 'Co-working',
+    Icon: Laptop,
+    label: 'Co-working',
+    activeClass: 'bg-[#3730A3] text-white border-[#3730A3] shadow-sm',
+    inactiveClass: 'bg-[#EFF0FE] text-[#312B8F] border-[#C4C6F3] hover:bg-[#E2E3FC] hover:border-[#3730A3]',
+    iconPillClass: 'bg-[#3730A3] text-white',
+  },
+  {
+    id: 'Books',
+    Icon: BookOpen,
+    label: 'Books & film',
+    activeClass: 'bg-[#6B3460] text-white border-[#6B3460] shadow-sm',
+    inactiveClass: 'bg-[#F8EEF6] text-[#58294E] border-[#DAB9D3] hover:bg-[#F1DFEE] hover:border-[#6B3460]',
+    iconPillClass: 'bg-[#6B3460] text-white',
+  },
 ];
 
 export const NEIGHBORHOOD_EXPLORE = [

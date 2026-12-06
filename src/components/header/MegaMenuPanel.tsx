@@ -57,7 +57,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
           style={{ left: 0 }}
           className="hidden md:block absolute top-full pt-2.5 z-40 max-w-[calc(100%-32px)]"
         >
-          <div className="bg-white text-[#231917] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-4 lg:p-5 flex items-stretch justify-between gap-4 lg:gap-5 overflow-hidden">
+          <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-4 lg:p-5 flex items-stretch justify-between gap-4 lg:gap-5 overflow-hidden">
             <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
               <div
                 className={`grid gap-3.5 lg:gap-5 ${
@@ -67,7 +67,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                 {activeConfig.columns.map((col, colIdx) => (
                   <div key={colIdx} className="flex flex-col gap-1 min-w-0">
                     {col.heading && (
-                      <span className="font-mono text-[11px] text-[#56423D] px-2.5 pb-1">
+                      <span className="font-mono text-[11px] text-[#4D594F] px-2.5 pb-1">
                         {col.heading}
                       </span>
                     )}
@@ -86,8 +86,8 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                             }}
                             className={`w-full min-h-[40px] flex items-center text-left px-2.5 py-2 rounded-lg font-title text-[13px] lg:text-[14px] leading-[18px] lg:leading-[20px] transition-colors cursor-pointer whitespace-nowrap ${
                               isItemActive
-                                ? 'bg-[#FFF1ED] text-[#9D3D26]'
-                                : 'text-[#231917] hover:bg-[#FFF8F6] hover:text-[#9D3D26]'
+                                ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                                : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
                             }`}
                           >
                             <span className="truncate">{item.label}</span>
@@ -106,7 +106,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     onCloseImmediate();
                     activeConfig.onCta();
                   }}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-label text-[13px] text-[#9D3D26] hover:bg-[#FFF1ED] transition-colors cursor-pointer"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-label text-[13px] text-[#1B4D26] hover:bg-[#E4EFDC] transition-colors cursor-pointer"
                 >
                   <span>{activeConfig.ctaLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -122,7 +122,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                   onCloseImmediate();
                   activePreviewItem.action();
                 }}
-                className="group relative w-[184px] lg:w-[220px] min-h-[200px] self-stretch rounded-xl overflow-hidden bg-[#231917] shrink-0 text-left cursor-pointer border border-black/10"
+                className="group relative w-[184px] lg:w-[220px] min-h-[200px] self-stretch rounded-xl overflow-hidden bg-[#172119] shrink-0 text-left cursor-pointer border border-black/10"
               >
                 {!dataSaver ? (
                   <AnimatePresence mode="wait">
@@ -142,7 +142,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     />
                   </AnimatePresence>
                 ) : (
-                  <div className="w-full h-full bg-[#3A2823]" aria-hidden="true" />
+                  <div className="w-full h-full bg-[#243226]" aria-hidden="true" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2 text-white">
@@ -155,7 +155,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     </p>
                   </div>
                   <span
-                    className="w-7 h-7 rounded-full bg-white text-[#231917] flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform"
+                    className="w-7 h-7 rounded-full bg-white text-[#172119] flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform"
                     aria-hidden="true"
                   >
                     <ArrowRight className="w-[15px] h-[15px]" />

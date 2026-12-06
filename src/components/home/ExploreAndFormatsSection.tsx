@@ -320,7 +320,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                   onClick={() => onNavigateBrowse()}
                   aria-label={act.label}
                   title={act.label}
-                  className="w-10 h-10 rounded-full bg-white text-[#231917] shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
+                  className={`w-10 h-10 rounded-full shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer ${act.iconPillClass}`}
                 >
                   <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
                 </button>

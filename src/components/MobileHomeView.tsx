@@ -108,7 +108,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 data-no-glass="true"
                 onClick={onNavigateOpenTables}
                 style={prefersReducedMotion ? undefined : { y: mobileBottomLayerY }}
-                className="absolute w-full max-w-[290px] rounded-xl bg-[#9D3D26] text-white px-4 py-3 shadow-md border border-white/20 text-left flex items-center justify-between gap-2 cursor-pointer"
+                className="absolute w-full max-w-[290px] rounded-xl bg-[#1B4D26] text-white px-4 py-3 shadow-md border border-white/20 text-left flex items-center justify-between gap-2 cursor-pointer"
               >
                 <div>
                   <span className="font-mono text-[10px] text-white/80 block">Layer 03 · Place</span>
@@ -400,7 +400,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={revealViewport}
           transition={{ duration: 0.45, ease: revealEase }}
-          className="rounded-2xl bg-[#231917] text-[#FFF8F6] p-5 flex flex-col gap-3"
+          className="rounded-2xl bg-[#141A15] text-[#F7F6F2] p-5 flex flex-col gap-3"
         >
           <p className="font-mono text-mono-sm text-white/70">Share your free hours</p>
           <h2 className="font-headline text-[24px] leading-[30px] text-balance">
@@ -412,7 +412,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           <button
             type="button"
             onClick={onNavigatePost}
-            className="mt-1 w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-[#E86424] text-white font-label text-label-lg cursor-pointer active:scale-[0.98] transition-transform"
+            className="mt-1 w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-[#2E7D32] hover:bg-[#256629] text-white font-label text-label-lg cursor-pointer active:scale-[0.98] transition-colors"
           >
             Post your details
           </button>
