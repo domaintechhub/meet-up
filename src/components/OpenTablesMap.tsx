@@ -15,6 +15,7 @@ import {
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable } from '../data/neighbors';
 import { formatDistanceKm, getNeighborhoodCoords, haversineKm } from '../lib/geo';
+import { escapeHtml } from '../lib/html';
 import { formatKesFee } from '../lib/i18n';
 import {
   formatContactMethodShort,
@@ -152,7 +153,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
         className: 'thirdplace-map-pin',
         html: `<div style="display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 10px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;box-shadow:0 4px 14px rgba(34,27,25,0.28);border:2px solid #FFFCF9;background:${
           isSelected ? '#B84314' : isJoined ? '#006763' : '#221B19'
-        };color:#FFFFFF;white-space:nowrap;">${table.city}</div>`,
+        };color:#FFFFFF;white-space:nowrap;">${escapeHtml(table.city)}</div>`,
         iconSize: [86, 34],
         iconAnchor: [43, 17],
       });
