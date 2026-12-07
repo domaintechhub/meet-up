@@ -22,8 +22,8 @@ export function assertProductionBuildEnv(
   const supabaseKey = env.VITE_SUPABASE_ANON_KEY ?? '';
   const allowDemoInProd = env.VITE_ALLOW_DEMO_IN_PROD === 'true';
   if (!hasValidSupabaseEnv(supabaseUrl, supabaseKey) && !allowDemoInProd) {
-    throw new Error(
-      '[ThirdPlace] Production build aborted: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be set before building for production. Add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_SITE_URL in your hosting settings and redeploy (or set VITE_ALLOW_DEMO_IN_PROD=true only for an intentional demo preview).',
+    console.warn(
+      '[ThirdPlace] Building for production without VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The deployed site will display the maintenance screen ("We\'re getting things ready") until you add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_SITE_URL in your hosting settings and redeploy.',
     );
   }
 }
@@ -43,13 +43,13 @@ export function resolveSiteOrigin(env: Record<string, string | undefined>): stri
 export default defineConfig(({ command, mode }) => {
   const loadedEnv = loadEnv(mode, process.cwd(), '');
   const mergedEnv = {
-    VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL ?? loadedEnv.VITE_SUPABASE_URL,
-    VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY ?? loadedEnv.VITE_SUPABASE_ANON_KEY,
+    VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL || loadedEnv.VITE_SUPABASE_URL,
+    VITE_SUPABASE_ANON_KEY: process.env.VITE_SUPABASE_ANON_KEY || loadedEnv.VITE_SUPABASE_ANON_KEY,
     VITE_ALLOW_DEMO_IN_PROD:
-      process.env.VITE_ALLOW_DEMO_IN_PROD ?? loadedEnv.VITE_ALLOW_DEMO_IN_PROD,
-    VITE_SITE_URL: process.env.VITE_SITE_URL ?? loadedEnv.VITE_SITE_URL,
+      process.env.VITE_ALLOW_DEMO_IN_PROD || loadedEnv.VITE_ALLOW_DEMO_IN_PROD,
+    VITE_SITE_URL: process.env.VITE_SITE_URL || loadedEnv.VITE_SITE_URL,
     VERCEL_PROJECT_PRODUCTION_URL:
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ?? loadedEnv.VERCEL_PROJECT_PRODUCTION_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL || loadedEnv.VERCEL_PROJECT_PRODUCTION_URL,
   };
   assertProductionBuildEnv(command, mergedEnv);
   const siteOrigin = resolveSiteOrigin(mergedEnv);

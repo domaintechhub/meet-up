@@ -20,7 +20,7 @@ npm run lint
 
 ## Deploying to Vercel (Production Setup)
 
-Production builds require Supabase credentials (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`) and fail by default if they are missing (unless `VITE_ALLOW_DEMO_IN_PROD=true` is explicitly set for a demo preview).
+Production builds require Supabase credentials (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`) to run the live directory. If they are missing in production (and `VITE_ALLOW_DEMO_IN_PROD=true` is not set), the build logs a warning and deploys the friendly `"We're getting things ready"` maintenance page instead of demo data.
 
 1. Open your **Vercel Project Settings -> Environment Variables**.
 2. Add the following variables for **Production** (and Preview if desired):

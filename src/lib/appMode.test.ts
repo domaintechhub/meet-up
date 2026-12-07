@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { assertProductionBuildEnv } from '../../vite.config';
 import { getMissingEnvVars, isValidSupabaseConfig, resolveAppMode } from './appMode';
 
 describe('appMode', () => {
@@ -43,5 +44,22 @@ describe('appMode', () => {
       'VITE_SUPABASE_ANON_KEY',
       'VITE_SITE_URL',
     ]);
+  });
+
+  it('warns without throwing when building for production without Supabase env vars', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(() => assertProductionBuildEnv('build', {})).not.toThrow();
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy.mock.calls[0][0]).toContain('maintenance screen');
+
+    warnSpy.mockClear();
+    expect(() =>
+      assertProductionBuildEnv('build', {
+        VITE_SUPABASE_URL: 'https://demo.supabase.co',
+        VITE_SUPABASE_ANON_KEY: 'eyJ-live-key',
+      }),
+    ).not.toThrow();
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
