@@ -830,13 +830,21 @@ export default function App() {
       }
       try {
         const table = openTables.find((t) => t.id === tableId);
-        const { ids, joined } = await dataService.toggleJoinTable(tableId);
+        const { ids, joined, waitlisted } = await dataService.toggleJoinTable(tableId);
         setJoinedTableIds(ids);
+        setWaitlistTableIds(dataService.getWaitlistTableIds());
         if (table) {
-          addToast(
-            joined ? `Seat saved at ${table.placeName}.` : `Left ${table.placeName} table.`,
-            joined ? 'success' : 'info',
-          );
+          if (waitlisted) {
+            addToast(
+              `This table just filled up — you're on the waitlist for ${table.placeName}.`,
+              'info',
+            );
+          } else {
+            addToast(
+              joined ? `Seat saved at ${table.placeName}.` : `Left ${table.placeName} table.`,
+              joined ? 'success' : 'info',
+            );
+          }
         }
         return true;
       } catch (err) {

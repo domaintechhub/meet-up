@@ -1362,11 +1362,12 @@ export function writeJoinedTableIds(ids: string[]): void {
 
 export async function toggleJoinTable(
   tableId: string,
-): Promise<{ ids: string[]; joined: boolean }> {
+): Promise<{ ids: string[]; joined: boolean; waitlisted: boolean }> {
   const current = getJoinedTableIds();
   const isJoined = current.includes(tableId);
 
   let joinedOnServer = !isJoined;
+  let waitlistedOnServer = false;
   if (isBackendEnabled() && supabase) {
     await requireAuthenticatedUser();
     const { data, error } = await supabase.rpc(
@@ -1374,12 +1375,14 @@ export async function toggleJoinTable(
       { table_id: tableId },
     );
     if (error) {
-      const message = error.message.includes('just filled up') || error.message.includes('capacity')
-        ? 'This table just filled up. You were added to the waitlist.'
-        : error.message;
-      throw new Error(formatSupabaseMutationError({ ...error, message }, 'Could not update table seat.'));
+      // `join_table` does not raise for capacity: it returns `result: 'waitlisted'`
+      // (kind='waitlist') when full. See supabase/migrations/015_atomic_rsvp.sql.
+      // Only real Supabase errors reach this branch; do not match capacity errors.
+      throw new Error(formatSupabaseMutationError(error, 'Could not update table seat.'));
     }
-    joinedOnServer = Boolean((data as { is_joined?: boolean } | null)?.is_joined);
+    const response = data as { is_joined?: boolean; result?: string } | null;
+    joinedOnServer = Boolean(response?.is_joined);
+    waitlistedOnServer = !isJoined && response?.result === 'waitlisted';
   }
 
   const ids = isJoined
@@ -1388,13 +1391,16 @@ export async function toggleJoinTable(
       ? Array.from(new Set([...current, tableId]))
       : current;
   writeJoinedTableIds(ids);
+  if (waitlistedOnServer) {
+    writeWaitlistTableIds(Array.from(new Set([...getWaitlistTableIds(), tableId])));
+  }
   if (isJoined) {
     removeLocalMetaTimestamp(`rsvp:joined:${tableId}`);
   } else {
     setLocalMetaTimestamp(`rsvp:joined:${tableId}`);
   }
   emitLocalDataChanged();
-  return { ids, joined: ids.includes(tableId) };
+  return { ids, joined: ids.includes(tableId), waitlisted: waitlistedOnServer };
 }
 
 export function getWaitlistTableIds(): string[] {
