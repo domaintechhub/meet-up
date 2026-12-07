@@ -100,14 +100,14 @@ function buildCorsHeaders(req: Request): Record<string, string> {
     .filter(Boolean);
 
   let allowOrigin = '';
+  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
   if (allowedList.length > 0) {
-    if (allowedList.includes(requestOrigin)) {
-      allowOrigin = requestOrigin;
-    }
-  } else if (
-    /^https:\/\/.+/i.test(requestOrigin) ||
-    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestOrigin)
-  ) {
+    if (allowedList.includes(requestOrigin)) allowOrigin = requestOrigin;
+  } else if (siteUrl) {
+    try {
+      if (new URL(siteUrl).origin === requestOrigin) allowOrigin = requestOrigin;
+    } catch { /* invalid SITE_URL */ }
+  } else if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestOrigin)) {
     allowOrigin = requestOrigin;
   }
 
@@ -570,9 +570,16 @@ Deno.serve(async (req: Request) => {
   }
 
   // Parse & validate payload
+  const contentLength = Number(req.headers.get('content-length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > 16384) {
+    return jsonResponse({ error: 'Request body too large.' }, 413, corsHeaders);
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const rawBody = await req.text();
+    if (rawBody.length > 16384) return jsonResponse({ error: 'Request body too large.' }, 413, corsHeaders);
+    body = JSON.parse(rawBody || '{}') as Record<string, unknown>;
   } catch {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400, corsHeaders);
   }

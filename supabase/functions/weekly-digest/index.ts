@@ -160,18 +160,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const cronSecret = Deno.env.get('DIGEST_CRON_SECRET') ?? '';
   const resendApiKey = Deno.env.get('RESEND_API_KEY') ?? '';
-  const fromEmail = Deno.env.get('NOTIFY_FROM_EMAIL') || 'ThirdPlace Kenya <no-reply@thirdplace.ke>';
-  const siteUrl = (Deno.env.get('SITE_URL') || 'https://thirdplace.ke').replace(/\/+$/, '');
+  const fromEmail = Deno.env.get('NOTIFY_FROM_EMAIL') || '';
+  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
 
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: 'Supabase environment variables are not configured.' }, 500);
+  }
+  if (resendApiKey && (!fromEmail || !siteUrl)) {
+    return jsonResponse({ error: 'NOTIFY_FROM_EMAIL and SITE_URL are required for email digest.' }, 500);
   }
 
   let body: Record<string, unknown> = {};
   try {
     const raw = await req.text();
+    if (raw.length > 8192) return jsonResponse({ error: 'Request body too large.' }, 413);
     if (raw.trim()) {
-      body = JSON.parse(raw) as Record<string, unknown>;
+      const parsed = JSON.parse(raw) as unknown;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return jsonResponse({ error: 'Invalid JSON payload.' }, 400);
+      }
+      body = parsed as Record<string, unknown>;
     }
   } catch {
     return jsonResponse({ error: 'Invalid JSON payload.' }, 400);
