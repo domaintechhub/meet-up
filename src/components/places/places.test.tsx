@@ -204,7 +204,7 @@ describe('Phase H real map search UI', () => {
       target: { value: 'Saturday Garden Chai' },
     });
     fireEvent.change(modal.getByLabelText(/^When$/i), {
-      target: { value: 'Sat, 11:00 AM' },
+      target: { value: '2026-12-12T11:00' },
     });
     fireEvent.change(modal.getByLabelText(/Why visit & what to bring/i), {
       target: { value: 'Calm garden tables for book lovers and weekend tea.' },

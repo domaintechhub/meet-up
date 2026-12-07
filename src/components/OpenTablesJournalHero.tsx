@@ -111,10 +111,9 @@ const JournalLeftPage: React.FC<{
 
 const JournalRightPage: React.FC<{
   place: OpenTable;
-  isJoined: boolean;
   onSelectPlace: (place: OpenTable) => void;
-}> = ({ place, isJoined, onSelectPlace }) => {
-  const displayGoing = place.goingNum + (isJoined ? 1 : 0);
+}> = ({ place, onSelectPlace }) => {
+  const displayGoing = place.goingNum;
 
   return (
     <div
@@ -330,7 +329,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] text-white/95 tabular-nums">
-                    {currentPlace.goingNum + (isCurrentJoined ? 1 : 0)} going
+                    {currentPlace.goingNum} going
                   </span>
                   <span className="font-mono text-[11px] text-white/85 truncate">
                     {currentPlace.bestTime}
@@ -450,7 +449,6 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 <div className="w-full h-full overflow-hidden">
                   <JournalRightPage
                     place={staticRightPlace}
-                    isJoined={joinedTableIds.includes(staticRightPlace.id)}
                     onSelectPlace={onSelectPlace}
                   />
                 </div>
@@ -489,7 +487,6 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   >
                     <JournalRightPage
                       place={tables[flipState.from]}
-                      isJoined={joinedTableIds.includes(tables[flipState.from].id)}
                       onSelectPlace={onSelectPlace}
                     />
                   </div>
@@ -548,7 +545,6 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   >
                     <JournalRightPage
                       place={tables[flipState.to]}
-                      isJoined={joinedTableIds.includes(tables[flipState.to].id)}
                       onSelectPlace={onSelectPlace}
                     />
                   </div>

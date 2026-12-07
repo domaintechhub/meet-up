@@ -65,6 +65,7 @@ export interface Neighbor {
   availability?: NeighborAvailability;
   favoriteSpots: LocalSpot[];
   isOwnPost: boolean;
+  isSample?: boolean;
   contactEmail?: string;
   contactPhone?: string;
 }
@@ -166,6 +167,9 @@ export interface OpenTable {
   locationAndTime: string;
   schedule: string;
   scheduleIso?: string;
+  startsAt?: string;
+  endsAt?: string;
+  timezone?: string;
   goingCount: string;
   goingNum: number;
   capacity?: number;
@@ -180,6 +184,7 @@ export interface OpenTable {
   createdAtIso: string;
   status: OpenTableStatus;
   isOwnTable: boolean;
+  isSample?: boolean;
   priceTier?: PriceTier;
   contactMethod?: ContactMethodType;
   contactDetail?: string;

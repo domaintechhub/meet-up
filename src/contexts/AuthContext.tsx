@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { getRequiredSiteUrl } from '../lib/appMode';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { clearUserSessionStorage, STORAGE_KEYS } from '../lib/storageKeys';
@@ -231,7 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         type: 'signup',
         email: user.email,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${getRequiredSiteUrl('email verification')}/login`,
         },
       });
       if (error) {

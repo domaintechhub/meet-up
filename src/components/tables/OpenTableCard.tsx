@@ -38,7 +38,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   const trustSummary = useTrustSummary('table', place.id);
   const showRating = shouldShowAverageRating(trustSummary);
 
-  const displayGoing = place.goingNum + (isJoined ? 1 : 0);
+  const displayGoing = place.goingNum;
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;
@@ -108,6 +108,11 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               onClick={() => onOpenPlace(place)}
               className="text-left group cursor-pointer"
             >
+              {place.isSample && (
+                <span className="mb-1 inline-block rounded-full bg-light-surface-container px-2 py-0.5 text-xs text-light-on-surface-variant">
+                  Sample
+                </span>
+              )}
               <h2
                 className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change"
                 data-design-text-token="title-lg"

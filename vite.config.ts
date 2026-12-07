@@ -13,6 +13,36 @@ export function hasValidSupabaseEnv(url: string, anonKey: string): boolean {
   );
 }
 
+function jwtPayload(value: string): Record<string, unknown> | null {
+  try {
+    const payload = value.split('.')[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    return JSON.parse(Buffer.from(padded, 'base64').toString('utf8')) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Reject accidentally exposing service-role/secret keys through Vite. */
+export function findServiceRoleViteVars(env: Record<string, string | undefined>): string[] {
+  const secretValues = [
+    env.SUPABASE_SERVICE_ROLE_KEY,
+    env.SUPABASE_SECRET_KEY,
+    env.SUPABASE_JWT_SECRET,
+  ].filter((value): value is string => Boolean(value));
+
+  return Object.entries(env)
+    .filter(([key, value]) => {
+      if (!key.startsWith('VITE_') || !value) return false;
+      if (secretValues.includes(value)) return true;
+      if (value.startsWith('sb_secret_') || value.startsWith('sb_service_role_')) return true;
+      return jwtPayload(value)?.role === 'service_role';
+    })
+    .map(([key]) => key);
+}
+
 export function assertProductionBuildEnv(
   command: string,
   env: Record<string, string | undefined>,
@@ -21,6 +51,20 @@ export function assertProductionBuildEnv(
   const supabaseUrl = env.VITE_SUPABASE_URL ?? '';
   const supabaseKey = env.VITE_SUPABASE_ANON_KEY ?? '';
   const allowDemoInProd = env.VITE_ALLOW_DEMO_IN_PROD === 'true';
+
+  const serviceRoleVars = findServiceRoleViteVars({ ...process.env, ...env });
+  if (serviceRoleVars.length > 0) {
+    throw new Error(
+      `Refusing production build: service-role/secret key(s) in VITE_* variable(s): ${serviceRoleVars.join(', ')}. Server secrets must never be exposed to browsers.`,
+    );
+  }
+
+  if (hasValidSupabaseEnv(supabaseUrl, supabaseKey) && allowDemoInProd) {
+    throw new Error(
+      'Conflicting production configuration: Supabase is configured but VITE_ALLOW_DEMO_IN_PROD=true. Remove VITE_ALLOW_DEMO_IN_PROD (or set it to false) and redeploy.',
+    );
+  }
+
   if (!hasValidSupabaseEnv(supabaseUrl, supabaseKey) && !allowDemoInProd) {
     console.warn(
       '[ThirdPlace] Building for production without VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The deployed site will display the maintenance screen ("We\'re getting things ready") until you add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_SITE_URL in your hosting settings and redeploy.',

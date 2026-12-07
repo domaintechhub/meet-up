@@ -33,21 +33,17 @@ $$;
 REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
--- Admins RLS policies (only admins can read, grant, or revoke; cannot revoke self)
+-- Admins RLS policies (migration 017): own-row read only; no client writes.
 DROP POLICY IF EXISTS "admins_select_admin_only" ON public.admins;
-CREATE POLICY "admins_select_admin_only" ON public.admins
-  FOR SELECT TO authenticated
-  USING (public.is_admin());
-
 DROP POLICY IF EXISTS "admins_insert_admin_only" ON public.admins;
-CREATE POLICY "admins_insert_admin_only" ON public.admins
-  FOR INSERT TO authenticated
-  WITH CHECK (public.is_admin());
-
 DROP POLICY IF EXISTS "admins_delete_admin_not_self" ON public.admins;
-CREATE POLICY "admins_delete_admin_not_self" ON public.admins
-  FOR DELETE TO authenticated
-  USING (public.is_admin() AND user_id <> auth.uid());
+DROP POLICY IF EXISTS "admins_select_own" ON public.admins;
+CREATE POLICY "admins_select_own" ON public.admins
+  FOR SELECT TO authenticated
+  USING (user_id = auth.uid());
+
+REVOKE INSERT, UPDATE, DELETE ON public.admins FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.admins TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 3. Additional Admin RLS policies on all 7 application tables
@@ -271,9 +267,10 @@ CREATE POLICY "admin_audit_log_select" ON public.admin_audit_log
   USING (public.is_admin());
 
 DROP POLICY IF EXISTS "admin_audit_log_insert" ON public.admin_audit_log;
-CREATE POLICY "admin_audit_log_insert" ON public.admin_audit_log
-  FOR INSERT TO authenticated
-  WITH CHECK (public.is_admin() AND (admin_id IS NULL OR admin_id = auth.uid()));
+DROP POLICY IF EXISTS "admin_audit_log_update" ON public.admin_audit_log;
+DROP POLICY IF EXISTS "admin_audit_log_delete" ON public.admin_audit_log;
+REVOKE INSERT, UPDATE, DELETE ON public.admin_audit_log FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.admin_audit_log TO authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 7. Realtime publication for live safety reports and meetup requests

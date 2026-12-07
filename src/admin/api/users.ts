@@ -5,7 +5,6 @@ import {
   formatSupabaseError,
   getAuthenticatedUserIdOrThrow,
   requireAdminOrThrow,
-  writeAuditLog,
 } from './client';
 import {
   previewEdgeUserAction,
@@ -20,6 +19,7 @@ interface RawRpcUserRow {
   created_at: string;
   last_sign_in_at: string | null;
   banned_until: string | null;
+  is_admin: boolean;
 }
 
 export type AdminUserEdgeAction = 'ban' | 'unban' | 'delete' | 'reset_password';
@@ -31,29 +31,18 @@ export async function listUsersAdmin(): Promise<AdminUserRecord[]> {
   }
   const client = await requireAdminOrThrow();
 
-  const [usersRes, adminsRes] = await Promise.all([
-    client.rpc('admin_list_users'),
-    client.from('admins').select('user_id'),
-  ]);
-
-  if (usersRes.error) {
-    throw new Error(formatSupabaseError(usersRes.error, 'Failed to list auth users.'));
-  }
-  if (adminsRes.error) {
-    throw new Error(formatSupabaseError(adminsRes.error, 'Failed to load admin role list.'));
+  const { data, error } = await client.rpc('admin_list_users');
+  if (error) {
+    throw new Error(formatSupabaseError(error, 'Failed to list auth users + admin status.'));
   }
 
-  const adminIds = new Set(
-    ((adminsRes.data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id),
-  );
-
-  return ((usersRes.data ?? []) as RawRpcUserRow[]).map((row) => ({
+  return ((data ?? []) as RawRpcUserRow[]).map((row) => ({
     id: row.id,
     email: row.email ?? '(no email)',
     createdAtIso: row.created_at,
     lastSignInAtIso: row.last_sign_in_at,
     bannedUntilIso: row.banned_until,
-    isAdmin: adminIds.has(row.id),
+    isAdmin: Boolean(row.is_admin),
   }));
 }
 
@@ -64,18 +53,11 @@ export async function grantAdminRole(userId: string): Promise<void> {
     return;
   }
   const client = await requireAdminOrThrow();
-  const { error } = await client.from('admins').insert({ user_id: userId });
+  const { error } = await client.rpc('admin_grant_role', { p_user_id: userId });
 
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to grant admin role.'));
   }
-
-  await writeAuditLog({
-    action: 'grant_admin',
-    tableName: 'admins',
-    rowId: userId,
-    details: { targetUserId: userId },
-  });
 }
 
 export async function revokeAdminRole(userId: string): Promise<void> {
@@ -91,17 +73,10 @@ export async function revokeAdminRole(userId: string): Promise<void> {
     throw new Error('You cannot revoke your own admin role.');
   }
 
-  const { error } = await client.from('admins').delete().eq('user_id', userId);
+  const { error } = await client.rpc('admin_revoke_role', { p_user_id: userId });
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to revoke admin role.'));
   }
-
-  await writeAuditLog({
-    action: 'revoke_admin',
-    tableName: 'admins',
-    rowId: userId,
-    details: { targetUserId: userId },
-  });
 }
 
 export async function invokeAdminUsersEdge(
@@ -140,6 +115,5 @@ export async function invokeAdminUsersEdge(
   if (payload.error) {
     throw new Error(payload.error);
   }
-
-  return { message: payload.message };
+  return payload;
 }

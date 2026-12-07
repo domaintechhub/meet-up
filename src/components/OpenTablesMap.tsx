@@ -231,7 +231,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
 
   const isJoined = selectedTable ? joinedTableIds.includes(selectedTable.id) : false;
   const isWaitlisted = selectedTable ? waitlistTableIds.includes(selectedTable.id) : false;
-  const displayGoing = selectedTable ? selectedTable.goingNum + (isJoined ? 1 : 0) : 0;
+  const displayGoing = selectedTable?.goingNum ?? 0;
   const capacity = selectedTable?.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;

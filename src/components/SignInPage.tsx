@@ -11,6 +11,7 @@ import {
   Sprout,
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
+import { getRequiredSiteUrl } from '../lib/appMode';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import { clearUserSessionStorage } from '../lib/storageKeys';
 import { isValidEmail } from '../lib/validation';
@@ -200,7 +201,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-        redirectTo: `${window.location.origin}/login?mode=recovery`,
+        redirectTo: `${getRequiredSiteUrl('password reset')}/login?mode=recovery`,
       });
       if (error) {
         setErrorMessage(error.message);
@@ -266,7 +267,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
         type: 'signup',
         email: trimmedEmail,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${getRequiredSiteUrl('email verification')}/login`,
         },
       });
       if (error) {

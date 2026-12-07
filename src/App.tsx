@@ -130,7 +130,10 @@ function PersonDetailRoute({
   onNotify,
 }: PersonRouteProps) {
   const { id } = useParams<{ id: string }>();
-  const person = neighbors.find((n) => n.id === id);
+  const requestedId = id ?? '';
+  const person = neighbors.find(
+    (n) => n.id === requestedId || n.id === `seed-${requestedId}` || n.id === requestedId.replace(/^seed-/, ''),
+  );
 
   if (!person || (person.status !== 'active' && !person.isOwnPost)) {
     return (

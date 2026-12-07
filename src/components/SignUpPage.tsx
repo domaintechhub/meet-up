@@ -9,6 +9,7 @@ import {
   redeemInviteCode,
   storePendingInviteCode,
 } from '../lib/invitesService';
+import { getRequiredSiteUrl } from '../lib/appMode';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
@@ -63,8 +64,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.');
+    if (password.length < 10) {
+      setErrorMessage('Password must be at least 10 characters.');
       return;
     }
     if (password !== confirmPassword) {
@@ -87,7 +88,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
         email: trimmedEmail,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/login`,
+          emailRedirectTo: `${getRequiredSiteUrl('email verification')}/login`,
           data: {
             full_name: trimmedName,
             ...(activeInviteCode ? { invited_by_code: activeInviteCode } : {}),
@@ -312,7 +313,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={6}
+                    minLength={10}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -346,7 +347,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     type={showConfirmPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={6}
+                    minLength={10}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);

@@ -50,7 +50,7 @@ const NEIGHBOR_PUBLIC_COLUMNS =
 const NEIGHBOR_CONTACT_COLUMNS = 'neighbor_id, user_id, contact_email, contact_phone';
 
 const OPEN_TABLE_PUBLIC_COLUMNS =
-  'id, user_id, title, place_name, city, area, address, coords, category, location_and_time, schedule, schedule_iso, going_count, going_num, capacity, entry_fee_kes, image_url, description, why_visit, highlights, best_time, entry_info, host_name, price_tier, contact_method, contact_detail, contact_verify_note, kids_allowed, family_friendly, safe_environment, kids_verify_note, place_source, place_source_id, status, created_at';
+  'id, user_id, title, place_name, city, area, address, coords, category, location_and_time, schedule, schedule_iso, starts_at, ends_at, timezone, going_count, going_num, capacity, entry_fee_kes, image_url, description, why_visit, highlights, best_time, entry_info, host_name, price_tier, contact_method, contact_detail, contact_verify_note, kids_allowed, family_friendly, safe_environment, kids_verify_note, place_source, place_source_id, status, created_at';
 
 const MEETUP_REQUEST_COLUMNS =
   'id, user_id, recipient_user_id, person_id, person_name, person_avatar_url, neighborhood, spot, slot_label, slot_iso, note, status, created_at';
@@ -391,7 +391,6 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     distance_label: neighbor.distanceLabel,
     member_since: neighbor.memberSince,
     member_since_iso: neighbor.memberSinceIso,
-    created_at: neighbor.createdAtIso,
     status: neighbor.status,
     status_label: neighbor.statusLabel,
     free_today: neighbor.freeToday,
@@ -470,6 +469,9 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     location_and_time: table.locationAndTime,
     schedule: table.schedule,
     schedule_iso: table.scheduleIso ?? null,
+    starts_at: table.startsAt ?? table.scheduleIso ?? null,
+    ends_at: table.endsAt ?? null,
+    timezone: table.timezone ?? 'Africa/Nairobi',
     going_count: table.goingCount,
     going_num: table.goingNum,
     capacity: table.capacity ?? null,
@@ -491,7 +493,6 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     kids_verify_note: table.kidsVerifyNote ?? null,
     place_source: table.placeSource ?? null,
     place_source_id: table.placeSourceId ?? null,
-    created_at: table.createdAtIso,
     status: table.status,
   };
 }
@@ -509,6 +510,9 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
     locationAndTime: String(row.location_and_time || ''),
     schedule: String(row.schedule || ''),
     scheduleIso: typeof row.schedule_iso === 'string' ? row.schedule_iso : undefined,
+    startsAt: typeof row.starts_at === 'string' ? row.starts_at : undefined,
+    endsAt: typeof row.ends_at === 'string' ? row.ends_at : undefined,
+    timezone: typeof row.timezone === 'string' ? row.timezone : undefined,
     goingCount: String(row.going_count || '1 going'),
     goingNum: typeof row.going_num === 'number' ? row.going_num : 1,
     capacity: typeof row.capacity === 'number' ? row.capacity : undefined,
@@ -662,7 +666,12 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     const remoteNeighbors = mappedNeighbors.filter((n) => !isUnwantedBrandArtifact(n));
     const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
     writeStorage(STORAGE_KEYS.neighbors, ownRemote);
-    neighbors = dedupeById([...remoteNeighbors, ...getSeedNeighbors()]);
+    const includeSamples = shouldIncludeSampleContent();
+    const realRemoteNeighbors = remoteNeighbors.filter((n) => includeSamples || !isSampleNeighbor(n));
+    neighbors = dedupeById([
+      ...realRemoteNeighbors,
+      ...(includeSamples ? getSeedNeighbors() : []),
+    ]);
   }
 
   let openTables = getOpenTables();
@@ -672,7 +681,9 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
       .filter((t) => !isUnwantedBrandArtifact(t));
     const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
     writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
-    openTables = dedupeById([...remoteTables, ...SEED_OPEN_TABLES]);
+    const includeSamples = shouldIncludeSampleContent();
+    const realRemoteTables = remoteTables.filter((t) => includeSamples || !isSampleTable(t));
+    openTables = dedupeById([...realRemoteTables, ...(includeSamples ? SEED_OPEN_TABLES : [])]);
   }
 
   // If no user is signed in, clear user-owned private lists and strip contacts
@@ -840,10 +851,25 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 // 2. Neighbors CRUD (Load, Create, Update, Delete)
 // ---------------------------------------------------------------------------
 
+export function shouldIncludeSampleContent(): boolean {
+  return !isBackendEnabled() || import.meta.env.VITE_SHOW_SAMPLE_DATA === 'true';
+}
+
+function isSampleNeighbor(neighbor: Neighbor): boolean {
+  return Boolean(neighbor.isSample) || neighbor.id.startsWith('seed-');
+}
+
+function isSampleTable(table: OpenTable): boolean {
+  return Boolean(table.isSample) || table.id.startsWith('seed-');
+}
+
 export function getNeighbors(): Neighbor[] {
   const deleted = new Set(getDeletedNeighborIds());
-  const all = dedupeById([...readStoredNeighbors(), ...getSeedNeighbors()]).filter(
-    (n) => !deleted.has(n.id),
+  const includeSamples = shouldIncludeSampleContent();
+  const stored = readStoredNeighbors().filter((n) => includeSamples || !isSampleNeighbor(n));
+  const samples = includeSamples ? getSeedNeighbors() : [];
+  const all = dedupeById([...stored, ...samples]).filter(
+    (n) => !deleted.has(n.id) && (includeSamples || !isSampleNeighbor(n)),
   );
   return stripUnauthorizedContacts(all, [...getSentRequests(), ...getIncomingRequests()]);
 }
@@ -927,6 +953,12 @@ export async function updateNeighbor(
   personId: string,
   updates: NeighborUpdateFields,
 ): Promise<Neighbor[]> {
+  const knownNeighbors = getNeighbors();
+  personId =
+    knownNeighbors.find(
+      (n) => n.id === personId || n.id === `seed-${personId}` || n.id === personId.replace(/^seed-/, ''),
+    )?.id ?? personId;
+
   const normalizedUpdates: NeighborUpdateFields = { ...updates };
   if (normalizedUpdates.coords !== undefined) {
     normalizedUpdates.coords = normalizeApproxCoords(normalizedUpdates.coords);
@@ -1076,6 +1108,12 @@ export async function updateNeighbor(
 }
 
 export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
+  const knownNeighbors = getNeighbors();
+  personId =
+    knownNeighbors.find(
+      (n) => n.id === personId || n.id === `seed-${personId}` || n.id === personId.replace(/^seed-/, ''),
+    )?.id ?? personId;
+
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser();
     let affectedRequestIds: string[] = [];
@@ -1214,8 +1252,11 @@ export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
 
 export function getOpenTables(): OpenTable[] {
   const deleted = new Set(getDeletedTableIds());
-  return dedupeById([...readStoredOpenTables(), ...SEED_OPEN_TABLES]).filter(
-    (t) => !deleted.has(t.id),
+  const includeSamples = shouldIncludeSampleContent();
+  const stored = readStoredOpenTables().filter((t) => includeSamples || !isSampleTable(t));
+  const samples = includeSamples ? SEED_OPEN_TABLES : [];
+  return dedupeById([...stored, ...samples]).filter(
+    (t) => !deleted.has(t.id) && (includeSamples || !isSampleTable(t)),
   );
 }
 
@@ -1325,32 +1366,27 @@ export async function toggleJoinTable(
   const current = getJoinedTableIds();
   const isJoined = current.includes(tableId);
 
+  let joinedOnServer = !isJoined;
   if (isBackendEnabled() && supabase) {
-    const user = await requireAuthenticatedUser();
-    if (isJoined) {
-      const { error } = await supabase
-        .from('table_rsvps')
-        .delete()
-        .eq('table_id', tableId)
-        .eq('user_id', user.id)
-        .eq('kind', 'joined');
-      if (error) {
-        throw new Error(formatSupabaseMutationError(error, 'Could not leave table.'));
-      }
-    } else {
-      const { error } = await supabase
-        .from('table_rsvps')
-        .upsert(
-          { table_id: tableId, user_id: user.id, kind: 'joined' },
-          { onConflict: 'table_id,user_id,kind' },
-        );
-      if (error) {
-        throw new Error(formatSupabaseMutationError(error, 'Could not save seat at table.'));
-      }
+    await requireAuthenticatedUser();
+    const { data, error } = await supabase.rpc(
+      isJoined ? 'leave_table' : 'join_table',
+      { table_id: tableId },
+    );
+    if (error) {
+      const message = error.message.includes('just filled up') || error.message.includes('capacity')
+        ? 'This table just filled up. You were added to the waitlist.'
+        : error.message;
+      throw new Error(formatSupabaseMutationError({ ...error, message }, 'Could not update table seat.'));
     }
+    joinedOnServer = Boolean((data as { is_joined?: boolean } | null)?.is_joined);
   }
 
-  const ids = isJoined ? current.filter((id) => id !== tableId) : [...current, tableId];
+  const ids = isJoined
+    ? current.filter((id) => id !== tableId)
+    : joinedOnServer
+      ? Array.from(new Set([...current, tableId]))
+      : current;
   writeJoinedTableIds(ids);
   if (isJoined) {
     removeLocalMetaTimestamp(`rsvp:joined:${tableId}`);
@@ -1358,7 +1394,7 @@ export async function toggleJoinTable(
     setLocalMetaTimestamp(`rsvp:joined:${tableId}`);
   }
   emitLocalDataChanged();
-  return { ids, joined: !isJoined };
+  return { ids, joined: ids.includes(tableId) };
 }
 
 export function getWaitlistTableIds(): string[] {
@@ -1377,27 +1413,13 @@ export async function toggleWaitlistTable(
   const isWaitlisted = current.includes(tableId);
 
   if (isBackendEnabled() && supabase) {
-    const user = await requireAuthenticatedUser();
-    if (isWaitlisted) {
-      const { error } = await supabase
-        .from('table_rsvps')
-        .delete()
-        .eq('table_id', tableId)
-        .eq('user_id', user.id)
-        .eq('kind', 'waitlist');
-      if (error) {
-        throw new Error(formatSupabaseMutationError(error, 'Could not leave waitlist.'));
-      }
-    } else {
-      const { error } = await supabase
-        .from('table_rsvps')
-        .upsert(
-          { table_id: tableId, user_id: user.id, kind: 'waitlist' },
-          { onConflict: 'table_id,user_id,kind' },
-        );
-      if (error) {
-        throw new Error(formatSupabaseMutationError(error, 'Could not join waitlist.'));
-      }
+    await requireAuthenticatedUser();
+    const { error } = await supabase.rpc(
+      isWaitlisted ? 'leave_table' : 'join_waitlist',
+      { table_id: tableId },
+    );
+    if (error) {
+      throw new Error(formatSupabaseMutationError(error, 'Could not update waitlist.'));
     }
   }
 
@@ -1512,7 +1534,6 @@ export async function sendMeetupRequest(request: MeetupRequest): Promise<MeetupR
       slot_iso: record.slotIso,
       note: record.note,
       status: 'pending',
-      created_at: record.createdAtIso,
     });
 
     if (error) {
@@ -1794,19 +1815,15 @@ export async function submitReport(
 
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser();
-    const { error } = await supabase.from('safety_reports').upsert(
-      {
-        id: record.id,
-        user_id: user.id,
-        person_id: record.personId,
-        person_name: record.personName,
-        reason: record.reason,
-        note: record.note,
-        status: record.status,
-        created_at: record.createdAtIso,
-      },
-      { onConflict: 'id' },
-    );
+    const { error } = await supabase.from('safety_reports').insert({
+      id: record.id,
+      user_id: user.id,
+      person_id: record.personId,
+      person_name: record.personName,
+      reason: record.reason,
+      note: record.note,
+      status: 'submitted',
+    });
     if (error) {
       throw new Error(formatSupabaseMutationError(error, 'Could not submit safety report.'));
     }
@@ -1830,7 +1847,7 @@ export async function uploadProfilePhoto(photo: Blob): Promise<string> {
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser({ requireVerified: true });
     const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
-    const path = `${user.id}/${generateStableId('avatar')}.${ext}`;
+    const path = `${user.id}/${generateStableId()}.${ext}`;
     const { error } = await supabase.storage.from('avatars').upload(path, photo, {
       contentType: photo.type || 'image/jpeg',
       upsert: false,
@@ -1999,7 +2016,6 @@ export async function toggleSavePlace(
           phone: record.phone ?? null,
           opening_hours: record.openingHours ?? null,
           attribution: record.attribution,
-          created_at: record.createdAtIso,
         },
         { onConflict: 'user_id,source,place_id' },
       );
@@ -2045,7 +2061,6 @@ export async function submitPlaceReport(input: PlaceReportInput): Promise<PlaceR
       reason: record.reason,
       note: record.note,
       status: 'submitted',
-      created_at: record.createdAtIso,
     });
     if (error) {
       throw new Error(formatSupabaseMutationError(error, 'Could not submit place report.'));

@@ -1,6 +1,10 @@
 export function isValidEmail(value: string): boolean {
   const trimmed = value.trim();
-  return trimmed.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+  return (
+    trimmed.length <= 254 &&
+    !/[\s?&#=]/.test(trimmed) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)
+  );
 }
 
 export function normalizeKenyanPhone(value: string): string | null {
@@ -43,6 +47,19 @@ export function sanitizeHttpUrl(raw: string | undefined | null): string | null {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
       return null;
     }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeLinkUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (!['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol)) return null;
     return parsed.toString();
   } catch {
     return null;

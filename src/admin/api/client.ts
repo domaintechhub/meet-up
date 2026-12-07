@@ -54,24 +54,17 @@ export async function getAuthenticatedUserIdOrThrow(): Promise<string> {
   return data.user.id;
 }
 
-export async function writeAuditLog(params: {
+export async function writeAuditLog(_params: {
   action: string;
   tableName: string;
   rowId: string;
   details?: Record<string, unknown>;
 }): Promise<void> {
-  const client = await requireAdminOrThrow();
-  const adminId = await getAuthenticatedUserIdOrThrow();
-  const { error } = await client.from('admin_audit_log').insert({
-    admin_id: adminId,
-    action: params.action,
-    table_name: params.tableName,
-    row_id: params.rowId,
-    details: params.details ?? {},
-  });
-  if (error) {
-    throw new Error(`Audit log insert failed: ${error.message}`);
-  }
+  // Migration 017 writes `admin_audit_log` atomically in the same transaction
+  // as each database mutation. Keeping this compatibility shim prevents legacy
+  // callers from inserting duplicate, non-atomic audit rows. `params` are
+  // intentionally unused. Edge Functions outside Postgres must write separately.
+  await requireAdminOrThrow();
 }
 
 export function generateAdminId(prefix: string): string {

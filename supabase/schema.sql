@@ -15,6 +15,26 @@ BEGIN
 END;
 $$;
 
+-- Admin bootstrap required by RLS/policies below. `supabase/admin.sql`
+-- replaces `is_admin`, adds admin RPCs/RLS, and grants only trusted roles.
+CREATE TABLE IF NOT EXISTS public.admins (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$ SELECT EXISTS(SELECT 1 FROM public.admins WHERE user_id = auth.uid()); $$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+
 -- ============================================================================
 -- 1. Neighbors & Private Contacts
 -- ============================================================================

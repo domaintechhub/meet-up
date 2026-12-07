@@ -44,7 +44,7 @@ import {
 } from '../lib/geo';
 import { downloadCalendarIcs } from '../lib/ics';
 import { isFollowingTarget } from '../lib/retentionService';
-import { validateMeetupRequestInput } from '../lib/validation';
+import { isValidEmail, validateMeetupRequestInput } from '../lib/validation';
 import { Coordinates, MeetupRequest } from '../types';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { MeetupChatPanel } from './MeetupChatPanel';
@@ -371,6 +371,11 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                     <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
                       {person.name}
                     </h1>
+                    {person.isSample && (
+                      <span className="font-label text-label-sm px-2.5 py-1 rounded-full shrink-0 text-light-on-surface-variant bg-light-surface-container">
+                        Sample
+                      </span>
+                    )}
                     <span
                       className={`font-label text-label-md px-2.5 py-1 rounded-full shrink-0 ${
                         computedFreeToday
@@ -776,11 +781,13 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                         `Jambo ${firstName}, thanks for accepting my meetup request on ThirdPlace for ${activeRequest.slotLabel} at ${activeRequest.spot}!`,
                       )}`
                     : null;
-                  const emailHref = person.contactEmail
-                    ? `mailto:${person.contactEmail}?subject=${encodeURIComponent(
-                        `ThirdPlace meetup at ${activeRequest.spot}`,
-                      )}`
-                    : null;
+                  const contactEmail = person.contactEmail?.trim().toLowerCase() ?? '';
+                  const emailHref =
+                    contactEmail && isValidEmail(contactEmail)
+                      ? `mailto:${encodeURIComponent(contactEmail)}?subject=${encodeURIComponent(
+                          `ThirdPlace meetup at ${activeRequest.spot}`,
+                        )}`
+                      : null;
 
                   const bannerTitle =
                     activeRequest.status === 'accepted'

@@ -135,7 +135,14 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const [followBusy, setFollowBusy] = useState(false);
   const [holdBusy, setHoldBusy] = useState(false);
 
-  const place = useMemo(() => tables.find((t) => t.id === id), [tables, id]);
+  const requestedId = id ?? '';
+  const place = useMemo(
+    () =>
+      tables.find(
+        (t) => t.id === requestedId || t.id === `seed-${requestedId}` || t.id === requestedId.replace(/^seed-/, ''),
+      ),
+    [tables, requestedId],
+  );
   const isFollowingHost = place ? isFollowingTarget(follows, 'host', place.hostName) : false;
   const activeHold = place ? waitlistHolds.find((h) => h.tableId === place.id) ?? null : null;
   const trustSummary = useMemo(
@@ -287,7 +294,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const isJoined = joinedTableIds.includes(place.id);
   const isWaitlisted = waitlistTableIds.includes(place.id);
   const isFavorite = favoriteTableIds.includes(place.id);
-  const displayGoing = place.goingNum + (isJoined ? 1 : 0);
+  const displayGoing = place.goingNum;
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
   const isFull = spotsLeft === 0 && !isJoined;

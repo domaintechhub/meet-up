@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Coffee } from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
+import { sanitizeHttpUrl } from '../lib/validation';
 
 interface SafeImageProps {
   src?: string;
@@ -33,7 +34,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
 
-  const showFallback = !src || errored || dataSaver;
+  const safeSrc = src?.startsWith('data:image/') || src?.startsWith('blob:')
+    ? src
+    : sanitizeHttpUrl(src) ?? undefined;
+  const showFallback = !safeSrc || errored || dataSaver;
 
   return (
     <div className={wrapperClassName}>
@@ -64,7 +68,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         </div>
       ) : (
         <img
-          src={src}
+          src={safeSrc}
           alt={alt}
           width={width}
           height={height}

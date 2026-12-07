@@ -83,7 +83,7 @@ function createSeedNeighbor(input: {
   const km = computeNeighborDistanceKm(input.neighborhood, coords, null);
 
   return {
-    id: input.id,
+    id: `seed-${input.id}`,
     name: input.name,
     avatarUrl: input.avatarUrl,
     neighborhood: input.neighborhood,
@@ -106,6 +106,7 @@ function createSeedNeighbor(input: {
     createdAtIso: input.memberSinceIso,
     status: 'active',
     isOwnPost: false,
+    isSample: true,
     contactPhone: input.contactPhone,
   };
 }
@@ -675,6 +676,7 @@ function createSeedOpenTable(input: SeedOpenTableInput): OpenTable {
   const isFull = typeof input.capacity === 'number' && input.goingNum >= input.capacity;
   return {
     ...input,
+    id: `seed-${input.id}`,
     imageUrl: input.imageUrl,
     contactVerifyNote:
       input.contactVerifyNote ??
@@ -689,6 +691,7 @@ function createSeedOpenTable(input: SeedOpenTableInput): OpenTable {
     createdAtIso: '2025-11-01T09:00:00.000Z',
     status: isFull ? 'full' : 'open',
     isOwnTable: false,
+    isSample: true,
   };
 }
 

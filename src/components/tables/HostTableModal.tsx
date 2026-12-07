@@ -58,7 +58,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   const [placeSource, setPlaceSource] = useState<PlaceResult['source'] | undefined>(undefined);
   const [placeSourceId, setPlaceSourceId] = useState<string | undefined>(undefined);
   const [hostCategory, setHostCategory] = useState<PlaceCategory>('Cafes & Chai');
-  const [hostSchedule, setHostSchedule] = useState('');
+  const [hostScheduleAt, setHostScheduleAt] = useState('');
   const [hostEntryFee, setHostEntryFee] = useState('');
   const [hostDescription, setHostDescription] = useState('');
   const [hostPriceTier, setHostPriceTier] = useState<'' | PriceTier>('');
@@ -156,10 +156,29 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   const handleCreateTable = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+
+    const startsAtDate = hostScheduleAt ? new Date(hostScheduleAt) : null;
+    const hasValidStartsAt = Boolean(startsAtDate && !Number.isNaN(startsAtDate.getTime()));
+    const startsAtIso = hasValidStartsAt && startsAtDate ? startsAtDate.toISOString() : undefined;
+    const endsAtIso =
+      hasValidStartsAt && startsAtDate
+        ? new Date(startsAtDate.getTime() + 60 * 60 * 1000).toISOString()
+        : undefined;
+    const scheduleLabel =
+      hasValidStartsAt && startsAtDate
+        ? new Intl.DateTimeFormat('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          }).format(startsAtDate)
+        : '';
+
     const check = validateOpenTableInput({
       placeName: hostPlace,
       title: hostTitle,
-      schedule: hostSchedule,
+      schedule: scheduleLabel,
       description: hostDescription,
       entryFeeKes: hostEntryFee,
       contactDetail: hostContactDetail,
@@ -187,9 +206,12 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       address: hostAddress.trim() || `${areaLabel}, ${hostCity}`,
       coords: hostCoords ?? getNeighborhoodCoords(hostArea.trim() || hostCity),
       category: hostCategory,
-      locationAndTime: `${hostPlace.trim()}, ${areaLabel} • ${hostSchedule.trim()}`,
-      schedule: hostSchedule.trim(),
-      scheduleIso: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      locationAndTime: `${hostPlace.trim()}, ${areaLabel} • ${scheduleLabel}`,
+      schedule: scheduleLabel,
+      scheduleIso: startsAtIso,
+      startsAt: startsAtIso,
+      endsAt: endsAtIso,
+      timezone: 'Africa/Nairobi',
       goingCount: '1 going',
       goingNum: 1,
       capacity: 10,
@@ -197,7 +219,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       description: hostDescription.trim(),
       whyVisit: hostDescription.trim(),
       highlights: [hostCategory, 'Open to newcomers', 'Public spot'],
-      bestTime: hostSchedule.trim(),
+      bestTime: scheduleLabel,
       entryInfo:
         entryFeeKes > 0
           ? `${formatKesFee(entryFeeKes, locale)} · Public venue`
@@ -234,7 +256,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       setPlaceSource(undefined);
       setPlaceSourceId(undefined);
       setHostCategory('Cafes & Chai');
-      setHostSchedule('');
+      setHostScheduleAt('');
       setHostEntryFee('');
       setHostDescription('');
       setHostPriceTier('');
@@ -413,12 +435,11 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-label-md text-light-on-surface">When</span>
             <input
-              type="text"
+              type="datetime-local"
               required
-              value={hostSchedule}
-              onChange={(e) => setHostSchedule(e.target.value)}
-              placeholder="e.g. Sat, 11:00 AM"
-              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
+              value={hostScheduleAt}
+              onChange={(e) => setHostScheduleAt(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             />
           </label>
         </div>

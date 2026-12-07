@@ -15,11 +15,32 @@
 //   WEBHOOK_SECRET    (optional, for Database Webhook verification)
 // ============================================================================
 
-const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-secret',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const requestOrigin = req.headers.get('origin') || '';
+  const allowedList = (Deno.env.get('ADMIN_ALLOWED_ORIGIN') || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
+  let allowOrigin = '';
+
+  if (allowedList.length > 0) {
+    if (allowedList.includes(requestOrigin)) allowOrigin = requestOrigin;
+  } else if (siteUrl) {
+    try {
+      if (new URL(siteUrl).origin === requestOrigin) allowOrigin = requestOrigin;
+    } catch { /* invalid SITE_URL */ }
+  } else if (/^http:\/\/localhost(:\d+)?$/i.test(requestOrigin)) {
+    allowOrigin = requestOrigin;
+  }
+
+  return {
+    ...(allowOrigin ? { 'Access-Control-Allow-Origin': allowOrigin } : {}),
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-secret',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
 
 interface MeetupRequestRow {
   id: string;
@@ -37,7 +58,7 @@ interface MeetupRequestRow {
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -91,9 +112,86 @@ async function sendResendEmail(params: {
   return res.ok;
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
+const MEETUP_REQUEST_SELECT =
+  'id,user_id,recipient_user_id,person_id,person_name,neighborhood,spot,slot_label,note,status';
+
+async function loadMeetupRequest(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  requestId: string,
+): Promise<MeetupRequestRow | null> {
+  const res = await fetch(
+    `${supabaseUrl}/rest/v1/meetup_requests?id=eq.${encodeURIComponent(requestId)}&select=${MEETUP_REQUEST_SELECT}`,
+    {
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+    },
+  );
+  if (!res.ok) throw new Error('lookup_failed');
+  const rows = (await res.json()) as MeetupRequestRow[];
+  return rows[0] ?? null;
+}
+
+async function claimNotificationEvent(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  eventKey: string,
+): Promise<boolean> {
+  const res = await fetch(`${supabaseUrl}/rest/v1/rpc/claim_notification_event`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_event_key: eventKey }),
+  });
+  if (!res.ok) return false;
+  return (await res.json().catch(() => false)) === true;
+}
+
+async function releaseNotificationEvent(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  eventKey: string,
+): Promise<void> {
+  await fetch(
+    `${supabaseUrl}/rest/v1/notification_events?event_key=eq.${encodeURIComponent(eventKey)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+    },
+  ).catch(() => undefined);
+}
+
+async function markNotificationEventSent(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  eventKey: string,
+): Promise<void> {
+  await fetch(
+    `${supabaseUrl}/rest/v1/notification_events?event_key=eq.${encodeURIComponent(eventKey)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ sent_at: new Date().toISOString() }),
+    },
+  ).catch(() => undefined);
+}
+
+async function handleRequest(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok');
   }
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed.' }, 405);
@@ -103,17 +201,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const resendApiKey = Deno.env.get('RESEND_API_KEY') ?? '';
-  const fromEmail = Deno.env.get('NOTIFY_FROM_EMAIL') || 'ThirdPlace Kenya <no-reply@thirdplace.ke>';
-  const siteUrl = (Deno.env.get('SITE_URL') || 'https://thirdplace.ke').replace(/\/+$/, '');
+  const fromEmail = Deno.env.get('NOTIFY_FROM_EMAIL') || '';
+  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
   const webhookSecret = Deno.env.get('WEBHOOK_SECRET') ?? '';
 
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ error: 'Supabase environment variables are not configured.' }, 500);
   }
 
+  const contentLength = Number(req.headers.get('content-length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > 32768) {
+    return jsonResponse({ error: 'Request body too large.' }, 413);
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const rawBody = await req.text();
+    if (rawBody.length > 32768) return jsonResponse({ error: 'Request body too large.' }, 413);
+    body = JSON.parse(rawBody || '{}') as Record<string, unknown>;
   } catch {
     return jsonResponse({ error: 'Invalid JSON payload.' }, 400);
   }
@@ -121,26 +226,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let requestRow: MeetupRequestRow | null = null;
   let eventType: 'created' | 'accepted' | 'declined' | 'card_removed' | null = null;
 
-  // Path A: Database Webhook payload
+  // Path A: Database Webhook payload. Require verification and re-load current
+  // database state; never trust caller-supplied `record` fields for notification.
   const providedWebhookSecret = req.headers.get('x-webhook-secret') ?? '';
   if (body.table === 'meetup_requests' && (body.type === 'INSERT' || body.type === 'UPDATE')) {
-    if (webhookSecret && providedWebhookSecret !== webhookSecret) {
-      return jsonResponse({ error: 'Invalid webhook secret.' }, 401);
+    if (!webhookSecret) return jsonResponse({ error: 'Webhook secret is required.' }, 500);
+    if (providedWebhookSecret !== webhookSecret) return jsonResponse({ error: 'Invalid webhook secret.' }, 401);
+
+    const incomingRecord = body.record as { id?: unknown } | undefined;
+    const requestId = typeof incomingRecord?.id === 'string' ? incomingRecord.id.trim() : '';
+    const oldRecord = body.old_record as { status?: unknown } | undefined;
+    if (!requestId || requestId.length > 200) return jsonResponse({ ok: true, skipped: 'Missing record.' });
+
+    try {
+      requestRow = await loadMeetupRequest(supabaseUrl, serviceRoleKey, requestId);
+    } catch {
+      return jsonResponse({ error: 'Could not look up meetup request.' }, 502);
     }
-    const record = body.record as MeetupRequestRow | undefined;
-    const oldRecord = body.old_record as MeetupRequestRow | undefined;
-    if (!record) {
-      return jsonResponse({ ok: true, skipped: 'Missing record.' });
-    }
-    requestRow = record;
-    if (body.type === 'INSERT' && record.status === 'pending') {
+    if (!requestRow) return jsonResponse({ ok: true, skipped: 'Meetup request no longer exists.' });
+
+    if (body.type === 'INSERT' && requestRow.status === 'pending') {
       eventType = 'created';
     } else if (
       body.type === 'UPDATE' &&
       oldRecord?.status === 'pending' &&
-      (record.status === 'accepted' || record.status === 'declined')
+      (requestRow.status === 'accepted' || requestRow.status === 'declined')
     ) {
-      eventType = record.status;
+      eventType = requestRow.status;
     } else {
       return jsonResponse({ ok: true, skipped: 'No email event for this transition.' });
     }
@@ -177,20 +289,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse({ error: 'Invalid requestId or event.' }, 400);
     }
 
-    const rowRes = await fetch(
-      `${supabaseUrl}/rest/v1/meetup_requests?id=eq.${encodeURIComponent(requestId)}&select=id,user_id,recipient_user_id,person_id,person_name,neighborhood,spot,slot_label,note,status`,
-      {
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-        },
-      },
-    );
-    if (!rowRes.ok) {
+    try {
+      requestRow = await loadMeetupRequest(supabaseUrl, serviceRoleKey, requestId);
+    } catch {
       return jsonResponse({ error: 'Could not look up meetup request.' }, 502);
     }
-    const rows = (await rowRes.json()) as MeetupRequestRow[];
-    requestRow = rows[0] ?? null;
     if (!requestRow) {
       return jsonResponse({ error: 'Meetup request not found.' }, 404);
     }
@@ -206,17 +309,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ) {
       return jsonResponse({ error: 'Forbidden.' }, 403);
     }
+
+    if (requestedEvent === 'created' && requestRow.status !== 'pending') {
+      return jsonResponse({ ok: true, skipped: 'Created event no longer applies.' });
+    }
+    if (
+      (requestedEvent === 'accepted' || requestedEvent === 'declined') &&
+      requestRow.status !== requestedEvent
+    ) {
+      return jsonResponse({ ok: true, skipped: 'Status event no longer applies.' });
+    }
+    if (requestedEvent === 'card_removed' && requestRow.status !== 'cancelled') {
+      return jsonResponse({ ok: true, skipped: 'Card removal event no longer applies.' });
+    }
+
     eventType = requestedEvent;
   }
 
+  if (!eventType || !requestRow) return jsonResponse({ error: 'No event to process.' }, 500);
   if (!resendApiKey) {
     return jsonResponse({ ok: true, skipped: 'RESEND_API_KEY not configured.' });
+  }
+  if (!fromEmail || !siteUrl) {
+    return jsonResponse({ error: 'NOTIFY_FROM_EMAIL and SITE_URL are required.' }, 500);
+  }
+
+  const eventKey = `${requestRow.id}:${eventType}`;
+  if (!(await claimNotificationEvent(supabaseUrl, serviceRoleKey, eventKey))) {
+    return jsonResponse({ ok: true, skipped: 'Duplicate event; email already claimed or sent.' });
   }
 
   const targetUserId =
     eventType === 'created' ? requestRow.recipient_user_id : requestRow.user_id;
   const recipientEmail = await fetchAuthUserEmail(supabaseUrl, serviceRoleKey, targetUserId);
   if (!recipientEmail) {
+    await releaseNotificationEvent(supabaseUrl, serviceRoleKey, eventKey);
     return jsonResponse({ ok: true, skipped: 'Recipient has no email on file.' });
   }
 
@@ -302,18 +429,37 @@ Deno.serve(async (req: Request): Promise<Response> => {
     `;
   }
 
-  const sent = await sendResendEmail({
-    apiKey: resendApiKey,
-    from: fromEmail,
-    to: recipientEmail,
-    subject,
-    html,
-    text,
-  });
+  let sent = false;
+  try {
+    sent = await sendResendEmail({
+      apiKey: resendApiKey,
+      from: fromEmail,
+      to: recipientEmail,
+      subject,
+      html,
+      text,
+    });
+  } catch {
+    sent = false;
+  }
 
   if (!sent) {
+    await releaseNotificationEvent(supabaseUrl, serviceRoleKey, eventKey);
     return jsonResponse({ error: 'Email provider request failed.' }, 502);
   }
 
+  await markNotificationEventSent(supabaseUrl, serviceRoleKey, eventKey);
   return jsonResponse({ ok: true, event: eventType });
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  const corsHeaders = buildCorsHeaders(req);
+  const response = await handleRequest(req);
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 });

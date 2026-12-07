@@ -80,12 +80,32 @@ export const shouldShowMaintenanceScreen: boolean =
   currentMode.shouldShowMaintenanceScreen;
 export const configuredSiteUrl: string = currentMode.siteUrl;
 
+export function getRequiredSiteUrl(purpose = 'authentication'): string {
+  const siteUrl = configuredSiteUrl.trim().replace(/\/+$/, '');
+  if (siteUrl) return siteUrl;
+
+  if (isProduction) {
+    throw new Error(`VITE_SITE_URL is required in production for ${purpose}.`);
+  }
+
+  // Development-only convenience; production must never guess its public origin.
+  return typeof window !== 'undefined' ? window.location.origin.replace(/\/+$/, '') : '';
+}
+
 export function logMissingEnvVarsInDev(): void {
   if (!import.meta.env.DEV) return;
   const missing = getMissingEnvVars(import.meta.env as AppModeEnv);
   if (missing.length > 0) {
     console.warn(
       `[ThirdPlace dev self-check] Missing or placeholder environment variable(s): ${missing.join(', ')}. Running with local browser demo data until Supabase variables are configured.`,
+    );
+  }
+}
+
+export function logProductionDemoModeWarning(): void {
+  if (isProduction && allowDemoInProd) {
+    console.warn(
+      '[ThirdPlace] VITE_ALLOW_DEMO_IN_PROD=true in a production build. Seeded demo content is enabled; Supabase persistence/admin are not. Remove this flag for production.',
     );
   }
 }
