@@ -93,10 +93,12 @@ fi
 echo "No known secrets found in shipped frontend output."
 
 # Check emitted appMode module if discoverable. Full rendered demo/seed checks
-# require a real browser; see docs/GO_LIVE.md. Search shipped JS for explicit
-# accidental literal `VITE_ALLOW_DEMO_IN_PROD=true`; normal Vite output contains
-# only the build-time value, so this is a supplemental check, not proof.
-if grep -R -n -F 'VITE_ALLOW_DEMO_IN_PROD=true' "$TMP/js" "$TMP/index.html" >/dev/null; then
+# require a real browser; see docs/GO_LIVE.md. Search Vite output for an actual
+# injected build-time `VITE_ALLOW_DEMO_IN_PROD` value, not documentation/log
+# strings that mention the flag. This is supplemental, not proof.
+if grep -R -n -F 'VITE_ALLOW_DEMO_IN_PROD:`true`' "$TMP/js" "$TMP/index.html" >/dev/null || \
+   grep -R -n -F 'VITE_ALLOW_DEMO_IN_PROD:"true"' "$TMP/js" "$TMP/index.html" >/dev/null || \
+   grep -R -n -F "VITE_ALLOW_DEMO_IN_PROD:'true'" "$TMP/js" "$TMP/index.html" >/dev/null; then
   echo "VITE_ALLOW_DEMO_IN_PROD=true appears in shipped output" >&2
   exit 1
 fi
