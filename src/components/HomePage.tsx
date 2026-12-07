@@ -3,6 +3,7 @@ import { Neighbor, OpenTable } from '../data/neighbors';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 import { HomeShowcaseSections } from './HomeShowcaseSections';
 import { MobileHomeView } from './MobileHomeView';
+import { PersonalizedFeedSection } from './PersonalizedFeedSection';
 
 interface HomePageProps {
   neighbors: Neighbor[];
@@ -31,6 +32,12 @@ export const HomePage: React.FC<HomePageProps> = ({
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
         onNavigatePost={onNavigatePost}
+      />
+
+      <PersonalizedFeedSection
+        neighbors={neighbors}
+        openTables={openTables}
+        onSelectNeighbor={onSelectNeighbor}
       />
 
       {/* Tailored Mobile Experience (< 768px) */}

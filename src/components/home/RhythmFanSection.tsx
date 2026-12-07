@@ -98,7 +98,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                 key={mode.id}
                 type="button"
                 onClick={() => setFanSpreadMode(mode.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors cursor-pointer ${
+                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-md transition-colors cursor-pointer ${
                   fanSpreadMode === mode.id
                     ? 'bg-light-on-surface text-white'
                     : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -140,7 +140,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                     setRhythmActivity(act.id);
                     setRhythmTab('neighbors');
                   }}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
+                  className={`min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                     active ? act.activeClass : act.inactiveClass
                   }`}
                 >
@@ -164,7 +164,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setRhythmTab('neighbors')}
-                className={`px-3 py-1 rounded-md font-label text-label-md transition-colors cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-md font-label text-label-md transition-colors cursor-pointer ${
                   rhythmTab === 'neighbors' ? 'bg-white text-[#231917]' : 'text-white/85 hover:text-white'
                 }`}
               >
@@ -173,7 +173,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setRhythmTab('tables')}
-                className={`px-3 py-1 rounded-md font-label text-label-md transition-colors cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-md font-label text-label-md transition-colors cursor-pointer ${
                   rhythmTab === 'tables' ? 'bg-white text-[#231917]' : 'text-white/85 hover:text-white'
                 }`}
               >
@@ -183,7 +183,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
             <button
               type="button"
               onClick={onNavigatePost}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-full font-label text-label-md text-white/95 hover:text-white cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-full font-label text-label-md text-white/95 hover:text-white cursor-pointer"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span>Post details</span>
@@ -278,12 +278,12 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
         zIndex,
       }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      aria-label={`${card.title} in ${card.subtitle}`}
+      aria-label={`${card.title} ${card.subtitle}`}
       className={`absolute w-[140px] sm:w-[165px] md:w-[185px] h-[180px] sm:h-[210px] rounded-2xl overflow-hidden border-2 border-white shadow-xl cursor-pointer text-left ${card.bg}`}
     >
       <SafeImage
         src={card.imageUrl}
-        alt={card.title}
+        alt=""
         width={370}
         height={420}
         className="w-full h-full object-cover"

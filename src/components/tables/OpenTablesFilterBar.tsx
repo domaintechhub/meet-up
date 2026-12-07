@@ -1,8 +1,9 @@
 import React from 'react';
-import { Globe, LocateFixed, Search } from 'lucide-react';
+import { Globe, LocateFixed, MapPin, Search } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { PlaceCategory } from '../../data/neighbors';
 import type { GeolocationStatus } from '../../hooks/useGeolocation';
+import { KENYA_AREA_CENTERS, RADIUS_OPTIONS } from '../../lib/geo';
 import type { KidsFilterOption, TierFilterOption } from '../../lib/placeInfo';
 
 export type DateFilterOption = 'all' | 'today' | 'weekend' | 'week';
@@ -102,7 +103,11 @@ interface OpenTablesFilterBarProps {
   onSubmitSearch?: () => void;
   nearMeActive?: boolean;
   geoStatus?: GeolocationStatus;
+  radiusKm?: number | null;
+  preferredArea?: string | null;
   onToggleNearMe?: () => void;
+  onChangeRadius?: (radiusKm: number | null) => void;
+  onChangePreferredArea?: (area: string | null) => void;
   onChangeCity: (city: string) => void;
   onChangeDate: (date: DateFilterOption) => void;
   onChangeCategory: (category: 'all' | PlaceCategory) => void;
@@ -124,7 +129,11 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
   onSubmitSearch,
   nearMeActive = false,
   geoStatus = 'idle',
+  radiusKm = null,
+  preferredArea = null,
   onToggleNearMe,
+  onChangeRadius,
+  onChangePreferredArea,
   onChangeCity,
   onChangeDate,
   onChangeCategory,
@@ -214,7 +223,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onChangeCategory(cat.id)}
-              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
                 isSelected
                   ? 'bg-light-primary text-light-on-primary border-light-primary'
                   : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -237,7 +246,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             id="kids-filter-select"
             value={selectedKids}
             onChange={(e) => onChangeKids(e.target.value as KidsFilterOption)}
-            className={`w-full min-h-[40px] px-3.5 py-2 rounded-full border focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-label-md transition-colors duration-state-change cursor-pointer ${
+            className={`w-full min-h-[44px] px-3.5 py-2 rounded-full border focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-label-md transition-colors duration-state-change cursor-pointer ${
               isKidsActive
                 ? 'bg-light-primary/10 text-light-primary border-light-primary'
                 : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
@@ -266,7 +275,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             id="tier-filter-select"
             value={selectedTier}
             onChange={(e) => onChangeTier(e.target.value as TierFilterOption)}
-            className={`w-full min-h-[40px] px-3.5 py-2 rounded-full border focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-label-md transition-colors duration-state-change cursor-pointer ${
+            className={`w-full min-h-[44px] px-3.5 py-2 rounded-full border focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-label-md transition-colors duration-state-change cursor-pointer ${
               isTierActive
                 ? 'bg-light-primary/10 text-light-primary border-light-primary'
                 : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
@@ -291,7 +300,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
           type="button"
           aria-pressed={onlyOfficialContact}
           onClick={onToggleOfficialContact}
-          className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-label-md ${
+          className={`min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-label-md ${
             onlyOfficialContact
               ? 'bg-light-primary text-light-on-primary border-light-primary'
               : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -309,7 +318,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             type="button"
             aria-pressed={nearMeActive}
             onClick={onToggleNearMe}
-            className={`min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-label-md ${
+            className={`min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-label-md ${
               nearMeActive
                 ? 'bg-light-primary text-light-on-primary border-light-primary'
                 : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:bg-light-surface-container'
@@ -325,7 +334,65 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             </span>
           </button>
         )}
+
+        {onChangeRadius && (
+          <div className="min-w-[160px]">
+            <label className="sr-only" htmlFor="tables-radius-select">
+              Distance radius
+            </label>
+            <select
+              id="tables-radius-select"
+              aria-label="Distance radius"
+              value={radiusKm === null ? 'any' : String(radiusKm)}
+              onChange={(e) => {
+                const val = e.target.value;
+                onChangeRadius(val === 'any' ? null : Number(val));
+              }}
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-full border bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-label-md cursor-pointer"
+            >
+              {RADIUS_OPTIONS.map((opt) => (
+                <option key={opt.label} value={opt.value === null ? 'any' : String(opt.value)}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
+
+      {onChangePreferredArea && geoStatus !== 'granted' && (
+        <div className="pt-2.5 border-t border-light-outline-variant/60 flex flex-wrap items-center gap-2.5">
+          <label
+            htmlFor="tables-preferred-area-select"
+            className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant"
+          >
+            <MapPin className="w-4 h-4 text-light-primary shrink-0" aria-hidden="true" />
+            <span>Your city or area for distances:</span>
+          </label>
+          <select
+            id="tables-preferred-area-select"
+            value={preferredArea ?? ''}
+            onChange={(e) => onChangePreferredArea(e.target.value || null)}
+            className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-sm"
+          >
+            <option value="">Not set (browse all Kenya)</option>
+            {KENYA_AREA_CENTERS.map((area) => (
+              <option key={area.id} value={area.id}>
+                {area.label}
+              </option>
+            ))}
+          </select>
+          {preferredArea && (
+            <button
+              type="button"
+              onClick={() => onChangePreferredArea(null)}
+              className="min-h-[44px] px-2.5 inline-flex items-center font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface underline underline-offset-2 cursor-pointer"
+            >
+              Clear area
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };

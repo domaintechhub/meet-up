@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Activity,
   ArrowRight,
+  Bell,
   CalendarClock,
   Clock,
   Download,
@@ -18,11 +19,13 @@ import {
   UserX,
   Users,
 } from 'lucide-react';
+import { logCsvExportAdmin } from '../api/auditLog';
 import {
   fetchDashboardInsights,
   fetchDashboardStats,
   fetchLatestActivity,
   fetchPendingReportsPreview,
+  fetchRetentionMetrics,
   fetchSignupsLast30Days,
 } from '../api/overview';
 import { subscribeAdminRealtime } from '../api/realtime';
@@ -33,6 +36,7 @@ import type {
   AdminDailySignup,
   AdminDashboardInsights,
   AdminDashboardStats,
+  AdminRetentionMetrics,
   AdminSafetyReport,
 } from '../types';
 
@@ -61,6 +65,7 @@ export const OverviewPage: React.FC = () => {
   const { isPreviewMode, onNotify } = useAdminContext();
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [insights, setInsights] = useState<AdminDashboardInsights | null>(null);
+  const [retention, setRetention] = useState<AdminRetentionMetrics | null>(null);
   const [signups, setSignups] = useState<AdminDailySignup[]>([]);
   const [activity, setActivity] = useState<AdminActivityItem[]>([]);
   const [pendingReports, setPendingReports] = useState<AdminSafetyReport[]>([]);
@@ -74,18 +79,27 @@ export const OverviewPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [nextStats, nextInsights, nextSignups, nextActivity, nextReports] = await Promise.all([
+      const [
+        nextStats,
+        nextInsights,
+        nextSignups,
+        nextActivity,
+        nextReports,
+        nextRetention,
+      ] = await Promise.all([
         fetchDashboardStats(),
         fetchDashboardInsights(),
         fetchSignupsLast30Days(),
         fetchLatestActivity(),
         fetchPendingReportsPreview(),
+        fetchRetentionMetrics(),
       ]);
       setStats(nextStats);
       setInsights(nextInsights);
       setSignups(nextSignups);
       setActivity(nextActivity);
       setPendingReports(nextReports);
+      setRetention(nextRetention);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to load dashboard overview.';
       setError(msg);
@@ -156,6 +170,11 @@ export const OverviewPage: React.FC = () => {
       ],
       summaryRows,
     );
+    void logCsvExportAdmin({
+      resource: 'overview_summary',
+      filename: 'thirdplace-overview-summary.csv',
+      rowCount: summaryRows.length,
+    }).catch(() => {});
     onNotify('Exported overview summary CSV.', 'success');
   };
 
@@ -410,6 +429,89 @@ export const OverviewPage: React.FC = () => {
               {stats ? formatKes(stats.estimatedSelectionFeesKes) : '...'}
             </div>
           </Link>
+        </div>
+      </section>
+
+      {/* Retention, Waitlist Holds & Follows Health */}
+      <section aria-label="Retention and waitlist metrics" className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            <h2 className="font-title text-title-md text-light-on-surface">
+              Retention &amp; Waitlist Health
+            </h2>
+          </div>
+          <span className="font-mono text-[11px] text-light-on-surface-variant">
+            {isPreviewMode ? 'Local demo metrics' : 'Supabase cohorts & 12h holds'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              D7 Retention
+            </span>
+            <div className="mt-1 font-headline text-headline-md text-light-on-surface tabular-nums">
+              {retention ? `${retention.d7RetentionPct}%` : '...'}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-light-on-surface-variant">
+              {retention
+                ? `${retention.d7ReturnedUsers}/${retention.d7EligibleUsers} users`
+                : 'Loading'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              D30 Retention
+            </span>
+            <div className="mt-1 font-headline text-headline-md text-light-on-surface tabular-nums">
+              {retention ? `${retention.d30RetentionPct}%` : '...'}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-light-on-surface-variant">
+              {retention
+                ? `${retention.d30ReturnedUsers}/${retention.d30EligibleUsers} users`
+                : 'Loading'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Waitlist 12h Holds
+            </span>
+            <div className="mt-1 font-headline text-headline-md text-light-on-surface tabular-nums">
+              {retention ? retention.waitlistActiveHoldsCount : '...'}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-light-on-surface-variant">
+              {retention
+                ? `${retention.waitlistPromotedCount} promoted · ${retention.waitlistTotalCount} queued`
+                : 'Loading'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Notifications
+            </span>
+            <div className="mt-1 font-headline text-headline-md text-light-on-surface tabular-nums">
+              {retention ? retention.notificationsTotal : '...'}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-light-primary">
+              {retention ? `${retention.notificationsUnread} unread` : 'Loading'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest">
+            <span className="font-label text-label-sm text-light-on-surface-variant">
+              Follows
+            </span>
+            <div className="mt-1 font-headline text-headline-md text-light-on-surface tabular-nums">
+              {retention ? retention.followsTotal : '...'}
+            </div>
+            <p className="mt-0.5 font-mono text-[11px] text-light-on-surface-variant">
+              {retention ? `${retention.uniqueFollowers} neighbor(s) following` : 'Loading'}
+            </p>
+          </div>
         </div>
       </section>
 

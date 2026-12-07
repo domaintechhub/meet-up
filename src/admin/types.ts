@@ -265,6 +265,22 @@ export interface AdminDashboardStats {
   estimatedSelectionFeesKes: number;
 }
 
+export interface AdminRetentionMetrics {
+  d7EligibleUsers: number;
+  d7ReturnedUsers: number;
+  d7RetentionPct: number;
+  d30EligibleUsers: number;
+  d30ReturnedUsers: number;
+  d30RetentionPct: number;
+  waitlistTotalCount: number;
+  waitlistPromotedCount: number;
+  waitlistActiveHoldsCount: number;
+  notificationsTotal: number;
+  notificationsUnread: number;
+  followsTotal: number;
+  uniqueFollowers: number;
+}
+
 export interface AdminTopicCount {
   topic: string;
   label: string;

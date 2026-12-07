@@ -118,7 +118,7 @@ export const AdminLayout: React.FC = () => {
 
   const handleSignOut = async () => {
     if (isPreviewMode) {
-      onNotify('Local Directory Mode does not use an active Supabase Auth session.', 'info');
+      onNotify('Dev Preview Mode does not use an active Supabase Auth session.', 'info');
       return;
     }
     try {
@@ -264,7 +264,7 @@ export const AdminLayout: React.FC = () => {
                   }`}
                   aria-hidden="true"
                 />
-                <span>{isPreviewMode ? 'Local Directory Mode' : 'Live Supabase Console'}</span>
+                <span>{isPreviewMode ? 'Dev Preview Mode' : 'Live Supabase Console'}</span>
               </div>
               <p className="font-title text-title-md text-light-on-surface truncate">
                 ThirdPlace Kenya Operations
@@ -302,7 +302,7 @@ export const AdminLayout: React.FC = () => {
               <div className="flex items-start sm:items-center gap-2.5">
                 <Database className="w-4 h-4 text-light-primary shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                 <p className="font-body text-body-sm text-light-on-surface">
-                  <strong className="font-semibold">Local Directory Mode:</strong>{' '}
+                  <strong className="font-semibold">Dev Preview Mode:</strong>{' '}
                   Displaying real directory, meetup, RSVP, report, and audit data saved in this browser and synced live with the public site until Supabase is connected.
                 </p>
               </div>

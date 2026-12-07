@@ -3,7 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Sparkles, Wallet } from 'lucide-react';
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { ACTIVITY_GUIDES, getActivityBySlug } from '../data/menuPages';
-import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import {
+  computeDistanceFromReferenceKm,
+  formatNeighborLocationLabel,
+  getStoredPreferredArea,
+  resolveReferenceCoords,
+} from '../lib/geo';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
@@ -49,6 +54,11 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
 
   const guide = useMemo(() => getActivityBySlug(slug), [slug]);
 
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(userCoords, getStoredPreferredArea()),
+    [userCoords],
+  );
+
   const matchingNeighbors: EnrichedNeighbor[] = useMemo(() => {
     if (!guide) return [];
     const topicLower = guide.topic.toLowerCase();
@@ -59,14 +69,14 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
           n.tags.some((tg) => tg.toLowerCase().includes(topicLower)),
       )
       .map((n) => {
-        const km = computeNeighborDistanceKm(n.neighborhood, n.coords, userCoords);
+        const km = computeDistanceFromReferenceKm(n.neighborhood, n.coords, referenceCoords);
         return {
           ...n,
           distanceKm: km,
-          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)} · approx. area`,
+          distanceLabel: formatNeighborLocationLabel(n.neighborhood, km),
         };
       });
-  }, [guide, neighbors, userCoords]);
+  }, [guide, neighbors, referenceCoords]);
 
   const matchingTables = useMemo(() => {
     if (!guide) return [];

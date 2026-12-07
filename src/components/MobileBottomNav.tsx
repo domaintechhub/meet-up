@@ -11,6 +11,7 @@ import {
   Menu,
   PenLine,
   Search,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   Users,
@@ -21,6 +22,7 @@ import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 interface MobileBottomNavProps {
   cartCount?: number;
   incomingPendingCount?: number;
+  unreadMessagesCount?: number;
   isAdmin?: boolean;
   onOpenCart: () => void;
   onOpenSearch: () => void;
@@ -30,6 +32,7 @@ interface MobileBottomNavProps {
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   cartCount = 0,
   incomingPendingCount = 0,
+  unreadMessagesCount = 0,
   isAdmin = false,
   onOpenCart,
   onOpenSearch,
@@ -69,6 +72,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const isSecondaryRoute =
     pathname.startsWith('/post') ||
     pathname.startsWith('/me') ||
+    pathname.startsWith('/settings') ||
     pathname.startsWith('/free-today') ||
     pathname.startsWith('/cities');
   const isMenuActive = menuOpen || isSecondaryRoute;
@@ -128,8 +132,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       label: locale === 'sw' ? 'Menyu' : 'Menu',
       Icon: menuOpen ? X : Menu,
       active: isMenuActive,
-      badge: incomingPendingCount,
-      hasDot: isSecondaryRoute && !menuOpen && incomingPendingCount === 0,
+      badge: incomingPendingCount + unreadMessagesCount,
+      hasDot: isSecondaryRoute && !menuOpen && incomingPendingCount + unreadMessagesCount === 0,
       onClick: () => setMenuOpen((prev) => !prev),
     },
   ];
@@ -241,9 +245,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                       <span className="font-title text-label-lg text-light-on-surface truncate">
                         {t('nav.myActivity')}
                       </span>
-                      {incomingPendingCount > 0 && (
+                      {(incomingPendingCount + unreadMessagesCount) > 0 && (
                         <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
-                          {incomingPendingCount}
+                          {incomingPendingCount + unreadMessagesCount}
                         </span>
                       )}
                     </span>
@@ -314,21 +318,45 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     </span>
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateFromMenu('/settings')}
+                  className={`col-span-2 min-h-[52px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
+                    pathname.startsWith('/settings')
+                      ? 'border-light-primary bg-light-primary/10'
+                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
+                  }`}
+                >
+                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
+                    <Settings className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-title text-label-lg text-light-on-surface truncate">
+                      {t('nav.settings')}
+                    </span>
+                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                      {locale === 'sw' ? 'Muda wa utulivu & mitaa unayofuata' : 'Digest cadence, quiet hours & follows'}
+                    </span>
+                  </span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => navigateFromMenu('/admin')}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-between gap-2 cursor-pointer"
-              >
-                <span className="inline-flex items-center gap-2 font-label text-label-md text-light-primary">
-                  <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                  <span>{isAdmin ? 'Admin Console' : 'Admin Sign In'}</span>
-                </span>
-                <span className="font-mono text-[11px] text-light-on-surface-variant">
-                  /admin
-                </span>
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => navigateFromMenu('/admin')}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 font-label text-label-md text-light-primary">
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                    <span>Admin</span>
+                  </span>
+                  <span className="font-mono text-[11px] text-light-on-surface-variant">
+                    Active
+                  </span>
+                </button>
+              )}
             </motion.div>
           </div>
         )}

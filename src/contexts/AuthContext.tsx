@@ -1,10 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
+import { clearUserSessionStorage, STORAGE_KEYS } from '../lib/storageKeys';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
 import type { MeetupRequest, Neighbor, OpenTable } from '../types';
 
-const PENDING_ACTION_KEY = 'thirdplace_pending_action_v1';
+const PENDING_ACTION_KEY = STORAGE_KEYS.pendingAction;
 const PENDING_ACTION_TTL_MS = 30 * 60 * 1000;
 
 export type PendingAuthAction =
@@ -18,6 +20,7 @@ export type PendingAuthAction =
   | { type: 'report_place'; report: PlaceReportInput }
   | { type: 'add_neighbor'; neighbor: Neighbor }
   | { type: 'add_table'; table: OpenTable }
+  | { type: 'update_own_post'; personId: string; updates: Partial<Neighbor> }
   | { type: 'delete_own_post'; personId: string }
   | { type: 'block_person'; personId: string; personName: string }
   | { type: 'unblock_person'; personId: string; personName: string }
@@ -128,8 +131,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return;
+      if (event === 'SIGNED_OUT') {
+        clearUserSessionStorage();
+        clearPlacesMemoryCache();
+      }
       setSession(nextSession ?? null);
       setLoading(false);
       if (nextSession?.user?.email_confirmed_at) {
@@ -297,6 +304,10 @@ export function useAuth(): AuthContextValue {
     throw new Error('useAuth must be used within AuthProvider.');
   }
   return ctx;
+}
+
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
 }
 
 export function useRequireAuth() {

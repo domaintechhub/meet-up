@@ -1,41 +1,94 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Link,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
-import { ActivityPage } from './components/ActivityPage';
 import { AuthGateModal } from './components/AuthGateModal';
-import { BrowseMeetups } from './components/BrowseMeetups';
-import { CitiesPage } from './components/CitiesPage';
-import { CityDetailPage } from './components/CityDetailPage';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
-import { FreeTodayPage } from './components/FreeTodayPage';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
-import { QuickSearchModal } from './components/header/QuickSearchModal';
-import { SelectionCartDrawer } from './components/header/SelectionCartDrawer';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { MyActivityPage } from './components/MyActivityPage';
-import { NotFoundPage } from './components/NotFoundPage';
-import { OpenTablesPage } from './components/OpenTablesPage';
-import { PersonDetail } from './components/PersonDetail';
-import { PostDetails } from './components/PostDetails';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { SignInPage } from './components/SignInPage';
-import { SignUpPage } from './components/SignUpPage';
-import { TableDetailPage } from './components/TableDetailPage';
 import { ToastContainer, ToastItem } from './components/Toast';
 import { Neighbor, OpenTable } from './data/neighbors';
 import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
 import { usePreferences, useT } from './contexts/AppPreferencesContext';
 import { useAuth } from './contexts/AuthContext';
 import { useGeolocation } from './hooks/useGeolocation';
+import { useUnreadMessagesCount } from './hooks/useMessages';
+import { configuredSiteUrl, isDemoMode, shouldShowMaintenanceScreen } from './lib/appMode';
 import * as dataService from './lib/dataService';
+import {
+  clearPendingInviteCode,
+  getPendingInviteCode,
+  redeemInviteCode,
+} from './lib/invitesService';
+import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
 
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
+const ActivityPage = lazy(() =>
+  import('./components/ActivityPage').then((m) => ({ default: m.ActivityPage })),
+);
+const BrowseMeetups = lazy(() =>
+  import('./components/BrowseMeetups').then((m) => ({ default: m.BrowseMeetups })),
+);
+const CitiesPage = lazy(() =>
+  import('./components/CitiesPage').then((m) => ({ default: m.CitiesPage })),
+);
+const CityDetailPage = lazy(() =>
+  import('./components/CityDetailPage').then((m) => ({ default: m.CityDetailPage })),
+);
+const FreeTodayPage = lazy(() =>
+  import('./components/FreeTodayPage').then((m) => ({ default: m.FreeTodayPage })),
+);
+const InvitePage = lazy(() =>
+  import('./components/InvitePage').then((m) => ({ default: m.InvitePage })),
+);
+const MyActivityPage = lazy(() =>
+  import('./components/MyActivityPage').then((m) => ({ default: m.MyActivityPage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const OpenTablesPage = lazy(() =>
+  import('./components/OpenTablesPage').then((m) => ({ default: m.OpenTablesPage })),
+);
+const PersonDetail = lazy(() =>
+  import('./components/PersonDetail').then((m) => ({ default: m.PersonDetail })),
+);
+const PostDetails = lazy(() =>
+  import('./components/PostDetails').then((m) => ({ default: m.PostDetails })),
+);
+const SettingsPage = lazy(() =>
+  import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const SignInPage = lazy(() =>
+  import('./components/SignInPage').then((m) => ({ default: m.SignInPage })),
+);
+const SignUpPage = lazy(() =>
+  import('./components/SignUpPage').then((m) => ({ default: m.SignUpPage })),
+);
+const TableDetailPage = lazy(() =>
+  import('./components/TableDetailPage').then((m) => ({ default: m.TableDetailPage })),
+);
+const QuickSearchModal = lazy(() =>
+  import('./components/header/QuickSearchModal').then((m) => ({ default: m.QuickSearchModal })),
+);
+const SelectionCartDrawer = lazy(() =>
+  import('./components/header/SelectionCartDrawer').then((m) => ({ default: m.SelectionCartDrawer })),
+);
 
 interface PersonRouteProps {
   neighbors: Neighbor[];
@@ -53,6 +106,8 @@ interface PersonRouteProps {
     note: string,
     alsoBlock: boolean,
   ) => Promise<boolean>;
+  onTogglePauseOwnPost: (person: Neighbor) => Promise<boolean>;
+  onDeleteOwnPost: (personId: string) => Promise<boolean>;
   onBack: () => void;
   onSendRequest: (request: MeetupRequest) => Promise<boolean>;
   onNotify: (message: string, variant?: 'success' | 'info' | 'error') => void;
@@ -68,6 +123,8 @@ function PersonDetailRoute({
   onBlockPerson,
   onUnblockPerson,
   onReportPerson,
+  onTogglePauseOwnPost,
+  onDeleteOwnPost,
   onBack,
   onSendRequest,
   onNotify,
@@ -120,9 +177,43 @@ function PersonDetailRoute({
       onReportPerson={(reason, note, alsoBlock) =>
         onReportPerson(person.id, person.name, reason, note, alsoBlock)
       }
+      onTogglePauseOwnPost={onTogglePauseOwnPost}
+      onDeleteOwnPost={onDeleteOwnPost}
       onBack={onBack}
       onSendRequest={onSendRequest}
       onNotify={onNotify}
+    />
+  );
+}
+
+interface PostRouteProps {
+  neighbors: Neighbor[];
+  onBack: () => void;
+  onPublishNeighbor: (neighbor: Neighbor) => Promise<boolean>;
+  onUpdateNeighbor: (personId: string, updates: Partial<Neighbor>) => Promise<boolean>;
+}
+
+function PostDetailsRoute({
+  neighbors,
+  onBack,
+  onPublishNeighbor,
+  onUpdateNeighbor,
+}: PostRouteProps) {
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
+  const candidate = editId ? neighbors.find((n) => n.id === editId) ?? null : null;
+  const editingNeighbor = candidate?.isOwnPost ? candidate : null;
+  const editUnavailableMessage = editId && !editingNeighbor
+    ? 'You can only edit your own neighbor card. Create a new card below or pick one of yours in My activity.'
+    : null;
+
+  return (
+    <PostDetails
+      editingNeighbor={editingNeighbor}
+      editUnavailableMessage={editUnavailableMessage}
+      onBack={onBack}
+      onPublishNeighbor={onPublishNeighbor}
+      onUpdateNeighbor={onUpdateNeighbor}
     />
   );
 }
@@ -171,9 +262,12 @@ export default function App() {
   const [externalHostPlace, setExternalHostPlace] = useState<PlaceResult | null>(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [hasOpenedCart, setHasOpenedCart] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const unreadMessagesCount = useUnreadMessagesCount(user?.id);
 
   const {
     coords: userCoords,
@@ -254,6 +348,26 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!user?.id) return;
+    const pendingCode = getPendingInviteCode();
+    if (!pendingCode) return;
+    let cancelled = false;
+    void redeemInviteCode(pendingCode, user.id)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.status === 'redeemed') {
+          addToast(`Accepted ${res.creatorName}'s invite!`);
+        }
+      })
+      .catch(() => {
+        clearPendingInviteCode();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast, user?.id]);
+
+  useEffect(() => {
     if (dataService.isBackendEnabled()) return;
     return dataService.subscribeLocalDataChanges(() => {
       setNeighbors(dataService.getNeighbors());
@@ -268,6 +382,27 @@ export default function App() {
       setBlockedIds(dataService.getBlockedNeighborIds());
       setReports(dataService.getReports());
     });
+  }, []);
+
+  useEffect(() => {
+    const syncOnRetentionUpdate = () => {
+      if (dataService.isBackendEnabled() && supabase) {
+        void dataService
+          .syncAllFromSupabase()
+          .then((snapshot) => {
+            if (!snapshot) return;
+            setJoinedTableIds(snapshot.joinedTableIds);
+            setWaitlistTableIds(snapshot.waitlistTableIds);
+            setOpenTables(snapshot.openTables);
+          })
+          .catch(() => {});
+      } else {
+        setJoinedTableIds(dataService.getJoinedTableIds());
+        setWaitlistTableIds(dataService.getWaitlistTableIds());
+      }
+    };
+    window.addEventListener(RETENTION_UPDATED_EVENT, syncOnRetentionUpdate);
+    return () => window.removeEventListener(RETENTION_UPDATED_EVENT, syncOnRetentionUpdate);
   }, []);
 
   useEffect(() => {
@@ -371,6 +506,7 @@ export default function App() {
         if (location.pathname.startsWith('/admin')) return;
         e.preventDefault();
         setIsCartOpen(false);
+        setHasOpenedSearch(true);
         setIsSearchOpen((prev) => !prev);
       }
     };
@@ -438,6 +574,9 @@ export default function App() {
     } else if (pathname === '/me') {
       title = 'My Activity · ThirdPlace Kenya';
       description = 'View meetup requests sent, open tables joined, and neighbor cards you posted.';
+    } else if (pathname === '/settings') {
+      title = 'Notification Settings · ThirdPlace Kenya';
+      description = 'Manage email digest cadence, quiet hours, notifications, and followed neighborhoods or hosts.';
     } else if (pathname.startsWith('/admin')) {
       title = 'Admin Dashboard · ThirdPlace Kenya';
       description = 'Moderation and directory operations console for ThirdPlace Kenya.';
@@ -447,6 +586,9 @@ export default function App() {
     } else if (pathname === '/signup') {
       title = 'Create Account · ThirdPlace Kenya';
       description = 'Create your ThirdPlace Kenya account.';
+    } else if (pathname.startsWith('/invite/')) {
+      title = 'Neighbor Invitation · ThirdPlace Kenya';
+      description = 'You have been invited to join ThirdPlace Kenya for local meetups and open tables.';
     } else if (pathname !== '/') {
       title = 'Page Not Found · ThirdPlace Kenya';
       description = 'The page you requested could not be found on ThirdPlace Kenya.';
@@ -457,9 +599,30 @@ export default function App() {
       const el = document.querySelector<HTMLMetaElement>(selector);
       if (el) el.setAttribute('content', content);
     };
+    const origin =
+      configuredSiteUrl || (typeof window !== 'undefined' ? window.location.origin : '');
     setMeta('meta[name="description"]', description);
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', description);
+    if (origin) {
+      setMeta('meta[property="og:image"]', `${origin}/og-image.jpg`);
+      setMeta('meta[name="twitter:image"]', `${origin}/og-image.jpg`);
+      setMeta('meta[property="og:url"]', `${origin}${pathname}`);
+    }
+
+    const existingRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (pathname.startsWith('/admin')) {
+      if (existingRobots) {
+        existingRobots.setAttribute('content', 'noindex,nofollow');
+      } else {
+        const robotsMeta = document.createElement('meta');
+        robotsMeta.setAttribute('name', 'robots');
+        robotsMeta.setAttribute('content', 'noindex,nofollow');
+        document.head.appendChild(robotsMeta);
+      }
+    } else if (existingRobots) {
+      existingRobots.remove();
+    }
   }, [location.pathname, neighbors, openTables]);
 
   const navigateHome = () => {
@@ -918,6 +1081,49 @@ export default function App() {
     [addToast, requireAuth],
   );
 
+  const handleUpdateOwnPost = useCallback(
+    async (
+      personId: string,
+      updates: Partial<Neighbor>,
+      customToast?: string,
+    ): Promise<boolean> => {
+      if (
+        !requireAuth({
+          actionLabel: 'update your neighbor card',
+          pendingAction: { type: 'update_own_post', personId, updates },
+        })
+      ) {
+        return false;
+      }
+      try {
+        setNeighbors(await dataService.updateNeighbor(personId, updates));
+        addToast(customToast || 'Saved changes to your neighbor card.');
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update your neighbor card.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, requireAuth],
+  );
+
+  const handleTogglePauseOwnPost = useCallback(
+    async (person: Neighbor): Promise<boolean> => {
+      const nextStatus = person.status === 'paused' ? 'active' : 'paused';
+      return handleUpdateOwnPost(
+        person.id,
+        { status: nextStatus },
+        nextStatus === 'paused'
+          ? 'Your neighbor card is paused and hidden from the directory.'
+          : 'Your neighbor card is live in the directory again.',
+      );
+    },
+    [handleUpdateOwnPost],
+  );
+
   const handleDeleteOwnPost = useCallback(
     async (personId: string): Promise<boolean> => {
       if (
@@ -930,7 +1136,12 @@ export default function App() {
       }
       try {
         setNeighbors(await dataService.deleteNeighbor(personId));
-        addToast('Your neighbor card was removed.', 'info');
+        setSentRequests(dataService.getSentRequests());
+        setIncomingRequests(dataService.getIncomingRequests());
+        addToast(
+          'Your neighbor card was removed and open requests were politely closed.',
+          'info',
+        );
         return true;
       } catch (err) {
         addToast(
@@ -1020,6 +1231,7 @@ export default function App() {
   );
 
   const handleResetDemoData = () => {
+    if (!isDemoMode) return;
     const fresh = dataService.resetAllDemoData();
     setNeighbors(fresh.neighbors);
     setOpenTables(fresh.openTables);
@@ -1032,9 +1244,9 @@ export default function App() {
     setSavedPlaces(fresh.savedPlaces);
     setBlockedIds(fresh.blockedIds);
     setReports(fresh.reports);
-    resetPreferences();
+    resetPreferences(false);
     clearLocation();
-    addToast('Demo data reset to defaults.', 'info');
+    addToast('Sample directory data restored.', 'info');
   };
 
   const handleClearCart = useCallback(async () => {
@@ -1141,6 +1353,9 @@ export default function App() {
       case 'add_table':
         void handleAddTable(action.table);
         break;
+      case 'update_own_post':
+        void handleUpdateOwnPost(action.personId, action.updates);
+        break;
       case 'delete_own_post':
         void handleDeleteOwnPost(action.personId);
         break;
@@ -1187,6 +1402,7 @@ export default function App() {
     handleToggleSavePlace,
     handleToggleWaitlistTable,
     handleUnblockPerson,
+    handleUpdateOwnPost,
     isEmailVerified,
     location.pathname,
     navigate,
@@ -1223,6 +1439,10 @@ export default function App() {
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
+  if (shouldShowMaintenanceScreen) {
+    return <MaintenanceScreen />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
       <a
@@ -1231,19 +1451,22 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
-      {!isAdminRoute && <DemoModeBanner />}
+      {!isAdminRoute && isDemoMode && <DemoModeBanner />}
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen}
           isAdmin={isAdmin}
           cartCount={cartCount}
           incomingPendingCount={incomingPendingCount}
+          unreadMessagesCount={unreadMessagesCount}
           onOpenCart={() => {
             setIsSearchOpen(false);
+            setHasOpenedCart(true);
             setIsCartOpen(true);
           }}
           onOpenSearch={() => {
             setIsCartOpen(false);
+            setHasOpenedSearch(true);
             setIsSearchOpen(true);
           }}
           onNavigateHome={navigateHome}
@@ -1260,7 +1483,18 @@ export default function App() {
         />
       )}
 
-      <Routes>
+      <Suspense
+        fallback={
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex-1 flex items-center justify-center p-8 font-body text-body-md text-light-on-surface-variant"
+          >
+            Loading page...
+          </main>
+        }
+      >
+        <Routes>
         <Route
           path="/"
           element={
@@ -1310,6 +1544,8 @@ export default function App() {
               onBlockPerson={handleBlockPerson}
               onUnblockPerson={handleUnblockPerson}
               onReportPerson={handleReportPerson}
+              onTogglePauseOwnPost={handleTogglePauseOwnPost}
+              onDeleteOwnPost={handleDeleteOwnPost}
               onBack={() => navigateBrowse('all')}
               onSendRequest={handleSendRequest}
               onNotify={addToast}
@@ -1363,7 +1599,12 @@ export default function App() {
           path="/post"
           element={
             <ProtectedRoute>
-              <PostDetails onBack={() => navigateBrowse('all')} onPublishNeighbor={handleAddNeighbor} />
+              <PostDetailsRoute
+                neighbors={neighbors}
+                onBack={() => navigateBrowse('all')}
+                onPublishNeighbor={handleAddNeighbor}
+                onUpdateNeighbor={handleUpdateOwnPost}
+              />
             </ProtectedRoute>
           }
         />
@@ -1379,15 +1620,18 @@ export default function App() {
                 neighbors={neighbors}
                 favoritePersonIds={favoritePersonIds}
                 favoriteTableIds={favoriteTableIds}
+                blockedIds={blockedIds}
                 savedPlaces={savedPlaces}
                 onCancelRequest={handleCancelRequest}
                 onRespondRequest={handleRespondRequest}
                 onLeaveTable={handleToggleJoinTable}
+                onTogglePauseOwnPost={handleTogglePauseOwnPost}
                 onDeleteOwnPost={handleDeleteOwnPost}
                 onToggleFavoritePerson={handleToggleFavoritePerson}
                 onToggleFavoriteTable={handleToggleFavoriteTable}
                 onToggleSavePlace={handleToggleSavePlace}
                 onHostAtPlace={handleHostAtPlaceFromElsewhere}
+                onNotify={addToast}
               />
             </ProtectedRoute>
           }
@@ -1474,14 +1718,24 @@ export default function App() {
             </Suspense>
           }
         />
+        <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
+        {import.meta.env.DEV && <Route path="/setup" element={<DevSetupRequiredScreen />} />}
         <Route path="/login" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signin" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signup" element={<SignUpPage onNotify={addToast} />} />
+        <Route
+          path="/invite/:code"
+          element={<InvitePage tables={visibleOpenTables} onNotify={addToast} />}
+        />
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+        </Routes>
+      </Suspense>
 
       {!isAdminRoute && (
-        <Footer hideOnMobile={isMobilePeopleScreen} onResetDemoData={handleResetDemoData} />
+        <Footer
+          hideOnMobile={isMobilePeopleScreen}
+          onResetDemoData={isDemoMode ? handleResetDemoData : undefined}
+        />
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -1489,59 +1743,70 @@ export default function App() {
 
       {!isAdminRoute && (
         <>
-          <SelectionCartDrawer
-            isOpen={isCartOpen}
-            onClose={() => setIsCartOpen(false)}
-            joinedTables={selectedJoinedTables}
-            waitlistTables={selectedWaitlistTables}
-            favoriteTables={selectedFavoriteTables}
-            favoriteNeighbors={selectedFavoriteNeighbors}
-            activeRequests={activeRequests}
-            onOpenTable={navigateTableDetail}
-            onOpenPerson={(personId) => navigate(`/people/${personId}`)}
-            onRemoveFavoriteTable={handleToggleFavoriteTable}
-            onRemoveFavoritePerson={handleToggleFavoritePerson}
-            onLeaveJoinedTable={handleToggleJoinTable}
-            onLeaveWaitlistTable={handleToggleWaitlistTable}
-            onCancelRequest={handleCancelRequest}
-            onClearAll={handleClearCart}
-            onNavigateOpenTables={navigateOpenTables}
-            onNavigateBrowse={() => navigateBrowse('all')}
-            onNavigateActivity={navigateActivity}
-          />
+          {(isCartOpen || hasOpenedCart) && (
+            <Suspense fallback={null}>
+              <SelectionCartDrawer
+                isOpen={isCartOpen}
+                onClose={() => setIsCartOpen(false)}
+                joinedTables={selectedJoinedTables}
+                waitlistTables={selectedWaitlistTables}
+                favoriteTables={selectedFavoriteTables}
+                favoriteNeighbors={selectedFavoriteNeighbors}
+                activeRequests={activeRequests}
+                onOpenTable={navigateTableDetail}
+                onOpenPerson={(personId) => navigate(`/people/${personId}`)}
+                onRemoveFavoriteTable={handleToggleFavoriteTable}
+                onRemoveFavoritePerson={handleToggleFavoritePerson}
+                onLeaveJoinedTable={handleToggleJoinTable}
+                onLeaveWaitlistTable={handleToggleWaitlistTable}
+                onCancelRequest={handleCancelRequest}
+                onClearAll={handleClearCart}
+                onNavigateOpenTables={navigateOpenTables}
+                onNavigateBrowse={() => navigateBrowse('all')}
+                onNavigateActivity={navigateActivity}
+              />
+            </Suspense>
+          )}
 
-          <QuickSearchModal
-            isOpen={isSearchOpen}
-            onClose={() => setIsSearchOpen(false)}
-            neighbors={visibleNeighbors}
-            openTables={visibleOpenTables}
-            savedPlaces={savedPlaces}
-            onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
-            onSelectTable={navigateTableDetail}
-            onSelectCity={navigateCityDetail}
-            onToggleSavePlace={handleToggleSavePlace}
-            onHostAtPlace={handleHostAtPlaceFromElsewhere}
-            onReportPlace={handleReportPlace}
-            onBrowseTopic={(topic, q, freeToday) => {
-              const params = new URLSearchParams();
-              if (topic) params.set('topic', topic);
-              if (q) params.set('q', q);
-              if (freeToday) params.set('free', '1');
-              const qs = params.toString();
-              navigate(qs ? `/browse?${qs}` : '/browse');
-            }}
-          />
+          {(isSearchOpen || hasOpenedSearch) && (
+            <Suspense fallback={null}>
+              <QuickSearchModal
+                isOpen={isSearchOpen}
+                onClose={() => setIsSearchOpen(false)}
+                neighbors={visibleNeighbors}
+                openTables={visibleOpenTables}
+                savedPlaces={savedPlaces}
+                onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
+                onSelectTable={navigateTableDetail}
+                onSelectCity={navigateCityDetail}
+                onToggleSavePlace={handleToggleSavePlace}
+                onHostAtPlace={handleHostAtPlaceFromElsewhere}
+                onReportPlace={handleReportPlace}
+                onBrowseTopic={(topic, q, freeToday) => {
+                  const params = new URLSearchParams();
+                  if (topic) params.set('topic', topic);
+                  if (q) params.set('q', q);
+                  if (freeToday) params.set('free', '1');
+                  const qs = params.toString();
+                  navigate(qs ? `/browse?${qs}` : '/browse');
+                }}
+              />
+            </Suspense>
+          )}
 
           <MobileBottomNav
             cartCount={cartCount}
             incomingPendingCount={incomingPendingCount}
+            unreadMessagesCount={unreadMessagesCount}
             isAdmin={isAdmin}
             onOpenCart={() => {
               setIsSearchOpen(false);
+              setHasOpenedCart(true);
               setIsCartOpen(true);
             }}
             onOpenSearch={() => {
               setIsCartOpen(false);
+              setHasOpenedSearch(true);
               setIsSearchOpen(true);
             }}
             onPostDetails={handleClickPostYourDetails}

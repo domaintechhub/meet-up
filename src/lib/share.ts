@@ -1,11 +1,35 @@
+import { configuredSiteUrl } from './appMode';
+
 export interface SharePayload {
   title: string;
   text: string;
   url: string;
 }
 
+export function buildAbsoluteShareUrl(pathOrUrl?: string): string {
+  const base =
+    configuredSiteUrl ||
+    (typeof window !== 'undefined' ? window.location.origin : 'https://thirdplace.ke');
+
+  if (!pathOrUrl) {
+    if (typeof window !== 'undefined') {
+      return configuredSiteUrl
+        ? `${configuredSiteUrl}${window.location.pathname}${window.location.search}`
+        : window.location.href;
+    }
+    return base;
+  }
+
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${base.replace(/\/+$/, '')}${normalizedPath}`;
+}
+
 export function buildWhatsAppShareUrl(payload: SharePayload): string {
-  const message = `${payload.text}\n${payload.url}`;
+  const resolvedUrl = buildAbsoluteShareUrl(payload.url);
+  const message = `${payload.text}\n${resolvedUrl}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 

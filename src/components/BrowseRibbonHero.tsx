@@ -210,6 +210,12 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
         el.style.opacity = opacity.toFixed(3);
         el.style.zIndex = String(zIndex);
         el.style.pointerEvents = opacity < 0.08 ? 'none' : 'auto';
+        el.tabIndex = opacity < 0.08 ? -1 : 0;
+        if (opacity < 0.08) {
+          el.setAttribute('aria-hidden', 'true');
+        } else {
+          el.removeAttribute('aria-hidden');
+        }
         el.style.transform = `translate3d(calc(-50% + ${compressedX.toFixed(1)}px), calc(-50% + ${y.toFixed(1)}px), 0) perspective(1100px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       }
 
@@ -348,7 +354,6 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
             }}
             type="button"
             onClick={() => handleCardClick(item)}
-            aria-label={`${item.title} · ${item.subtitle}`}
             style={{
               width: `${CARD_BASE_WIDTH}px`,
               height: `${CARD_BASE_HEIGHT}px`,
@@ -359,7 +364,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
               <div className="relative w-full h-full bg-light-surface-container">
                 <SafeImage
                   src={item.imageUrl}
-                  alt={`${item.title} in ${item.person.neighborhood}`}
+                  alt=""
                   width={456}
                   height={544}
                   eager={idx < 4}
@@ -378,7 +383,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
               <div className="relative w-full h-full bg-light-surface-container">
                 <SafeImage
                   src={item.imageUrl}
-                  alt={item.title}
+                  alt=""
                   width={456}
                   height={544}
                   eager={idx < 4}

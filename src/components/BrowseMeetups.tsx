@@ -1,14 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { UserSearch } from 'lucide-react';
+import { ChevronDown, ChevronRight, UserSearch } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { GeolocationStatus } from '../hooks/useGeolocation';
-import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
-import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { computeStatusBadge, formatRelativeSlot, isNeighborFreeToday } from '../lib/dates';
+import {
+  computeDistanceFromReferenceKm,
+  formatNeighborLocationLabel,
+  getStoredPreferredArea,
+  MAX_EXACT_DISTANCE_KM,
+  resolveReferenceCoords,
+  setStoredPreferredArea,
+} from '../lib/geo';
 import { useSearchTheme } from '../hooks/useSearchTheme';
 import { Coordinates, MeetupRequest } from '../types';
 import { BrowseRibbonHero } from './BrowseRibbonHero';
+import { PaginationControls } from './PaginationControls';
 import { BrowseFilterBar, BrowseSortOption } from './browse/BrowseFilterBar';
 import { HighlightText } from './browse/HighlightText';
 import { MobilePeopleView } from './browse/MobilePeopleView';
@@ -35,6 +43,9 @@ interface BrowseMeetupsProps {
   onNotify?: (message: string, variant?: 'success' | 'info' | 'error') => void;
 }
 
+const VALID_RADII = new Set([2, 5, 10, 25, 50]);
+const BROWSE_PAGE_SIZE = 12;
+
 export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   neighbors,
   openTables,
@@ -58,6 +69,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
+  const [preferredArea, setPreferredArea] = useState<string | null>(() => getStoredPreferredArea());
+  const [showElsewhere, setShowElsewhere] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const searchQuery = searchParams.get('q') ?? '';
   const selectedNeighborhood = searchParams.get('neighborhood') ?? 'all';
@@ -74,6 +88,22 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   const sortBy: BrowseSortOption =
     rawSort === 'nearest' || rawSort === 'newest' || rawSort === 'soonest' ? rawSort : 'soonest';
 
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(userCoords, preferredArea),
+    [userCoords, preferredArea],
+  );
+  const hasReferenceLocation = Boolean(referenceCoords);
+
+  const rawRadius = searchParams.get('radius');
+  const radiusKm: number | null = useMemo(() => {
+    if (rawRadius === 'any') return null;
+    if (rawRadius) {
+      const parsed = Number(rawRadius);
+      if (VALID_RADII.has(parsed)) return parsed;
+    }
+    return hasReferenceLocation ? 10 : null;
+  }, [rawRadius, hasReferenceLocation]);
+
   const updateFilterParams = (
     updates: Partial<{
       q: string;
@@ -81,6 +111,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       topics: string[];
       free: boolean;
       sort: BrowseSortOption;
+      radius: number | null | 'default';
     }>,
   ) => {
     const next = new URLSearchParams(searchParams);
@@ -113,7 +144,22 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         next.delete('sort');
       }
     }
+    if ('radius' in updates) {
+      if (updates.radius === 'default') {
+        next.delete('radius');
+      } else if (updates.radius === null) {
+        next.set('radius', 'any');
+      } else {
+        next.set('radius', String(updates.radius));
+      }
+    }
     setSearchParams(next, { replace: true });
+  };
+
+  const handleChangePreferredArea = (area: string | null) => {
+    setPreferredArea(area);
+    setStoredPreferredArea(area);
+    setShowElsewhere(false);
   };
 
   const toggleTopic = (topicId: string) => {
@@ -130,17 +176,26 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
 
   const enrichedNeighbors = useMemo<EnrichedNeighbor[]>(() => {
     return neighbors.map((person) => {
-      const nextTimeLabel = person.nextTimeIso
-        ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
-        : person.nextTime;
-      const freeToday = person.nextTimeIso ? isSameLocalDay(person.nextTimeIso) : person.freeToday;
-      const statusLabel = freeToday
-        ? 'Free today'
+      const isFlexible = person.availability?.mode === 'flexible';
+      const nextTimeLabel = isFlexible
+        ? 'Flexible, ask me'
         : person.nextTimeIso
-          ? computeStatusBadge(person.nextTimeIso)
-          : person.statusLabel;
-      const distanceKm = computeNeighborDistanceKm(person.neighborhood, person.coords, userCoords);
-      const distanceLabel = `${person.neighborhood} · ${formatDistanceKm(distanceKm)} · approx. area`;
+          ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
+          : person.nextTime;
+      const freeToday = isFlexible ? false : isNeighborFreeToday(person);
+      const statusLabel = isFlexible
+        ? 'Flexible'
+        : freeToday
+          ? 'Free today'
+          : person.nextTimeIso
+            ? computeStatusBadge(person.nextTimeIso)
+            : person.statusLabel;
+      const distanceKm = computeDistanceFromReferenceKm(
+        person.neighborhood,
+        person.coords,
+        referenceCoords,
+      );
+      const distanceLabel = formatNeighborLocationLabel(person.neighborhood, distanceKm);
 
       return {
         ...person,
@@ -151,22 +206,32 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         distanceKm,
       };
     });
-  }, [neighbors, userCoords]);
+  }, [neighbors, referenceCoords]);
 
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     selectedNeighborhood !== 'all' ||
     selectedTopics.length > 0 ||
     freeTodayOnly ||
-    sortBy !== 'soonest';
+    sortBy !== 'soonest' ||
+    rawRadius !== null;
 
   const { themeStyle } = useSearchTheme(searchQuery, selectedTopics);
 
-  const { matchingNeighbors, displayNeighbors } = useMemo(() => {
+  const {
+    matchingNeighbors,
+    displayNeighbors,
+    isGroupedByDistance,
+    nearYouNeighbors,
+    elsewhereNeighbors,
+  } = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const sortList = (list: EnrichedNeighbor[]) =>
       [...list].sort((a, b) => {
         if (sortBy === 'nearest') {
+          if (a.distanceKm === null && b.distanceKm === null) return 0;
+          if (a.distanceKm === null) return 1;
+          if (b.distanceKm === null) return -1;
           return a.distanceKm - b.distanceKm;
         }
         if (sortBy === 'newest') {
@@ -209,17 +274,70 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     const sortedMatching = sortList(matching);
     const sortedNonMatching = hasFilters ? sortList(nonMatching) : [];
 
+    const shouldGroup =
+      hasReferenceLocation && (sortBy === 'nearest' || radiusKm !== null);
+    const maxNearKm = radiusKm ?? MAX_EXACT_DISTANCE_KM;
+
+    const nearYou: EnrichedNeighbor[] = [];
+    const elsewhere: EnrichedNeighbor[] = [];
+    if (shouldGroup) {
+      for (const person of sortedMatching) {
+        if (person.distanceKm !== null && person.distanceKm <= maxNearKm) {
+          nearYou.push(person);
+        } else {
+          elsewhere.push(person);
+        }
+      }
+    }
+
     return {
       matchingNeighbors: sortedMatching,
       displayNeighbors: [
         ...sortedMatching.map((person) => ({ person, isMatch: true })),
         ...sortedNonMatching.map((person) => ({ person, isMatch: false })),
       ],
+      isGroupedByDistance: shouldGroup,
+      nearYouNeighbors: nearYou,
+      elsewhereNeighbors: elsewhere,
     };
-  }, [enrichedNeighbors, searchQuery, selectedNeighborhood, selectedTopics, freeTodayOnly, sortBy, hasFilters]);
+  }, [
+    enrichedNeighbors,
+    searchQuery,
+    selectedNeighborhood,
+    selectedTopics,
+    freeTodayOnly,
+    sortBy,
+    hasFilters,
+    hasReferenceLocation,
+    radiusKm,
+  ]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedNeighborhood, rawTopicParam, freeTodayOnly, sortBy, radiusKm, preferredArea]);
+
+  const activeTotalCount = isGroupedByDistance ? nearYouNeighbors.length : displayNeighbors.length;
+  const maxPage = Math.max(1, Math.ceil(activeTotalCount / BROWSE_PAGE_SIZE));
+  const safePage = Math.min(currentPage, maxPage);
+  const pageStart = (safePage - 1) * BROWSE_PAGE_SIZE;
+  const pagedNearYouNeighbors = useMemo(
+    () => nearYouNeighbors.slice(pageStart, pageStart + BROWSE_PAGE_SIZE),
+    [nearYouNeighbors, pageStart],
+  );
+  const pagedDisplayNeighbors = useMemo(
+    () => displayNeighbors.slice(pageStart, pageStart + BROWSE_PAGE_SIZE),
+    [displayNeighbors, pageStart],
+  );
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    document.getElementById('directory-filters')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const resetFilters = () => {
     setSearchParams({}, { replace: true });
+    setShowElsewhere(false);
+    setCurrentPage(1);
   };
 
   const scrollToDirectory = () => {
@@ -246,6 +364,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       spot: person.defaultSpot,
       time: person.nextTime,
       nextTimeIso: person.nextTimeIso,
+      openTimes: person.openTimes,
+      isFlexible: person.availability?.mode === 'flexible',
+      timezone: person.availability?.timezone,
       userId: person.userId,
       isOwnPost: person.isOwnPost,
     });
@@ -299,11 +420,15 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
               selectedTopics={selectedTopics}
               freeTodayOnly={freeTodayOnly}
               sortBy={sortBy}
+              radiusKm={radiusKm}
+              preferredArea={preferredArea}
               geoStatus={geoStatus}
               geoError={geoError}
               onChangeSearch={(q) => updateFilterParams({ q })}
               onChangeNeighborhood={(neighborhood) => updateFilterParams({ neighborhood })}
               onChangeSort={(sort) => updateFilterParams({ sort })}
+              onChangeRadius={(nextRadius) => updateFilterParams({ radius: nextRadius })}
+              onChangePreferredArea={handleChangePreferredArea}
               onToggleFreeToday={() => updateFilterParams({ free: !freeTodayOnly })}
               onToggleTopic={toggleTopic}
               onRequestLocation={onRequestLocation}
@@ -314,7 +439,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           <section className="flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <p id="results-count" className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                Showing {matchingNeighbors.length} {matchingNeighbors.length === 1 ? 'neighbor' : 'neighbors'} nearby
+                {isGroupedByDistance
+                  ? `Showing ${nearYouNeighbors.length} ${nearYouNeighbors.length === 1 ? 'neighbor' : 'neighbors'} near you${elsewhereNeighbors.length > 0 ? ` · ${elsewhereNeighbors.length} elsewhere in Kenya` : ''}`
+                  : `Showing ${matchingNeighbors.length} ${matchingNeighbors.length === 1 ? 'neighbor' : 'neighbors'}${hasReferenceLocation ? ' nearby' : ' across Kenya'}`}
               </p>
               {hasFilters && (
                 <button
@@ -324,7 +451,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-tertiary"
                   data-component-type="button"
                   data-component-variant="tertiary"
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[color,background-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-md text-[var(--color-accent)] hover:bg-[var(--color-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] transition-[color,background-color] duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     {t('browse.clearFilters')}
@@ -334,20 +461,116 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             </div>
 
             {matchingNeighbors.length > 0 ? (
-              <div id="people-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                {displayNeighbors.map(({ person, isMatch }) => (
-                  <NeighborCard
-                    key={person.id}
-                    person={person}
-                    searchQuery={searchQuery}
-                    isDimmed={hasFilters && !isMatch}
-                    isFavorite={favoritePersonIds.includes(person.id)}
-                    onSelectNeighbor={onSelectNeighbor}
-                    onToggleFavorite={onToggleFavoritePerson}
-                    onSayHello={openHelloModal}
+              isGroupedByDistance ? (
+                <div className="flex flex-col gap-8">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-title text-title-lg text-light-on-surface">
+                        Near you {radiusKm !== null ? `(within ${radiusKm} km)` : ''}
+                      </h2>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                        {nearYouNeighbors.length} {nearYouNeighbors.length === 1 ? 'neighbor' : 'neighbors'}
+                      </span>
+                    </div>
+
+                    {nearYouNeighbors.length > 0 ? (
+                      <>
+                        <div id="people-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                          {pagedNearYouNeighbors.map((person) => (
+                            <NeighborCard
+                              key={person.id}
+                              person={person}
+                              searchQuery={searchQuery}
+                              isFavorite={favoritePersonIds.includes(person.id)}
+                              onSelectNeighbor={onSelectNeighbor}
+                              onToggleFavorite={onToggleFavoritePerson}
+                              onSayHello={openHelloModal}
+                            />
+                          ))}
+                        </div>
+                        <PaginationControls
+                          currentPage={safePage}
+                          totalItems={nearYouNeighbors.length}
+                          pageSize={BROWSE_PAGE_SIZE}
+                          itemLabel="neighbors"
+                          onPageChange={handlePageChange}
+                        />
+                      </>
+                    ) : (
+                      <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+                        <p className="font-body text-body-md text-light-on-surface-variant">
+                          No neighbors found within {radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your selected area yet.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => updateFilterParams({ radius: null })}
+                          className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container cursor-pointer"
+                        >
+                          Show any distance
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {elsewhereNeighbors.length > 0 && (
+                    <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-4">
+                      <button
+                        type="button"
+                        aria-expanded={showElsewhere}
+                        onClick={() => setShowElsewhere((prev) => !prev)}
+                        className="self-start inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface font-label text-label-lg cursor-pointer"
+                      >
+                        {showElsewhere ? (
+                          <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        <span>Elsewhere in Kenya ({elsewhereNeighbors.length})</span>
+                      </button>
+
+                      {showElsewhere && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                          {elsewhereNeighbors.map((person) => (
+                            <NeighborCard
+                              key={person.id}
+                              person={person}
+                              searchQuery={searchQuery}
+                              isFavorite={favoritePersonIds.includes(person.id)}
+                              onSelectNeighbor={onSelectNeighbor}
+                              onToggleFavorite={onToggleFavoritePerson}
+                              onSayHello={openHelloModal}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-6">
+                  <div id="people-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                    {pagedDisplayNeighbors.map(({ person, isMatch }) => (
+                      <NeighborCard
+                        key={person.id}
+                        person={person}
+                        searchQuery={searchQuery}
+                        isDimmed={hasFilters && !isMatch}
+                        isFavorite={favoritePersonIds.includes(person.id)}
+                        onSelectNeighbor={onSelectNeighbor}
+                        onToggleFavorite={onToggleFavoritePerson}
+                        onSayHello={openHelloModal}
+                      />
+                    ))}
+                  </div>
+                  <PaginationControls
+                    currentPage={safePage}
+                    totalItems={displayNeighbors.length}
+                    pageSize={BROWSE_PAGE_SIZE}
+                    itemLabel="neighbors"
+                    onPageChange={handlePageChange}
                   />
-                ))}
-              </div>
+                </div>
+              )
             ) : (
               <div
                 id="empty-state"
@@ -369,7 +592,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   data-component-id="button-secondary"
                   data-component-type="button"
                   data-component-variant="secondary"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     Reset all filters

@@ -12,6 +12,7 @@ import type {
   PriceTier,
   SafeEnvironmentStatus,
 } from '../../types';
+import { logCsvExportAdmin } from '../api/auditLog';
 import { uploadAdminAvatar } from '../api/neighbors';
 import {
   bulkUpdateTableStatus,
@@ -323,6 +324,11 @@ export const TablesPage: React.FC = () => {
       ],
       rows,
     );
+    void logCsvExportAdmin({
+      resource: 'open_tables',
+      filename: 'thirdplace-open-tables.csv',
+      rowCount: rows.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminOpenTable>[] = useMemo(

@@ -1,3 +1,11 @@
+import type {
+  AvailabilityDayPart,
+  AvailabilityDuration,
+  AvailabilityRecurrence,
+  NeighborAvailability,
+  OpenTimeSlot,
+} from '../types';
+
 export interface DayOption {
   key: string; // YYYY-MM-DD in local time
   label: string;
@@ -164,6 +172,269 @@ export function formatMemberSince(iso: string): string {
   return `Member since ${formatted}`;
 }
 
+export const DEFAULT_TIMEZONE = 'Africa/Nairobi';
+
+export const DAY_PART_OPTIONS: Array<{
+  value: AvailabilityDayPart;
+  label: string;
+  defaultTime: string;
+}> = [
+  { value: 'exact', label: 'Exact time', defaultTime: '10:30' },
+  { value: 'morning', label: 'Morning', defaultTime: '09:30' },
+  { value: 'afternoon', label: 'Afternoon', defaultTime: '14:30' },
+  { value: 'evening', label: 'Evening', defaultTime: '18:00' },
+];
+
+export const DURATION_OPTIONS: AvailabilityDuration[] = ['30 min', '1 hr', '2 hr'];
+
+export const RECURRENCE_OPTIONS: Array<{ value: AvailabilityRecurrence; label: string }> = [
+  { value: 'this_week', label: 'This week only' },
+  { value: 'weekly', label: 'Every week' },
+  { value: 'biweekly', label: 'Every other week' },
+];
+
+export function getUserTimeZone(): string {
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return resolved || DEFAULT_TIMEZONE;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
+export function getTimeSlotForDayPart(
+  dayPart: AvailabilityDayPart,
+  exactTimeSlot: string,
+): string {
+  if (dayPart === 'exact') return exactTimeSlot;
+  return DAY_PART_OPTIONS.find((d) => d.value === dayPart)?.defaultTime ?? '10:30';
+}
+
+export function formatRecurrenceLabel(recurrence?: AvailabilityRecurrence): string {
+  switch (recurrence) {
+    case 'weekly':
+      return 'Every week';
+    case 'biweekly':
+      return 'Every other week';
+    default:
+      return 'This week only';
+  }
+}
+
+export function formatSlotLabelWithDayPart(
+  iso: string,
+  dayPart: AvailabilityDayPart = 'exact',
+  recurrence: AvailabilityRecurrence = 'this_week',
+): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Flexible, ask me';
+  const now = new Date();
+  let dayLabel: string;
+  if (isSameLocalDay(iso, now)) {
+    dayLabel = 'Today';
+  } else if (isTomorrowLocalDay(iso, now)) {
+    dayLabel = 'Tomorrow';
+  } else {
+    dayLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(d);
+  }
+  const timeOrPart =
+    dayPart === 'morning'
+      ? 'Morning'
+      : dayPart === 'afternoon'
+        ? 'Afternoon'
+        : dayPart === 'evening'
+          ? 'Evening'
+          : formatTimeOnly(d);
+  const recurrenceSuffix =
+    recurrence === 'weekly'
+      ? ' · Weekly'
+      : recurrence === 'biweekly'
+        ? ' · Every 2 wks'
+        : '';
+  return `${dayLabel}, ${timeOrPart}${recurrenceSuffix}`;
+}
+
+export function buildOpenTimesFromAvailability(
+  availability: NeighborAvailability,
+): OpenTimeSlot[] {
+  if (availability.mode === 'flexible') {
+    return [{ slot: 'Flexible, ask me', duration: 'Ask me', recurrence: availability.recurrence }];
+  }
+  return [...availability.slots]
+    .sort((a, b) => new Date(a.iso).getTime() - new Date(b.iso).getTime())
+    .map((slot) => ({
+      iso: slot.iso,
+      duration: slot.duration,
+      dayPart: slot.dayPart,
+      recurrence: availability.recurrence,
+      slot: formatSlotLabelWithDayPart(slot.iso, slot.dayPart, availability.recurrence),
+    }));
+}
+
+export function isSlotActiveOnDate(
+  slot: { iso?: string },
+  recurrence: AvailabilityRecurrence = 'this_week',
+  refDate = new Date(),
+): boolean {
+  if (!slot.iso) return false;
+  const d = new Date(slot.iso);
+  if (Number.isNaN(d.getTime())) return false;
+  if (recurrence === 'this_week') {
+    return isSameLocalDay(slot.iso, refDate);
+  }
+  const startOfSlotDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const startOfRefDay = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+  if (startOfRefDay < startOfSlotDay) return false;
+  const diffDays = Math.round(
+    (startOfRefDay.getTime() - startOfSlotDay.getTime()) / (24 * 60 * 60 * 1000),
+  );
+  if (diffDays % 7 !== 0) return false;
+  if (recurrence === 'weekly') return true;
+  return (diffDays / 7) % 2 === 0;
+}
+
+export function isNeighborFreeToday(
+  neighbor: {
+    freeToday?: boolean;
+    nextTimeIso?: string;
+    openTimes?: OpenTimeSlot[];
+    availability?: NeighborAvailability;
+  },
+  refDate = new Date(),
+): boolean {
+  if (neighbor.availability?.mode === 'flexible') {
+    return false;
+  }
+  const recurrence = neighbor.availability?.recurrence ?? 'this_week';
+  if (neighbor.availability?.slots?.length) {
+    return neighbor.availability.slots.some((slot) =>
+      isSlotActiveOnDate(slot, recurrence, refDate),
+    );
+  }
+  if (neighbor.openTimes?.length) {
+    return neighbor.openTimes.some((slot) =>
+      slot.iso ? isSlotActiveOnDate(slot, slot.recurrence ?? recurrence, refDate) : false,
+    );
+  }
+  if (neighbor.nextTimeIso) {
+    return isSameLocalDay(neighbor.nextTimeIso, refDate);
+  }
+  return Boolean(neighbor.freeToday);
+}
+
+export function computeNeighborSummaryFromAvailability(availability: NeighborAvailability): {
+  nextTime: string;
+  nextTimeIso: string;
+  statusLabel: string;
+  freeToday: boolean;
+  openTimes: OpenTimeSlot[];
+} {
+  if (availability.mode === 'flexible') {
+    const farIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    return {
+      nextTime: 'Flexible, ask me',
+      nextTimeIso: farIso,
+      statusLabel: 'Flexible',
+      freeToday: false,
+      openTimes: [
+        {
+          slot: 'Flexible, ask me',
+          duration: 'Ask me',
+          recurrence: availability.recurrence,
+        },
+      ],
+    };
+  }
+  const sortedSlots = [...availability.slots].sort(
+    (a, b) => new Date(a.iso).getTime() - new Date(b.iso).getTime(),
+  );
+  const openTimes = buildOpenTimesFromAvailability({ ...availability, slots: sortedSlots });
+  const primary = sortedSlots[0];
+  if (!primary) {
+    const fallbackIso = new Date().toISOString();
+    return {
+      nextTime: 'Flexible, ask me',
+      nextTimeIso: fallbackIso,
+      statusLabel: 'Available',
+      freeToday: false,
+      openTimes: [],
+    };
+  }
+  const freeToday = sortedSlots.some((slot) => isSlotActiveOnDate(slot, availability.recurrence));
+  const nextTime =
+    sortedSlots.length > 1
+      ? `${openTimes[0].slot} (+${sortedSlots.length - 1} more)`
+      : openTimes[0].slot;
+  const statusLabel = freeToday ? 'Free today' : computeStatusBadge(primary.iso);
+  return {
+    nextTime,
+    nextTimeIso: primary.iso,
+    statusLabel,
+    freeToday,
+    openTimes,
+  };
+}
+
+export interface AvailabilityExpiryState {
+  status: 'active' | 'expiring_soon' | 'expired';
+  daysLeft?: number;
+  message?: string;
+}
+
+export function getAvailabilityExpiryState(
+  neighbor: {
+    nextTimeIso?: string;
+    openTimes?: OpenTimeSlot[];
+    availability?: NeighborAvailability;
+  },
+  now = new Date(),
+): AvailabilityExpiryState {
+  if (
+    neighbor.availability?.mode === 'flexible' ||
+    neighbor.availability?.recurrence === 'weekly' ||
+    neighbor.availability?.recurrence === 'biweekly'
+  ) {
+    return { status: 'active' };
+  }
+
+  const candidateIsos: number[] = [];
+  for (const s of neighbor.availability?.slots ?? []) {
+    const ts = new Date(s.iso).getTime();
+    if (!Number.isNaN(ts)) candidateIsos.push(ts);
+  }
+  for (const ot of neighbor.openTimes ?? []) {
+    if (ot.iso) {
+      const ts = new Date(ot.iso).getTime();
+      if (!Number.isNaN(ts)) candidateIsos.push(ts);
+    }
+  }
+  if (neighbor.nextTimeIso) {
+    const ts = new Date(neighbor.nextTimeIso).getTime();
+    if (!Number.isNaN(ts)) candidateIsos.push(ts);
+  }
+
+  if (candidateIsos.length === 0) return { status: 'active' };
+  const latestTs = Math.max(...candidateIsos);
+  const diffMs = latestTs - now.getTime();
+  if (diffMs < 0) {
+    return {
+      status: 'expired',
+      daysLeft: 0,
+      message: 'Your open times have passed — refresh your hours so neighbors can invite you.',
+    };
+  }
+  const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
+  if (diffMs <= threeDaysMs) {
+    const daysLeft = Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
+    return {
+      status: 'expiring_soon',
+      daysLeft,
+      message: `Your availability wraps up in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} — add next week's slots or switch to Weekly.`,
+    };
+  }
+  return { status: 'active' };
+}
+
 export function relativeOffsetIso(daysFromNow: number, hour: number, minute: number): string {
   const now = new Date();
   const target = new Date(
@@ -177,3 +448,4 @@ export function relativeOffsetIso(daysFromNow: number, hour: number, minute: num
   );
   return target.toISOString();
 }
+

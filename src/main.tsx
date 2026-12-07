@@ -3,7 +3,10 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import { AppPreferencesProvider } from './contexts/AppPreferencesContext.tsx';
 import { AuthProvider } from './contexts/AuthContext.tsx';
+import { logMissingEnvVarsInDev } from './lib/appMode.ts';
 import './index.css';
+
+logMissingEnvVarsInDev();
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>

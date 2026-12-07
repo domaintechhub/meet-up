@@ -15,6 +15,10 @@ import {
 import { roundToApproximateCoords } from './geo';
 import type { Locale } from './i18n';
 import { formatSupabaseMutationError, sanitizeHttpUrl } from './validation';
+import {
+  lockLocalConversationForRequest,
+  lockLocalConversationsForPerson,
+} from './messagesService';
 import { sanitizePlaceText } from './placesSearch/relevance';
 import type { PlaceReportInput, PlaceReportRecord, PlaceResult } from './placesSearch/types';
 import type {
@@ -27,6 +31,7 @@ import type {
   MeetupRequest,
   MeetupRequestStatus,
   Neighbor,
+  NeighborAvailability,
   NeighborStatus,
   OpenTable,
   OpenTableStatus,
@@ -40,7 +45,7 @@ import type {
 } from '../types';
 
 const NEIGHBOR_PUBLIC_COLUMNS =
-  'id, user_id, name, initials, avatar_url, neighborhood, coords, distance_label, member_since, member_since_iso, status, status_label, free_today, card_bio, full_bio, tags, detail_interests, topics, next_time, next_time_iso, default_spot, open_times, favorite_spots, created_at';
+  'id, user_id, name, initials, avatar_url, neighborhood, coords, distance_label, member_since, member_since_iso, status, status_label, free_today, card_bio, full_bio, tags, detail_interests, topics, next_time, next_time_iso, default_spot, open_times, availability, favorite_spots, created_at';
 
 const NEIGHBOR_CONTACT_COLUMNS = 'neighbor_id, user_id, contact_email, contact_phone';
 
@@ -399,6 +404,12 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     next_time_iso: neighbor.nextTimeIso,
     default_spot: neighbor.defaultSpot,
     open_times: neighbor.openTimes,
+    availability: neighbor.availability ?? {
+      mode: 'slots',
+      recurrence: 'this_week',
+      timezone: 'Africa/Nairobi',
+      slots: [],
+    },
     favorite_spots: neighbor.favoriteSpots,
   };
 }
@@ -408,6 +419,11 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
   const memberSinceIso = String(row.member_since_iso || row.created_at || new Date().toISOString());
   const neighborhood = String(row.neighborhood || 'Kilimani');
   const rowUserId = typeof row.user_id === 'string' ? row.user_id : undefined;
+  const rawAvailability =
+    row.availability && typeof row.availability === 'object'
+      ? (row.availability as NeighborAvailability)
+      : undefined;
+  const isFlexible = rawAvailability?.mode === 'flexible' || String(row.status_label || '') === 'Flexible';
 
   return {
     id: String(row.id),
@@ -423,17 +439,18 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
     memberSince: String(row.member_since || `${neighborhood} · ${formatMemberSince(memberSinceIso)}`),
     createdAtIso: String(row.created_at || memberSinceIso),
     status: (row.status as NeighborStatus) || 'active',
-    statusLabel: computeStatusBadge(nextTimeIso),
-    freeToday: isSameLocalDay(nextTimeIso),
+    statusLabel: isFlexible ? 'Flexible' : computeStatusBadge(nextTimeIso),
+    freeToday: isFlexible ? false : isSameLocalDay(nextTimeIso),
     cardBio: String(row.card_bio || ''),
     fullBio: String(row.full_bio || row.card_bio || ''),
     tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
     detailInterests: Array.isArray(row.detail_interests) ? (row.detail_interests as string[]) : [],
     topics: Array.isArray(row.topics) ? (row.topics as string[]) : [],
     nextTimeIso,
-    nextTime: formatRelativeSlot(nextTimeIso),
+    nextTime: isFlexible ? 'Flexible, ask me' : formatRelativeSlot(nextTimeIso),
     defaultSpot: String(row.default_spot || neighborhood),
     openTimes: Array.isArray(row.open_times) ? (row.open_times as OpenTimeSlot[]) : [],
+    availability: rawAvailability,
     favoriteSpots: Array.isArray(row.favorite_spots) ? (row.favorite_spots as LocalSpot[]) : [],
     isOwnPost: Boolean(userId && rowUserId === userId),
   };
@@ -878,51 +895,169 @@ export async function createNeighbor(neighbor: Neighbor): Promise<Neighbor[]> {
   return getNeighbors();
 }
 
+export type NeighborUpdateFields = Partial<
+  Pick<
+    Neighbor,
+    | 'name'
+    | 'initials'
+    | 'avatarUrl'
+    | 'neighborhood'
+    | 'coords'
+    | 'distanceLabel'
+    | 'cardBio'
+    | 'fullBio'
+    | 'defaultSpot'
+    | 'nextTimeIso'
+    | 'nextTime'
+    | 'status'
+    | 'statusLabel'
+    | 'freeToday'
+    | 'tags'
+    | 'detailInterests'
+    | 'topics'
+    | 'openTimes'
+    | 'availability'
+    | 'favoriteSpots'
+    | 'contactEmail'
+    | 'contactPhone'
+  >
+>;
+
 export async function updateNeighbor(
   personId: string,
-  updates: Partial<
-    Pick<
-      Neighbor,
-      | 'name'
-      | 'neighborhood'
-      | 'cardBio'
-      | 'fullBio'
-      | 'defaultSpot'
-      | 'nextTimeIso'
-      | 'nextTime'
-      | 'status'
-      | 'statusLabel'
-      | 'freeToday'
-      | 'tags'
-      | 'topics'
-    >
-  >,
+  updates: NeighborUpdateFields,
 ): Promise<Neighbor[]> {
+  const normalizedUpdates: NeighborUpdateFields = { ...updates };
+  if (normalizedUpdates.coords !== undefined) {
+    normalizedUpdates.coords = normalizeApproxCoords(normalizedUpdates.coords);
+  }
+  if (normalizedUpdates.avatarUrl !== undefined) {
+    normalizedUpdates.avatarUrl =
+      sanitizeHttpUrl(normalizedUpdates.avatarUrl) ??
+      (normalizedUpdates.avatarUrl?.startsWith('data:image/')
+        ? normalizedUpdates.avatarUrl
+        : undefined);
+  }
+
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser();
     const payload: Record<string, unknown> = {};
-    if (updates.name !== undefined) payload.name = updates.name;
-    if (updates.neighborhood !== undefined) payload.neighborhood = updates.neighborhood;
-    if (updates.cardBio !== undefined) payload.card_bio = updates.cardBio;
-    if (updates.fullBio !== undefined) payload.full_bio = updates.fullBio;
-    if (updates.defaultSpot !== undefined) payload.default_spot = updates.defaultSpot;
-    if (updates.nextTimeIso !== undefined) payload.next_time_iso = updates.nextTimeIso;
-    if (updates.nextTime !== undefined) payload.next_time = updates.nextTime;
-    if (updates.status !== undefined) payload.status = updates.status;
-    if (updates.statusLabel !== undefined) payload.status_label = updates.statusLabel;
-    if (updates.freeToday !== undefined) payload.free_today = updates.freeToday;
-    if (updates.tags !== undefined) payload.tags = updates.tags;
-    if (updates.topics !== undefined) payload.topics = updates.topics;
+    if (normalizedUpdates.name !== undefined) payload.name = normalizedUpdates.name;
+    if (normalizedUpdates.initials !== undefined) payload.initials = normalizedUpdates.initials ?? null;
+    if (normalizedUpdates.avatarUrl !== undefined) {
+      payload.avatar_url = sanitizeHttpUrl(normalizedUpdates.avatarUrl);
+    }
+    if (normalizedUpdates.neighborhood !== undefined) {
+      payload.neighborhood = normalizedUpdates.neighborhood;
+    }
+    if (normalizedUpdates.coords !== undefined) payload.coords = normalizedUpdates.coords ?? null;
+    if (normalizedUpdates.distanceLabel !== undefined) {
+      payload.distance_label = normalizedUpdates.distanceLabel;
+    }
+    if (normalizedUpdates.cardBio !== undefined) payload.card_bio = normalizedUpdates.cardBio;
+    if (normalizedUpdates.fullBio !== undefined) payload.full_bio = normalizedUpdates.fullBio;
+    if (normalizedUpdates.defaultSpot !== undefined) {
+      payload.default_spot = normalizedUpdates.defaultSpot;
+    }
+    if (normalizedUpdates.nextTimeIso !== undefined) {
+      payload.next_time_iso = normalizedUpdates.nextTimeIso;
+    }
+    if (normalizedUpdates.nextTime !== undefined) payload.next_time = normalizedUpdates.nextTime;
+    if (normalizedUpdates.status !== undefined) payload.status = normalizedUpdates.status;
+    if (normalizedUpdates.statusLabel !== undefined) {
+      payload.status_label = normalizedUpdates.statusLabel;
+    }
+    if (normalizedUpdates.freeToday !== undefined) payload.free_today = normalizedUpdates.freeToday;
+    if (normalizedUpdates.tags !== undefined) payload.tags = normalizedUpdates.tags;
+    if (normalizedUpdates.detailInterests !== undefined) {
+      payload.detail_interests = normalizedUpdates.detailInterests;
+    }
+    if (normalizedUpdates.topics !== undefined) payload.topics = normalizedUpdates.topics;
+    if (normalizedUpdates.openTimes !== undefined) payload.open_times = normalizedUpdates.openTimes;
+    if (normalizedUpdates.availability !== undefined) {
+      payload.availability = normalizedUpdates.availability;
+    }
+    if (normalizedUpdates.favoriteSpots !== undefined) {
+      payload.favorite_spots = normalizedUpdates.favoriteSpots;
+    }
 
     if (Object.keys(payload).length > 0) {
-      const { error } = await supabase
+      const { data: updatedRows, error } = await supabase
         .from('neighbors')
         .update(payload)
         .eq('id', personId)
-        .eq('user_id', user.id);
+        .eq('user_id', user.id)
+        .select('id');
       if (error) {
         throw new Error(formatSupabaseMutationError(error, 'Could not update your neighbor card.'));
       }
+      if (!updatedRows || updatedRows.length === 0) {
+        throw new Error('You can only edit your own neighbor card.');
+      }
+    } else {
+      const { data: ownerCheck, error: ownerError } = await supabase
+        .from('neighbors')
+        .select('id')
+        .eq('id', personId)
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (ownerError) {
+        throw new Error(formatSupabaseMutationError(ownerError, 'Could not verify card ownership.'));
+      }
+      if (!ownerCheck) {
+        throw new Error('You can only edit your own neighbor card.');
+      }
+    }
+
+    if (
+      normalizedUpdates.contactEmail !== undefined ||
+      normalizedUpdates.contactPhone !== undefined
+    ) {
+      const nextEmail = normalizedUpdates.contactEmail ?? null;
+      const nextPhone = normalizedUpdates.contactPhone ?? null;
+      if (nextEmail || nextPhone) {
+        const { data: updatedContact, error: contactUpdateError } = await supabase
+          .from('neighbor_contacts')
+          .update({
+            contact_email: nextEmail,
+            contact_phone: nextPhone,
+          })
+          .eq('neighbor_id', personId)
+          .eq('user_id', user.id)
+          .select('neighbor_id');
+        if (contactUpdateError) {
+          throw new Error(
+            formatSupabaseMutationError(
+              contactUpdateError,
+              'Could not update your private contact details.',
+            ),
+          );
+        }
+        if (!updatedContact || updatedContact.length === 0) {
+          const { error: contactInsertError } = await supabase.from('neighbor_contacts').insert({
+            neighbor_id: personId,
+            user_id: user.id,
+            contact_email: nextEmail,
+            contact_phone: nextPhone,
+          });
+          if (contactInsertError) {
+            throw new Error(
+              formatSupabaseMutationError(
+                contactInsertError,
+                'Could not save your private contact details.',
+              ),
+            );
+          }
+        }
+      }
+    }
+  } else {
+    const existing = getNeighbors().find((n) => n.id === personId);
+    if (!existing) {
+      throw new Error('Neighbor card not found.');
+    }
+    if (!existing.isOwnPost) {
+      throw new Error('You can only edit your own neighbor card.');
     }
   }
 
@@ -930,10 +1065,10 @@ export async function updateNeighbor(
   const existsInStored = stored.some((n) => n.id === personId);
   let nextStored: Neighbor[];
   if (existsInStored) {
-    nextStored = stored.map((n) => (n.id === personId ? { ...n, ...updates } : n));
+    nextStored = stored.map((n) => (n.id === personId ? { ...n, ...normalizedUpdates } : n));
   } else {
     const seedMatch = getSeedNeighbors().find((n) => n.id === personId);
-    nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
+    nextStored = seedMatch ? [{ ...seedMatch, ...normalizedUpdates }, ...stored] : stored;
   }
   writeStoredNeighbors(nextStored);
   emitLocalDataChanged();
@@ -943,21 +1078,132 @@ export async function updateNeighbor(
 export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser();
-    const { error } = await supabase
-      .from('neighbors')
-      .delete()
-      .eq('id', personId)
-      .eq('user_id', user.id);
-    if (error) {
-      throw new Error(formatSupabaseMutationError(error, 'Could not remove your neighbor card.'));
+    let affectedRequestIds: string[] = [];
+
+    const { data: rpcResult, error: rpcError } = await supabase.rpc('delete_own_neighbor_card', {
+      p_person_id: personId,
+    });
+
+    if (rpcError) {
+      const rpcMissing =
+        rpcError.code === '42883' ||
+        rpcError.code === 'PGRST202' ||
+        rpcError.message.toLowerCase().includes('delete_own_neighbor_card');
+
+      if (!rpcMissing) {
+        throw new Error(
+          formatSupabaseMutationError(rpcError, 'You can only remove your own neighbor card.'),
+        );
+      }
+
+      const { data: ownerRows, error: ownerFetchError } = await supabase
+        .from('neighbors')
+        .select('id')
+        .eq('id', personId)
+        .eq('user_id', user.id);
+      if (ownerFetchError) {
+        throw new Error(
+          formatSupabaseMutationError(ownerFetchError, 'Could not remove your neighbor card.'),
+        );
+      }
+      if (!ownerRows || ownerRows.length === 0) {
+        throw new Error('You can only remove your own neighbor card.');
+      }
+
+      const { data: relatedRequests } = await supabase
+        .from('meetup_requests')
+        .select('id')
+        .eq('person_id', personId)
+        .eq('recipient_user_id', user.id)
+        .in('status', ['pending', 'accepted']);
+
+      affectedRequestIds = Array.isArray(relatedRequests)
+        ? relatedRequests.map((r) => String(r.id))
+        : [];
+
+      const { error: contactDelError } = await supabase
+        .from('neighbor_contacts')
+        .delete()
+        .eq('neighbor_id', personId)
+        .eq('user_id', user.id);
+      if (contactDelError) {
+        throw new Error(
+          formatSupabaseMutationError(
+            contactDelError,
+            'Could not remove your private contact details.',
+          ),
+        );
+      }
+
+      const { data: deletedRows, error: deleteError } = await supabase
+        .from('neighbors')
+        .delete()
+        .eq('id', personId)
+        .eq('user_id', user.id)
+        .select('id');
+      if (deleteError) {
+        throw new Error(
+          formatSupabaseMutationError(deleteError, 'Could not remove your neighbor card.'),
+        );
+      }
+      if (!deletedRows || deletedRows.length === 0) {
+        throw new Error('You can only remove your own neighbor card.');
+      }
+    } else if (rpcResult && typeof rpcResult === 'object') {
+      const payload = rpcResult as {
+        cancelled_pending_ids?: unknown;
+        revoked_accepted_ids?: unknown;
+      };
+      const pendingIds = Array.isArray(payload.cancelled_pending_ids)
+        ? payload.cancelled_pending_ids.map(String)
+        : [];
+      const revokedIds = Array.isArray(payload.revoked_accepted_ids)
+        ? payload.revoked_accepted_ids.map(String)
+        : [];
+      affectedRequestIds = Array.from(new Set([...pendingIds, ...revokedIds]));
+    }
+
+    for (const requestId of affectedRequestIds) {
+      void supabase.functions
+        .invoke('meetup-request-notify', {
+          body: { requestId, event: 'card_removed' },
+        })
+        .catch(() => {
+          // Notification email failures never revert card deletion.
+        });
+    }
+  } else {
+    const existing = getNeighbors().find((n) => n.id === personId);
+    if (!existing) {
+      throw new Error('Neighbor card not found.');
+    }
+    if (!existing.isOwnPost) {
+      throw new Error('You can only remove your own neighbor card.');
     }
   }
 
   const nextStored = readStoredNeighbors().filter((n) => n.id !== personId);
   writeStoredNeighbors(nextStored);
+
+  // Cancel any pending or accepted requests tied to this card and revoke cached contact access
+  const nextIncoming = getIncomingRequests().map((r) =>
+    r.personId === personId && (r.status === 'pending' || r.status === 'accepted')
+      ? { ...r, status: 'cancelled' as const }
+      : r,
+  );
+  writeIncomingRequests(nextIncoming);
+
+  const nextSent = getSentRequests().map((r) =>
+    r.personId === personId && (r.status === 'pending' || r.status === 'accepted')
+      ? { ...r, status: 'cancelled' as const }
+      : r,
+  );
+  writeSentRequests(nextSent);
+
   if (getSeedNeighbors().some((n) => n.id === personId)) {
     writeDeletedNeighborIds([...getDeletedNeighborIds(), personId]);
   }
+  lockLocalConversationsForPerson(personId);
   emitLocalDataChanged();
   return getNeighbors();
 }
@@ -1309,6 +1555,7 @@ export async function cancelMeetupRequest(requestId: string): Promise<MeetupRequ
     r.id === requestId ? { ...r, status: 'cancelled' as const } : r,
   );
   writeSentRequests(next);
+  lockLocalConversationForRequest(requestId);
   emitLocalDataChanged();
   return next;
 }
@@ -1352,6 +1599,9 @@ export async function respondToMeetupRequest(
     writeSentRequests(sent.map((r) => (r.id === requestId ? { ...r, status: decision } : r)));
   }
 
+  if (decision === 'declined') {
+    lockLocalConversationForRequest(requestId);
+  }
   emitLocalDataChanged();
   return sortIncomingRequests(nextIncoming);
 }
@@ -1493,6 +1743,7 @@ export async function blockNeighbor(personId: string): Promise<string[]> {
   const next = current.includes(personId) ? current : [...current, personId];
   writeBlockedNeighborIds(next);
   setLocalMetaTimestamp(`block:${personId}`);
+  lockLocalConversationsForPerson(personId);
   emitLocalDataChanged();
   return next;
 }
@@ -1626,9 +1877,18 @@ export function saveDataSaver(enabled: boolean): boolean {
   return enabled;
 }
 
-export function resetPreferences(): { locale: Locale; dataSaver: boolean } {
-  saveLocale('en');
-  saveDataSaver(false);
+export function resetPreferences(persist = true): { locale: Locale; dataSaver: boolean } {
+  if (persist) {
+    saveLocale('en');
+    saveDataSaver(false);
+  } else if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.locale);
+      window.localStorage.removeItem(STORAGE_KEYS.dataSaver);
+    } catch {
+      // ignore storage errors
+    }
+  }
   return { locale: 'en', dataSaver: false };
 }
 

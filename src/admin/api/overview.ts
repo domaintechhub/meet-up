@@ -8,6 +8,7 @@ import type {
   AdminDailySignup,
   AdminDashboardInsights,
   AdminDashboardStats,
+  AdminRetentionMetrics,
   AdminSafetyReport,
   DbAdminAuditLogRow,
   DbFavoriteRow,
@@ -18,12 +19,17 @@ import type {
   DbTableRsvpRow,
 } from '../types';
 import { supabase } from '../../supabaseClient';
-import { formatSupabaseError, requireSupabase } from './client';
+import {
+  assertAdminPreviewAllowed,
+  formatSupabaseError,
+  requireAdminOrThrow,
+} from './client';
 import {
   previewDashboardInsights,
   previewDashboardStats,
   previewLatestActivity,
   previewPendingReports,
+  previewRetentionMetrics,
   previewSignupsLast30Days,
 } from './previewStore';
 
@@ -47,8 +53,11 @@ interface RawStatsJson {
 }
 
 export async function fetchDashboardStats(): Promise<AdminDashboardStats> {
-  if (!supabase) return previewDashboardStats();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewDashboardStats();
+  }
+  const client = await requireAdminOrThrow();
   const [rpcRes, neighborsRes, requestsRes, rsvpsRes, favsRes, tablesFeeRes] = await Promise.all([
     client.rpc('admin_dashboard_stats'),
     client.from('neighbors').select('id').eq('status', 'active').eq('free_today', true),
@@ -111,8 +120,11 @@ export async function fetchDashboardStats(): Promise<AdminDashboardStats> {
 }
 
 export async function fetchDashboardInsights(): Promise<AdminDashboardInsights> {
-  if (!supabase) return previewDashboardInsights();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewDashboardInsights();
+  }
+  const client = await requireAdminOrThrow();
 
   const [neighborsRes, tablesRes, rsvpsRes, favsRes, requestsRes, reportsRes] = await Promise.all([
     client.from('neighbors').select('id, status, topics, created_at'),
@@ -236,8 +248,11 @@ export async function fetchDashboardInsights(): Promise<AdminDashboardInsights> 
 }
 
 export async function fetchSignupsLast30Days(): Promise<AdminDailySignup[]> {
-  if (!supabase) return previewSignupsLast30Days();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewSignupsLast30Days();
+  }
+  const client = await requireAdminOrThrow();
   const { data, error } = await client.rpc('admin_signups_last_30_days');
   if (error) {
     throw new Error(formatSupabaseError(error, 'Failed to load signups chart data.'));
@@ -252,8 +267,11 @@ export async function fetchSignupsLast30Days(): Promise<AdminDailySignup[]> {
 }
 
 export async function fetchLatestActivity(): Promise<AdminActivityItem[]> {
-  if (!supabase) return previewLatestActivity();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewLatestActivity();
+  }
+  const client = await requireAdminOrThrow();
   const [auditRes, reportRes, requestRes, rsvpRes, favRes] = await Promise.all([
     client
       .from('admin_audit_log')
@@ -357,8 +375,11 @@ export async function fetchLatestActivity(): Promise<AdminActivityItem[]> {
 }
 
 export async function fetchPendingReportsPreview(): Promise<AdminSafetyReport[]> {
-  if (!supabase) return previewPendingReports();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewPendingReports();
+  }
+  const client = await requireAdminOrThrow();
   const { data, error } = await client
     .from('safety_reports')
     .select('*')
@@ -370,4 +391,48 @@ export async function fetchPendingReportsPreview(): Promise<AdminSafetyReport[]>
     throw new Error(formatSupabaseError(error, 'Failed to load unresolved safety reports.'));
   }
   return ((data ?? []) as DbSafetyReportRow[]).map(mapDbRowToAdminSafetyReport);
+}
+
+interface RawRetentionJson {
+  d7_eligible_users?: number;
+  d7_returned_users?: number;
+  d7_retention_pct?: number;
+  d30_eligible_users?: number;
+  d30_returned_users?: number;
+  d30_retention_pct?: number;
+  waitlist_total_count?: number;
+  waitlist_promoted_count?: number;
+  waitlist_active_holds_count?: number;
+  notifications_total?: number;
+  notifications_unread?: number;
+  follows_total?: number;
+  unique_followers?: number;
+}
+
+export async function fetchRetentionMetrics(): Promise<AdminRetentionMetrics> {
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewRetentionMetrics();
+  }
+  const client = await requireAdminOrThrow();
+  const { data, error } = await client.rpc('admin_retention_metrics');
+  if (error) {
+    throw new Error(formatSupabaseError(error, 'Failed to load retention metrics.'));
+  }
+  const raw = (data ?? {}) as RawRetentionJson;
+  return {
+    d7EligibleUsers: Number(raw.d7_eligible_users ?? 0),
+    d7ReturnedUsers: Number(raw.d7_returned_users ?? 0),
+    d7RetentionPct: Number(raw.d7_retention_pct ?? 0),
+    d30EligibleUsers: Number(raw.d30_eligible_users ?? 0),
+    d30ReturnedUsers: Number(raw.d30_returned_users ?? 0),
+    d30RetentionPct: Number(raw.d30_retention_pct ?? 0),
+    waitlistTotalCount: Number(raw.waitlist_total_count ?? 0),
+    waitlistPromotedCount: Number(raw.waitlist_promoted_count ?? 0),
+    waitlistActiveHoldsCount: Number(raw.waitlist_active_holds_count ?? 0),
+    notificationsTotal: Number(raw.notifications_total ?? 0),
+    notificationsUnread: Number(raw.notifications_unread ?? 0),
+    followsTotal: Number(raw.follows_total ?? 0),
+    uniqueFollowers: Number(raw.unique_followers ?? 0),
+  };
 }

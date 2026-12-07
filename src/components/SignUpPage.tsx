@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Database, Eye, EyeOff, Sprout } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Sparkles, Sprout } from 'lucide-react';
 import { IMAGES } from '../assets/images';
+import {
+  getPendingInviteCode,
+  lookupInviteByCode,
+  normalizeInviteCode,
+  redeemInviteCode,
+  storePendingInviteCode,
+} from '../lib/invitesService';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
+import type { InviteCode } from '../types';
 
 interface SignUpPageProps {
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
@@ -11,7 +19,11 @@ interface SignUpPageProps {
 
 export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryInvite = normalizeInviteCode(searchParams.get('invite') || '');
+  const activeInviteCode = queryInvite || getPendingInviteCode() || '';
 
+  const [inviteDetails, setInviteDetails] = useState<InviteCode | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,6 +35,18 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
+
+  useEffect(() => {
+    if (!activeInviteCode) return;
+    storePendingInviteCode(activeInviteCode);
+    let cancelled = false;
+    void lookupInviteByCode(activeInviteCode).then((found) => {
+      if (!cancelled) setInviteDetails(found);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeInviteCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,9 +76,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       return;
     }
     if (!supabase) {
-      setErrorMessage(
-        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
-      );
+      setErrorMessage('Sign-up is currently unavailable. Please try again later.');
       return;
     }
 
@@ -68,6 +90,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
           emailRedirectTo: `${window.location.origin}/login`,
           data: {
             full_name: trimmedName,
+            ...(activeInviteCode ? { invited_by_code: activeInviteCode } : {}),
           },
         },
       });
@@ -85,8 +108,19 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       }
 
       if (data.session) {
+        let targetRoute = '/';
+        if (activeInviteCode) {
+          try {
+            const redeemed = await redeemInviteCode(activeInviteCode, data.user?.id);
+            if (redeemed.tableId) {
+              targetRoute = `/tables/${redeemed.tableId}`;
+            }
+          } catch {
+            // Non-blocking attribution fallback; auth state effect handles cleanup.
+          }
+        }
         onNotify?.('Welcome to ThirdPlace! Your account is ready.', 'success');
-        navigate('/', { replace: true });
+        navigate(targetRoute, { replace: true });
         return;
       }
 
@@ -162,24 +196,36 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 Hello! Welcome to ThirdPlace
               </p>
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                {!supabase ? 'Local Directory Mode active' : 'Create your account'}
+                {!supabase ? 'Start without an account' : 'Create your account'}
               </h1>
+              {activeInviteCode && (
+                <div
+                  role="status"
+                  className="mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#E4EFDC] text-[#1B4D26] font-label text-label-sm self-center"
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {inviteDetails
+                      ? `Invited by ${inviteDetails.creatorName} (${inviteDetails.code})`
+                      : `Referral invite ${activeInviteCode} applied`}
+                  </span>
+                </div>
+              )}
             </div>
 
             {!supabase ? (
               <div className="rounded-2xl border border-light-primary/25 bg-light-surface-container-low p-5 flex flex-col gap-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-light-primary/12 text-light-primary flex items-center justify-center shrink-0">
-                    <Database className="w-5 h-5" aria-hidden="true" />
+                    <Sprout className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <h2 className="font-title text-title-md text-light-on-surface">
-                      Start posting without an account
+                      Start posting right away
                     </h2>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      Supabase cloud authentication is not connected yet. You can publish your
-                      neighbor card, RSVP to open tables, and manage your activity right away using
-                      local browser storage.
+                      You can publish your neighbor card, save seats at open tables, and manage
+                      your meetup activity right away in this preview.
                     </p>
                   </div>
                 </div>
@@ -199,26 +245,31 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   </Link>
                 </div>
 
-                <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
-                  <p className="font-label text-label-md text-light-on-surface">
-                    Connecting Supabase later?
-                  </p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Add{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      VITE_SUPABASE_URL
-                    </code>{' '}
-                    and{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      VITE_SUPABASE_ANON_KEY
-                    </code>{' '}
-                    to your environment secrets, run{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      supabase/schema.sql
-                    </code>
-                    , and restart the app.
-                  </p>
-                </div>
+                {import.meta.env.DEV && (
+                  <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
+                    <p className="font-label text-label-md text-light-on-surface">
+                      Developer setup (dev only)
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      To test cloud auth, set{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        VITE_SUPABASE_URL
+                      </code>{' '}
+                      and{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        VITE_SUPABASE_ANON_KEY
+                      </code>{' '}
+                      and run{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        supabase/schema.sql
+                      </code>
+                      .{' '}
+                      <Link to="/setup" className="underline text-light-primary">
+                        View setup status
+                      </Link>
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">

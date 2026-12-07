@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { generateStableId } from '../../lib/dataService';
 import { validateMeetupRequestInput } from '../../lib/validation';
-import { MeetupRequest } from '../../types';
+import { MeetupRequest, OpenTimeSlot } from '../../types';
 import { Modal } from '../Modal';
 
 export interface HelloTarget {
@@ -13,6 +13,9 @@ export interface HelloTarget {
   spot: string;
   time: string;
   nextTimeIso: string;
+  openTimes?: OpenTimeSlot[];
+  isFlexible?: boolean;
+  timezone?: string;
   userId?: string;
   isOwnPost?: boolean;
 }
@@ -29,14 +32,25 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
   onSendRequest,
 }) => {
   const [helloMessage, setHelloMessage] = useState('');
+  const [selectedSlotLabel, setSelectedSlotLabel] = useState('');
+  const [selectedSlotIso, setSelectedSlotIso] = useState('');
+  const [proposedTime, setProposedTime] = useState('');
   const [helloSent, setHelloSent] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (target) {
+      const firstOpenSlot = target.openTimes?.[0];
+      const defaultSlot = firstOpenSlot?.slot || target.time;
+      const defaultIso = firstOpenSlot?.iso || target.nextTimeIso;
+      setSelectedSlotLabel(defaultSlot);
+      setSelectedSlotIso(defaultIso);
+      setProposedTime('');
       setHelloMessage(
-        `Jambo ${target.name.split(' ')[0]}, I'd love to meet up around ${target.time} if you're still free!`,
+        target.isFlexible
+          ? `Jambo ${target.name.split(' ')[0]}, I'd love to meet up in ${target.neighborhood} this week if you're free!`
+          : `Jambo ${target.name.split(' ')[0]}, I'd love to meet up around ${defaultSlot} if you're still free!`,
       );
       setHelloSent(false);
       setErrorMessage(null);
@@ -44,13 +58,17 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
     }
   }, [target]);
 
+  const effectiveSlotLabel = target?.isFlexible
+    ? proposedTime.trim() || 'Flexible time'
+    : selectedSlotLabel || target?.time || 'Flexible time';
+
   const handleHelloSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!target || isSending || target.isOwnPost) return;
     const check = validateMeetupRequestInput({
       personId: target.id,
       spot: target.spot,
-      slotLabel: target.time,
+      slotLabel: effectiveSlotLabel,
       note: helloMessage,
     });
     if (!check.valid) {
@@ -67,8 +85,11 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
         personAvatarUrl: target.avatarUrl,
         neighborhood: target.neighborhood,
         spot: target.spot,
-        slotLabel: target.time,
-        slotIso: target.nextTimeIso || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        slotLabel: effectiveSlotLabel,
+        slotIso:
+          selectedSlotIso ||
+          target.nextTimeIso ||
+          new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         note: helloMessage.trim(),
         createdAtIso: new Date().toISOString(),
         status: 'pending',
@@ -104,7 +125,8 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
                 Say hello to <span id="hello-target-name">{target.name}</span>
               </h2>
               <p id="hello-target-meta" className="font-mono text-mono-sm text-light-tertiary mt-1" data-design-text-token="mono-sm">
-                {target.spot} · {target.time}
+                {target.spot} · {effectiveSlotLabel}
+                {target.timezone ? ` (${target.timezone})` : ''}
               </p>
             </div>
             <button
@@ -138,6 +160,47 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
             </div>
           ) : (
             <form id="hello-form" onSubmit={handleHelloSubmit} className="flex flex-col gap-gutter-md">
+              {target.isFlexible ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Suggest a day or time (optional)
+                  </span>
+                  <input
+                    id="hello-proposed-time"
+                    type="text"
+                    disabled={helloSent}
+                    value={proposedTime}
+                    onChange={(e) => setProposedTime(e.target.value)}
+                    placeholder="e.g. Sat morning around 10:30 AM"
+                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-70"
+                  />
+                </label>
+              ) : target.openTimes && target.openTimes.length > 1 ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Pick an open window
+                  </span>
+                  <select
+                    id="hello-slot-select"
+                    disabled={helloSent}
+                    value={selectedSlotLabel}
+                    onChange={(e) => {
+                      const nextLabel = e.target.value;
+                      setSelectedSlotLabel(nextLabel);
+                      const matched = target.openTimes?.find((s) => s.slot === nextLabel);
+                      if (matched?.iso) setSelectedSlotIso(matched.iso);
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-70"
+                  >
+                    {target.openTimes.map((item) => (
+                      <option key={item.iso || item.slot} value={item.slot}>
+                        {item.slot} ({item.duration})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+
               <label className="flex flex-col gap-1.5">
                 <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
                   Your intro note

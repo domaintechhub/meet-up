@@ -1,7 +1,9 @@
 import React from 'react';
-import { Armchair, CheckCircle2, Heart } from 'lucide-react';
+import { Armchair, CheckCircle2, Heart, Star, Users } from 'lucide-react';
 import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { OpenTable } from '../../data/neighbors';
+import { useTrustSummary } from '../../hooks/useFollowupData';
+import { shouldShowAverageRating } from '../../lib/followupService';
 import { formatKesFee } from '../../lib/i18n';
 import {
   formatContactMethodShort,
@@ -33,6 +35,8 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
 }) => {
   const { locale } = usePreferences();
   const t = useT();
+  const trustSummary = useTrustSummary('table', place.id);
+  const showRating = shouldShowAverageRating(trustSummary);
 
   const displayGoing = place.goingNum + (isJoined ? 1 : 0);
   const capacity = place.capacity ?? 10;
@@ -133,6 +137,27 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               <p className="font-body text-body-sm text-light-on-surface-variant">
                 {visitorMetaParts.join(' · ')}
               </p>
+            )}
+            {(trustSummary.metCount > 0 || showRating) && (
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] pt-0.5">
+                {trustSummary.metCount > 0 && (
+                  <span className="inline-flex items-center gap-1 text-light-tertiary">
+                    <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>
+                      Met {trustSummary.metCount}{' '}
+                      {trustSummary.metCount === 1 ? 'neighbor' : 'neighbors'}
+                    </span>
+                  </span>
+                )}
+                {showRating && trustSummary.avgRating !== null && (
+                  <span className="inline-flex items-center gap-1 text-amber-800">
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
+                    <span>
+                      {trustSummary.avgRating.toFixed(1)} ({trustSummary.reviewCount})
+                    </span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
         </div>

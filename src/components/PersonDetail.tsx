@@ -1,19 +1,60 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Calendar, CalendarPlus, CheckCircle2, Flag, Heart, Mail, MapPin, MessageCircle, ShieldBan, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  Award,
+  BellPlus,
+  BellRing,
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Flag,
+  Heart,
+  Mail,
+  MapPin,
+  MessageCircle,
+  PauseCircle,
+  Pencil,
+  PlayCircle,
+  ShieldBan,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { Neighbor } from '../data/neighbors';
-import { formatMemberSince, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import { useFollowupData } from '../hooks/useFollowupData';
+import { useConnectorUserIds } from '../hooks/useInvites';
+import { useRetentionData } from '../hooks/useRetention';
+import {
+  DEFAULT_TIMEZONE,
+  formatMemberSince,
+  formatRecurrenceLabel,
+  formatRelativeSlot,
+  isNeighborFreeToday,
+} from '../lib/dates';
 import { generateStableId } from '../lib/dataService';
-import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { computeTrustSummary } from '../lib/followupService';
+import {
+  computeDistanceFromReferenceKm,
+  extractCityLabel,
+  formatDistanceKm,
+  getStoredPreferredArea,
+  resolveReferenceCoords,
+} from '../lib/geo';
 import { downloadCalendarIcs } from '../lib/ics';
+import { isFollowingTarget } from '../lib/retentionService';
 import { validateMeetupRequestInput } from '../lib/validation';
 import { Coordinates, MeetupRequest } from '../types';
+import { ConfirmActionModal } from './ConfirmActionModal';
+import { MeetupChatPanel } from './MeetupChatPanel';
+import { MeetupFollowupCard } from './MeetupFollowupCard';
 import { MeetSafelyCard } from './MeetSafelyCard';
 import { Modal } from './Modal';
 import { ReportBlockModal } from './ReportBlockModal';
 import { SafeImage } from './SafeImage';
 import { ShareButton } from './ShareButton';
+import { TrustAndReviewsSection } from './TrustAndReviewsSection';
 
 interface PersonDetailProps {
   person: Neighbor;
@@ -25,6 +66,8 @@ interface PersonDetailProps {
   onBlockPerson: () => Promise<boolean> | boolean | void;
   onUnblockPerson: () => Promise<boolean> | boolean | void;
   onReportPerson: (reason: string, note: string, alsoBlock: boolean) => Promise<boolean> | boolean | void;
+  onTogglePauseOwnPost?: (person: Neighbor) => Promise<boolean> | boolean | void;
+  onDeleteOwnPost?: (personId: string) => Promise<boolean> | boolean | void;
   onBack: () => void;
   onSendRequest: (request: MeetupRequest) => Promise<boolean> | boolean | void;
   onNotify: (message: string, variant?: 'success' | 'info' | 'error') => void;
@@ -40,11 +83,35 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   onBlockPerson,
   onUnblockPerson,
   onReportPerson,
+  onTogglePauseOwnPost,
+  onDeleteOwnPost,
   onBack,
   onSendRequest,
   onNotify,
 }) => {
   const t = useT();
+  const auth = useOptionalAuth();
+  const { followups, reviews, reload: reloadFollowups } = useFollowupData();
+  const { follows, toggleFollowTarget } = useRetentionData(auth?.user?.id);
+  const isFollowingHost = isFollowingTarget(follows, 'host', person.name);
+  const [followBusy, setFollowBusy] = useState(false);
+  const connectorIds = useConnectorUserIds();
+  const isConnector = Boolean(
+    (person.userId && connectorIds.has(person.userId)) ||
+      connectorIds.has(person.id) ||
+      (person.isOwnPost && connectorIds.has('local-demo-user')),
+  );
+  const trustSummary = useMemo(
+    () => computeTrustSummary('neighbor', person.id, reviews, followups),
+    [person.id, reviews, followups],
+  );
+  const personReviews = useMemo(
+    () =>
+      reviews.filter(
+        (r) => !r.isHidden && r.targetType === 'neighbor' && r.targetId === person.id,
+      ),
+    [reviews, person.id],
+  );
   const firstName = person.name.split(' ')[0];
   const computedSlots = useMemo(
     () =>
@@ -54,15 +121,23 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
       })),
     [person.openTimes],
   );
-  const computedNextTime = person.nextTimeIso
-    ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
-    : person.nextTime;
-  const computedFreeToday = person.nextTimeIso
-    ? isSameLocalDay(person.nextTimeIso)
-    : person.freeToday;
-  const computedDistance = formatDistanceKm(
-    computeNeighborDistanceKm(person.neighborhood, person.coords, userCoords),
+  const isFlexible = person.availability?.mode === 'flexible';
+  const computedNextTime = isFlexible
+    ? 'Flexible, ask me'
+    : person.nextTimeIso
+      ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
+      : person.nextTime;
+  const computedFreeToday = isFlexible ? false : isNeighborFreeToday(person);
+  const referenceCoords = resolveReferenceCoords(userCoords, getStoredPreferredArea());
+  const computedDistanceKm = computeDistanceFromReferenceKm(
+    person.neighborhood,
+    person.coords,
+    referenceCoords,
   );
+  const computedDistance =
+    computedDistanceKm === null
+      ? extractCityLabel(person.neighborhood)
+      : formatDistanceKm(computedDistanceKm, person.neighborhood);
   const computedMemberSince = person.memberSinceIso
     ? formatMemberSince(person.memberSinceIso)
     : person.memberSince;
@@ -82,6 +157,11 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
   const [lastSentRequest, setLastSentRequest] = useState<MeetupRequest | null>(null);
   const [safetyModalMode, setSafetyModalMode] = useState<'report' | 'block' | null>(null);
+  const [isTogglingPause, setIsTogglingPause] = useState(false);
+  const [ownerActionError, setOwnerActionError] = useState<string | null>(null);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeletingOwnCard, setIsDeletingOwnCard] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const activeRequest = existingRequest || lastSentRequest;
   const hasBlockingRequest = Boolean(
@@ -187,6 +267,51 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
         </button>
       </div>
 
+      {person.isOwnPost && person.status === 'paused' && (
+        <div
+          role="status"
+          className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5">
+            <PauseCircle className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-title text-title-sm text-amber-950">
+                Your neighbor card is paused
+              </p>
+              <p className="font-body text-body-sm text-amber-900">
+                It is hidden from the public directory until you resume it.
+              </p>
+            </div>
+          </div>
+          {onTogglePauseOwnPost && (
+            <button
+              type="button"
+              disabled={isTogglingPause}
+              onClick={async () => {
+                setIsTogglingPause(true);
+                setOwnerActionError(null);
+                try {
+                  const ok = await onTogglePauseOwnPost(person);
+                  if (ok === false) {
+                    setOwnerActionError('Could not resume your neighbor card.');
+                  }
+                } catch (err) {
+                  setOwnerActionError(
+                    err instanceof Error ? err.message : 'Could not resume your neighbor card.',
+                  );
+                } finally {
+                  setIsTogglingPause(false);
+                }
+              }}
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:opacity-90 disabled:opacity-60 font-label text-label-md cursor-pointer shrink-0"
+            >
+              <PlayCircle className="w-4 h-4" aria-hidden="true" />
+              <span>{isTogglingPause ? 'Resuming...' : 'Resume card'}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {isBlocked && (
         <div
           role="status"
@@ -256,6 +381,12 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                     >
                       {computedFreeToday ? 'Free today' : person.statusLabel}
                     </span>
+                    {isConnector && (
+                      <span className="inline-flex items-center gap-1 font-label text-label-sm px-2.5 py-1 rounded-full bg-[#E4EFDC] text-[#1B4D26] shrink-0">
+                        <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Connector</span>
+                      </span>
+                    )}
                   </div>
                   <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
                     {person.neighborhood} · {computedDistance} (approximate area) · {computedMemberSince}
@@ -263,7 +394,48 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {!person.isOwnPost && (
+                  <button
+                    type="button"
+                    aria-pressed={isFollowingHost}
+                    disabled={followBusy}
+                    onClick={async () => {
+                      if (followBusy) return;
+                      setFollowBusy(true);
+                      try {
+                        const res = await toggleFollowTarget('host', person.name);
+                        onNotify(
+                          res.following
+                            ? `Following ${person.name} for future meetup updates.`
+                            : `Unfollowed ${person.name}.`,
+                          res.following ? 'success' : 'info',
+                        );
+                      } catch (err) {
+                        onNotify(
+                          err instanceof Error ? err.message : 'Could not update follow status.',
+                          'error',
+                        );
+                      } finally {
+                        setFollowBusy(false);
+                      }
+                    }}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer disabled:opacity-60 ${
+                      isFollowingHost
+                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                        : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                    }`}
+                  >
+                    {isFollowingHost ? (
+                      <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isFollowingHost ? t('retention.followingHost') : t('retention.followHost')}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-pressed={isFavorite}
@@ -313,41 +485,43 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
               </div>
             </div>
 
-            {/* Trust & Safety Actions */}
-            <div className="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
-              <span className="font-body text-body-sm text-light-on-surface-variant">
-                Something feel off with this profile?
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSafetyModalMode('report')}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:text-light-error hover:border-light-error/40 transition-colors font-label text-label-md cursor-pointer"
-                >
-                  <Flag className="w-4 h-4" aria-hidden="true" />
-                  <span>{t('person.report')}</span>
-                </button>
-                {isBlocked ? (
+            {/* Trust & Safety Actions (hidden on own profile) */}
+            {!person.isOwnPost && (
+              <div className="pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  {t('person.somethingFeelsOff')}
+                </span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={onUnblockPerson}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
-                  >
-                    <ShieldBan className="w-4 h-4" aria-hidden="true" />
-                    <span>Unblock</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setSafetyModalMode('block')}
+                    onClick={() => setSafetyModalMode('report')}
                     className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:text-light-error hover:border-light-error/40 transition-colors font-label text-label-md cursor-pointer"
                   >
-                    <ShieldBan className="w-4 h-4" aria-hidden="true" />
-                    <span>{t('person.block')}</span>
+                    <Flag className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('person.report')}</span>
                   </button>
-                )}
+                  {isBlocked ? (
+                    <button
+                      type="button"
+                      onClick={onUnblockPerson}
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
+                    >
+                      <ShieldBan className="w-4 h-4" aria-hidden="true" />
+                      <span>Unblock</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setSafetyModalMode('block')}
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:text-light-error hover:border-light-error/40 transition-colors font-label text-label-md cursor-pointer"
+                    >
+                      <ShieldBan className="w-4 h-4" aria-hidden="true" />
+                      <span>{t('person.block')}</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </section>
 
           {/* Availability & Favorite Meetup Spots */}
@@ -356,12 +530,14 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
             <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-gutter-md">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
-                  Open times this week
+                  {isFlexible ? 'Flexible schedule' : 'Open times'}
                 </h2>
                 <Calendar className="w-5 h-5 text-light-tertiary" aria-hidden="true" />
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                Pick a slot to pre-fill your meetup note.
+                {isFlexible
+                  ? 'Flexible, ask me — propose a time that works for you.'
+                  : `${formatRecurrenceLabel(person.availability?.recurrence)} · ${person.availability?.timezone || DEFAULT_TIMEZONE}. Pick a slot to pre-fill your note.`}
               </p>
               <div className="flex flex-col gap-gutter-sm" role="radiogroup" aria-label="Available meetup times">
                 {computedSlots.map((item) => {
@@ -421,24 +597,113 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
               </ul>
             </section>
           </div>
+
+          <TrustAndReviewsSection
+            targetLabel={person.name}
+            summary={trustSummary}
+            reviews={personReviews}
+            onNotify={onNotify}
+          />
         </div>
 
         {/* Right Column: Suggest a Meetup Card */}
         <aside className="lg:col-span-4 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 sm:p-6 flex flex-col gap-gutter-md">
           {person.isOwnPost ? (
             <div className="flex flex-col gap-3">
-              <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
-                This is your neighbor card
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                  This is your neighbor card
+                </h2>
+                <span
+                  className={`font-label text-label-sm px-2.5 py-1 rounded-full shrink-0 ${
+                    person.status === 'paused'
+                      ? 'bg-amber-50 text-amber-900 border border-amber-300'
+                      : 'bg-light-surface-container-lowest text-light-tertiary border border-light-tertiary/30'
+                  }`}
+                >
+                  {person.status === 'paused' ? 'Paused' : 'Active'}
+                </span>
+              </div>
               <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
                 Neighbors can send you a short intro note from here. Your phone or email stays hidden unless you accept their request in My activity.
               </p>
-              <Link
-                to="/me"
-                className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
-              >
-                Manage requests in {t('nav.myActivity')}
-              </Link>
+
+              {ownerActionError && (
+                <div
+                  role="alert"
+                  className="rounded-md bg-light-error-container/50 border border-light-error/40 px-3 py-2 text-light-error font-body text-body-sm"
+                >
+                  {ownerActionError}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2">
+                <Link
+                  to={`/post?edit=${encodeURIComponent(person.id)}`}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
+                >
+                  <Pencil className="w-4 h-4" aria-hidden="true" />
+                  <span>Edit card</span>
+                </Link>
+
+                {onTogglePauseOwnPost && (
+                  <button
+                    type="button"
+                    disabled={isTogglingPause}
+                    onClick={async () => {
+                      setIsTogglingPause(true);
+                      setOwnerActionError(null);
+                      try {
+                        const ok = await onTogglePauseOwnPost(person);
+                        if (ok === false) {
+                          setOwnerActionError('Could not update card visibility right now.');
+                        }
+                      } catch (err) {
+                        setOwnerActionError(
+                          err instanceof Error ? err.message : 'Could not update card visibility.',
+                        );
+                      } finally {
+                        setIsTogglingPause(false);
+                      }
+                    }}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container disabled:opacity-60 font-label text-label-lg cursor-pointer"
+                  >
+                    {person.status === 'paused' ? (
+                      <PlayCircle className="w-4 h-4 text-light-tertiary" aria-hidden="true" />
+                    ) : (
+                      <PauseCircle className="w-4 h-4 text-light-primary" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isTogglingPause
+                        ? 'Saving...'
+                        : person.status === 'paused'
+                          ? 'Resume card'
+                          : 'Pause card'}
+                    </span>
+                  </button>
+                )}
+
+                {onDeleteOwnPost && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setIsDeleteConfirmOpen(true);
+                    }}
+                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-light-error/40 bg-light-surface-container-lowest text-light-error hover:bg-red-50 font-label text-label-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <span>Delete card</span>
+                  </button>
+                )}
+
+                <Link
+                  to="/me"
+                  className="min-h-[40px] inline-flex items-center justify-center px-4 py-2 rounded-md text-light-primary hover:bg-light-surface-container font-label text-label-md"
+                >
+                  Manage requests in {t('nav.myActivity')}
+                </Link>
+              </div>
             </div>
           ) : (
             <>
@@ -615,6 +880,26 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                           {t('nav.myActivity')}
                         </Link>
                       </div>
+
+                      {activeRequest.status !== 'pending' && (
+                        <MeetupChatPanel
+                          request={activeRequest}
+                          currentUserId={auth?.user?.id}
+                          blockedIds={isBlocked ? [person.id] : []}
+                          onNotify={onNotify}
+                        />
+                      )}
+
+                      {activeRequest.status === 'accepted' && (
+                        <MeetupFollowupCard
+                          request={activeRequest}
+                          followups={followups}
+                          reviews={reviews}
+                          currentUserId={auth?.user?.id}
+                          onUpdated={() => void reloadFollowups()}
+                          onNotify={onNotify}
+                        />
+                      )}
                     </div>
                   );
                 })()}
@@ -717,6 +1002,40 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
             void onBlockPerson();
             setSafetyModalMode(null);
           }}
+        />
+      )}
+      {onDeleteOwnPost && (
+        <ConfirmActionModal
+          isOpen={isDeleteConfirmOpen}
+          onClose={() => {
+            setIsDeleteConfirmOpen(false);
+            setDeleteError(null);
+          }}
+          onConfirm={async () => {
+            if (isDeletingOwnCard) return;
+            setIsDeletingOwnCard(true);
+            setDeleteError(null);
+            try {
+              const ok = await onDeleteOwnPost(person.id);
+              if (ok === false) {
+                setDeleteError('Could not remove your neighbor card right now.');
+                return;
+              }
+              setIsDeleteConfirmOpen(false);
+              onBack();
+            } catch (err) {
+              setDeleteError(
+                err instanceof Error ? err.message : 'Could not remove your neighbor card.',
+              );
+            } finally {
+              setIsDeletingOwnCard(false);
+            }
+          }}
+          title="Delete this neighbor card?"
+          description={`Removing ${person.name}'s card permanently deletes it and its private contact info, revokes shared contact access, and politely cancels any pending requests tied to this card.`}
+          confirmLabel="Delete card"
+          busy={isDeletingOwnCard}
+          errorMessage={deleteError}
         />
       )}
     </main>

@@ -3,10 +3,32 @@ export interface Coordinates {
   lng: number;
 }
 
+export type AvailabilityMode = 'slots' | 'flexible';
+export type AvailabilityRecurrence = 'this_week' | 'weekly' | 'biweekly';
+export type AvailabilityDayPart = 'exact' | 'morning' | 'afternoon' | 'evening';
+export type AvailabilityDuration = '30 min' | '1 hr' | '2 hr';
+
+export interface AvailabilitySlotItem {
+  dayKey: string; // YYYY-MM-DD in local time
+  dayPart: AvailabilityDayPart;
+  timeSlot: string; // HH:mm 24-hour
+  duration: AvailabilityDuration;
+  iso: string;
+}
+
+export interface NeighborAvailability {
+  mode: AvailabilityMode;
+  recurrence: AvailabilityRecurrence;
+  timezone: string; // e.g. 'Africa/Nairobi'
+  slots: AvailabilitySlotItem[];
+}
+
 export interface OpenTimeSlot {
   slot: string;
   iso?: string;
   duration: string;
+  dayPart?: AvailabilityDayPart;
+  recurrence?: AvailabilityRecurrence;
 }
 
 export interface LocalSpot {
@@ -40,6 +62,7 @@ export interface Neighbor {
   nextTimeIso: string;
   defaultSpot: string;
   openTimes: OpenTimeSlot[];
+  availability?: NeighborAvailability;
   favoriteSpots: LocalSpot[];
   isOwnPost: boolean;
   contactEmail?: string;
@@ -215,5 +238,146 @@ export interface SavedPlaceRecord {
   openingHours?: string;
   attribution: string;
   createdAtIso: string;
+}
+
+export interface MeetupFollowup {
+  id: string;
+  requestId: string;
+  userId: string;
+  neighborId?: string;
+  tableId?: string;
+  didMeet: boolean;
+  feedback: string;
+  createdAtIso: string;
+  updatedAtIso?: string;
+}
+
+export interface MeetupReview {
+  id: string;
+  authorUserId: string;
+  authorName?: string;
+  requestId: string;
+  targetType: 'neighbor' | 'table';
+  targetId: string;
+  rating: number;
+  comment: string;
+  isFlagged: boolean;
+  isHidden: boolean;
+  flagReason?: string;
+  createdAtIso: string;
+  updatedAtIso?: string;
+}
+
+export interface TrustSummary {
+  metCount: number;
+  reviewCount: number;
+  avgRating: number | null;
+}
+
+export type ConversationStatus = 'open' | 'locked';
+
+export interface ChatConversation {
+  id: string;
+  requestId: string;
+  senderUserId: string;
+  recipientUserId: string;
+  personId: string;
+  personName: string;
+  spot: string;
+  slotLabel: string;
+  status: ConversationStatus;
+  senderLastReadAtIso?: string | null;
+  recipientLastReadAtIso?: string | null;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderUserId: string;
+  senderName?: string;
+  body: string;
+  isFlagged?: boolean;
+  flagReason?: string;
+  createdAtIso: string;
+}
+
+export interface InviteCode {
+  id: string;
+  code: string;
+  creatorUserId: string;
+  creatorName: string;
+  tableId?: string | null;
+  tableTitle?: string | null;
+  maxUses: number;
+  usesCount: number;
+  expiresAtIso?: string | null;
+  createdAtIso: string;
+  isValid?: boolean;
+}
+
+export interface InviteRedemption {
+  id: string;
+  inviteId: string;
+  invitedUserId: string;
+  redeemedAtIso: string;
+}
+
+export interface InviteRedeemResult {
+  status: 'redeemed' | 'already_redeemed';
+  inviteId: string;
+  code: string;
+  tableId?: string | null;
+  creatorName: string;
+}
+
+export type NotificationKind =
+  | 'waitlist_promoted'
+  | 'waitlist_expired'
+  | 'meetup_request'
+  | 'meetup_accepted'
+  | 'digest'
+  | 'follow_activity'
+  | 'system';
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  linkUrl?: string | null;
+  metadata?: Record<string, unknown>;
+  readAtIso?: string | null;
+  createdAtIso: string;
+}
+
+export type DigestFrequency = 'weekly' | 'daily' | 'off';
+
+export interface NotificationPreferences {
+  userId?: string;
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
+  digestFrequency: DigestFrequency;
+  quietHoursStart: number; // 0..23 Africa/Nairobi
+  quietHoursEnd: number; // 0..23 Africa/Nairobi
+  updatedAtIso?: string;
+}
+
+export type FollowTargetType = 'neighborhood' | 'host';
+
+export interface UserFollow {
+  id: string;
+  followerUserId: string;
+  targetType: FollowTargetType;
+  targetValue: string;
+  createdAtIso: string;
+}
+
+export interface WaitlistHold {
+  tableId: string;
+  promotedAtIso: string;
+  holdExpiresAtIso: string;
 }
 

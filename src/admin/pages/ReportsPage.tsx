@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Eye, PauseCircle, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Flag, PauseCircle, Plus, Star, Trash2 } from 'lucide-react';
 import { validateSafetyReportInput } from '../../lib/validation';
-import type { SafetyReportStatus } from '../../types';
+import type { MeetupReview, SafetyReportStatus } from '../../types';
+import { logCsvExportAdmin } from '../api/auditLog';
 import { subscribeAdminRealtime } from '../api/realtime';
 import {
   activateNeighborFromReport,
@@ -10,7 +11,9 @@ import {
   deleteNeighborFromReport,
   deleteSafetyReportsAdmin,
   fetchReportedNeighborById,
+  listFlaggedReviewsAdmin,
   listSafetyReports,
+  moderateReviewAdmin,
   pauseNeighborFromReport,
   updateSafetyReportStatus,
 } from '../api/reports';
@@ -54,6 +57,10 @@ export const ReportsPage: React.FC = () => {
   const [confirmDeleteNeighborId, setConfirmDeleteNeighborId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState(false);
 
+  const [flaggedReviews, setFlaggedReviews] = useState<MeetupReview[]>([]);
+  const [loadingFlaggedReviews, setLoadingFlaggedReviews] = useState(true);
+  const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
+
   const loadRows = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -77,15 +84,56 @@ export const ReportsPage: React.FC = () => {
     }
   }, [page, pageSize, search, statusFilter, sortBy, sortDir, onNotify]);
 
+  const loadFlaggedReviews = useCallback(async () => {
+    setLoadingFlaggedReviews(true);
+    try {
+      setFlaggedReviews(await listFlaggedReviewsAdmin());
+    } catch (err) {
+      onNotify(
+        `Error: ${err instanceof Error ? err.message : 'Could not load flagged reviews.'}`,
+        'info',
+      );
+    } finally {
+      setLoadingFlaggedReviews(false);
+    }
+  }, [onNotify]);
+
+  const handleModerateReview = async (
+    reviewId: string,
+    action: 'hide' | 'unhide' | 'dismiss_flag',
+  ) => {
+    setBusyReviewId(reviewId);
+    try {
+      await moderateReviewAdmin(reviewId, action);
+      onNotify(
+        action === 'hide'
+          ? 'Review hidden from public profiles.'
+          : action === 'unhide'
+            ? 'Review restored.'
+            : 'Review flag dismissed.',
+        'success',
+      );
+      await loadFlaggedReviews();
+    } catch (err) {
+      onNotify(
+        `Error: ${err instanceof Error ? err.message : 'Could not moderate review.'}`,
+        'info',
+      );
+    } finally {
+      setBusyReviewId(null);
+    }
+  };
+
   useEffect(() => {
     void loadRows();
+    void loadFlaggedReviews();
     const unsubscribe = subscribeAdminRealtime({
       onReportChange: () => {
         void loadRows();
       },
     });
     return unsubscribe;
-  }, [loadRows]);
+  }, [loadRows, loadFlaggedReviews]);
 
   const handleSortChange = (colKey: string) => {
     if (sortBy === colKey) {
@@ -254,6 +302,11 @@ export const ReportsPage: React.FC = () => {
       ],
       rows,
     );
+    void logCsvExportAdmin({
+      resource: 'safety_reports',
+      filename: 'thirdplace-safety-reports.csv',
+      rowCount: rows.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminSafetyReport>[] = useMemo(
@@ -429,6 +482,112 @@ export const ReportsPage: React.FC = () => {
           </select>
         }
       />
+
+      {/* Flagged & Hidden Reviews Moderation */}
+      <section
+        aria-label="Flagged reviews moderation"
+        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-5 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Flag className="w-5 h-5 text-light-primary" aria-hidden="true" />
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Flagged &amp; Hidden Reviews ({flaggedReviews.length})
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadFlaggedReviews()}
+            className="min-h-[38px] px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container font-label text-label-sm cursor-pointer"
+          >
+            Refresh reviews
+          </button>
+        </div>
+
+        {loadingFlaggedReviews ? (
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Loading flagged reviews...
+          </p>
+        ) : flaggedReviews.length === 0 ? (
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            No flagged or hidden reviews right now.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {flaggedReviews.map((rev) => {
+              const isBusy = busyReviewId === rev.id;
+              return (
+                <li
+                  key={rev.id}
+                  className="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 font-mono text-mono-sm text-amber-800">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
+                        <span>{rev.rating}/5</span>
+                      </span>
+                      <span className="font-mono text-[11px] text-light-outline">
+                        {rev.targetType}: {rev.targetId}
+                      </span>
+                      {rev.isHidden && (
+                        <span className="px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-mono text-[11px]">
+                          Hidden
+                        </span>
+                      )}
+                      {rev.isFlagged && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-[11px]">
+                          Flagged
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-body text-body-md text-light-on-surface">&ldquo;{rev.comment}&rdquo;</p>
+                    {rev.flagReason && (
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Reason: {rev.flagReason}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {rev.isHidden ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleModerateReview(rev.id, 'unhide')}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary font-label text-label-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Restore review</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleModerateReview(rev.id, 'hide')}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-light-error text-light-on-error font-label text-label-sm cursor-pointer disabled:opacity-50"
+                      >
+                        <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Hide review</span>
+                      </button>
+                    )}
+                    {rev.isFlagged && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleModerateReview(rev.id, 'dismiss_flag')}
+                        className="min-h-[38px] px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm cursor-pointer disabled:opacity-50"
+                      >
+                        Dismiss flag
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {/* Inspect Report & Moderate Reported Neighbor SlideOver */}
       <SlideOver

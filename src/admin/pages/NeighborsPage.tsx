@@ -3,6 +3,7 @@ import { CheckCircle2, Edit3, PauseCircle, Plus, Trash2, Upload } from 'lucide-r
 import { compressProfilePhoto } from '../../lib/imageUpload';
 import { isValidEmail, normalizeKenyanPhone } from '../../lib/validation';
 import type { NeighborStatus } from '../../types';
+import { logCsvExportAdmin } from '../api/auditLog';
 import {
   bulkUpdateNeighborStatus,
   createNeighborAdmin,
@@ -278,6 +279,11 @@ export const NeighborsPage: React.FC = () => {
       ],
       rows,
     );
+    void logCsvExportAdmin({
+      resource: 'neighbors',
+      filename: 'thirdplace-neighbors.csv',
+      rowCount: rows.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminNeighbor>[] = useMemo(

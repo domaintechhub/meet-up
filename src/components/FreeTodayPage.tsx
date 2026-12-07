@@ -2,8 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Calendar, PlusCircle, Sun } from 'lucide-react';
 import { KENYA_NEIGHBORHOODS, MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
-import { isSameLocalDay } from '../lib/dates';
-import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { isNeighborFreeToday, isSameLocalDay } from '../lib/dates';
+import {
+  computeDistanceFromReferenceKm,
+  formatNeighborLocationLabel,
+  getStoredPreferredArea,
+  resolveReferenceCoords,
+} from '../lib/geo';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
@@ -45,6 +50,11 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   const [selectedNeighborhood, setSelectedNeighborhood] = useState('all');
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
 
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(userCoords, getStoredPreferredArea()),
+    [userCoords],
+  );
+
   const todayLabel = useMemo(
     () =>
       new Date().toLocaleDateString('en-KE', {
@@ -58,20 +68,36 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   const freeTodayNeighbors: EnrichedNeighbor[] = useMemo(() => {
     return neighbors
       .filter((n) => {
-        const hasToday = n.freeToday || isSameLocalDay(n.nextTimeIso);
-        if (!hasToday) return false;
+        if (!isNeighborFreeToday(n)) return false;
         if (selectedNeighborhood !== 'all' && n.neighborhood !== selectedNeighborhood) return false;
         return true;
       })
       .map((n) => {
-        const km = computeNeighborDistanceKm(n.neighborhood, n.coords, userCoords);
+        const km = computeDistanceFromReferenceKm(n.neighborhood, n.coords, referenceCoords);
         return {
           ...n,
           distanceKm: km,
-          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)} · approx. area`,
+          distanceLabel: formatNeighborLocationLabel(n.neighborhood, km),
         };
       });
-  }, [neighbors, selectedNeighborhood, userCoords]);
+  }, [neighbors, selectedNeighborhood, referenceCoords]);
+
+  const flexibleNeighbors: EnrichedNeighbor[] = useMemo(() => {
+    return neighbors
+      .filter((n) => {
+        if (n.availability?.mode !== 'flexible') return false;
+        if (selectedNeighborhood !== 'all' && n.neighborhood !== selectedNeighborhood) return false;
+        return true;
+      })
+      .map((n) => {
+        const km = computeDistanceFromReferenceKm(n.neighborhood, n.coords, referenceCoords);
+        return {
+          ...n,
+          distanceKm: km,
+          distanceLabel: formatNeighborLocationLabel(n.neighborhood, km),
+        };
+      });
+  }, [neighbors, selectedNeighborhood, referenceCoords]);
 
   const todayTables = useMemo(() => {
     const matched = tables.filter((t) => {
@@ -177,6 +203,9 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
                     spot: p.defaultSpot,
                     time: p.nextTime,
                     nextTimeIso: p.nextTimeIso,
+                    openTimes: p.openTimes,
+                    isFlexible: p.availability?.mode === 'flexible',
+                    timezone: p.availability?.timezone,
                     userId: p.userId,
                     isOwnPost: p.isOwnPost,
                   })
@@ -217,6 +246,46 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
           </div>
         )}
       </section>
+
+      {flexibleNeighbors.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-headline text-headline-md text-light-on-surface">
+              Flexible schedules — ask anytime ({flexibleNeighbors.length})
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Neighbors who are open to spontaneous plans today or later this week.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {flexibleNeighbors.map((person) => (
+              <NeighborCard
+                key={person.id}
+                person={person}
+                isFavorite={favoritePersonIds.includes(person.id)}
+                onSelectNeighbor={onSelectNeighbor}
+                onToggleFavorite={onToggleFavoritePerson}
+                onSayHello={(p) =>
+                  setHelloTarget({
+                    id: p.id,
+                    name: p.name,
+                    avatarUrl: p.avatarUrl,
+                    neighborhood: p.neighborhood,
+                    spot: p.defaultSpot,
+                    time: p.nextTime,
+                    nextTimeIso: p.nextTimeIso,
+                    openTimes: p.openTimes,
+                    isFlexible: true,
+                    timezone: p.availability?.timezone,
+                    userId: p.userId,
+                    isOwnPost: p.isOwnPost,
+                  })
+                }
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {todayTables.length > 0 && (
         <section className="flex flex-col gap-4">

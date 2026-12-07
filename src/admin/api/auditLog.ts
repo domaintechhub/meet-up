@@ -6,16 +6,25 @@ import type {
   PaginatedResult,
 } from '../types';
 import { supabase } from '../../supabaseClient';
-import { formatSupabaseError, requireSupabase, sanitizePostgrestSearch } from './client';
-import { previewListAuditLogs } from './previewStore';
+import {
+  assertAdminPreviewAllowed,
+  formatSupabaseError,
+  requireAdminOrThrow,
+  sanitizePostgrestSearch,
+  writeAuditLog,
+} from './client';
+import { previewListAuditLogs, previewRecordAudit } from './previewStore';
 
 const ALLOWED_SORT_COLUMNS = new Set(['action', 'table_name', 'row_id', 'created_at']);
 
 export async function listAuditLogs(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminAuditLogEntry>> {
-  if (!supabase) return previewListAuditLogs(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListAuditLogs(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -58,4 +67,25 @@ export async function listAuditLogs(
     rows: ((data ?? []) as DbAdminAuditLogRow[]).map(mapDbRowToAdminAuditLog),
     totalCount: count ?? 0,
   };
+}
+
+export async function logCsvExportAdmin(params: {
+  resource: string;
+  filename: string;
+  rowCount: number;
+}): Promise<void> {
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    previewRecordAudit('export_csv', params.resource, params.filename, {
+      rowCount: params.rowCount,
+    });
+    return;
+  }
+  await requireAdminOrThrow();
+  await writeAuditLog({
+    action: 'export_csv',
+    tableName: params.resource,
+    rowId: params.filename,
+    details: { rowCount: params.rowCount },
+  });
 }

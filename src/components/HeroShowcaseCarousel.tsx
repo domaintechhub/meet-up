@@ -36,7 +36,6 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   onSelectNeighbor,
   onNavigateBrowse,
   onNavigateOpenTables,
-  onNavigatePost,
 }) => {
   const { dataSaver } = usePreferences();
   const t = useT();
@@ -301,6 +300,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                       }
                     }}
                     role={isActive ? undefined : 'button'}
+                    aria-hidden={opacity === 0 ? true : undefined}
                     tabIndex={isActive || opacity === 0 ? -1 : 0}
                     aria-label={isActive ? undefined : `Show ${slide.author} in ${slide.neighborhood}`}
                     onKeyDown={(e) => {
@@ -312,6 +312,12 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   >
                     {/* Left Text Pane (expands smoothly with fixed inner width to prevent text reflow) */}
                     <motion.div
+                      aria-hidden={!isActive}
+                      ref={(el) => {
+                        if (el) {
+                          el.inert = !isActive;
+                        }
+                      }}
                       initial={false}
                       animate={{
                         width: isActive ? textPaneWidth : 0,
@@ -346,17 +352,19 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                             <p className="font-body text-body-sm text-[#755F59] truncate">
                               {slide.author} · {slide.neighborhood}
                             </p>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                slide.onAction();
-                              }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full"
-                            >
-                              <span>{slide.ctaLabel}</span>
-                              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                            </button>
+                            {isActive && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  slide.onAction();
+                                }}
+                                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 -ml-3 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full"
+                              >
+                                <span>{slide.ctaLabel}</span>
+                                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -433,7 +441,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   <button
                     type="button"
                     onClick={activeSlide.onAction}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>View</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -444,8 +452,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         )}
 
-        {/* Pagination Dots */}
-        <div className="mt-6 flex items-center justify-center gap-2" role="tablist" aria-label="Choose featured neighbor slide">
+        {/* Pagination Dots (44x44px hit areas) */}
+        <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
           {slides.map((slide, idx) => {
             const isCurrent = idx === activeIndex;
             return (
@@ -457,37 +465,32 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 aria-selected={isCurrent}
                 aria-label={`Show slide ${idx + 1}: ${slide.author}`}
                 onClick={() => setActiveIndex(idx)}
-                className={`h-2 rounded-full transition-all duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
-                  isCurrent
-                    ? 'w-7 bg-[#231917]'
-                    : 'w-2 bg-[#231917]/25 hover:bg-[#231917]/45'
-                }`}
-              />
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`block h-2 rounded-full transition-all duration-200 ${
+                    isCurrent
+                      ? 'w-7 bg-[#231917]'
+                      : 'w-2 bg-[#231917]/35 hover:bg-[#231917]/55'
+                  }`}
+                />
+              </button>
             );
           })}
         </div>
 
-        {/* Quiet Hero Action Row */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        {/* Single Clear Primary Above-Fold CTA */}
+        <div className="mt-4 flex items-center justify-center">
           <button
             type="button"
             onClick={() => onNavigateBrowse()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              {t('hero.browseAll', { count: neighbors.length })}
+              {t('hero.findMeetup')}
             </span>
             <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onNavigatePost}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              {t('hero.postYourDetails')}
-            </span>
           </button>
         </div>
       </div>

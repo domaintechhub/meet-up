@@ -128,7 +128,7 @@ export const PlaceResultCard: React.FC<PlaceResultCardProps> = ({
             </span>
             {typeof place.distanceKm === 'number' && (
               <span className="font-mono text-mono-sm text-light-tertiary tabular-nums">
-                · {formatDistanceKm(place.distanceKm)}
+                · {formatDistanceKm(place.distanceKm, place.city)}
               </span>
             )}
           </p>

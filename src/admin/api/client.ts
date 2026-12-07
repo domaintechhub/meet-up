@@ -1,13 +1,35 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { isDemoMode } from '../../lib/appMode';
 import { supabase } from '../../supabaseClient';
 
 export function requireSupabase(): SupabaseClient {
   if (!supabase) {
-    throw new Error(
-      'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to use the Admin Dashboard.',
-    );
+    throw new Error('Supabase is not configured for the Admin Dashboard.');
   }
   return supabase;
+}
+
+export function assertAdminPreviewAllowed(): void {
+  if (!import.meta.env.DEV || !isDemoMode) {
+    throw new Error('Admin preview mode is only available in local development.');
+  }
+}
+
+export async function requireAdminOrThrow(): Promise<SupabaseClient> {
+  const client = requireSupabase();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError || !sessionData.session?.user) {
+    throw new Error('Active admin session is required.');
+  }
+
+  const { data: isAdmin, error: rpcError } = await client.rpc('is_admin');
+  if (rpcError) {
+    throw new Error(formatSupabaseError(rpcError, 'Failed to verify admin permissions.'));
+  }
+  if (!isAdmin) {
+    throw new Error('Forbidden: admin access required.');
+  }
+  return client;
 }
 
 export function formatSupabaseError(error: unknown, fallback = 'Operation failed.'): string {
@@ -38,7 +60,7 @@ export async function writeAuditLog(params: {
   rowId: string;
   details?: Record<string, unknown>;
 }): Promise<void> {
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const adminId = await getAuthenticatedUserIdOrThrow();
   const { error } = await client.from('admin_audit_log').insert({
     admin_id: adminId,

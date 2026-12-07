@@ -1,9 +1,10 @@
 import type { AdminUserRecord } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   writeAuditLog,
 } from './client';
 import {
@@ -24,8 +25,11 @@ interface RawRpcUserRow {
 export type AdminUserEdgeAction = 'ban' | 'unban' | 'delete' | 'reset_password';
 
 export async function listUsersAdmin(): Promise<AdminUserRecord[]> {
-  if (!supabase) return previewListUsers();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListUsers();
+  }
+  const client = await requireAdminOrThrow();
 
   const [usersRes, adminsRes] = await Promise.all([
     client.rpc('admin_list_users'),
@@ -55,10 +59,11 @@ export async function listUsersAdmin(): Promise<AdminUserRecord[]> {
 
 export async function grantAdminRole(userId: string): Promise<void> {
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewGrantAdmin(userId);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('admins').insert({ user_id: userId });
 
   if (error) {
@@ -75,10 +80,11 @@ export async function grantAdminRole(userId: string): Promise<void> {
 
 export async function revokeAdminRole(userId: string): Promise<void> {
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewRevokeAdmin(userId);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const currentAdminId = await getAuthenticatedUserIdOrThrow();
 
   if (userId === currentAdminId) {
@@ -103,8 +109,11 @@ export async function invokeAdminUsersEdge(
   targetUserId: string,
   banDuration?: '24h' | '168h' | '720h' | '876000h',
 ): Promise<{ message?: string }> {
-  if (!supabase) return previewEdgeUserAction(action, targetUserId, banDuration);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewEdgeUserAction(action, targetUserId, banDuration);
+  }
+  const client = await requireAdminOrThrow();
   const currentAdminId = await getAuthenticatedUserIdOrThrow();
 
   if ((action === 'ban' || action === 'delete') && targetUserId === currentAdminId) {

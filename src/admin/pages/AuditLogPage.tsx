@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
-import { listAuditLogs } from '../api/auditLog';
+import { listAuditLogs, logCsvExportAdmin } from '../api/auditLog';
 import { useAdminContext } from '../components/AdminRoute';
 import { DataTable, type DataTableColumn } from '../components/DataTable';
 import { SlideOver } from '../components/SlideOver';
@@ -80,6 +80,11 @@ export const AuditLogPage: React.FC = () => {
       ],
       rows,
     );
+    void logCsvExportAdmin({
+      resource: 'admin_audit_log',
+      filename: 'thirdplace-admin-audit-log.csv',
+      rowCount: rows.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminAuditLogEntry>[] = useMemo(
@@ -201,9 +206,11 @@ export const AuditLogPage: React.FC = () => {
               <option value="all">All actions</option>
               <option value="create">create</option>
               <option value="update">update</option>
+              <option value="suspend">suspend</option>
               <option value="delete">delete</option>
               <option value="bulk_update">bulk_update</option>
               <option value="bulk_delete">bulk_delete</option>
+              <option value="export_csv">export_csv</option>
               <option value="grant_admin">grant_admin</option>
               <option value="revoke_admin">revoke_admin</option>
               <option value="ban_user">ban_user</option>
@@ -231,6 +238,8 @@ export const AuditLogPage: React.FC = () => {
               <option value="favorites">favorites</option>
               <option value="blocked_neighbors">blocked_neighbors</option>
               <option value="safety_reports">safety_reports</option>
+              <option value="overview_summary">overview_summary</option>
+              <option value="admin_audit_log">admin_audit_log</option>
               <option value="admins">admins</option>
               <option value="auth.users">auth.users</option>
               <option value="storage.objects">storage.objects</option>

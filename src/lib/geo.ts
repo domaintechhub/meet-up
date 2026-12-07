@@ -1,4 +1,5 @@
 import { Coordinates } from '../types';
+import { STORAGE_KEYS } from './storageKeys';
 
 export const NEIGHBORHOOD_COORDS: Record<string, Coordinates> = {
   Kilimani: { lat: -1.2921, lng: 36.783 },
@@ -41,8 +42,123 @@ export const NEIGHBORHOOD_COORDS: Record<string, Coordinates> = {
   Voi: { lat: -3.396, lng: 38.5561 },
 };
 
-// Default reference point in central Kilimani, Nairobi when user location has not been shared
+export const AREA_FALLBACK_STORAGE_KEY = STORAGE_KEYS.preferredArea;
+export const MAX_EXACT_DISTANCE_KM = 100;
+
+export const RADIUS_OPTIONS: Array<{ value: number | null; label: string }> = [
+  { value: 2, label: 'Within 2 km' },
+  { value: 5, label: 'Within 5 km' },
+  { value: 10, label: 'Within 10 km' },
+  { value: 25, label: 'Within 25 km' },
+  { value: 50, label: 'Within 50 km' },
+  { value: null, label: 'Any distance' },
+];
+
+export const KENYA_AREA_CENTERS: Array<{ id: string; label: string; coords: Coordinates }> = [
+  { id: 'Kilimani', label: 'Kilimani, Nairobi', coords: NEIGHBORHOOD_COORDS.Kilimani },
+  { id: 'Westlands', label: 'Westlands, Nairobi', coords: NEIGHBORHOOD_COORDS.Westlands },
+  { id: 'Karen', label: 'Karen, Nairobi', coords: NEIGHBORHOOD_COORDS.Karen },
+  { id: 'Lavington', label: 'Lavington, Nairobi', coords: NEIGHBORHOOD_COORDS.Lavington },
+  { id: 'Kileleshwa', label: 'Kileleshwa, Nairobi', coords: NEIGHBORHOOD_COORDS.Kileleshwa },
+  { id: 'Parklands', label: 'Parklands, Nairobi', coords: NEIGHBORHOOD_COORDS.Parklands },
+  { id: 'Gigiri', label: 'Gigiri, Nairobi', coords: NEIGHBORHOOD_COORDS.Gigiri },
+  { id: 'Langata', label: 'Langata, Nairobi', coords: NEIGHBORHOOD_COORDS.Langata },
+  { id: 'Nairobi', label: 'Nairobi (CBD)', coords: NEIGHBORHOOD_COORDS.Nairobi },
+  { id: 'Nyali, Mombasa', label: 'Nyali, Mombasa', coords: NEIGHBORHOOD_COORDS['Nyali, Mombasa'] },
+  { id: 'Mombasa', label: 'Mombasa', coords: NEIGHBORHOOD_COORDS.Mombasa },
+  { id: 'Milimani, Kisumu', label: 'Milimani, Kisumu', coords: NEIGHBORHOOD_COORDS['Milimani, Kisumu'] },
+  { id: 'Kisumu', label: 'Kisumu', coords: NEIGHBORHOOD_COORDS.Kisumu },
+  { id: 'Nakuru', label: 'Nakuru', coords: NEIGHBORHOOD_COORDS.Nakuru },
+  { id: 'Eldoret', label: 'Eldoret', coords: NEIGHBORHOOD_COORDS.Eldoret },
+  { id: 'Diani', label: 'Diani', coords: NEIGHBORHOOD_COORDS.Diani },
+  { id: 'Kilifi', label: 'Kilifi', coords: NEIGHBORHOOD_COORDS.Kilifi },
+  { id: 'Naivasha', label: 'Naivasha', coords: NEIGHBORHOOD_COORDS.Naivasha },
+  { id: 'Nanyuki', label: 'Nanyuki', coords: NEIGHBORHOOD_COORDS.Nanyuki },
+  { id: 'Nyeri', label: 'Nyeri', coords: NEIGHBORHOOD_COORDS.Nyeri },
+  { id: 'Machakos', label: 'Machakos', coords: NEIGHBORHOOD_COORDS.Machakos },
+  { id: 'Kakamega', label: 'Kakamega', coords: NEIGHBORHOOD_COORDS.Kakamega },
+];
+
+const NAIROBI_AREAS = new Set([
+  'kilimani',
+  'westlands',
+  'karen',
+  'lavington',
+  'kileleshwa',
+  'parklands',
+  'gigiri',
+  'runda',
+  'langata',
+  'cbd',
+  'nairobi',
+]);
+
+// Fallback center when a neighborhood name cannot be matched in NEIGHBORHOOD_COORDS
 export const DEFAULT_REFERENCE_COORDS: Coordinates = NEIGHBORHOOD_COORDS.Kilimani;
+
+export function roundCoordsTo001(coords: Coordinates): Coordinates {
+  return {
+    lat: Math.round(coords.lat * 1000) / 1000,
+    lng: Math.round(coords.lng * 1000) / 1000,
+  };
+}
+
+export function getStoredPreferredArea(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(AREA_FALLBACK_STORAGE_KEY);
+    if (!raw) return null;
+    const trimmed = raw.trim();
+    return trimmed && NEIGHBORHOOD_COORDS[trimmed] ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredPreferredArea(area: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!area || !NEIGHBORHOOD_COORDS[area]) {
+      window.localStorage.removeItem(AREA_FALLBACK_STORAGE_KEY);
+      return;
+    }
+    // Persist only the selected city/neighborhood label — never coordinates.
+    window.localStorage.setItem(AREA_FALLBACK_STORAGE_KEY, area);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+export function resolveReferenceCoords(
+  userCoords?: Coordinates | null,
+  preferredArea?: string | null,
+): Coordinates | null {
+  if (userCoords && Number.isFinite(userCoords.lat) && Number.isFinite(userCoords.lng)) {
+    return roundCoordsTo001(userCoords);
+  }
+  if (preferredArea && NEIGHBORHOOD_COORDS[preferredArea]) {
+    return NEIGHBORHOOD_COORDS[preferredArea];
+  }
+  return null;
+}
+
+export function extractCityLabel(neighborhoodOrPlace: string): string {
+  const trimmed = neighborhoodOrPlace.trim();
+  if (!trimmed) return 'Kenya';
+  if (NAIROBI_AREAS.has(trimmed.toLowerCase())) {
+    return 'Nairobi';
+  }
+  if (trimmed.includes(',')) {
+    const parts = trimmed
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+  return trimmed;
+}
 
 export function getNeighborhoodCoords(neighborhood: string): Coordinates {
   if (NEIGHBORHOOD_COORDS[neighborhood]) {
@@ -86,7 +202,10 @@ export function haversineKm(a: Coordinates, b: Coordinates): number {
   return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-export function formatDistanceKm(km: number): string {
+export function formatDistanceKm(km: number, areaOrCity?: string): string {
+  if (km > MAX_EXACT_DISTANCE_KM) {
+    return areaOrCity ? extractCityLabel(areaOrCity) : 'Elsewhere in Kenya';
+  }
   if (km < 1) {
     return `${Math.max(0.2, Number(km.toFixed(1)))} km away`;
   }
@@ -94,6 +213,22 @@ export function formatDistanceKm(km: number): string {
     return `${km.toFixed(1)} km away`;
   }
   return `${Math.round(km)} km away`;
+}
+
+export function formatNeighborLocationLabel(
+  neighborhood: string,
+  distanceKm: number | null,
+): string {
+  if (distanceKm === null) {
+    return `${neighborhood} · approx. area`;
+  }
+  if (distanceKm > MAX_EXACT_DISTANCE_KM) {
+    const city = extractCityLabel(neighborhood);
+    const hasCityAlready = neighborhood.toLowerCase().includes(city.toLowerCase());
+    const areaText = hasCityAlready ? neighborhood : `${neighborhood}, ${city}`;
+    return `${areaText} · approx. area`;
+  }
+  return `${neighborhood} · ${formatDistanceKm(distanceKm)} · approx. area`;
 }
 
 export function roundToApproximateCoords(coords: Coordinates): Coordinates {
@@ -104,6 +239,16 @@ export function roundToApproximateCoords(coords: Coordinates): Coordinates {
     lat: roundStep(coords.lat),
     lng: roundStep(coords.lng),
   };
+}
+
+export function computeDistanceFromReferenceKm(
+  neighborhood: string,
+  personCoords?: Coordinates,
+  referenceCoords?: Coordinates | null,
+): number | null {
+  if (!referenceCoords) return null;
+  const target = personCoords || getNeighborhoodCoords(neighborhood);
+  return haversineKm(referenceCoords, target);
 }
 
 export function computeNeighborDistanceKm(

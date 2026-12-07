@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Heart, Plus, Trash2 } from 'lucide-react';
+import { logCsvExportAdmin } from '../api/auditLog';
 import { listNeighbors } from '../api/neighbors';
 import { subscribeAdminRealtime } from '../api/realtime';
 import {
@@ -452,6 +453,11 @@ export const RsvpsPage: React.FC = () => {
         ],
         rsvps,
       );
+      void logCsvExportAdmin({
+        resource: 'table_rsvps',
+        filename: 'thirdplace-table-rsvps.csv',
+        rowCount: rsvps.length,
+      }).catch(() => {});
     } else if (tab === 'favorites') {
       exportRowsToCsv(
         'thirdplace-favorites.csv',
@@ -471,6 +477,11 @@ export const RsvpsPage: React.FC = () => {
         ],
         favorites,
       );
+      void logCsvExportAdmin({
+        resource: 'favorites',
+        filename: 'thirdplace-favorites.csv',
+        rowCount: favorites.length,
+      }).catch(() => {});
     } else {
       exportRowsToCsv(
         'thirdplace-blocked-neighbors.csv',
@@ -482,6 +493,11 @@ export const RsvpsPage: React.FC = () => {
         ],
         blocked,
       );
+      void logCsvExportAdmin({
+        resource: 'blocked_neighbors',
+        filename: 'thirdplace-blocked-neighbors.csv',
+        rowCount: blocked.length,
+      }).catch(() => {});
     }
   };
 

@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  Database,
   Eye,
   EyeOff,
   KeyRound,
@@ -12,6 +11,8 @@ import {
   Sprout,
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
+import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
+import { clearUserSessionStorage } from '../lib/storageKeys';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 
@@ -140,9 +141,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       return;
     }
     if (!supabase) {
-      setErrorMessage(
-        'Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.',
-      );
+      setErrorMessage('Sign-in is currently unavailable. Please try again later.');
       setShowRecoveryHint(false);
       return;
     }
@@ -192,7 +191,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       return;
     }
     if (!supabase) {
-      setErrorMessage('Supabase is not configured yet.');
+      setErrorMessage('Sign-in is currently unavailable.');
       return;
     }
 
@@ -230,7 +229,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       return;
     }
     if (!supabase) {
-      setErrorMessage('Supabase is not configured yet.');
+      setErrorMessage('Sign-in is currently unavailable.');
       return;
     }
 
@@ -288,6 +287,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const handleSignOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    clearUserSessionStorage();
+    clearPlacesMemoryCache();
     setSignedInEmail(null);
     setStatusMessage('Signed out.');
   };
@@ -351,7 +352,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
               </p>
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
                 {!supabase
-                  ? 'Local Directory Mode active'
+                  ? 'Continue without signing in'
                   : mode === 'forgot'
                     ? 'Reset your password'
                     : mode === 'recovery'
@@ -364,16 +365,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
               <div className="rounded-2xl border border-light-primary/25 bg-light-surface-container-low p-5 flex flex-col gap-4">
                 <div className="flex items-start gap-3">
                   <div className="w-10 h-10 rounded-xl bg-light-primary/12 text-light-primary flex items-center justify-center shrink-0">
-                    <Database className="w-5 h-5" aria-hidden="true" />
+                    <Sprout className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <h2 className="font-title text-title-md text-light-on-surface">
-                      No sign-in needed right now
+                      No sign-in needed in preview
                     </h2>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
-                      Supabase cloud authentication is not connected yet, so ThirdPlace is running in
-                      Local Directory Mode. Your neighbor card, meetup requests, and saved spots
-                      work immediately in this browser.
+                      You can browse neighbors, save seats at open tables, and post your own
+                      meetup card right away.
                     </p>
                   </div>
                 </div>
@@ -391,34 +391,33 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                   >
                     My activity
                   </Link>
-                  <Link
-                    to="/admin"
-                    className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:border-light-primary font-label text-label-lg"
-                  >
-                    Admin console
-                  </Link>
                 </div>
 
-                <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
-                  <p className="font-label text-label-md text-light-on-surface">
-                    Want cloud accounts across devices?
-                  </p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Add{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      VITE_SUPABASE_URL
-                    </code>{' '}
-                    and{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      VITE_SUPABASE_ANON_KEY
-                    </code>{' '}
-                    to your environment secrets, run{' '}
-                    <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
-                      supabase/schema.sql
-                    </code>
-                    , and restart the app.
-                  </p>
-                </div>
+                {import.meta.env.DEV && (
+                  <div className="pt-3 border-t border-light-outline-variant/70 space-y-1.5">
+                    <p className="font-label text-label-md text-light-on-surface">
+                      Developer setup (dev only)
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      To test cloud auth, set{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        VITE_SUPABASE_URL
+                      </code>{' '}
+                      and{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        VITE_SUPABASE_ANON_KEY
+                      </code>{' '}
+                      and run{' '}
+                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                        supabase/schema.sql
+                      </code>
+                      .{' '}
+                      <Link to="/setup" className="underline text-light-primary">
+                        View setup status
+                      </Link>
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               <>

@@ -9,7 +9,7 @@ interface AppPreferencesContextValue {
   dataSaver: boolean;
   setDataSaver: (next: boolean) => void;
   toggleDataSaver: () => void;
-  resetPreferences: () => void;
+  resetPreferences: (persist?: boolean) => void;
 }
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(null);
@@ -34,8 +34,8 @@ export const AppPreferencesProvider: React.FC<{ children: React.ReactNode }> = (
     setDataSaverState((prev) => dataService.saveDataSaver(!prev));
   }, []);
 
-  const resetPreferences = useCallback(() => {
-    const defaults = dataService.resetPreferences();
+  const resetPreferences = useCallback((persist = true) => {
+    const defaults = dataService.resetPreferences(persist);
     setLocaleState(defaults.locale);
     setDataSaverState(defaults.dataSaver);
   }, []);

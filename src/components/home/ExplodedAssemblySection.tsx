@@ -43,7 +43,7 @@ export const ExplodedAssemblySection: React.FC<ExplodedAssemblySectionProps> = (
             <button
               type="button"
               onClick={onNavigatePost}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md cursor-pointer"
             >
               <span>Post your details</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -224,7 +224,7 @@ export const StaggeredParallaxGallery: React.FC<StaggeredParallaxGalleryProps> =
         <button
           type="button"
           onClick={onNavigateOpenTables}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
+          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
         >
           <span>Explore open tables</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />

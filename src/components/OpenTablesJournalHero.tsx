@@ -39,8 +39,16 @@ const JournalLeftPage: React.FC<{
 }> = ({ place, onSelectPlace }) => {
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelectPlace(place)}
-      className="relative w-full h-full bg-[#FAF4EB] text-[#231917] rounded-l-[16px] md:rounded-l-[22px] overflow-hidden p-4 sm:p-5 md:p-7 flex flex-col justify-between cursor-pointer select-none border-r border-black/10"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelectPlace(place);
+        }
+      }}
+      className="relative w-full h-full bg-[#FAF4EB] text-[#231917] rounded-l-[16px] md:rounded-l-[22px] overflow-hidden p-4 sm:p-5 md:p-7 flex flex-col justify-between cursor-pointer select-none border-r border-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-light-primary"
     >
       {/* Subtle lined-paper background pattern */}
       <div
@@ -110,8 +118,16 @@ const JournalRightPage: React.FC<{
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelectPlace(place)}
-      className="relative w-full h-full bg-[#EFE5DA] rounded-r-[16px] md:rounded-r-[22px] overflow-hidden cursor-pointer select-none"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelectPlace(place);
+        }
+      }}
+      className="relative w-full h-full bg-[#EFE5DA] rounded-r-[16px] md:rounded-r-[22px] overflow-hidden cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-white"
     >
       {/* Spine inner shadow */}
       <div
@@ -284,12 +300,20 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           <AnimatePresence mode="wait">
             <motion.article
               key={currentPlace.id}
+              role="button"
+              tabIndex={0}
               initial={prefersReducedMotion ? false : { opacity: 0, rotateY: flipState?.direction === 'prev' ? -18 : 18, scale: 0.97 }}
               animate={{ opacity: 1, rotateY: 0, scale: 1 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, rotateY: flipState?.direction === 'prev' ? 18 : -18, scale: 0.97 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => onSelectPlace(currentPlace)}
-              className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(8,12,24,0.5)] cursor-pointer text-left"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectPlace(currentPlace);
+                }
+              }}
+              className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(8,12,24,0.5)] cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
                 <SafeImage

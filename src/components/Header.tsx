@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
+  Bell,
   CalendarCheck,
+  CheckCheck,
   ChevronDown,
   Clock,
   Coffee,
@@ -11,11 +13,14 @@ import {
   Menu,
   PenLine,
   Search,
+  Settings,
   ShieldCheck,
   ShoppingBag,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
+import { useRetentionData } from '../hooks/useRetention';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
 import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig';
 
@@ -24,6 +29,7 @@ interface HeaderProps {
   isAdmin?: boolean;
   cartCount?: number;
   incomingPendingCount?: number;
+  unreadMessagesCount?: number;
   onOpenCart: () => void;
   onOpenSearch: () => void;
   onNavigateHome: () => void;
@@ -44,6 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
   isAdmin = false,
   cartCount = 0,
   incomingPendingCount = 0,
+  unreadMessagesCount = 0,
   onOpenCart,
   onOpenSearch,
   onNavigateHome,
@@ -59,12 +66,21 @@ export const Header: React.FC<HeaderProps> = ({
   onClickPostYourDetails,
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const pathname = location.pathname;
   const prefersReducedMotion = useReducedMotion();
   const { locale, toggleLocale, dataSaver } = usePreferences();
+  const auth = useOptionalAuth();
+  const {
+    notifications,
+    unreadCount: unreadNotificationsCount,
+    markRead: markNotificationRead,
+    markAllRead: markAllNotificationsRead,
+  } = useRetentionData(auth?.user?.id);
   const t = useT();
   const [activeDropdown, setActiveDropdown] = useState<DropdownKey | null>(null);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [panelLeft, setPanelLeft] = useState<number>(0);
   const [panelWidth, setPanelWidth] = useState<number>(0);
@@ -88,8 +104,10 @@ export const Header: React.FC<HeaderProps> = ({
   const isCitiesActive = pathname.startsWith('/cities');
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
+  const isSettingsActive = pathname.startsWith('/settings');
   const isAdminActive = pathname.startsWith('/admin');
-  const isMoreRouteActive = isPostActive || isActivityActive || isFreeTodayActive || isAdminActive;
+  const isMoreRouteActive =
+    isPostActive || isActivityActive || isFreeTodayActive || isSettingsActive || isAdminActive;
 
   const computePanelBounds = (key: DropdownKey) => {
     const container = headerContainerRef.current;
@@ -110,6 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
       if (e.key === 'Escape') {
         setActiveDropdown(null);
         setIsMoreOpen(false);
+        setIsNotifOpen(false);
         setHoveredItemId(null);
       }
     };
@@ -117,6 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
       if (window.innerWidth < 768) {
         setActiveDropdown(null);
         setIsMoreOpen(false);
+        setIsNotifOpen(false);
         return;
       }
       if (activeDropdown) {
@@ -138,6 +158,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     setActiveDropdown(null);
     setIsMoreOpen(false);
+    setIsNotifOpen(false);
     setHoveredItemId(null);
     moreOpenedByHoverRef.current = false;
   }, [pathname]);
@@ -157,6 +178,7 @@ export const Header: React.FC<HeaderProps> = ({
     }
     setActiveDropdown(null);
     setIsMoreOpen(false);
+    setIsNotifOpen(false);
     setHoveredItemId(null);
     moreOpenedByHoverRef.current = false;
   };
@@ -168,6 +190,7 @@ export const Header: React.FC<HeaderProps> = ({
     closeTimerRef.current = window.setTimeout(() => {
       setActiveDropdown(null);
       setIsMoreOpen(false);
+      setIsNotifOpen(false);
       setHoveredItemId(null);
     }, 140);
   };
@@ -182,6 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
   const openDropdownFor = (key: DropdownKey) => {
     cancelClose();
     setIsMoreOpen(false);
+    setIsNotifOpen(false);
     moreOpenedByHoverRef.current = false;
     setActiveDropdown(key);
     setHoveredItemId(null);
@@ -191,6 +215,7 @@ export const Header: React.FC<HeaderProps> = ({
   const openMoreMenu = (byHover = false) => {
     cancelClose();
     setActiveDropdown(null);
+    setIsNotifOpen(false);
     setHoveredItemId(null);
     moreOpenedByHoverRef.current = byHover;
     setIsMoreOpen(true);
@@ -225,7 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
   const activePreviewItem =
     allActiveItems.find((item) => item.id === hoveredItemId) || allActiveItems[0] || null;
 
-  const isOverlayOpen = Boolean(activeDropdown || isMoreOpen);
+  const isOverlayOpen = Boolean(activeDropdown || isMoreOpen || isNotifOpen);
 
   return (
     <>
@@ -385,12 +410,12 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <span>{t('nav.myActivity')}</span>
-              {incomingPendingCount > 0 && (
+              {(incomingPendingCount + unreadMessagesCount) > 0 && (
                 <span
-                  aria-label={`${incomingPendingCount} pending incoming requests`}
+                  aria-label={`${incomingPendingCount} pending requests and ${unreadMessagesCount} unread messages`}
                   className="min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] leading-[18px] text-center tabular-nums"
                 >
-                  {incomingPendingCount}
+                  {incomingPendingCount + unreadMessagesCount}
                 </span>
               )}
             </button>
@@ -414,6 +439,42 @@ export const Header: React.FC<HeaderProps> = ({
               className="min-h-[40px] w-10 inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              data-no-glass="true"
+              aria-expanded={isNotifOpen}
+              aria-haspopup="true"
+              aria-label={
+                unreadNotificationsCount > 0
+                  ? `${t('retention.notifications')} (${unreadNotificationsCount} unread)`
+                  : t('retention.notifications')
+              }
+              title={t('retention.notifications')}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') {
+                  cancelClose();
+                }
+              }}
+              onClick={() => {
+                cancelClose();
+                setActiveDropdown(null);
+                setIsMoreOpen(false);
+                setIsNotifOpen((prev) => !prev);
+              }}
+              className={`relative min-h-[40px] w-10 inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
+                isNotifOpen || unreadNotificationsCount > 0
+                  ? 'border-light-primary/40 bg-light-surface-container text-light-primary'
+                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+              }`}
+            >
+              <Bell className="w-4 h-4" aria-hidden="true" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-[18px] text-center tabular-nums">
+                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                </span>
+              )}
             </button>
 
             <button
@@ -584,9 +645,9 @@ export const Header: React.FC<HeaderProps> = ({
                         </span>
                       </span>
                     </span>
-                    {incomingPendingCount > 0 ? (
+                    {(incomingPendingCount + unreadMessagesCount) > 0 ? (
                       <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
-                        {incomingPendingCount} new
+                        {incomingPendingCount + unreadMessagesCount} new
                       </span>
                     ) : cartCount > 0 ? (
                       <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-none tabular-nums shrink-0">
@@ -620,6 +681,28 @@ export const Header: React.FC<HeaderProps> = ({
 
                   <div className="my-1 border-t border-black/10" />
 
+                  <Link
+                    to="/settings"
+                    onClick={closeMenuImmediate}
+                    className={`w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                      isSettingsActive
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <Settings className="w-4 h-4 shrink-0 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {t('nav.settings')}
+                      </span>
+                    </span>
+                    {unreadNotificationsCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                        {unreadNotificationsCount}
+                      </span>
+                    )}
+                  </Link>
+
                   <button
                     type="button"
                     onClick={() => toggleLocale()}
@@ -636,25 +719,114 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                   </button>
 
-                  <Link
-                    to="/admin"
-                    onClick={closeMenuImmediate}
-                    className={`w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
-                      isAdminActive
-                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
-                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-3 min-w-0">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
-                      <span className="font-title text-[13px] font-semibold">
-                        {isAdmin ? 'Admin Console' : 'Admin Sign In'}
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      onClick={closeMenuImmediate}
+                      className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                        isAdminActive
+                          ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                          : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-3 min-w-0">
+                        <ShieldCheck className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
+                        <span className="font-title text-[13px] font-semibold">Admin</span>
                       </span>
-                    </span>
-                    <span className="font-mono text-[11px] text-[#5A675D]">
-                      {isAdmin ? 'Active' : '/admin'}
-                    </span>
-                  </Link>
+                      <span className="font-mono text-[11px] text-[#5A675D]">Active</span>
+                    </Link>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {isNotifOpen && (
+              <motion.div
+                role="dialog"
+                aria-label={t('retention.notifications')}
+                onMouseEnter={cancelClose}
+                initial={
+                  prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="hidden md:block absolute top-full right-4 lg:right-5 xl:right-page-margin pt-2.5 z-40 w-80 sm:w-96"
+              >
+                <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 px-1 pb-2 border-b border-black/10">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="font-title text-[14px] font-semibold">
+                        {t('retention.notifications')}
+                      </span>
+                    </div>
+                    {unreadNotificationsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void markAllNotificationsRead()}
+                        className="inline-flex items-center gap-1 font-label text-[12px] text-[#1B4D26] hover:underline cursor-pointer"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t('retention.markAllRead')}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p className="py-5 px-2 text-center font-body text-[13px] text-[#4D594F]">
+                      {t('retention.noNotifications')}
+                    </p>
+                  ) : (
+                    <ul className="max-h-72 overflow-y-auto divide-y divide-black/5">
+                      {notifications.slice(0, 6).map((item) => {
+                        const isUnread = !item.readAtIso;
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isUnread) void markNotificationRead(item.id);
+                                setIsNotifOpen(false);
+                                if (item.linkUrl) navigate(item.linkUrl);
+                              }}
+                              className={`w-full text-left px-2.5 py-2.5 rounded-lg flex items-start gap-2.5 transition-colors cursor-pointer ${
+                                isUnread ? 'bg-[#F2F7EE]' : 'hover:bg-[#F7F6F2]'
+                              }`}
+                            >
+                              <span
+                                className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                                  isUnread ? 'bg-[#2E7D32]' : 'bg-transparent'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block font-title text-[13px] font-semibold text-[#172119]">
+                                  {item.title}
+                                </span>
+                                <span className="block font-body text-[12px] text-[#4D594F] line-clamp-2">
+                                  {item.body}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  <div className="pt-2 border-t border-black/10 flex items-center justify-between">
+                    <Link
+                      to="/settings"
+                      onClick={() => setIsNotifOpen(false)}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 font-label text-[12px] font-semibold text-[#1B4D26] hover:underline"
+                    >
+                      <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('retention.openSettings')}</span>
+                    </Link>
+                  </div>
                 </div>
               </motion.div>
             )}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Coffee, WifiOff } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { isDemoMode } from '../lib/appMode';
 
 interface FooterProps {
   hideOnMobile?: boolean;
@@ -31,7 +32,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
                 ThirdPlace
               </span>
               <span className="font-body text-[11px] leading-[14px] text-white/65">
-                Discover. Connect. Belong.
+                {t('footer.motto')}
               </span>
             </div>
           </Link>
@@ -41,28 +42,28 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5 gap-y-2"
           >
             <Link to="/browse" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Browse people
+              {t('nav.browsePeople')}
             </Link>
             <Link to="/free-today" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Free today
+              {t('nav.freeToday')}
             </Link>
             <Link to="/tables" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Open tables
+              {t('nav.openTables')}
             </Link>
             <Link to="/cities" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Cities
+              {t('nav.cities')}
             </Link>
             <Link to="/post" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Post details
+              {t('nav.postDetailsShort')}
             </Link>
             <Link to="/me" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              My activity
+              {t('nav.myActivity')}
             </Link>
             <Link to="/login" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Sign in
+              {t('footer.signIn')}
             </Link>
             <Link to="/signup" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              Sign up
+              {t('footer.signUp')}
             </Link>
           </nav>
         </div>
@@ -91,7 +92,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
               <span>{dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}</span>
             </button>
 
-            {onResetDemoData && (
+            {isDemoMode && onResetDemoData && (
               <div className="flex items-center gap-2">
                 {confirming ? (
                   <>
@@ -103,14 +104,14 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
                       }}
                       className="font-label text-label-sm text-[#A3CE91] underline underline-offset-4 cursor-pointer min-h-[36px] px-2"
                     >
-                      Confirm reset
+                      {t('footer.confirmReset')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirming(false)}
                       className="font-label text-label-sm text-white/70 cursor-pointer min-h-[36px] px-2"
                     >
-                      Cancel
+                      {t('footer.cancel')}
                     </button>
                   </>
                 ) : (

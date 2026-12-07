@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
+import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
 import {
@@ -27,9 +28,29 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
   onNavigateOpenTables,
   onSelectNeighbor,
 }) => {
+  const { dataSaver } = usePreferences();
   const [exploreStartIdx, setExploreStartIdx] = useState(0);
   const [spotlightNeighborIdx, setSpotlightNeighborIdx] = useState(0);
   const [selectedFormatId, setSelectedFormatId] = useState('open-table');
+  const tickerRef = useRef<HTMLDivElement | null>(null);
+  const [isTickerVisible, setIsTickerVisible] = useState(true);
+
+  useEffect(() => {
+    const el = tickerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsTickerVisible(entry.isIntersecting);
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const tickerDisabled = prefersReducedMotion || dataSaver;
+  const shouldAnimateTicker = !tickerDisabled && isTickerVisible;
+  const tickerCopies = tickerDisabled ? [0] : [0, 1];
 
   const visibleExplore = useMemo(() => {
     const out: typeof NEIGHBORHOOD_EXPLORE = [];
@@ -94,7 +115,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                   setExploreStartIdx((prev) => (prev - 1 + NEIGHBORHOOD_EXPLORE.length) % NEIGHBORHOOD_EXPLORE.length)
                 }
                 aria-label="Previous neighborhoods"
-                className="w-9 h-9 rounded-full border border-light-outline-variant hover:border-light-primary flex items-center justify-center cursor-pointer"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-light-outline-variant hover:border-light-primary flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -102,14 +123,14 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 type="button"
                 onClick={() => setExploreStartIdx((prev) => (prev + 1) % NEIGHBORHOOD_EXPLORE.length)}
                 aria-label="Next neighborhoods"
-                className="w-9 h-9 rounded-full border border-light-outline-variant hover:border-light-primary flex items-center justify-center cursor-pointer"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border border-light-outline-variant hover:border-light-primary flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateBrowse()}
-                className="ml-2 px-4 py-2 rounded-full bg-[#6635CC] text-white hover:bg-[#5528B5] font-label text-label-md cursor-pointer transition-colors whitespace-nowrap"
+                className="ml-2 min-h-[44px] px-4 py-2 rounded-full bg-[#6635CC] text-white hover:bg-[#5528B5] font-label text-label-md cursor-pointer transition-colors whitespace-nowrap"
               >
                 <span>View all</span>
               </button>
@@ -171,7 +192,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 >
                   <SafeImage
                     src={tile.imageUrl}
-                    alt={tile.person.name}
+                    alt=""
                     width={300}
                     height={300}
                     className="w-full h-full object-cover object-top"
@@ -212,7 +233,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                   <button
                     type="button"
                     onClick={() => onSelectNeighbor(spotlightNeighbor)}
-                    className="px-3.5 py-1.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md shrink-0 cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md shrink-0 cursor-pointer"
                   >
                     View
                   </button>
@@ -288,15 +309,23 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
         </div>
 
         <motion.div
+          ref={tickerRef}
           initial={prefersReducedMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={REVEAL_VIEWPORT}
           transition={{ duration: 0.5, ease: REVEAL_EASE }}
           className="relative rounded-2xl bg-[#EBF76A] text-[#231917] py-7 overflow-hidden marquee-group border border-black/10"
         >
-          <div className={`flex w-max items-center whitespace-nowrap ${prefersReducedMotion ? '' : 'animate-marquee-left'}`}>
-            {[0, 1].map((dupIdx) => (
-              <div key={`ticker-track-${dupIdx}`} className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={dupIdx === 1}>
+          <div className={`flex w-max items-center whitespace-nowrap ${shouldAnimateTicker ? 'animate-marquee-left' : ''}`}>
+            {tickerCopies.map((dupIdx) => (
+              <div
+                key={`ticker-track-${dupIdx}`}
+                className="flex shrink-0 items-center gap-8 pr-8"
+                aria-hidden={dupIdx === 1 || undefined}
+                ref={(el) => {
+                  if (el) el.inert = dupIdx === 1;
+                }}
+              >
                 {Array.from({ length: 4 }, (_, idx) => (
                   <div key={idx} className="flex items-center gap-8">
                     <span className="font-headline text-[30px] md:text-[38px] tracking-tight">
@@ -320,7 +349,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                   onClick={() => onNavigateBrowse()}
                   aria-label={act.label}
                   title={act.label}
-                  className={`w-10 h-10 rounded-full shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer ${act.iconPillClass}`}
+                  className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer ${act.iconPillClass}`}
                 >
                   <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
                 </button>
@@ -360,7 +389,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               <button
                 type="button"
                 onClick={() => onNavigateBrowse()}
-                className="px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md w-fit cursor-pointer transition-colors"
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md w-fit cursor-pointer transition-colors"
               >
                 Browse people
               </button>
@@ -397,7 +426,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               <button
                 type="button"
                 onClick={onNavigateOpenTables}
-                className="px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md w-fit cursor-pointer transition-colors"
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md w-fit cursor-pointer transition-colors"
               >
                 Open tables
               </button>

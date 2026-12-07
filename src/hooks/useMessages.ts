@@ -1,0 +1,283 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isBackendEnabled } from '../lib/dataService';
+import {
+  computeUnreadMessagesCount,
+  ensureLocalConversationForRequest,
+  fetchConversationAndMessages,
+  fetchTotalUnreadMessagesCount,
+  flagChatMessage,
+  getLocalMessagesStore,
+  getLocalUnreadMessagesCount,
+  markConversationRead,
+  MESSAGES_UPDATED_EVENT,
+  sendChatMessage,
+} from '../lib/messagesService';
+import { supabase } from '../supabaseClient';
+import type { ChatConversation, ChatMessage, MeetupRequest } from '../types';
+
+export function useUnreadMessagesCount(currentUserId?: string): number {
+  const effectiveUserId = currentUserId || 'local-demo-user';
+  const [unreadCount, setUnreadCount] = useState<number>(() =>
+    isBackendEnabled() ? 0 : getLocalUnreadMessagesCount(effectiveUserId),
+  );
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!isBackendEnabled()) {
+      if (mountedRef.current) {
+        setUnreadCount(getLocalUnreadMessagesCount(effectiveUserId));
+      }
+      return;
+    }
+    const nextCount = await fetchTotalUnreadMessagesCount(effectiveUserId);
+    if (mountedRef.current) {
+      setUnreadCount(nextCount);
+    }
+  }, [effectiveUserId]);
+
+  useEffect(() => {
+    if (isBackendEnabled()) {
+      void refresh();
+    } else {
+      setUnreadCount(getLocalUnreadMessagesCount(effectiveUserId));
+    }
+
+    const onUpdated = () => {
+      void refresh();
+    };
+    window.addEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+
+    if (!isBackendEnabled() || !supabase || !currentUserId) {
+      return () => {
+        window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      };
+    }
+
+    const client = supabase;
+    const channel = client
+      .channel(`unread-messages:${currentUserId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'messages' },
+        () => void refresh(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'conversations' },
+        () => void refresh(),
+      )
+      .subscribe();
+
+    const pollId = window.setInterval(() => {
+      void refresh();
+    }, 15_000);
+
+    return () => {
+      window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      window.clearInterval(pollId);
+      void client.removeChannel(channel);
+    };
+  }, [currentUserId, effectiveUserId, refresh]);
+
+  return unreadCount;
+}
+
+const EMPTY_IDS: string[] = [];
+
+export function useConversationChat(params: {
+  request: MeetupRequest;
+  currentUserId?: string;
+  senderName?: string;
+  blockedIds?: string[];
+  isOpen?: boolean;
+}) {
+  const { request, currentUserId, senderName, blockedIds = EMPTY_IDS, isOpen = false } = params;
+  const effectiveUserId = currentUserId || 'local-demo-user';
+  const blockedKey = blockedIds.join('|');
+  const blockedIdsRef = useRef(blockedIds);
+  blockedIdsRef.current = blockedIds;
+  const requestRef = useRef(request);
+  requestRef.current = request;
+
+  const getSyncSnapshot = useCallback(() => {
+    const req = requestRef.current;
+    const conv = ensureLocalConversationForRequest(req, effectiveUserId, blockedIdsRef.current);
+    if (!conv) return { conversation: null, messages: [] as ChatMessage[] };
+    const store = getLocalMessagesStore();
+    return {
+      conversation: conv,
+      messages: store.messages
+        .filter((m) => m.conversationId === conv.id)
+        .sort((a, b) => a.createdAtIso.localeCompare(b.createdAtIso)),
+    };
+  }, [effectiveUserId, request.id, request.status, request.personId, blockedKey]);
+
+  const [conversation, setConversation] = useState<ChatConversation | null>(() =>
+    isBackendEnabled() ? null : getSyncSnapshot().conversation,
+  );
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    isBackendEnabled() ? [] : getSyncSnapshot().messages,
+  );
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!isBackendEnabled()) {
+      const snap = getSyncSnapshot();
+      if (mountedRef.current) {
+        setConversation(snap.conversation);
+        setMessages(snap.messages);
+      }
+      return;
+    }
+    if (mountedRef.current) setLoading(true);
+    try {
+      const res = await fetchConversationAndMessages(
+        requestRef.current,
+        effectiveUserId,
+        blockedIdsRef.current,
+      );
+      if (!mountedRef.current) return;
+      setConversation(res.conversation);
+      setMessages(res.messages);
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  }, [effectiveUserId, getSyncSnapshot]);
+
+  useEffect(() => {
+    if (isBackendEnabled()) {
+      void load();
+    } else {
+      const snap = getSyncSnapshot();
+      setConversation(snap.conversation);
+      setMessages(snap.messages);
+    }
+
+    const handler = () => {
+      void load();
+    };
+    window.addEventListener(MESSAGES_UPDATED_EVENT, handler);
+
+    if (!isBackendEnabled() || !supabase || !conversation?.id) {
+      return () => window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
+    }
+
+    const client = supabase;
+    const convId = conversation.id;
+    const channel = client
+      .channel(`chat:${convId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${convId}`,
+        },
+        () => void load(),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'conversations',
+          filter: `id=eq.${convId}`,
+        },
+        () => void load(),
+      )
+      .subscribe();
+
+    const pollId = isOpen
+      ? window.setInterval(() => {
+          void load();
+        }, 12_000)
+      : null;
+
+    return () => {
+      window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
+      if (pollId !== null) window.clearInterval(pollId);
+      void client.removeChannel(channel);
+    };
+  }, [conversation?.id, getSyncSnapshot, isOpen, load]);
+
+  const unreadCount = conversation
+    ? computeUnreadMessagesCount([conversation], messages, effectiveUserId)
+    : 0;
+
+  const conversationId = conversation?.id;
+  useEffect(() => {
+    if (isOpen && conversationId && unreadCount > 0) {
+      void markConversationRead(conversationId, effectiveUserId);
+    }
+  }, [conversationId, effectiveUserId, isOpen, unreadCount]);
+
+  const sendMessage = useCallback(
+    async (body: string) => {
+      setSending(true);
+      setError(null);
+      try {
+        const msg = await sendChatMessage({
+          request,
+          conversation,
+          body,
+          senderUserId: effectiveUserId,
+          senderName,
+          blockedIds,
+        });
+        await load();
+        return msg;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not send message.';
+        setError(msg);
+        throw err;
+      } finally {
+        setSending(false);
+      }
+    },
+    [blockedIds, conversation, effectiveUserId, load, request, senderName],
+  );
+
+  const reportMessage = useCallback(
+    async (messageId: string) => {
+      await flagChatMessage(messageId, `Reported in conversation ${request.id}`);
+      await load();
+    },
+    [load, request.id],
+  );
+
+  const isLocked =
+    request.status !== 'accepted' ||
+    blockedIds.includes(request.personId) ||
+    conversation?.status === 'locked';
+
+  return {
+    conversation,
+    messages,
+    unreadCount,
+    isLocked,
+    loading,
+    sending,
+    error,
+    sendMessage,
+    reportMessage,
+    reload: load,
+  };
+}

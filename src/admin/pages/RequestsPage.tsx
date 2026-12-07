@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Edit3, Plus, Trash2 } from 'lucide-react';
 import { validateMeetupRequestInput } from '../../lib/validation';
 import type { MeetupRequestStatus } from '../../types';
+import { logCsvExportAdmin } from '../api/auditLog';
 import { subscribeAdminRealtime } from '../api/realtime';
 import {
   bulkUpdateRequestStatus,
@@ -213,6 +214,11 @@ export const RequestsPage: React.FC = () => {
       ],
       rows,
     );
+    void logCsvExportAdmin({
+      resource: 'meetup_requests',
+      filename: 'thirdplace-meetup-requests.csv',
+      rowCount: rows.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminMeetupRequest>[] = useMemo(

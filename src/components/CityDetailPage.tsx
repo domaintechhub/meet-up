@@ -1,9 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Navigation } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BellPlus, BellRing, Clock, Compass, MapPin, Navigation } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { CITY_GUIDES, getCityGuideBySlug } from '../data/menuPages';
-import { computeNeighborDistanceKm, formatDistanceKm } from '../lib/geo';
+import { useRetentionData } from '../hooks/useRetention';
+import {
+  computeDistanceFromReferenceKm,
+  formatNeighborLocationLabel,
+  getStoredPreferredArea,
+  resolveReferenceCoords,
+} from '../lib/geo';
+import { isFollowingTarget } from '../lib/retentionService';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
@@ -44,23 +53,35 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
 }) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const t = useT();
+  const auth = useOptionalAuth();
+  const { follows, toggleFollowTarget } = useRetentionData(auth?.user?.id);
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
 
   const guide = useMemo(() => getCityGuideBySlug(slug), [slug]);
+  const isFollowingArea = guide
+    ? isFollowingTarget(follows, 'neighborhood', guide.neighborhood)
+    : false;
+
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(userCoords, getStoredPreferredArea()),
+    [userCoords],
+  );
 
   const localNeighbors: EnrichedNeighbor[] = useMemo(() => {
     if (!guide) return [];
     return neighbors
       .filter((n) => n.neighborhood.toLowerCase() === guide.neighborhood.toLowerCase())
       .map((n) => {
-        const km = computeNeighborDistanceKm(n.neighborhood, n.coords, userCoords);
+        const km = computeDistanceFromReferenceKm(n.neighborhood, n.coords, referenceCoords);
         return {
           ...n,
           distanceKm: km,
-          distanceLabel: `${n.neighborhood} · ${formatDistanceKm(km)} · approx. area`,
+          distanceLabel: formatNeighborLocationLabel(n.neighborhood, km),
         };
       });
-  }, [guide, neighbors, userCoords]);
+  }, [guide, neighbors, referenceCoords]);
 
   const localTables = useMemo(() => {
     if (!guide) return [];
@@ -140,7 +161,41 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden">
         <div className="lg:col-span-7 p-6 md:p-8 flex flex-col justify-between gap-6">
           <div className="flex flex-col gap-3">
-            <p className="font-mono text-mono-sm text-light-tertiary">Neighborhood chapter · {guide.city}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-mono-sm text-light-tertiary">
+                Neighborhood chapter · {guide.city}
+              </p>
+              <button
+                type="button"
+                aria-pressed={isFollowingArea}
+                disabled={followBusy}
+                onClick={async () => {
+                  if (followBusy) return;
+                  setFollowBusy(true);
+                  try {
+                    await toggleFollowTarget('neighborhood', guide.neighborhood);
+                  } finally {
+                    setFollowBusy(false);
+                  }
+                }}
+                className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer disabled:opacity-60 ${
+                  isFollowingArea
+                    ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                    : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:border-light-primary'
+                }`}
+              >
+                {isFollowingArea ? (
+                  <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {isFollowingArea
+                    ? t('retention.followingNeighborhood')
+                    : t('retention.followNeighborhood')}
+                </span>
+              </button>
+            </div>
             <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
               {guide.menuLabel}
             </h1>

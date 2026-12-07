@@ -1,12 +1,20 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Compass, List, Map as MapIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, Compass, List, Map as MapIcon } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
 import { usePlacesSearch } from '../hooks/usePlacesSearch';
 import { isSameLocalDay, isThisWeekendLocalDay, isWithinNextDays } from '../lib/dates';
-import { getPlaceCoords, haversineKm } from '../lib/geo';
+import {
+  getPlaceCoords,
+  getStoredPreferredArea,
+  haversineKm,
+  MAX_EXACT_DISTANCE_KM,
+  resolveReferenceCoords,
+  roundCoordsTo001,
+  setStoredPreferredArea,
+} from '../lib/geo';
 import { isBackendEnabled } from '../lib/dataService';
 import {
   hasOfficialContactInfo,
@@ -18,7 +26,7 @@ import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import type { Coordinates, SavedPlaceRecord } from '../types';
 import { OpenTablesJournalHero } from './OpenTablesJournalHero';
-import { OpenTablesMap } from './OpenTablesMap';
+import { PaginationControls } from './PaginationControls';
 import { HostTableModal } from './tables/HostTableModal';
 import { OpenTableCard } from './tables/OpenTableCard';
 import {
@@ -31,12 +39,17 @@ import {
   TIER_FILTER_OPTIONS,
 } from './tables/OpenTablesFilterBar';
 
+const OpenTablesMap = lazy(() =>
+  import('./OpenTablesMap').then((m) => ({ default: m.OpenTablesMap })),
+);
 const MapSearchPrompt = lazy(() =>
   import('./places/MapSearchPrompt').then((m) => ({ default: m.MapSearchPrompt })),
 );
 const PlaceResultList = lazy(() =>
   import('./places/PlaceResultList').then((m) => ({ default: m.PlaceResultList })),
 );
+
+const TABLES_PAGE_SIZE = 12;
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -85,6 +98,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const [nearMeRequested, setNearMeRequested] = useState(false);
   const [focusedMapPlace, setFocusedMapPlace] = useState<PlaceResult | null>(null);
   const [dataSaverNearPrompt, setDataSaverNearPrompt] = useState(false);
+  const [preferredArea, setPreferredArea] = useState<string | null>(() => getStoredPreferredArea());
+  const [showElsewhere, setShowElsewhere] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const { dataSaver } = usePreferences();
   const t = useT();
 
@@ -108,6 +124,26 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     : 'all';
   const onlyOfficialContact = searchParams.get('contact') === 'official';
 
+  const safeUserCoords = useMemo(
+    () => (userCoords ? roundCoordsTo001(userCoords) : null),
+    [userCoords],
+  );
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(safeUserCoords, preferredArea),
+    [safeUserCoords, preferredArea],
+  );
+  const hasReferenceLocation = Boolean(referenceCoords);
+
+  const rawRadius = searchParams.get('radius');
+  const radiusKm: number | null = useMemo(() => {
+    if (rawRadius === 'any') return null;
+    if (rawRadius) {
+      const parsed = Number(rawRadius);
+      if ([2, 5, 10, 25, 50].includes(parsed)) return parsed;
+    }
+    return nearMeRequested || hasReferenceLocation ? 10 : null;
+  }, [rawRadius, nearMeRequested, hasReferenceLocation]);
+
   useEffect(() => {
     if (externalHostPlace) {
       setHostInitialPlace(externalHostPlace);
@@ -125,6 +161,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       kids: KidsFilterOption;
       tier: TierFilterOption;
       contact: boolean;
+      radius: number | null | 'default';
     }>,
   ) => {
     const next = new URLSearchParams(searchParams);
@@ -156,7 +193,18 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       if (updates.contact) next.set('contact', 'official');
       else next.delete('contact');
     }
+    if ('radius' in updates) {
+      if (updates.radius === 'default') next.delete('radius');
+      else if (updates.radius === null) next.set('radius', 'any');
+      else next.set('radius', String(updates.radius));
+    }
     setSearchParams(next, { replace: true });
+  };
+
+  const handleChangePreferredArea = (area: string | null) => {
+    setPreferredArea(area);
+    setStoredPreferredArea(area);
+    setShowElsewhere(false);
   };
 
   const baseFilteredTables = useMemo(() => {
@@ -238,7 +286,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     };
   }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
 
-  const filteredTables = useMemo(() => {
+  const { filteredTables, isGroupedByDistance, nearYouTables, elsewhereTables } = useMemo(() => {
     const matched = baseFilteredTables.filter((item) => {
       const matchesKids = matchesKidsFilter(item, selectedKids);
       const matchesTier = selectedTier === 'all' || item.priceTier === selectedTier;
@@ -246,22 +294,52 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       return matchesKids && matchesTier && matchesContact;
     });
     const deduped = dedupeTableCardsForDisplay(matched);
-    if (nearMeRequested && userCoords) {
-      return [...deduped].sort((a, b) => {
-        const ca = getPlaceCoords(a.city, a.area, a.coords);
-        const cb = getPlaceCoords(b.city, b.area, b.coords);
-        return haversineKm(userCoords, ca) - haversineKm(userCoords, cb);
-      });
+
+    if (referenceCoords && (nearMeRequested || radiusKm !== null)) {
+      const withDistance = deduped
+        .map((tbl) => {
+          const coords = getPlaceCoords(tbl.city, tbl.area, tbl.coords);
+          return {
+            table: tbl,
+            distanceKm: haversineKm(referenceCoords, coords),
+          };
+        })
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+
+      const maxKm = radiusKm ?? MAX_EXACT_DISTANCE_KM;
+      const nearYou = withDistance.filter((item) => item.distanceKm <= maxKm).map((item) => item.table);
+      const elsewhere = withDistance.filter((item) => item.distanceKm > maxKm).map((item) => item.table);
+
+      return {
+        filteredTables: withDistance.map((item) => item.table),
+        isGroupedByDistance: true,
+        nearYouTables: nearYou,
+        elsewhereTables: elsewhere,
+      };
     }
-    return deduped;
-  }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact, nearMeRequested, userCoords]);
+
+    return {
+      filteredTables: deduped,
+      isGroupedByDistance: false,
+      nearYouTables: deduped,
+      elsewhereTables: [] as OpenTable[],
+    };
+  }, [
+    baseFilteredTables,
+    selectedKids,
+    selectedTier,
+    onlyOfficialContact,
+    referenceCoords,
+    nearMeRequested,
+    radiusKm,
+  ]);
 
   const placesSearch = usePlacesSearch({
     localTables: filteredTables,
     allTables: tables,
   });
 
-  // Trigger B: Near me geolocation status & auto-search when <5 local tables within 10km
+  // Trigger B: Near me geolocation status & auto-search when <5 local tables within selected radius
   useEffect(() => {
     if (!nearMeRequested) return;
     if (geoStatus === 'denied' || geoStatus === 'unsupported') {
@@ -269,10 +347,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       setDataSaverNearPrompt(false);
       return;
     }
-    if (geoStatus === 'granted' && userCoords) {
+    if (geoStatus === 'granted' && safeUserCoords) {
+      const activeRadius = radiusKm ?? 10;
       const nearbyLocalCount = filteredTables.filter((tbl) => {
         const c = getPlaceCoords(tbl.city, tbl.area, tbl.coords);
-        return haversineKm(userCoords, c) <= 10;
+        return haversineKm(safeUserCoords, c) <= activeRadius;
       }).length;
 
       if (nearbyLocalCount < 5) {
@@ -282,8 +361,8 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
           setDataSaverNearPrompt(true);
         } else {
           setDataSaverNearPrompt(false);
-          placesSearch.searchNear(userCoords, {
-            radiusKm: 10,
+          placesSearch.searchNear(safeUserCoords, {
+            radiusKm: activeRadius,
             categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
             areaLabel: 'your area',
             requirePrivacyConsent: true,
@@ -292,7 +371,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearMeRequested, geoStatus, userCoords, dataSaver]);
+  }, [nearMeRequested, geoStatus, safeUserCoords, dataSaver, radiusKm]);
 
   const hasFilters =
     Boolean(searchQuery.trim()) ||
@@ -302,13 +381,50 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     selectedKids !== 'all' ||
     selectedTier !== 'all' ||
     onlyOfficialContact ||
-    nearMeRequested;
+    nearMeRequested ||
+    rawRadius !== null;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    searchQuery,
+    selectedCity,
+    selectedCategory,
+    selectedDate,
+    selectedKids,
+    selectedTier,
+    onlyOfficialContact,
+    nearMeRequested,
+    radiusKm,
+    preferredArea,
+    viewMode,
+  ]);
+
+  const activeTotalTables = isGroupedByDistance ? nearYouTables.length : filteredTables.length;
+  const maxPage = Math.max(1, Math.ceil(activeTotalTables / TABLES_PAGE_SIZE));
+  const safePage = Math.min(currentPage, maxPage);
+  const pageStart = (safePage - 1) * TABLES_PAGE_SIZE;
+  const pagedNearYouTables = useMemo(
+    () => nearYouTables.slice(pageStart, pageStart + TABLES_PAGE_SIZE),
+    [nearYouTables, pageStart],
+  );
+  const pagedFilteredTables = useMemo(
+    () => filteredTables.slice(pageStart, pageStart + TABLES_PAGE_SIZE),
+    [filteredTables, pageStart],
+  );
+
+  const handlePageChange = (nextPage: number) => {
+    setCurrentPage(nextPage);
+    document.getElementById('open-tables-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const resetFilters = () => {
     setSearchParams({}, { replace: true });
     setNearMeRequested(false);
     setDataSaverNearPrompt(false);
     setFocusedMapPlace(null);
+    setShowElsewhere(false);
+    setCurrentPage(1);
     placesSearch.reset();
   };
 
@@ -321,7 +437,8 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     if (trimmed.length < 3) return;
     const areaHint = selectedCity !== 'all' ? selectedCity : 'Kenya';
     placesSearch.searchText(trimmed, {
-      near: userCoords ?? undefined,
+      near: referenceCoords ?? undefined,
+      radiusKm: radiusKm ?? undefined,
       categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
       areaLabel: areaHint,
     });
@@ -385,7 +502,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               filterCounts={filterCounts}
               nearMeActive={nearMeRequested}
               geoStatus={geoStatus}
+              radiusKm={radiusKm}
+              preferredArea={preferredArea}
               onToggleNearMe={onRequestLocation ? handleToggleNearMe : undefined}
+              onChangeRadius={(nextRadius) => updateFilterParams({ radius: nextRadius })}
+              onChangePreferredArea={handleChangePreferredArea}
               onChangeSearch={(q) => updateFilterParams({ q })}
               onSubmitSearch={() => {
                 if (filteredTables.length === 0 && searchQuery.trim().length >= 3) {
@@ -403,17 +524,19 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
             />
           </section>
 
-          <section className="flex flex-col gap-gutter-lg">
+          <section id="open-tables-results" className="flex flex-col gap-gutter-lg scroll-mt-16">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
               <div className="flex items-center gap-3">
                 <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-                  Showing {filteredTables.length} {filteredTables.length === 1 ? 'place' : 'places'} to visit
+                  {isGroupedByDistance
+                    ? `Showing ${nearYouTables.length} ${nearYouTables.length === 1 ? 'place' : 'places'} near you${elsewhereTables.length > 0 ? ` · ${elsewhereTables.length} elsewhere in Kenya` : ''}`
+                    : `Showing ${filteredTables.length} ${filteredTables.length === 1 ? 'place' : 'places'} to visit`}
                 </p>
                 {hasFilters && (
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-md text-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer"
                   >
                     <span className="font-label text-label-lg" data-design-text-token="label-lg">
                       Clear filters
@@ -431,7 +554,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   type="button"
                   aria-pressed={viewMode === 'list'}
                   onClick={() => setViewMode('list')}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-md transition-colors cursor-pointer ${
                     viewMode === 'list'
                       ? 'bg-light-primary text-light-on-primary'
                       : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -444,7 +567,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   type="button"
                   aria-pressed={viewMode === 'map'}
                   onClick={() => setViewMode('map')}
-                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-md transition-colors cursor-pointer ${
                     viewMode === 'map'
                       ? 'bg-light-primary text-light-on-primary'
                       : 'text-light-on-surface-variant hover:text-light-on-surface'
@@ -458,42 +581,148 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
 
             {filteredTables.length > 0 ? (
               viewMode === 'map' ? (
-                <OpenTablesMap
-                  tables={filteredTables}
-                  joinedTableIds={joinedTableIds}
-                  waitlistTableIds={waitlistTableIds}
-                  onSelectPlace={handleOpenPlace}
-                  onToggleJoinTable={onToggleJoinTable}
-                  onToggleWaitlistTable={onToggleWaitlistTable}
-                  mapPlaces={placesSearch.results}
-                  savedPlaces={savedPlaces}
-                  focusedPlace={focusedMapPlace}
-                  isSearchingArea={placesSearch.state === 'loading'}
-                  onSearchArea={(center, radiusKm) =>
-                    placesSearch.searchNear(center, {
-                      radiusKm,
-                      categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-                      areaLabel: 'this map area',
-                    })
+                <Suspense
+                  fallback={
+                    <div className="min-h-[420px] rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center font-body text-body-md text-light-on-surface-variant">
+                      Loading Kenya map...
+                    </div>
                   }
-                  onHostAtPlace={handleHostAtPlace}
-                  onToggleSavePlace={onToggleSavePlace}
-                />
+                >
+                  <OpenTablesMap
+                    tables={filteredTables}
+                    joinedTableIds={joinedTableIds}
+                    waitlistTableIds={waitlistTableIds}
+                    onSelectPlace={handleOpenPlace}
+                    onToggleJoinTable={onToggleJoinTable}
+                    onToggleWaitlistTable={onToggleWaitlistTable}
+                    mapPlaces={placesSearch.results}
+                    savedPlaces={savedPlaces}
+                    focusedPlace={focusedMapPlace}
+                    isSearchingArea={placesSearch.state === 'loading'}
+                    onSearchArea={(center, searchRadiusKm) =>
+                      placesSearch.searchNear(center, {
+                        radiusKm: searchRadiusKm,
+                        categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
+                        areaLabel: 'this map area',
+                      })
+                    }
+                    onHostAtPlace={handleHostAtPlace}
+                    onToggleSavePlace={onToggleSavePlace}
+                  />
+                </Suspense>
+              ) : isGroupedByDistance ? (
+                <div className="flex flex-col gap-8">
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-title text-title-lg text-light-on-surface">
+                        Near you {radiusKm !== null ? `(within ${radiusKm} km)` : ''}
+                      </h2>
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                        {nearYouTables.length} {nearYouTables.length === 1 ? 'place' : 'places'}
+                      </span>
+                    </div>
+
+                    {nearYouTables.length > 0 ? (
+                      <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                          {pagedNearYouTables.map((place) => (
+                            <OpenTableCard
+                              key={place.id}
+                              place={place}
+                              isJoined={joinedTableIds.includes(place.id)}
+                              isWaitlisted={waitlistTableIds.includes(place.id)}
+                              isFavorite={favoriteTableIds.includes(place.id)}
+                              onOpenPlace={handleOpenPlace}
+                              onToggleJoinTable={onToggleJoinTable}
+                              onToggleWaitlistTable={onToggleWaitlistTable}
+                              onToggleFavoriteTable={onToggleFavoriteTable}
+                            />
+                          ))}
+                        </div>
+                        <PaginationControls
+                          currentPage={safePage}
+                          totalItems={nearYouTables.length}
+                          pageSize={TABLES_PAGE_SIZE}
+                          itemLabel="places"
+                          onPageChange={handlePageChange}
+                        />
+                      </>
+                    ) : (
+                      <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+                        <p className="font-body text-body-md text-light-on-surface-variant">
+                          No places match within {radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your chosen area.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => updateFilterParams({ radius: null })}
+                          className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container cursor-pointer"
+                        >
+                          Show any distance
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {elsewhereTables.length > 0 && (
+                    <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-4">
+                      <button
+                        type="button"
+                        aria-expanded={showElsewhere}
+                        onClick={() => setShowElsewhere((prev) => !prev)}
+                        className="self-start inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface font-label text-label-lg cursor-pointer"
+                      >
+                        {showElsewhere ? (
+                          <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        )}
+                        <span>Elsewhere in Kenya ({elsewhereTables.length})</span>
+                      </button>
+
+                      {showElsewhere && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                          {elsewhereTables.map((place) => (
+                            <OpenTableCard
+                              key={place.id}
+                              place={place}
+                              isJoined={joinedTableIds.includes(place.id)}
+                              isWaitlisted={waitlistTableIds.includes(place.id)}
+                              isFavorite={favoriteTableIds.includes(place.id)}
+                              onOpenPlace={handleOpenPlace}
+                              onToggleJoinTable={onToggleJoinTable}
+                              onToggleWaitlistTable={onToggleWaitlistTable}
+                              onToggleFavoriteTable={onToggleFavoriteTable}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                  {filteredTables.map((place) => (
-                    <OpenTableCard
-                      key={place.id}
-                      place={place}
-                      isJoined={joinedTableIds.includes(place.id)}
-                      isWaitlisted={waitlistTableIds.includes(place.id)}
-                      isFavorite={favoriteTableIds.includes(place.id)}
-                      onOpenPlace={handleOpenPlace}
-                      onToggleJoinTable={onToggleJoinTable}
-                      onToggleWaitlistTable={onToggleWaitlistTable}
-                      onToggleFavoriteTable={onToggleFavoriteTable}
-                    />
-                  ))}
+                <div className="flex flex-col gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                    {pagedFilteredTables.map((place) => (
+                      <OpenTableCard
+                        key={place.id}
+                        place={place}
+                        isJoined={joinedTableIds.includes(place.id)}
+                        isWaitlisted={waitlistTableIds.includes(place.id)}
+                        isFavorite={favoriteTableIds.includes(place.id)}
+                        onOpenPlace={handleOpenPlace}
+                        onToggleJoinTable={onToggleJoinTable}
+                        onToggleWaitlistTable={onToggleWaitlistTable}
+                        onToggleFavoriteTable={onToggleFavoriteTable}
+                      />
+                    ))}
+                  </div>
+                  <PaginationControls
+                    currentPage={safePage}
+                    totalItems={filteredTables.length}
+                    pageSize={TABLES_PAGE_SIZE}
+                    itemLabel="places"
+                    onPageChange={handlePageChange}
+                  />
                 </div>
               )
             ) : (
@@ -510,7 +739,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="font-label text-label-lg" data-design-text-token="label-lg">
                     Reset filters
@@ -519,7 +748,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               </div>
             )}
 
-            {dataSaverNearPrompt && userCoords && (
+            {dataSaverNearPrompt && safeUserCoords && (
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="font-body text-body-md text-light-on-surface">
                   {t('places.dataSaverTapHint')}
@@ -528,14 +757,14 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   type="button"
                   onClick={() => {
                     setDataSaverNearPrompt(false);
-                    placesSearch.searchNear(userCoords, {
-                      radiusKm: 10,
+                    placesSearch.searchNear(safeUserCoords, {
+                      radiusKm: radiusKm ?? 10,
                       categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
                       areaLabel: 'your area',
                       requirePrivacyConsent: true,
                     });
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer shrink-0"
+                  className="min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer shrink-0"
                 >
                   {t('places.nearYouHeading')}
                 </button>

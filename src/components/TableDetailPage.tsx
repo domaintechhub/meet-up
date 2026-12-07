@@ -4,6 +4,8 @@ import {
   Armchair,
   ArrowLeft,
   ArrowRight,
+  BellPlus,
+  BellRing,
   Calendar,
   CalendarCheck,
   CalendarPlus,
@@ -23,13 +25,19 @@ import {
   ShieldCheck,
   Star,
   User,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
+import { useFollowupData } from '../hooks/useFollowupData';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
+import { useRetentionData } from '../hooks/useRetention';
 import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import { computeTrustSummary } from '../lib/followupService';
+import { buildInviteUrl, createInvite } from '../lib/invitesService';
 import {
   computeNeighborDistanceKm,
   formatDistanceKm,
@@ -38,6 +46,7 @@ import {
 } from '../lib/geo';
 import { formatKesFee } from '../lib/i18n';
 import { downloadCalendarIcs } from '../lib/ics';
+import { formatHoldTimeRemaining, isFollowingTarget } from '../lib/retentionService';
 import {
   formatContactMethodDetail,
   formatDomainLabel,
@@ -53,6 +62,7 @@ import { MeetSafelyCard } from './MeetSafelyCard';
 import { Modal } from './Modal';
 import { SafeImage } from './SafeImage';
 import { ShareButton } from './ShareButton';
+import { TrustAndReviewsSection } from './TrustAndReviewsSection';
 
 interface TableDetailPageProps {
   tables: OpenTable[];
@@ -66,7 +76,7 @@ interface TableDetailPageProps {
   onToggleJoinTable: (tableId: string) => void;
   onToggleWaitlistTable: (tableId: string) => void;
   onToggleFavoriteTable: (tableId: string) => void;
-  onNotify: (message: string, variant?: 'success' | 'info') => void;
+  onNotify: (message: string, variant?: 'success' | 'info' | 'error') => void;
 }
 
 type DetailTab = 'expect' | 'kids' | 'contact' | 'nearby';
@@ -105,13 +115,43 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { locale } = usePreferences();
+  const t = useT();
+  const auth = useOptionalAuth();
+  const { followups, reviews } = useFollowupData();
+  const {
+    follows,
+    waitlistHolds,
+    toggleFollowTarget,
+    claimHold,
+    declineHold,
+  } = useRetentionData(auth?.user?.id);
 
   const [activeTab, setActiveTab] = useState<DetailTab>('expect');
   const [heroIdx, setHeroIdx] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [invitingFriend, setInvitingFriend] = useState(false);
+  const [tableInviteUrl, setTableInviteUrl] = useState<string | null>(null);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [holdBusy, setHoldBusy] = useState(false);
 
   const place = useMemo(() => tables.find((t) => t.id === id), [tables, id]);
+  const isFollowingHost = place ? isFollowingTarget(follows, 'host', place.hostName) : false;
+  const activeHold = place ? waitlistHolds.find((h) => h.tableId === place.id) ?? null : null;
+  const trustSummary = useMemo(
+    () =>
+      place
+        ? computeTrustSummary('table', place.id, reviews, followups)
+        : { metCount: 0, reviewCount: 0, avgRating: null },
+    [place, reviews, followups],
+  );
+  const tableReviews = useMemo(
+    () =>
+      place
+        ? reviews.filter((r) => !r.isHidden && r.targetType === 'table' && r.targetId === place.id)
+        : [],
+    [place, reviews],
+  );
 
   useEffect(() => {
     setActiveTab('expect');
@@ -160,7 +200,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
         return {
           person,
           distanceKm: distKm,
-          distanceLabel: formatDistanceKm(distKm),
+          distanceLabel: formatDistanceKm(distKm, person.neighborhood),
           liveStatusLabel,
           liveFreeToday,
           liveNextTime,
@@ -212,7 +252,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
       return {
         table,
         distanceKm: item.distanceKm,
-        distanceLabel: formatDistanceKm(item.distanceKm),
+        distanceLabel: formatDistanceKm(item.distanceKm, table.city),
         goingCount,
         spotsLeft: Math.max(0, cap - goingCount),
       };
@@ -429,6 +469,73 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
       {/* Main Overlapping Content Card */}
       <div className="relative z-20 max-w-[1280px] mx-auto px-4 md:px-page-margin -mt-8 sm:-mt-12 pb-6">
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl shadow-[0_14px_44px_rgba(20,26,21,0.08)] p-5 sm:p-7 lg:p-8 flex flex-col gap-6">
+          {activeHold && !isJoined && (
+            <div
+              role="status"
+              className="rounded-xl border border-[#2E7D32] bg-[#F2F7EE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <Clock className="w-5 h-5 text-[#1B4D26] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="font-title text-title-sm text-[#172119]">
+                    {t('retention.waitlistHoldTitle')} ·{' '}
+                    <span className="font-mono text-mono-sm text-[#1B4D26]">
+                      {formatHoldTimeRemaining(activeHold.holdExpiresAtIso, nowTick)}
+                    </span>
+                  </p>
+                  <p className="font-body text-body-sm text-[#4D594F]">
+                    A seat opened up at {place.placeName}. Confirm within 12 hours or pass it to the next neighbor.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={holdBusy}
+                  onClick={async () => {
+                    if (holdBusy) return;
+                    setHoldBusy(true);
+                    try {
+                      await claimHold(place.id);
+                      onNotify(`Seat claimed at ${place.placeName}!`, 'success');
+                    } catch (err) {
+                      onNotify(
+                        err instanceof Error ? err.message : 'Could not claim your waitlist seat.',
+                        'error',
+                      );
+                    } finally {
+                      setHoldBusy(false);
+                    }
+                  }}
+                  className="min-h-[40px] px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] disabled:opacity-60 font-label text-label-md cursor-pointer"
+                >
+                  {t('retention.waitlistHoldClaim')}
+                </button>
+                <button
+                  type="button"
+                  disabled={holdBusy}
+                  onClick={async () => {
+                    if (holdBusy) return;
+                    setHoldBusy(true);
+                    try {
+                      await declineHold(place.id);
+                      onNotify(`Passed your seat hold at ${place.placeName} to the waitlist.`, 'info');
+                    } catch (err) {
+                      onNotify(
+                        err instanceof Error ? err.message : 'Could not release your seat hold.',
+                        'error',
+                      );
+                    } finally {
+                      setHoldBusy(false);
+                    }
+                  }}
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-white hover:bg-light-surface-container-low disabled:opacity-60 font-label text-label-md text-light-on-surface cursor-pointer"
+                >
+                  {t('retention.waitlistHoldPass')}
+                </button>
+              </div>
+            </div>
+          )}
           {/* Top Breadcrumb, Title, and Action Pills */}
           <div className="flex flex-col gap-3">
             <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
@@ -474,6 +581,46 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                       : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                   </span>
                 </span>
+
+                <button
+                  type="button"
+                  aria-pressed={isFollowingHost}
+                  disabled={followBusy}
+                  onClick={async () => {
+                    if (followBusy) return;
+                    setFollowBusy(true);
+                    try {
+                      const res = await toggleFollowTarget('host', place.hostName);
+                      onNotify(
+                        res.following
+                          ? `Following ${place.hostName} for upcoming tables.`
+                          : `Unfollowed ${place.hostName}.`,
+                        res.following ? 'success' : 'info',
+                      );
+                    } catch (err) {
+                      onNotify(
+                        err instanceof Error ? err.message : 'Could not update follow status.',
+                        'error',
+                      );
+                    } finally {
+                      setFollowBusy(false);
+                    }
+                  }}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer disabled:opacity-60 ${
+                    isFollowingHost
+                      ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                      : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  {isFollowingHost ? (
+                    <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isFollowingHost ? t('retention.followingHost') : t('retention.followHost')}
+                  </span>
+                </button>
 
                 <button
                   type="button"
@@ -529,25 +676,86 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 )}
 
                 {isJoined && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadCalendarIcs({
-                        id: place.id,
-                        title: `${place.title} at ${place.placeName}`,
-                        location: place.address,
-                        description: `${place.description} Hosted by ${place.hostName}.`,
-                        startIso: place.scheduleIso,
-                        durationMinutes: 90,
-                      })
-                    }
-                    className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
-                  >
-                    <CalendarPlus className="w-4 h-4 text-[#2E7D32]" aria-hidden="true" />
-                    <span>Add to calendar</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCalendarIcs({
+                          id: place.id,
+                          title: `${place.title} at ${place.placeName}`,
+                          location: place.address,
+                          description: `${place.description} Hosted by ${place.hostName}.`,
+                          startIso: place.scheduleIso,
+                          durationMinutes: 90,
+                        })
+                      }
+                      className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors font-label text-label-md cursor-pointer"
+                    >
+                      <CalendarPlus className="w-4 h-4 text-[#2E7D32]" aria-hidden="true" />
+                      <span>Add to calendar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={invitingFriend}
+                      onClick={async () => {
+                        if (invitingFriend) return;
+                        setInvitingFriend(true);
+                        try {
+                          const creatorName =
+                            (typeof auth?.user?.user_metadata?.full_name === 'string' &&
+                              auth.user.user_metadata.full_name) ||
+                            auth?.user?.email?.split('@')[0] ||
+                            'A ThirdPlace neighbor';
+                          const created = await createInvite({
+                            creatorUserId: auth?.user?.id,
+                            creatorName,
+                            tableId: place.id,
+                            tableTitle: place.placeName,
+                          });
+                          const url = buildInviteUrl(created.code);
+                          setTableInviteUrl(url);
+                          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                            await navigator.clipboard.writeText(url).catch(() => {});
+                          }
+                          onNotify(
+                            `Invite link copied! Share it so friends can join you at ${place.placeName}.`,
+                            'success',
+                          );
+                        } catch (err) {
+                          onNotify(
+                            err instanceof Error ? err.message : 'Could not create invite link.',
+                            'error',
+                          );
+                        } finally {
+                          setInvitingFriend(false);
+                        }
+                      }}
+                      className="min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#E4EFDC] text-[#1B4D26] border border-[#C6DAB6] hover:bg-[#D7E8CA] disabled:opacity-60 transition-colors font-label text-label-md cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{invitingFriend ? 'Creating invite...' : 'Invite a friend'}</span>
+                    </button>
+                  </>
                 )}
               </div>
+              {isJoined && tableInviteUrl && (
+                <div className="mt-2 rounded-xl bg-[#F2F7EE] border border-[#C6DAB6] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[12px] text-[#1B4D26] truncate max-w-full">
+                    {tableInviteUrl}
+                  </span>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      `Come join me at ${place.placeName} (${place.schedule}) on ThirdPlace Kenya: ${tableInviteUrl}`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-label text-label-sm text-[#1B4D26] underline underline-offset-4 shrink-0"
+                  >
+                    Share on WhatsApp
+                  </a>
+                </div>
+              )}
             </div>
 
             <p className="font-body text-[15px] leading-[1.6] text-light-on-surface-variant max-w-4xl text-pretty">
@@ -825,6 +1033,13 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                   </div>
 
                   <MeetSafelyCard />
+
+                  <TrustAndReviewsSection
+                    targetLabel={place.placeName}
+                    summary={trustSummary}
+                    reviews={tableReviews}
+                    onNotify={onNotify}
+                  />
 
                   {nearbyNeighbors.length > 0 && (
                     <div className="pt-2 flex flex-col gap-3">

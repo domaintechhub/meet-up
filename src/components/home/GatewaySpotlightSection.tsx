@@ -108,7 +108,7 @@ export const GatewaySpotlightSection: React.FC<GatewaySpotlightSectionProps> = (
               <button
                 type="button"
                 onClick={() => onNavigateBrowse(activeBanner.neighborhood)}
-                className="mt-1 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low transition-colors w-fit cursor-pointer"
+                className="mt-1 min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low transition-colors w-fit cursor-pointer"
               >
                 <span className="font-label text-label-md">{activeBanner.actionLabel}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -122,7 +122,7 @@ export const GatewaySpotlightSection: React.FC<GatewaySpotlightSectionProps> = (
                   setActiveBannerIdx((prev) => (prev - 1 + SPOTLIGHT_BANNERS.length) % SPOTLIGHT_BANNERS.length)
                 }
                 aria-label="Previous spotlight spot"
-                className="w-10 h-10 rounded-full bg-white/95 hover:bg-white text-[#231917] flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] flex items-center justify-center shadow-md cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -130,7 +130,7 @@ export const GatewaySpotlightSection: React.FC<GatewaySpotlightSectionProps> = (
                 type="button"
                 onClick={() => setActiveBannerIdx((prev) => (prev + 1) % SPOTLIGHT_BANNERS.length)}
                 aria-label="Next spotlight spot"
-                className="w-10 h-10 rounded-full bg-white/95 hover:bg-white text-[#231917] flex items-center justify-center shadow-md cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] flex items-center justify-center shadow-md cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -159,7 +159,7 @@ export const GatewaySpotlightSection: React.FC<GatewaySpotlightSectionProps> = (
             <button
               type="button"
               onClick={() => onNavigateBrowse()}
-              className="inline-flex items-center px-3 py-1.5 rounded-full font-label text-label-md text-light-primary cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center px-3 py-2 rounded-full font-label text-label-md text-light-primary cursor-pointer whitespace-nowrap"
             >
               <span>All neighborhoods</span>
             </button>

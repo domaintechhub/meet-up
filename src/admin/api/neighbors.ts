@@ -14,10 +14,11 @@ import type {
 } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   generateAdminId,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   sanitizePostgrestSearch,
   writeAuditLog,
 } from './client';
@@ -90,8 +91,11 @@ async function upsertNeighborContact(
 export async function listNeighbors(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminNeighbor>> {
-  if (!supabase) return previewListNeighbors(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListNeighbors(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -142,8 +146,11 @@ export async function listNeighbors(
 }
 
 export async function createNeighborAdmin(input: AdminNeighborFormInput): Promise<AdminNeighbor> {
-  if (!supabase) return previewCreateNeighbor(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateNeighbor(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = await getAuthenticatedUserIdOrThrow();
   const id = input.id?.trim() || generateAdminId('neighbor');
   const rowPayload = mapAdminNeighborToDbInsert(input, id, userId);
@@ -179,8 +186,11 @@ export async function updateNeighborAdmin(
   id: string,
   input: AdminNeighborFormInput,
 ): Promise<AdminNeighbor> {
-  if (!supabase) return previewUpdateNeighbor(id, input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewUpdateNeighbor(id, input);
+  }
+  const client = await requireAdminOrThrow();
   const updatePayload = mapAdminNeighborToDbUpdate(input);
 
   const { data, error } = await client
@@ -216,8 +226,11 @@ export async function toggleNeighborStatusAdmin(
   id: string,
   nextStatus: NeighborStatus,
 ): Promise<AdminNeighbor> {
-  if (!supabase) return previewToggleNeighborStatus(id, nextStatus);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewToggleNeighborStatus(id, nextStatus);
+  }
+  const client = await requireAdminOrThrow();
   const { data, error } = await client
     .from('neighbors')
     .update({ status: nextStatus })
@@ -232,7 +245,7 @@ export async function toggleNeighborStatusAdmin(
   const contactsMap = await fetchContactsByNeighborIds([id]);
 
   await writeAuditLog({
-    action: 'update',
+    action: nextStatus === 'paused' ? 'suspend' : 'update',
     tableName: 'neighbors',
     rowId: id,
     details: { status: nextStatus },
@@ -247,10 +260,11 @@ export async function bulkUpdateNeighborStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewBulkNeighborStatus(ids, status);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('neighbors').update({ status }).in('id', ids);
 
   if (error) {
@@ -258,7 +272,7 @@ export async function bulkUpdateNeighborStatus(
   }
 
   await writeAuditLog({
-    action: 'bulk_update',
+    action: status === 'paused' ? 'suspend' : 'bulk_update',
     tableName: 'neighbors',
     rowId: ids.join(','),
     details: { status, count: ids.length },
@@ -268,10 +282,11 @@ export async function bulkUpdateNeighborStatus(
 export async function deleteNeighborsAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteNeighbors(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('neighbors').delete().in('id', ids);
 
   if (error) {
@@ -287,8 +302,11 @@ export async function deleteNeighborsAdmin(ids: string[]): Promise<void> {
 }
 
 export async function uploadAdminAvatar(blob: Blob, folder = 'admin'): Promise<string> {
-  if (!supabase) return (await previewUploadMedia(blob, folder)).publicUrl;
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return (await previewUploadMedia(blob, folder)).publicUrl;
+  }
+  const client = await requireAdminOrThrow();
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
   const filePath = `${folder}/${generateAdminId('avatar')}.${ext}`;
 

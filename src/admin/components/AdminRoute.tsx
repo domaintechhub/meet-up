@@ -1,12 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader2, LogOut, ShieldAlert } from 'lucide-react';
+import { isDemoMode } from '../../lib/appMode';
 import {
   type AdminSessionStatus,
   fetchAdminSessionStatus,
   signOutAdmin,
   subscribeAdminAuthState,
 } from '../api/auth';
+
+export function isAdminPreviewAllowed(isDevEnv = import.meta.env.DEV, demoMode = isDemoMode): boolean {
+  return Boolean(isDevEnv && demoMode);
+}
 
 interface AdminAuthContextValue {
   userId: string;
@@ -106,6 +111,33 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ onNotify, children }) =>
   }
 
   if (!status || !status.configured) {
+    if (!isAdminPreviewAllowed()) {
+      return (
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-h-screen bg-light-surface flex flex-col items-center justify-center p-6 text-center gap-4 focus:outline-none"
+        >
+          <div className="w-12 h-12 rounded-xl bg-light-surface-container text-light-on-surface-variant flex items-center justify-center">
+            <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            Not available
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+            This area is not available right now.
+          </p>
+          <Link
+            to="/"
+            className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Back to public site</span>
+          </Link>
+        </main>
+      );
+    }
+
     return (
       <AdminAuthContext.Provider
         value={{

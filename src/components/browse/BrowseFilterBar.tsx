@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Clock, LocateFixed, Search } from 'lucide-react';
+import { Clock, LocateFixed, MapPin, Search } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { KENYA_NEIGHBORHOODS } from '../../data/neighbors';
 import { GeolocationStatus } from '../../hooks/useGeolocation';
+import { KENYA_AREA_CENTERS, RADIUS_OPTIONS } from '../../lib/geo';
 
 export type BrowseSortOption = 'soonest' | 'nearest' | 'newest';
 
@@ -26,11 +27,15 @@ interface BrowseFilterBarProps {
   selectedTopics: string[];
   freeTodayOnly: boolean;
   sortBy: BrowseSortOption;
+  radiusKm: number | null;
+  preferredArea: string | null;
   geoStatus: GeolocationStatus;
   geoError: string | null;
   onChangeSearch: (q: string) => void;
   onChangeNeighborhood: (neighborhood: string) => void;
   onChangeSort: (sort: BrowseSortOption) => void;
+  onChangeRadius: (radiusKm: number | null) => void;
+  onChangePreferredArea: (area: string | null) => void;
   onToggleFreeToday: () => void;
   onToggleTopic: (topicId: string) => void;
   onRequestLocation: () => void;
@@ -43,11 +48,15 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
   selectedTopics,
   freeTodayOnly,
   sortBy,
+  radiusKm,
+  preferredArea,
   geoStatus,
   geoError,
   onChangeSearch,
   onChangeNeighborhood,
   onChangeSort,
+  onChangeRadius,
+  onChangePreferredArea,
   onToggleFreeToday,
   onToggleTopic,
   onRequestLocation,
@@ -55,11 +64,12 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
 }) => {
   const t = useT();
   const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+  const hasReferenceLocation = geoStatus === 'granted' || Boolean(preferredArea);
 
   return (
     <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
-        <div className="md:col-span-6">
+        <div className="md:col-span-5">
           <label
             data-component-id="input-field-icon"
             data-component-type="input-field"
@@ -104,7 +114,29 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
           </select>
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-2">
+          <label className="sr-only" htmlFor="radius-select">
+            Distance radius
+          </label>
+          <select
+            id="radius-select"
+            aria-label="Distance radius"
+            value={radiusKm === null ? 'any' : String(radiusKm)}
+            onChange={(e) => {
+              const val = e.target.value;
+              onChangeRadius(val === 'any' ? null : Number(val));
+            }}
+            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
+          >
+            {RADIUS_OPTIONS.map((opt) => (
+              <option key={opt.label} value={opt.value === null ? 'any' : String(opt.value)}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-2">
           <label className="sr-only" htmlFor="sort-select">
             Sort neighbors
           </label>
@@ -138,7 +170,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                   data-component-id={isSelected ? 'chip-filter-selected' : 'chip-action'}
                   data-component-type="chip"
                   data-component-variant="filter"
-                  className={`topic-chip inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-full border transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] ${
+                  className={`topic-chip inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full border transition-[color,background-color,border-color] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] ${
                     isSelected
                       ? 'bg-[var(--color-accent)] text-white border-[var(--color-accent)]'
                       : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-[var(--color-accent-border)] hover:bg-[var(--color-accent-soft)]'
@@ -208,6 +240,56 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
         </div>
       </div>
 
+      {/* Location / Fallback City Bar */}
+      <div className="pt-2.5 border-t border-light-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
+        {geoStatus === 'granted' ? (
+          <div className="flex flex-wrap items-center gap-2 text-light-on-surface-variant font-body text-body-sm">
+            <MapPin className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+            <span>
+              Using your browser area (rounded to ~100 m, never saved).
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            <label
+              htmlFor="preferred-area-select"
+              className="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant"
+            >
+              <MapPin className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+              <span>Your city or area for distances:</span>
+            </label>
+            <select
+              id="preferred-area-select"
+              value={preferredArea ?? ''}
+              onChange={(e) => onChangePreferredArea(e.target.value || null)}
+              className="min-h-[44px] px-3 py-2 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-sm"
+            >
+              <option value="">Not set (browse all Kenya)</option>
+              {KENYA_AREA_CENTERS.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.label}
+                </option>
+              ))}
+            </select>
+            {preferredArea && (
+              <button
+                type="button"
+                onClick={() => onChangePreferredArea(null)}
+                className="min-h-[44px] px-2.5 inline-flex items-center font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface underline underline-offset-2 cursor-pointer"
+              >
+                Clear area
+              </button>
+            )}
+          </div>
+        )}
+
+        {!hasReferenceLocation && (sortBy === 'nearest' || radiusKm !== null) && (
+          <p className="font-body text-body-sm text-light-primary">
+            Pick your city/area or share location to measure distances.
+          </p>
+        )}
+      </div>
+
       {showLocationPrompt && geoStatus !== 'granted' && (
         <div
           role="region"
@@ -215,13 +297,13 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
           className="rounded-lg bg-light-surface-container-lowest border border-light-outline-variant p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Share your browser location to compute distances from where you are now. Your coordinates stay in your browser and are never saved.
+            Share your browser location to compute distances from where you are now. Coordinates are rounded to ~100 m in memory and never saved.
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowLocationPrompt(false)}
-              className="min-h-[40px] px-3 py-1.5 rounded-md border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-md border border-light-outline-variant text-light-on-surface font-label text-label-md cursor-pointer"
             >
               Not now
             </button>
@@ -231,7 +313,7 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                 setShowLocationPrompt(false);
                 onRequestLocation();
               }}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-md bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-label text-label-md cursor-pointer transition-colors duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none"
+              className="min-h-[44px] px-4 py-2 rounded-md bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white font-label text-label-md cursor-pointer transition-colors duration-[var(--theme-transition-duration,250ms)] motion-reduce:transition-none"
             >
               Use my location
             </button>

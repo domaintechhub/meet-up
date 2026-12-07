@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { roundCoordsTo001 } from '../lib/geo';
 import { Coordinates } from '../types';
 
 export type GeolocationStatus = 'idle' | 'loading' | 'granted' | 'denied' | 'unsupported' | 'error';
@@ -20,20 +21,26 @@ export function useGeolocation() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+        setCoords(
+          roundCoordsTo001({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          }),
+        );
         setStatus('granted');
         setErrorMessage(null);
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
           setStatus('denied');
-          setErrorMessage('Location permission was declined. Showing distances from central Kilimani.');
+          setErrorMessage(
+            'Location permission was declined. Pick your city or neighborhood below to see distances.',
+          );
         } else if (err.code === err.TIMEOUT) {
           setStatus('error');
-          setErrorMessage('Could not determine your location in time. Try again or pick a neighborhood.');
+          setErrorMessage(
+            'Could not determine your location in time. Try again or pick your city or neighborhood.',
+          );
         } else {
           setStatus('error');
           setErrorMessage('Could not read your device location right now.');

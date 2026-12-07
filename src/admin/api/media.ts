@@ -1,9 +1,10 @@
 import type { AdminMediaFile } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   generateAdminId,
-  requireSupabase,
+  requireAdminOrThrow,
   writeAuditLog,
 } from './client';
 import { previewDeleteMedia, previewListMedia, previewUploadMedia } from './previewStore';
@@ -22,8 +23,11 @@ interface StorageListItem {
 const MAX_RECURSIVE_FOLDERS = 250;
 
 export async function listAvatarsMedia(): Promise<AdminMediaFile[]> {
-  if (!supabase) return previewListMedia();
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListMedia();
+  }
+  const client = await requireAdminOrThrow();
 
   const [neighborsRes, tablesRes, requestsRes] = await Promise.all([
     client.from('neighbors').select('id, name, avatar_url'),
@@ -113,8 +117,11 @@ export async function listAvatarsMedia(): Promise<AdminMediaFile[]> {
 }
 
 export async function uploadMediaFile(blob: Blob, folder = 'admin'): Promise<AdminMediaFile> {
-  if (!supabase) return previewUploadMedia(blob, folder);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewUploadMedia(blob, folder);
+  }
+  const client = await requireAdminOrThrow();
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'admin';
   const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
   const fileName = `${generateAdminId('media')}.${ext}`;
@@ -158,10 +165,11 @@ export async function uploadMediaFile(blob: Blob, folder = 'admin'): Promise<Adm
 export async function deleteMediaFiles(paths: string[]): Promise<void> {
   if (paths.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteMedia(paths);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.storage.from('avatars').remove(paths);
 
   if (error) {

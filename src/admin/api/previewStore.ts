@@ -31,6 +31,11 @@ import {
   writeStoredOpenTables,
   writeWaitlistTableIds,
 } from '../../lib/dataService';
+import {
+  getLocalFollows,
+  getLocalNotifications,
+  getLocalWaitlistHolds,
+} from '../../lib/retentionService';
 import type {
   MeetupRequest,
   MeetupRequestStatus,
@@ -56,6 +61,7 @@ import type {
   AdminOpenTable,
   AdminOpenTableFormInput,
   AdminQueryParams,
+  AdminRetentionMetrics,
   AdminSafetyReport,
   AdminSafetyReportFormInput,
   AdminTableRsvp,
@@ -466,6 +472,29 @@ export function previewPendingReports(): AdminSafetyReport[] {
     .map((r) => toAdminReport(r, metaMap));
 }
 
+export function previewRetentionMetrics(): AdminRetentionMetrics {
+  const notifications = getLocalNotifications();
+  const follows = getLocalFollows();
+  const activeHolds = getLocalWaitlistHolds();
+  const waitlistCount = getWaitlistTableIds().length;
+  const promotedCount = notifications.filter((n) => n.kind === 'waitlist_promoted').length;
+  return {
+    d7EligibleUsers: 0,
+    d7ReturnedUsers: 0,
+    d7RetentionPct: 0,
+    d30EligibleUsers: 0,
+    d30ReturnedUsers: 0,
+    d30RetentionPct: 0,
+    waitlistTotalCount: waitlistCount,
+    waitlistPromotedCount: promotedCount,
+    waitlistActiveHoldsCount: activeHolds.length,
+    notificationsTotal: notifications.length,
+    notificationsUnread: notifications.filter((n) => !n.readAtIso).length,
+    followsTotal: follows.length,
+    uniqueFollowers: follows.length > 0 ? 1 : 0,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Neighbors
 // ---------------------------------------------------------------------------
@@ -503,6 +532,16 @@ export function previewListNeighbors(params: AdminQueryParams): PaginatedResult<
   });
 
   return paginate(filtered, params);
+}
+
+export function previewRecordAudit(
+  action: string,
+  tableName: string,
+  rowId: string,
+  details: Record<string, unknown> = {},
+): void {
+  recordLocalAudit(action, tableName, rowId, details);
+  emitLocalDataChanged();
 }
 
 export function previewCreateNeighbor(input: AdminNeighborFormInput): AdminNeighbor {

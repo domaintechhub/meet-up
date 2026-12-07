@@ -7,6 +7,7 @@ import {
   ShieldOff,
   Trash2,
 } from 'lucide-react';
+import { logCsvExportAdmin } from '../api/auditLog';
 import {
   grantAdminRole,
   invokeAdminUsersEdge,
@@ -175,6 +176,11 @@ export const UsersPage: React.FC = () => {
       ],
       filteredSorted,
     );
+    void logCsvExportAdmin({
+      resource: 'auth.users',
+      filename: 'thirdplace-auth-users.csv',
+      rowCount: filteredSorted.length,
+    }).catch(() => {});
   };
 
   const columns: DataTableColumn<AdminUserRecord>[] = useMemo(
@@ -377,7 +383,7 @@ export const UsersPage: React.FC = () => {
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
           {isPreviewMode
-            ? 'No registered accounts exist in Local Directory Mode. Connect Supabase Auth and deploy the admin-users function to manage user accounts and roles.'
+            ? 'No registered accounts exist in Dev Preview Mode. Connect Supabase Auth and deploy the admin-users function to manage user accounts and roles.'
             : (
               <>
                 Manage <span className="font-mono">public.admins</span> roles and invoke server-side{' '}

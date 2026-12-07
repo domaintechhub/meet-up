@@ -58,14 +58,14 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
             <button
               type="button"
               onClick={() => onNavigateBrowse()}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="font-label text-label-lg">Browse neighbors</span>
             </button>
             <button
               type="button"
               onClick={onNavigateOpenTables}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span className="font-label text-label-lg">Open tables</span>
               <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -102,7 +102,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
               type="button"
               onClick={() => setActiveDeckIdx((prev) => (prev - 1 + DECK_CARDS.length) % DECK_CARDS.length)}
               aria-label="Previous featured card"
-              className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
             >
               <ChevronUp className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -110,7 +110,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
               type="button"
               onClick={() => setActiveDeckIdx((prev) => (prev + 1) % DECK_CARDS.length)}
               aria-label="Next featured card"
-              className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
+              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
             >
               <ChevronDown className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -174,14 +174,13 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
           scale,
         }}
         transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-        aria-label={`${card.title} at ${card.place}`}
         className={`pointer-events-auto w-[210px] sm:w-[240px] h-[250px] sm:h-[280px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-[0_18px_40px_rgba(35,25,23,0.16)] ${
           isFront ? 'ring-2 ring-light-primary/30' : 'opacity-90'
         }`}
       >
         <SafeImage
           src={card.imageUrl}
-          alt={card.title}
+          alt=""
           width={480}
           height={560}
           className="w-full h-full object-cover object-top"

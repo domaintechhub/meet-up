@@ -17,9 +17,10 @@ import type {
 } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   sanitizePostgrestSearch,
   writeAuditLog,
 } from './client';
@@ -41,8 +42,11 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export async function listTableRsvps(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminTableRsvp>> {
-  if (!supabase) return previewListRsvps(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListRsvps(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -90,8 +94,11 @@ export async function createTableRsvpAdmin(input: {
   kind: RsvpKind;
   userId?: string;
 }): Promise<AdminTableRsvp> {
-  if (!supabase) return previewCreateRsvp(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateRsvp(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = input.userId?.trim() || (await getAuthenticatedUserIdOrThrow());
 
   const { data, error } = await client
@@ -121,10 +128,11 @@ export async function createTableRsvpAdmin(input: {
 export async function bulkUpdateRsvpKind(ids: string[], kind: RsvpKind): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewBulkRsvpKind(ids, kind);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('table_rsvps').update({ kind }).in('id', ids);
 
   if (error) {
@@ -142,10 +150,11 @@ export async function bulkUpdateRsvpKind(ids: string[], kind: RsvpKind): Promise
 export async function deleteTableRsvpsAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteRsvps(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('table_rsvps').delete().in('id', ids);
 
   if (error) {
@@ -163,8 +172,11 @@ export async function deleteTableRsvpsAdmin(ids: string[]): Promise<void> {
 export async function listFavorites(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminFavorite>> {
-  if (!supabase) return previewListFavorites(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListFavorites(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -212,8 +224,11 @@ export async function createFavoriteAdmin(input: {
   targetId: string;
   userId?: string;
 }): Promise<AdminFavorite> {
-  if (!supabase) return previewCreateFavorite(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateFavorite(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = input.userId?.trim() || (await getAuthenticatedUserIdOrThrow());
 
   const { data, error } = await client
@@ -243,10 +258,11 @@ export async function createFavoriteAdmin(input: {
 export async function deleteFavoritesAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteFavorites(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('favorites').delete().in('id', ids);
 
   if (error) {
@@ -264,8 +280,11 @@ export async function deleteFavoritesAdmin(ids: string[]): Promise<void> {
 export async function listBlockedNeighbors(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminBlockedNeighbor>> {
-  if (!supabase) return previewListBlocked(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListBlocked(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -308,8 +327,11 @@ export async function createBlockedNeighborAdmin(input: {
   personId: string;
   userId?: string;
 }): Promise<AdminBlockedNeighbor> {
-  if (!supabase) return previewCreateBlocked(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateBlocked(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = input.userId?.trim() || (await getAuthenticatedUserIdOrThrow());
 
   const { data, error } = await client
@@ -338,10 +360,11 @@ export async function createBlockedNeighborAdmin(input: {
 export async function deleteBlockedNeighborsAdmin(compositeIds: string[]): Promise<void> {
   if (compositeIds.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteBlocked(compositeIds);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
 
   for (const composite of compositeIds) {
     const [userId, personId] = composite.split('::');

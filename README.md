@@ -18,6 +18,18 @@ npm run build
 npm run lint
 ```
 
+## Deploying to Vercel (Production Setup)
+
+Production builds require Supabase credentials (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`) and fail by default if they are missing (unless `VITE_ALLOW_DEMO_IN_PROD=true` is explicitly set for a demo preview).
+
+1. Open your **Vercel Project Settings -> Environment Variables**.
+2. Add the following variables for **Production** (and Preview if desired):
+   - `VITE_SUPABASE_URL` — your Supabase project URL (`https://<project-ref>.supabase.co`)
+   - `VITE_SUPABASE_ANON_KEY` — your Supabase anonymous public key
+   - `VITE_SITE_URL` — your canonical site URL (e.g. `https://your-site.vercel.app`) for OpenGraph share images and links
+3. **Redeploy** the project in Vercel (Vite bakes `VITE_*` variables into the bundle at build time, so changing environment variables only takes effect after a fresh deployment).
+4. Apply the SQL schema and migrations (`supabase/schema.sql`, `supabase/admin.sql`, and `supabase/migrations/*.sql`) in your Supabase SQL Editor.
+
 ## Tech Stack
 
 - **React 19** + **TypeScript**

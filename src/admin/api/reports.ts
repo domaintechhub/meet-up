@@ -1,4 +1,7 @@
-import type { NeighborStatus, SafetyReportStatus } from '../../types';
+import { readStorage, writeStorage } from '../../hooks/useLocalStorage';
+import { emitFollowupUpdated } from '../../lib/followupService';
+import { STORAGE_KEYS } from '../../lib/storageKeys';
+import type { MeetupReview, NeighborStatus, SafetyReportStatus } from '../../types';
 import {
   mapAdminSafetyReportToDbInsert,
   mapDbRowToAdminNeighbor,
@@ -15,10 +18,11 @@ import type {
 } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   generateAdminId,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   sanitizePostgrestSearch,
   writeAuditLog,
 } from './client';
@@ -44,8 +48,11 @@ const ALLOWED_SORT_COLUMNS = new Set([
 export async function listSafetyReports(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminSafetyReport>> {
-  if (!supabase) return previewListReports(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListReports(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -89,8 +96,11 @@ export async function listSafetyReports(
 export async function createSafetyReportAdmin(
   input: AdminSafetyReportFormInput,
 ): Promise<AdminSafetyReport> {
-  if (!supabase) return previewCreateReport(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateReport(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = await getAuthenticatedUserIdOrThrow();
   const id = input.id?.trim() || generateAdminId('report');
   const rowPayload = mapAdminSafetyReportToDbInsert(input, id, userId);
@@ -120,8 +130,11 @@ export async function updateSafetyReportStatus(
   status: SafetyReportStatus,
   note?: string,
 ): Promise<AdminSafetyReport> {
-  if (!supabase) return previewUpdateReportStatus(id, status, note);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewUpdateReportStatus(id, status, note);
+  }
+  const client = await requireAdminOrThrow();
   const payload: { status: SafetyReportStatus; note?: string } = { status };
   if (note !== undefined) {
     payload.note = note.trim();
@@ -154,10 +167,11 @@ export async function bulkUpdateReportStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewBulkReportStatus(ids, status);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('safety_reports').update({ status }).in('id', ids);
 
   if (error) {
@@ -175,10 +189,11 @@ export async function bulkUpdateReportStatus(
 export async function deleteSafetyReportsAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteReports(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('safety_reports').delete().in('id', ids);
 
   if (error) {
@@ -194,8 +209,11 @@ export async function deleteSafetyReportsAdmin(ids: string[]): Promise<void> {
 }
 
 export async function fetchReportedNeighborById(personId: string): Promise<AdminNeighbor | null> {
-  if (!supabase) return previewFetchNeighborById(personId);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewFetchNeighborById(personId);
+  }
+  const client = await requireAdminOrThrow();
   const { data, error } = await client
     .from('neighbors')
     .select('*')
@@ -213,8 +231,11 @@ async function setReportedNeighborStatus(
   personId: string,
   status: NeighborStatus,
 ): Promise<AdminNeighbor> {
-  if (!supabase) return previewToggleNeighborStatus(personId, status);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewToggleNeighborStatus(personId, status);
+  }
+  const client = await requireAdminOrThrow();
   const { data, error } = await client
     .from('neighbors')
     .update({ status })
@@ -227,7 +248,7 @@ async function setReportedNeighborStatus(
   }
 
   await writeAuditLog({
-    action: 'update',
+    action: status === 'paused' ? 'suspend' : 'update',
     tableName: 'neighbors',
     rowId: personId,
     details: { status, source: 'safety_report_moderation' },
@@ -246,10 +267,11 @@ export async function activateNeighborFromReport(personId: string): Promise<Admi
 
 export async function deleteNeighborFromReport(personId: string): Promise<void> {
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteNeighbors([personId]);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('neighbors').delete().eq('id', personId);
 
   if (error) {
@@ -262,4 +284,103 @@ export async function deleteNeighborFromReport(personId: string): Promise<void> 
     rowId: personId,
     details: { source: 'safety_report_moderation' },
   });
+}
+
+function mapDbRowToReview(row: Record<string, unknown>): MeetupReview {
+  return {
+    id: String(row.id),
+    authorUserId: String(row.author_user_id || ''),
+    requestId: String(row.request_id || ''),
+    targetType: row.target_type === 'table' ? 'table' : 'neighbor',
+    targetId: String(row.target_id || ''),
+    rating: Number(row.rating || 5),
+    comment: typeof row.comment === 'string' ? row.comment : '',
+    isFlagged: Boolean(row.is_flagged),
+    isHidden: Boolean(row.is_hidden),
+    flagReason: row.flag_reason ? String(row.flag_reason) : undefined,
+    createdAtIso: String(row.created_at || new Date().toISOString()),
+    updatedAtIso: row.updated_at ? String(row.updated_at) : undefined,
+  };
+}
+
+export async function listFlaggedReviewsAdmin(): Promise<MeetupReview[]> {
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return readStorage<MeetupReview[]>(STORAGE_KEYS.reviews, []).filter(
+      (r) => r.isFlagged || r.isHidden,
+    );
+  }
+  const client = await requireAdminOrThrow();
+  const { data, error } = await client
+    .from('reviews')
+    .select('*')
+    .or('is_flagged.eq.true,is_hidden.eq.true')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    throw new Error(formatSupabaseError(error, 'Failed to load flagged reviews.'));
+  }
+
+  return (data ?? []).map((row) => mapDbRowToReview(row as Record<string, unknown>));
+}
+
+export async function moderateReviewAdmin(
+  reviewId: string,
+  action: 'hide' | 'unhide' | 'dismiss_flag',
+): Promise<MeetupReview> {
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    const list = readStorage<MeetupReview[]>(STORAGE_KEYS.reviews, []);
+    let updated: MeetupReview | null = null;
+    const nextList = list.map((rev) => {
+      if (rev.id !== reviewId) return rev;
+      updated =
+        action === 'hide'
+          ? { ...rev, isHidden: true }
+          : action === 'unhide'
+            ? { ...rev, isHidden: false, isFlagged: false }
+            : { ...rev, isFlagged: false };
+      return updated;
+    });
+    if (!updated) {
+      throw new Error('Review not found.');
+    }
+    writeStorage(STORAGE_KEYS.reviews, nextList);
+    emitFollowupUpdated();
+    return updated;
+  }
+
+  const client = await requireAdminOrThrow();
+  const payload =
+    action === 'hide'
+      ? { is_hidden: true }
+      : action === 'unhide'
+        ? { is_hidden: false, is_flagged: false }
+        : { is_flagged: false };
+
+  const { data, error } = await client
+    .from('reviews')
+    .update(payload)
+    .eq('id', reviewId)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    throw new Error(formatSupabaseError(error, 'Failed to moderate review.'));
+  }
+
+  await writeAuditLog({
+    action:
+      action === 'hide'
+        ? 'hide_review'
+        : action === 'unhide'
+          ? 'unhide_review'
+          : 'dismiss_review_flag',
+    tableName: 'reviews',
+    rowId: reviewId,
+    details: payload,
+  });
+
+  return mapDbRowToReview(data as Record<string, unknown>);
 }

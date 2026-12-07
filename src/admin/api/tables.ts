@@ -13,10 +13,11 @@ import type {
 } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   generateAdminId,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   sanitizePostgrestSearch,
   writeAuditLog,
 } from './client';
@@ -43,8 +44,11 @@ const ALLOWED_SORT_COLUMNS = new Set([
 export async function listOpenTables(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminOpenTable>> {
-  if (!supabase) return previewListOpenTables(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListOpenTables(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -98,8 +102,11 @@ export async function listOpenTables(
 export async function createOpenTableAdmin(
   input: AdminOpenTableFormInput,
 ): Promise<AdminOpenTable> {
-  if (!supabase) return previewCreateOpenTable(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateOpenTable(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = await getAuthenticatedUserIdOrThrow();
   const id = input.id?.trim() || generateAdminId('table');
   const rowPayload = mapAdminOpenTableToDbInsert(input, id, userId);
@@ -128,8 +135,11 @@ export async function updateOpenTableAdmin(
   id: string,
   input: AdminOpenTableFormInput,
 ): Promise<AdminOpenTable> {
-  if (!supabase) return previewUpdateOpenTable(id, input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewUpdateOpenTable(id, input);
+  }
+  const client = await requireAdminOrThrow();
   const updatePayload = mapAdminOpenTableToDbUpdate(input);
 
   const { data, error } = await client
@@ -159,10 +169,11 @@ export async function bulkUpdateTableStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewBulkTableStatus(ids, status);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('open_tables').update({ status }).in('id', ids);
 
   if (error) {
@@ -180,10 +191,11 @@ export async function bulkUpdateTableStatus(
 export async function deleteOpenTablesAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteOpenTables(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('open_tables').delete().in('id', ids);
 
   if (error) {

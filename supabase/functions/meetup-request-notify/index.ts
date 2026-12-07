@@ -1,7 +1,7 @@
 // ============================================================================
 // ThirdPlace Kenya: Meetup Request Email Notification Edge Function
 // Supports:
-//   1. Authenticated client POST { requestId, event: 'created' | 'accepted' | 'declined' }
+//   1. Authenticated client POST { requestId, event: 'created' | 'accepted' | 'declined' | 'card_removed' }
 //   2. Supabase Database Webhook POST on public.meetup_requests INSERT / UPDATE
 //      (verified with x-webhook-secret == WEBHOOK_SECRET)
 //
@@ -119,7 +119,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   let requestRow: MeetupRequestRow | null = null;
-  let eventType: 'created' | 'accepted' | 'declined' | null = null;
+  let eventType: 'created' | 'accepted' | 'declined' | 'card_removed' | null = null;
 
   // Path A: Database Webhook payload
   const providedWebhookSecret = req.headers.get('x-webhook-secret') ?? '';
@@ -169,7 +169,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const requestedEvent = body.event;
     if (
       !requestId ||
-      (requestedEvent !== 'created' && requestedEvent !== 'accepted' && requestedEvent !== 'declined')
+      (requestedEvent !== 'created' &&
+        requestedEvent !== 'accepted' &&
+        requestedEvent !== 'declined' &&
+        requestedEvent !== 'card_removed')
     ) {
       return jsonResponse({ error: 'Invalid requestId or event.' }, 400);
     }
@@ -196,7 +199,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonResponse({ error: 'Forbidden.' }, 403);
     }
     if (
-      (requestedEvent === 'accepted' || requestedEvent === 'declined') &&
+      (requestedEvent === 'accepted' ||
+        requestedEvent === 'declined' ||
+        requestedEvent === 'card_removed') &&
       requestRow.recipient_user_id !== caller.id
     ) {
       return jsonResponse({ error: 'Forbidden.' }, 403);
@@ -263,6 +268,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
         <p>You&rsquo;re on for <strong>${spotEsc}</strong> (${slotEsc}) in ${hoodEsc}.</p>
         <p>Open their profile or My Activity to view their shared contact details and add it to your calendar.</p>
         <p><a href="${activityUrl}" style="display:inline-block;padding:10px 18px;background:#16361D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Open My Activity</a></p>
+      </div>
+    `;
+  } else if (eventType === 'card_removed') {
+    subject = `Update on your meetup request with ${requestRow.person_name}`;
+    text = [
+      `Jambo! ${requestRow.person_name} removed their neighbor card on ThirdPlace Kenya.`,
+      ``,
+      `Your meetup request for ${requestRow.spot} (${requestRow.slot_label}) has been cancelled, and any shared contact details have been cleared.`,
+      ``,
+      `Browse other neighbors free near you: ${siteUrl}/browse`,
+    ].join('\n');
+    html = `
+      <div style="font-family: system-ui, sans-serif; color: #172119; max-width: 560px; line-height: 1.5;">
+        <h2 style="margin-bottom: 8px;">Meetup card removed</h2>
+        <p>${personNameEsc} removed their neighbor card on ThirdPlace Kenya, so your meetup request for <strong>${spotEsc}</strong> (${slotEsc}) has been politely cancelled and any shared contact details have been cleared.</p>
+        <p><a href="${siteUrl}/browse" style="display:inline-block;padding:10px 18px;background:#16361D;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;">Browse neighbors</a></p>
       </div>
     `;
   } else {

@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { Check, Copy, ExternalLink, Share2 } from 'lucide-react';
-import { buildWhatsAppShareUrl, canUseNativeShare, copyToClipboard } from '../lib/share';
+import {
+  buildAbsoluteShareUrl,
+  buildWhatsAppShareUrl,
+  canUseNativeShare,
+  copyToClipboard,
+} from '../lib/share';
 
 interface ShareButtonProps {
   title: string;
   text: string;
   url?: string;
+  label?: string;
   variant?: 'default' | 'hero' | 'pill';
   align?: 'left' | 'right';
   onNotify?: (message: string) => void;
@@ -15,6 +21,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
   title,
   text,
   url,
+  label = 'Share',
   variant = 'default',
   align = 'left',
   onNotify,
@@ -22,7 +29,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
   const [showFallbackMenu, setShowFallbackMenu] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = url || (typeof window !== 'undefined' ? window.location.href : 'https://thirdplace.ke');
+  const shareUrl = buildAbsoluteShareUrl(url);
   const payload = { title, text, url: shareUrl };
   const whatsappUrl = buildWhatsAppShareUrl(payload);
 
@@ -74,7 +81,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({
         className={buttonClass}
       >
         <Share2 className={iconClass} aria-hidden="true" />
-        <span>Share</span>
+        <span>{label}</span>
       </button>
 
       {showFallbackMenu && (

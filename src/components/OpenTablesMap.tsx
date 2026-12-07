@@ -312,7 +312,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
                 <p className="font-mono text-mono-sm text-light-on-surface-variant mt-1">
                   {selectedMapPlace.area}, {selectedMapPlace.city}
                   {typeof selectedMapPlace.distanceKm === 'number'
-                    ? ` · ${formatDistanceKm(selectedMapPlace.distanceKm)}`
+                    ? ` · ${formatDistanceKm(selectedMapPlace.distanceKm, selectedMapPlace.city)}`
                     : ''}
                 </p>
               </div>

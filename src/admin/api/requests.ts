@@ -12,10 +12,11 @@ import type {
 } from '../types';
 import { supabase } from '../../supabaseClient';
 import {
+  assertAdminPreviewAllowed,
   formatSupabaseError,
   generateAdminId,
   getAuthenticatedUserIdOrThrow,
-  requireSupabase,
+  requireAdminOrThrow,
   sanitizePostgrestSearch,
   writeAuditLog,
 } from './client';
@@ -39,8 +40,11 @@ const ALLOWED_SORT_COLUMNS = new Set([
 export async function listMeetupRequests(
   params: AdminQueryParams,
 ): Promise<PaginatedResult<AdminMeetupRequest>> {
-  if (!supabase) return previewListRequests(params);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewListRequests(params);
+  }
+  const client = await requireAdminOrThrow();
   const page = Math.max(1, params.page);
   const pageSize = Math.max(1, params.pageSize);
   const from = (page - 1) * pageSize;
@@ -90,8 +94,11 @@ export async function listMeetupRequests(
 export async function createMeetupRequestAdmin(
   input: AdminMeetupRequestFormInput,
 ): Promise<AdminMeetupRequest> {
-  if (!supabase) return previewCreateRequest(input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewCreateRequest(input);
+  }
+  const client = await requireAdminOrThrow();
   const userId = await getAuthenticatedUserIdOrThrow();
   const id = input.id?.trim() || generateAdminId('req');
 
@@ -136,8 +143,11 @@ export async function updateMeetupRequestAdmin(
   id: string,
   input: AdminMeetupRequestFormInput,
 ): Promise<AdminMeetupRequest> {
-  if (!supabase) return previewUpdateRequest(id, input);
-  const client = requireSupabase();
+  if (!supabase) {
+    assertAdminPreviewAllowed();
+    return previewUpdateRequest(id, input);
+  }
+  const client = await requireAdminOrThrow();
   const updatePayload: Record<string, unknown> = {
     person_id: input.personId.trim(),
     person_name: input.personName.trim(),
@@ -180,10 +190,11 @@ export async function bulkUpdateRequestStatus(
 ): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewBulkRequestStatus(ids, status);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('meetup_requests').update({ status }).in('id', ids);
 
   if (error) {
@@ -201,10 +212,11 @@ export async function bulkUpdateRequestStatus(
 export async function deleteMeetupRequestsAdmin(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   if (!supabase) {
+    assertAdminPreviewAllowed();
     previewDeleteRequests(ids);
     return;
   }
-  const client = requireSupabase();
+  const client = await requireAdminOrThrow();
   const { error } = await client.from('meetup_requests').delete().in('id', ids);
 
   if (error) {

@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
+import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
 import { BENTO_NOTES, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
@@ -21,8 +22,28 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
   onNavigateOpenTables,
   onSelectNeighbor,
 }) => {
+  const { dataSaver } = usePreferences();
   const [bentoCity, setBentoCity] = useState<'Nairobi' | 'Mombasa' | 'Kisumu'>('Nairobi');
   const [bentoNoteIdx, setBentoNoteIdx] = useState(0);
+  const marqueeSectionRef = useRef<HTMLElement | null>(null);
+  const [isMarqueeVisible, setIsMarqueeVisible] = useState(true);
+
+  useEffect(() => {
+    const el = marqueeSectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsMarqueeVisible(entry.isIntersecting);
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const marqueeDisabled = prefersReducedMotion || dataSaver;
+  const shouldAnimateMarquee = !marqueeDisabled && isMarqueeVisible;
+  const trackCopies = marqueeDisabled ? [0] : [0, 1];
 
   const marqueeHalf = useMemo(() => {
     const base = [
@@ -90,12 +111,15 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
         person: neighbors[1],
       },
     ];
-    return [...base, ...base];
+    return base;
   }, [neighbors]);
+
+  const reversedHalf = useMemo(() => [...marqueeHalf].reverse(), [marqueeHalf]);
 
   return (
     <>
       <motion.section
+        ref={marqueeSectionRef}
         initial={prefersReducedMotion ? false : { opacity: 0, y: 28 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={REVEAL_VIEWPORT}
@@ -103,9 +127,16 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
         className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin py-6 flex flex-col gap-6 marquee-group"
       >
         <div className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
-          <div className={`flex w-max ${prefersReducedMotion ? '' : 'animate-marquee-left'}`}>
-            {[0, 1].map((dupIdx) => (
-              <div key={`top-track-${dupIdx}`} className="flex shrink-0 gap-4 pr-4" aria-hidden={dupIdx === 1}>
+          <div className={`flex w-max ${shouldAnimateMarquee ? 'animate-marquee-left' : ''}`}>
+            {trackCopies.map((dupIdx) => (
+              <div
+                key={`top-track-${dupIdx}`}
+                className="flex shrink-0 gap-4 pr-4"
+                aria-hidden={dupIdx === 1 || undefined}
+                ref={(el) => {
+                  if (el) el.inert = dupIdx === 1;
+                }}
+              >
                 {marqueeHalf.map((tile, i) => (
                   <button
                     key={`top-${dupIdx}-${tile.id}-${i}`}
@@ -118,7 +149,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={dupIdx === 0 ? tile.title : ''}
+                        alt=""
                         width={256}
                         height={256}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
@@ -153,10 +184,17 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
         </motion.div>
 
         <div className="w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]">
-          <div className={`flex w-max ${prefersReducedMotion ? '' : 'animate-marquee-right'}`}>
-            {[0, 1].map((dupIdx) => (
-              <div key={`bot-track-${dupIdx}`} className="flex shrink-0 gap-4 pr-4" aria-hidden={dupIdx === 1}>
-                {[...marqueeHalf].reverse().map((tile, i) => (
+          <div className={`flex w-max ${shouldAnimateMarquee ? 'animate-marquee-right' : ''}`}>
+            {trackCopies.map((dupIdx) => (
+              <div
+                key={`bot-track-${dupIdx}`}
+                className="flex shrink-0 gap-4 pr-4"
+                aria-hidden={dupIdx === 1 || undefined}
+                ref={(el) => {
+                  if (el) el.inert = dupIdx === 1;
+                }}
+              >
+                {reversedHalf.map((tile, i) => (
                   <button
                     key={`bot-${dupIdx}-${tile.id}-${i}`}
                     type="button"
@@ -168,7 +206,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={dupIdx === 0 ? tile.title : ''}
+                        alt=""
                         width={256}
                         height={256}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
@@ -255,7 +293,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
               <button
                 type="button"
                 onClick={() => onNavigateBrowse()}
-                className="inline-flex items-center px-3 py-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] inline-flex items-center px-3 py-2 rounded-full font-label text-label-md text-light-primary whitespace-nowrap cursor-pointer"
               >
                 <span>Browse people</span>
               </button>
@@ -277,7 +315,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     key={city}
                     type="button"
                     onClick={() => setBentoCity(city)}
-                    className={`px-3 py-1 rounded-full font-label text-label-md transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full font-label text-label-md transition-colors cursor-pointer ${
                       bentoCity === city ? 'bg-white text-[#2356D8]' : 'text-white/95 hover:text-white'
                     }`}
                   >
@@ -309,7 +347,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                         : 'Milimani, Kisumu',
                   )
                 }
-                className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-1.5 -ml-3.5 rounded-full font-label text-label-md text-white w-fit cursor-pointer"
+                className="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 -ml-3.5 rounded-full font-label text-label-md text-white w-fit cursor-pointer"
               >
                 <span>See {bentoCity} neighbors</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -345,7 +383,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
               <button
                 type="button"
                 onClick={onNavigateOpenTables}
-                className="px-4 py-2 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Open tables</span>
               </button>
@@ -365,7 +403,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                 type="button"
                 onClick={() => setBentoNoteIdx((prev) => (prev + 1) % BENTO_NOTES.length)}
                 aria-label="Next local note"
-                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
               </button>
@@ -373,7 +411,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             <p className="font-headline text-[26px] leading-[34px] text-balance">
               {BENTO_NOTES[bentoNoteIdx]}
             </p>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-0.5">
               {BENTO_NOTES.map((_, i) => (
                 <button
                   key={i}
@@ -381,10 +419,15 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                   data-no-glass="true"
                   aria-label={`Note ${i + 1}`}
                   onClick={() => setBentoNoteIdx(i)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    i === bentoNoteIdx ? 'w-6 bg-white' : 'w-2 bg-white/35'
-                  }`}
-                />
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 cursor-pointer"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-1.5 rounded-full transition-all ${
+                      i === bentoNoteIdx ? 'w-6 bg-white' : 'w-2 bg-white/35'
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           </motion.div>
