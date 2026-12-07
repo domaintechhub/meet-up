@@ -179,7 +179,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
         className: 'thirdplace-osm-pin',
         html: `<div style="display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;box-shadow:0 2px 10px rgba(34,27,25,0.16);border:2px dashed ${
           isSelected ? '#B84314' : '#006763'
-        };background:#FFFCF9;color:${isSelected ? '#B84314' : '#221B19'};white-space:nowrap;">${place.name.slice(0, 18)}</div>`,
+        };background:#FFFCF9;color:${isSelected ? '#B84314' : '#221B19'};white-space:nowrap;">${escapeHtml(place.name.slice(0, 18))}</div>`,
         iconSize: [96, 30],
         iconAnchor: [48, 15],
       });
