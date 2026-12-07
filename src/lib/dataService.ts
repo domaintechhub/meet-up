@@ -1394,6 +1394,9 @@ export async function toggleJoinTable(
   if (waitlistedOnServer) {
     writeWaitlistTableIds(Array.from(new Set([...getWaitlistTableIds(), tableId])));
   }
+  if (joinedOnServer) {
+    writeWaitlistTableIds(getWaitlistTableIds().filter((id) => id !== tableId));
+  }
   if (isJoined) {
     removeLocalMetaTimestamp(`rsvp:joined:${tableId}`);
   } else {

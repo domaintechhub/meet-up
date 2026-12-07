@@ -63,6 +63,21 @@ describe('RSVP local state', () => {
     expect(dataService.getJoinedTableIds()).not.toContain('table-full');
   });
 
+  it('clears stale waitlist membership when a previously waitlisted user joins', async () => {
+    dataService.writeWaitlistTableIds(['table-full']);
+    rpcMock.mockResolvedValueOnce({
+      data: { is_joined: true, is_waitlisted: false, result: 'joined' },
+      error: null,
+    });
+
+    const result = await dataService.toggleJoinTable('table-full');
+
+    expect(result.joined).toBe(true);
+    expect(result.waitlisted).toBe(false);
+    expect(dataService.getJoinedTableIds()).toContain('table-full');
+    expect(dataService.getWaitlistTableIds()).not.toContain('table-full');
+  });
+
   it('keeps an ordinary joined result joined and not waitlisted', async () => {
     rpcMock.mockResolvedValueOnce({
       data: { is_joined: true, is_waitlisted: false, result: 'joined' },
