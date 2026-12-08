@@ -380,6 +380,9 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 function mapNeighborToRow(neighbor: Neighbor, userId: string) {
   const approxCoords = normalizeApproxCoords(neighbor.coords);
   const safeAvatarUrl = sanitizeHttpUrl(neighbor.avatarUrl);
+  // Both columns are NOT NULL with no database default: never send null/undefined.
+  const memberSinceIso = neighbor.memberSinceIso || neighbor.createdAtIso || new Date().toISOString();
+  const nextTimeIso = neighbor.nextTimeIso || memberSinceIso;
   return {
     id: neighbor.id,
     user_id: userId,
@@ -390,7 +393,7 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     coords: approxCoords ?? null,
     distance_label: neighbor.distanceLabel,
     member_since: neighbor.memberSince,
-    member_since_iso: neighbor.memberSinceIso,
+    member_since_iso: memberSinceIso,
     status: neighbor.status,
     status_label: neighbor.statusLabel,
     free_today: neighbor.freeToday,
