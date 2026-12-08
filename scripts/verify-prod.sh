@@ -25,12 +25,13 @@ check_route "/tables/${DEEP_LINK_TABLE_ID:-karura-waterfall-walk}"
 check_route "/people/${DEEP_LINK_PERSON_ID:-wanjiku-kamau}"
 check_route /admin
 
-# Query strings + trailing slashes + unknown-route SPA fallback.
+# Query strings + trailing slashes + unknown-route handling.
 check_route "/browse?q=test&neighborhood=Kilimani"
 check_route "/login?mode=recovery"
-# `check_route` requires app shell; unknown-route is checked separately below.
-unknown_code="$(curl -sS -L -o "$TMP/unknown.html" -w '%{http_code}' "$BASE/this-route-does-not-exist")"
-[[ "$unknown_code" == "200" ]] || { echo "Unknown route returned $unknown_code, expected SPA 200" >&2; exit 1; }
+# Unknown top-level routes must return a real 404 (not an SPA 200).
+unknown_code="$(curl -sS -o "$TMP/unknown.html" -w '%{http_code}' "$BASE/this-route-does-not-exist")"
+[[ "$unknown_code" == "404" ]] || { echo "Unknown route returned $unknown_code, expected 404" >&2; exit 1; }
+echo "Unknown route returns 404"
 
 headers="$TMP/headers"
 curl -sS -D "$headers" -o /dev/null "$BASE/browse"
