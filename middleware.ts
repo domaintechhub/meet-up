@@ -11,7 +11,6 @@ const KNOWN_EXACT_ROUTES = new Set([
   '/signin',
   '/signup',
   '/admin',
-  '/setup',
 ]);
 
 const KNOWN_ACTIVITIES = new Set(['coffee', 'walks', 'board-games', 'co-working']);

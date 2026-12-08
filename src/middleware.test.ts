@@ -17,6 +17,7 @@ describe('production route availability', () => {
     expect(isKnownRoute('/definitely-not-real')).toBe(false);
     expect(isKnownRoute('/activities/not-real')).toBe(false);
     expect(isKnownRoute('/cities/not-real')).toBe(false);
+    expect(isKnownRoute('/setup')).toBe(false);
 
     const response = middleware(new Request('https://meet-up-bice.vercel.app/definitely-not-real'));
     expect(response?.status).toBe(404);
