@@ -1,0 +1,22 @@
+{
+  "name": "ThirdPlace Kenya",
+  "short_name": "ThirdPlace",
+  "description": "A warm Kenyan directory where neighbors share when they are free for coffee, forest trails, Bao tables, and unhurried conversation.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#2e7d32",
+  "background_color": "#ffffff",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/og-image.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg"
+    }
+  ]
+}

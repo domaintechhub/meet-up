@@ -146,6 +146,13 @@ export async function fetchConnectorUserIds(): Promise<Set<string>> {
   if (!isBackendEnabled() || !supabase) {
     return getLocalConnectorUserIds();
   }
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user) {
+    // Signed out: return empty list, no RPC call, no 401
+    return new Set();
+  }
   const { data, error } = await supabase.rpc('get_connector_user_ids');
   if (error || !Array.isArray(data)) {
     return new Set();

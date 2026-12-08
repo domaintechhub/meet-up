@@ -41,7 +41,23 @@ Staging smoke `bash scripts/smoke-functions.sh`; disposable Resend test `SMOKE_R
 
 **Supabase Auth:** Site URL `https://meet-up-bice.vercel.app/`. Redirect URLs `https://meet-up-bice.vercel.app/**`, `/login`, `/login?mode=recovery`, `/signup`; remove old `meet-up-domaintech` unless still used. Require email confirmation. Verified sender + Resend domain. Enable leaked-password protection. Minimum password length **10** in Supabase + sign-up. Sensible auth rate limits; optional CAPTCHA Turnstile/hCaptcha for signup + reset. Check recovery `/login?mode=recovery`, verification `/login`, PKCE `type=recovery` vs `code`, `PASSWORD_RECOVERY`. Password reset uses `VITE_SITE_URL`. `emailRedirectTo`, reset `redirectTo`, OAuth (if added), verification all use `VITE_SITE_URL`; production `getRequiredSiteUrl` rejects missing `VITE_SITE_URL`. `SITE_URL` separately for Supabase Edge + Vercel share origin.
 
-**Vercel Production env:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (anonymous/public only), `VITE_SITE_URL=https://meet-up-bice.vercel.app`. **Delete `VITE_ALLOW_DEMO_IN_PROD` or set `false`.** Build **fails** if Supabase + demo conflict. **Fails** if any `VITE_*` value appears to contain service-role/secret (including JWT `role=service_role`, `sb_secret_`, matching `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`). Keep `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `WEBHOOK_SECRET`, `DIGEST_CRON_SECRET`, provider keys out of `VITE_*`. Redeploy; Vite `VITE_*` baked at build. CSP uses wildcard Supabase + actual `VITE_SUPABASE_URL` only when `vercel.ts`; current `vercel.json` uses `https://*.supabase.co`, which may need exact project host. `VITE_SHOW_SAMPLE_DATA` absent/false. `VITE_ALLOW_DEMO_IN_PROD` absent + Supabase sets `isDemoMode=false`. No seeded content; seeds require demo or explicitly labeled sample. **No `Reset demo data`, `Demo mode`, `Sample`, maintenance screen in real production.** Admin production warning must be gone.
+**Vercel Production env:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (anonymous/public only), `VITE_SITE_URL=https://meet-up-bice.vercel.app`. **Delete `VITE_ALLOW_DEMO_IN_PROD` or set `false`.** Build **fails** if Supabase + demo conflict. **Fails** if any `VITE_*` value appears to contain service-role/secret (including JWT `role=service_role`, `sb_secret_`, matching `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`). Keep `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `WEBHOOK_SECRET`, `DIGEST_CRON_SECRET`, provider keys out of `VITE_*`. Redeploy; Vite `VITE_*` baked at build.
+
+## First admin
+
+The `public.admins` table is empty until the first admin is inserted. After signing up and confirming their email, run:
+
+```sql
+INSERT INTO public.admins(user_id)
+SELECT id FROM auth.users WHERE email = '<ADMIN_EMAIL>'
+ON CONFLICT DO NOTHING;
+```
+
+Replace `<ADMIN_EMAIL>` with the confirmed email of the account that should have full admin access. This must be done once; subsequent admins can be added by an existing admin using the `admin-grant-role` function.
+
+Once the first admin is inserted, the `admin-users` Edge Function and `/admin` routes become active. Do not remove the admin row once created; it is append-only.
+
+CSP uses wildcard Supabase + actual `VITE_SUPABASE_URL` only when `vercel.ts`; current `vercel.json` uses `https://*.supabase.co`, which may need exact project host. `VITE_SHOW_SAMPLE_DATA` absent/false. `VITE_ALLOW_DEMO_IN_PROD` absent + Supabase sets `isDemoMode=false`. No seeded content; seeds require demo or explicitly labeled sample. **No `Reset demo data`, `Demo mode`, `Sample`, maintenance screen in real production.** Admin production warning must be gone.
 
 **CSP:** `Content-Security-Policy-Report-Only` initially. Test main routes, `/browse`, `/tables`, map + Leaflet, OpenStreetMap, fonts, avatar upload + public reads, Supabase + Realtime + `wss`, `wa.me`, `mailto`, `tel`, share links, `og` image, OAuth if any. Review console + browser reports. Fix code/policy; narrow hosts; no `unsafe-inline` scripts / `unsafe-eval`; inline styles only if unavoidable. Then rename key to `Content-Security-Policy`. Re-test. Keep `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, `COOP`. `form-action 'self'`, `base-uri`, `object-src`, `frame-ancestors`. Security header check + secret scan. **HSTS** already Vercel.
 
