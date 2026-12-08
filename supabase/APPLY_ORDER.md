@@ -1,6 +1,6 @@
 # Supabase migration order
 
-**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`018`**. Numbering gaps `004`, `005`, `006` are intentional, not missing files.
+**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`018`**. Numbering gaps `005`, `006` are intentional, not missing files.
 
 ## Inventory
 
@@ -8,7 +8,8 @@
 |---|---|---|
 | 001 | `001_private_contacts.sql` | Private contacts separated + backfilled; public contact columns removed; owner/admin RLS. |
 | 002 | `002_real_requests.sql` | Recipient, valid/backfilled + orphan/self requests, pending uniqueness, strict transitions/policies, accepted contact sharing, realtime. |
-| 003 | `003_validation_and_ratelimits.sql` | `is_email_verified`; `NOT VALID` checks; verified-email + daily limits; avatar restrictions. |
+| 003 | `003_validation_and_ratelimits.sql` | `is_email_verified`; `NOT VALID` checks; verified-email + daily limits; avatar restrictions. Requires `004` on baselines lacking its `open_tables` columns; canonical `schema.sql` already has them. |
+| 004 | `004_open_tables_missing_columns.sql` | Backfill `price_tier`, `contact_method`, `contact_detail`, `contact_verify_note`, `kids_allowed`, `family_friendly`, `safe_environment`, `kids_verify_note`, `place_source`, `place_source_id`; `place_source` check. **File number `004` is run before `003` on original `001`+`002` baselines; it is unnecessary for canonical `schema.sql`.** |
 | 007 | `007_places.sql` | Place cache, rate limits, provider throttle, saved places, place reports, attribution; admin policies if `is_admin`. |
 | 008 | `008_card_lifecycle.sql` | Accepted contact scope, contact revocation, request cancellation, `delete_own_neighbor_card`. |
 | 009 | `009_availability.sql` | Availability JSON + checks + backfill. |
@@ -39,53 +40,57 @@ External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; 
 
 1. `001`
 2. `002`
-3. `003`
-4. `007`
-5. `008`
-6. `009`
-7. **`supabase/admin.sql`** after `001`–`009`; **must provide `is_admin` + `admins` before `010`.** Full `admin.sql` may instead run after `013`, but `is_admin` must exist before `010`. Simplest safe fresh order: run `admin.sql` early; it requires base tables, not `010`–`013`; re-run after `014`. Since `admin.sql` inserts `admin_audit_log`, it creates it.
-8. `010`
-9. `011`
-10. `012`
-11. `013`
-12. `014`
-13. `015`
-14. `016`
-15. `017`
-16. `018`
-17. Re-apply `supabase/admin.sql`.
+3. `004` **before `003`** when starting from a baseline missing `open_tables` columns; safe/unnecessary if already present
+4. `003`
+5. `007`
+6. `008`
+7. `009`
+8. **`supabase/admin.sql`** after `001`–`009`; **must provide `is_admin` + `admins` before `010`.** Full `admin.sql` may instead run after `013`, but `is_admin` must exist before `010`. Simplest safe fresh order: run `admin.sql` early; it requires base tables, not `010`–`013`; re-run after `014`. Since `admin.sql` inserts `admin_audit_log`, it creates it.
+9. `010`
+10. `011`
+11. `012`
+12. `013`
+13. `014`
+14. `015`
+15. `016`
+16. `017`
+17. `018`
+18. Re-apply `supabase/admin.sql`.
 
 If `admin.sql` cannot run early, insert trusted `public.admins` + minimal `public.is_admin() RETURNS BOOLEAN ...` bootstrap before `010`, then full `admin.sql` after `018`. **No client grants.**
 
 Reliable order shorthand:
 
 ```text
-001,002,003,007,008,009,
+001,002,004,003,007,008,009,
 admin.sql,
 010,011,012,013,014,015,016,017,018,
 admin.sql
 ```
 
+On a baseline where `004`’s columns are already present, omit `004`. Fresh canonical `schema.sql` does not need `003`,`004`,`007`–`013`, or `admin.sql` until its documented `014` sequence. **This operational order is not filename sort order:** `004` must run before `003`; this document, not numeric filename order, governs.
+
 ## Current live: `001` + `002` applied
 
-On backup + disposable staging copy first. **Do not re-run `schema.sql`.** Apply pending in numeric order, satisfying `is_admin` before `010`. Currently `003`, `007`–`018` pending; `admins` absent; permissive `safety_reports_own_all` active.
+On backup + disposable staging copy first. **Do not re-run `schema.sql`.** Apply pending in this documented order, satisfying `is_admin` before `010`. Currently `003`,`004`,`007`–`018` pending; `admins` absent; permissive `safety_reports_own_all` active. **Run `004` before `003` if `open_tables` lacks any `004` column; on production baselines check first.** `004` only adds missing columns and is safe/idempotent.
 
 ```text
-003,
+004,003,
 007,008,009,
 admin.sql [or trusted `admins` + minimal `is_admin`],
 010,011,012,013,014,015,016,017,018,
 admin.sql
 ```
 
-1. `003`
-2. `007`
-3. `008`
-4. `009`
-5. `admin.sql` early **or** trusted bootstrap `admins` + `is_admin`.
-6. `010`, `011`, `012`, `013`, `014`, `015`, `016`, `017`, `018`
-7. `admin.sql` full re-apply
-8. Re-run Security + Health Advisors. Review `public.migration_issues`. `014` drops all policies on `safety_reports`, then creates strict ones incl. `safety_reports_own_all`? No: creates `safety_reports_own_select`, `safety_reports_own_insert`, `safety_reports_admin_all`; **`safety_reports_own_all` is dropped.**
+1. `004` when `price_tier`, `contact_detail`, or any other `004` column is absent; otherwise skip because `003` can proceed
+2. `003`
+3. `007`
+4. `008`
+5. `009`
+6. `admin.sql` early **or** trusted bootstrap `admins` + `is_admin`.
+7. `010`, `011`, `012`, `013`, `014`, `015`, `016`, `017`, `018`
+8. `admin.sql` full re-apply
+9. Re-run Security + Health Advisors. Review `public.migration_issues`. `014` drops all policies on `safety_reports`, then creates strict ones incl. `safety_reports_own_all`? No: creates `safety_reports_own_select`, `safety_reports_own_insert`, `safety_reports_admin_all`; **`safety_reports_own_all` is dropped.**
 
 ## Checks
 

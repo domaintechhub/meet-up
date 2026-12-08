@@ -1411,6 +1411,11 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                         {formatKesFee(place.entryFeeKes, locale)}
                         {priceTierLabel ? ` · ${priceTierLabel}` : ''}
                       </span>
+                      <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+                        Entry fee means venue admission. Free entry does not mean free food or drinks.
+                        Food, drinks, purchases, parking, transport, and other charges are separate;
+                        pricing tier is not an admission fee. Confirm current charges with the venue.
+                      </p>
                     </div>
                   </div>
 

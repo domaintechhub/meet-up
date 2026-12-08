@@ -506,7 +506,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
             >
               <option value="">Not specified</option>
               <option value="Cheap">Budget (Cheap)</option>
-              <option value="Common">Mid-range (Common)</option>
+              <option value="Common">Mid-range pricing (Common)</option>
               <option value="High-end">Upscale (High-end)</option>
             </select>
           </label>

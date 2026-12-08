@@ -51,9 +51,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       {showFallback ? (
         <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-light-surface-container text-light-primary p-3 text-center">
           {fallbackInitials ? (
-            <span className="font-title font-semibold text-title-lg">{fallbackInitials}</span>
+            <span className="font-title font-semibold text-title-lg text-light-on-surface">{fallbackInitials}</span>
           ) : (
-            <Coffee className="w-6 h-6 text-light-primary/80" aria-hidden="true" />
+            <Coffee className="w-6 h-6 text-light-on-surface" aria-hidden="true" />
           )}
           {fallbackLabel && (
             <span className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">

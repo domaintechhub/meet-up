@@ -36,7 +36,7 @@ check_numbering() {
   if ! printf '%s\n' "$numbers" | grep -qx '016'; then echo 'Missing 016' >&2; return 1; fi
   if ! printf '%s\n' "$numbers" | grep -qx '017'; then echo 'Missing 017' >&2; return 1; fi
   if ! printf '%s\n' "$numbers" | grep -qx '018'; then echo 'Missing 018' >&2; return 1; fi
-  # Numbering gaps (currently 004,005,006) are intentional; contiguous numbers
+  # Numbering gaps (currently 005,006) are intentional; contiguous numbers
   # are not required. `find | sort` verifies lexicographic ordering.
 }
 
@@ -106,6 +106,7 @@ fresh_incremental() {
   apply_sql "$url" "$base_sql"
   apply_sql "$url" "$MIGRATIONS/001_private_contacts.sql"
   apply_sql "$url" "$MIGRATIONS/002_real_requests.sql"
+  apply_sql "$url" "$MIGRATIONS/004_open_tables_missing_columns.sql"
   apply_sql "$url" "$MIGRATIONS/003_validation_and_ratelimits.sql"
   apply_sql "$url" "$MIGRATIONS/007_places.sql"
   apply_sql "$url" "$MIGRATIONS/008_card_lifecycle.sql"
@@ -139,6 +140,7 @@ current_live_001_002() {
   echo "Cloning disposable source database (never production)."
   pg_dump --no-owner --no-privileges "$source_url" | psql "$url" -v ON_ERROR_STOP=1
 
+  apply_sql "$url" "$MIGRATIONS/004_open_tables_missing_columns.sql"
   apply_sql "$url" "$MIGRATIONS/003_validation_and_ratelimits.sql"
   apply_sql "$url" "$MIGRATIONS/007_places.sql"
   apply_sql "$url" "$MIGRATIONS/008_card_lifecycle.sql"

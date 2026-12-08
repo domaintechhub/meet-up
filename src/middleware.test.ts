@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import middleware, { isKnownRoute } from '../middleware';
+
+describe('production route availability', () => {
+  it('allows public and known app routes', () => {
+    expect(isKnownRoute('/')).toBe(true);
+    expect(isKnownRoute('/browse')).toBe(true);
+    expect(isKnownRoute('/tables/example')).toBe(true);
+    expect(isKnownRoute('/people/example')).toBe(true);
+    expect(isKnownRoute('/activities/coffee')).toBe(true);
+    expect(isKnownRoute('/cities/kilimani')).toBe(true);
+    expect(isKnownRoute('/admin/users')).toBe(true);
+    expect(isKnownRoute('/og-image.jpg')).toBe(true);
+  });
+
+  it('returns a real 404 response for unknown top-level routes', () => {
+    expect(isKnownRoute('/definitely-not-real')).toBe(false);
+    expect(isKnownRoute('/activities/not-real')).toBe(false);
+    expect(isKnownRoute('/cities/not-real')).toBe(false);
+
+    const response = middleware(new Request('https://meet-up-bice.vercel.app/definitely-not-real'));
+    expect(response?.status).toBe(404);
+    expect(response?.headers.get('X-Robots-Tag')).toBe('noindex,nofollow');
+  });
+});

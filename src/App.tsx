@@ -598,6 +598,7 @@ export default function App() {
     }
 
     document.title = title;
+    document.documentElement.lang = 'en';
     const setMeta = (selector: string, content: string) => {
       const el = document.querySelector<HTMLMetaElement>(selector);
       if (el) el.setAttribute('content', content);
@@ -607,14 +608,39 @@ export default function App() {
     setMeta('meta[name="description"]', description);
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', description);
+    setMeta('meta[name="twitter:title"]', title);
+    setMeta('meta[name="twitter:description"]', description);
+    setMeta('meta[property="og:image:width"]', '1200');
+    setMeta('meta[property="og:image:height"]', '670');
     if (origin) {
-      setMeta('meta[property="og:image"]', `${origin}/og-image.jpg`);
-      setMeta('meta[name="twitter:image"]', `${origin}/og-image.jpg`);
-      setMeta('meta[property="og:url"]', `${origin}${pathname}`);
+      const pageUrl = `${origin}${pathname}`;
+      const socialImage = `${origin}/og-image.jpg`;
+      setMeta('meta[property="og:image"]', socialImage);
+      setMeta('meta[name="twitter:image"]', socialImage);
+      setMeta('meta[property="og:url"]', pageUrl);
+
+      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', pageUrl);
     }
 
     const existingRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
-    if (pathname.startsWith('/admin')) {
+    const isNotFound = title.includes('Not Found');
+    const isNoindexRoute =
+      pathname.startsWith('/admin') ||
+      pathname === '/me' ||
+      pathname === '/post' ||
+      pathname === '/settings' ||
+      pathname === '/login' ||
+      pathname === '/signin' ||
+      pathname === '/signup' ||
+      pathname === '/setup' ||
+      pathname.startsWith('/invite/');
+    if (isNoindexRoute || isNotFound) {
       if (existingRobots) {
         existingRobots.setAttribute('content', 'noindex,nofollow');
       } else {

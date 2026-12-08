@@ -80,7 +80,7 @@ export const KIDS_FILTER_OPTIONS: Array<{ id: KidsFilterOption; label: string }>
 export const TIER_FILTER_OPTIONS: Array<{ id: TierFilterOption; label: string }> = [
   { id: 'all', label: 'Any budget tier' },
   { id: 'Cheap', label: 'Budget (Cheap)' },
-  { id: 'Common', label: 'Mid-range (Common)' },
+  { id: 'Common', label: 'Mid-range pricing (Common)' },
   { id: 'High-end', label: 'Upscale (High-end)' },
 ];
 

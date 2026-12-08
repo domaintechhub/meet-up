@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /me
+Disallow: /post
+Disallow: /settings
+Disallow: /login
+Disallow: /signin
+Disallow: /signup
+Disallow: /invite/
+Disallow: /setup
+
+Sitemap: https://meet-up-bice.vercel.app/sitemap.xml

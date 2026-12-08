@@ -6,7 +6,6 @@ import {
   Clock,
   Coffee,
   Home,
-  Languages,
   MapPin,
   Menu,
   PenLine,
@@ -41,7 +40,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
-  const { locale, toggleLocale } = usePreferences();
+  const { locale } = usePreferences();
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -297,24 +296,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     </span>
                     <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
                       Nairobi · Mombasa · Kisumu
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleLocale}
-                  className="min-h-[56px] p-3 rounded-2xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-left flex items-center gap-3 cursor-pointer"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
-                    <Languages className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {locale === 'en' ? 'Kiswahili (SW)' : 'English (EN)'}
-                    </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
-                      {locale === 'en' ? 'Switch language' : 'Badilisha lugha'}
                     </span>
                   </span>
                 </button>

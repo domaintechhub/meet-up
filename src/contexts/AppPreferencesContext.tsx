@@ -15,11 +15,15 @@ interface AppPreferencesContextValue {
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(null);
 
 export const AppPreferencesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [locale, setLocaleState] = useState<Locale>(() => dataService.getLocale());
+  // Kiswahili is not exposed until the full app, seeded content, metadata, and
+  // policy copy are translated. Keep production English-only rather than
+  // presenting a partial language switch. `translate('sw', ...)` remains tested
+  // for future completion, but app preferences cannot select it.
+  const [locale, setLocaleState] = useState<Locale>('en');
   const [dataSaver, setDataSaverState] = useState<boolean>(() => dataService.getDataSaver());
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(dataService.saveLocale(next));
+  const setLocale = useCallback((_next: Locale) => {
+    setLocaleState(dataService.saveLocale('en'));
   }, []);
 
   const setDataSaver = useCallback((next: boolean) => {
@@ -27,7 +31,7 @@ export const AppPreferencesProvider: React.FC<{ children: React.ReactNode }> = (
   }, []);
 
   const toggleLocale = useCallback(() => {
-    setLocaleState((prev) => dataService.saveLocale(prev === 'en' ? 'sw' : 'en'));
+    setLocaleState(dataService.saveLocale('en'));
   }, []);
 
   const toggleDataSaver = useCallback(() => {

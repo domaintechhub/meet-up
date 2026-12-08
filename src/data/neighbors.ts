@@ -175,7 +175,7 @@ export function getSeedNeighbors(): Neighbor[] {
       cardBio:
         'Remote software engineer looking for quiet co-working company over Swahili kahawa tungu or iced hibiscus tea, plus a coastal lunch chat.',
       fullBio:
-        'Remote software engineer looking for quiet laptop co-working company for two hours over spiced kahawa tungu or iced hibiscus tea, followed by a quick biriani or Swahili coastal lunch chat.',
+        'Remote software engineer looking for quiet laptop co-working company for two hours over spiced kahawa tungu or iced hibiscus tea, followed by a quick biryani or Swahili coastal lunch chat.',
       tags: ['Co-working', 'Kahawa & dawa', 'Tech'],
       detailInterests: ['Co-working', 'Kahawa & dawa', 'Tech & startups', 'Swahili cuisine'],
       topics: ['Co-working', 'Coffee'],

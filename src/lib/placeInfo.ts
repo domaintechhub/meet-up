@@ -40,7 +40,7 @@ export function formatPriceTierLabel(tier?: PriceTier): string | null {
     case 'Cheap':
       return 'Budget (Cheap)';
     case 'Common':
-      return 'Mid-range (Common)';
+      return 'Mid-range pricing (Common)';
     case 'High-end':
       return 'Upscale (High-end)';
   }
