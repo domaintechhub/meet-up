@@ -60,9 +60,11 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
     return out;
   }, [exploreStartIdx]);
 
-  const spotlightNeighbor = neighbors[spotlightNeighborIdx % neighbors.length] || neighbors[0];
+  const spotlightNeighbor =
+    neighbors.length > 0 ? neighbors[spotlightNeighborIdx % neighbors.length] || neighbors[0] : null;
 
   const surroundingMosaicItems = useMemo(() => {
+    if (neighbors.length === 0) return [];
     const storyImages = [
       IMAGES.kenyaChaiTable,
       IMAGES.kenyaCoastDiani,
@@ -170,7 +172,8 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
           </div>
         </div>
 
-        <div className="relative py-6">
+        {spotlightNeighbor && (
+          <div className="relative py-6">
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 opacity-85">
             {surroundingMosaicItems.map((tile) => {
               const isSelected = tile.neighborIdx === spotlightNeighborIdx % neighbors.length;
@@ -241,7 +244,8 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               </div>
             </motion.div>
           </div>
-        </div>
+          </div>
+        )}
       </section>
 
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">

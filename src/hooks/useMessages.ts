@@ -36,11 +36,18 @@ export function useUnreadMessagesCount(currentUserId?: string): number {
       }
       return;
     }
+    // Signed out: there is no server-side user to count messages for.
+    if (!currentUserId) {
+      if (mountedRef.current) {
+        setUnreadCount(0);
+      }
+      return;
+    }
     const nextCount = await fetchTotalUnreadMessagesCount(effectiveUserId);
     if (mountedRef.current) {
       setUnreadCount(nextCount);
     }
-  }, [effectiveUserId]);
+  }, [currentUserId, effectiveUserId]);
 
   useEffect(() => {
     if (isBackendEnabled()) {

@@ -1,6 +1,6 @@
 # Supabase migration order
 
-**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`018`**. Numbering gaps `005`, `006` are intentional, not missing files.
+**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`019`**. Numbering gaps `005`, `006` are intentional, not missing files.
 
 ## Inventory
 
@@ -22,6 +22,7 @@
 | 016 | `016_schedule_consistency.sql` | `starts_at`, `ends_at`, `timezone` + checks + safe backfill + `migration_issues`; derived legacy/display schedule fields; expiry. `neighbors` + `open_tables`. |
 | 017 | `017_admin_atomic_audit.sql` | `admins_select_own`; no client admin writes; atomic `admin_grant_role`, `admin_revoke_role`; append-only `admin_audit_log`; admin triggers; `claim_admin_action`. |
 | 018 | `018_notification_events.sql` | Unique per-event `notification_events`; atomic `claim_notification_event`; `claimed_at`, `sent_at`. |
+| 019 | `019_public_api_grants.sql` | Restores PostgREST privileges: `anon` SELECT, `authenticated` CRUD, sequence and future-table defaults. RLS stays the access boundary. |
 
 External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; `admin_list_users`, `admin_dashboard_stats`, `admin_signups_last_30_days`; append-only audit + admin storage + seeds first admin instructions. Re-run **idempotent** `admin.sql` after `014`. Re-running after `017` would re-apply restrictive policies, not permissive ones; it does not re-create dropped `safety_reports_own_all`. **Migration `014` depends on pending `001`–`013`; `015` on `014`; `016` on `014`.**
 
@@ -31,7 +32,7 @@ External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; 
 
 1. Apply `supabase/schema.sql`. It includes `admins` + `is_admin` bootstrap. Requires Supabase `auth`, `storage`, extensions. Create `avatars` bucket if needed.
 2. Apply `supabase/admin.sql` if admin.
-3. Apply `014`, `015`, `016`, `017`, `018` in numeric order.
+3. Apply `014`, `015`, `016`, `017`, `018`, `019` in numeric order.
 4. Re-apply `supabase/admin.sql` if admin.
 5. Create first admin only in trusted SQL, not client:
    `INSERT INTO public.admins(user_id) SELECT id FROM auth.users WHERE email='<admin email>' ON CONFLICT DO NOTHING;`
@@ -55,16 +56,17 @@ External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; 
 15. `016`
 16. `017`
 17. `018`
-18. Re-apply `supabase/admin.sql`.
+18. `019`
+19. Re-apply `supabase/admin.sql`.
 
-If `admin.sql` cannot run early, insert trusted `public.admins` + minimal `public.is_admin() RETURNS BOOLEAN ...` bootstrap before `010`, then full `admin.sql` after `018`. **No client grants.**
+If `admin.sql` cannot run early, insert trusted `public.admins` + minimal `public.is_admin() RETURNS BOOLEAN ...` bootstrap before `010`, then full `admin.sql` after `018`. **No ad-hoc client grants outside `019`; RLS remains the access boundary.**
 
 Reliable order shorthand:
 
 ```text
 001,002,004,003,007,008,009,
 admin.sql,
-010,011,012,013,014,015,016,017,018,
+010,011,012,013,014,015,016,017,018,019,
 admin.sql
 ```
 
@@ -72,13 +74,13 @@ On a baseline where `004`’s columns are already present, omit `004`. Fresh can
 
 ## Current live: `001` + `002` applied
 
-On backup + disposable staging copy first. **Do not re-run `schema.sql`.** Apply pending in this documented order, satisfying `is_admin` before `010`. Currently `003`,`004`,`007`–`018` pending; `admins` absent; permissive `safety_reports_own_all` active. **Run `004` before `003` if `open_tables` lacks any `004` column; on production baselines check first.** `004` only adds missing columns and is safe/idempotent.
+On backup + disposable staging copy first. **Do not re-run `schema.sql`.** Apply pending in this documented order, satisfying `is_admin` before `010`. Currently `003`,`004`,`007`–`019` pending; `admins` absent; permissive `safety_reports_own_all` active. **Run `004` before `003` if `open_tables` lacks any `004` column; on production baselines check first.** `004` only adds missing columns and is safe/idempotent.
 
 ```text
 004,003,
 007,008,009,
 admin.sql [or trusted `admins` + minimal `is_admin`],
-010,011,012,013,014,015,016,017,018,
+010,011,012,013,014,015,016,017,018,019,
 admin.sql
 ```
 
