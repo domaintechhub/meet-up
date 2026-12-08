@@ -406,12 +406,12 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
                       : 'bg-light-surface-container text-light-on-surface'
                 }`}
               >
-                <span className="font-mono text-[11px] tracking-wide opacity-80">{item.badge}</span>
+                <span className="font-mono text-[11px] tracking-wide">{item.badge}</span>
                 <div className="flex flex-col gap-1">
                   <span className="font-headline text-[30px] leading-[34px] font-medium tracking-tight">
                     {item.title}
                   </span>
-                  <span className="font-body text-body-sm opacity-85">{item.subtitle}</span>
+                  <span className="font-body text-body-sm">{item.subtitle}</span>
                 </div>
               </div>
             )}

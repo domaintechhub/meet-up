@@ -578,9 +578,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
               >
                 <UserSearch className="w-9 h-9 text-light-outline" aria-hidden="true" />
                 <div className="flex flex-col gap-1 max-w-md">
-                  <h3 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
                     No neighbors match those filters
-                  </h3>
+                  </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
                     Try clearing a topic or expanding your neighborhood, or post your own details to start a meetup.
                   </p>
