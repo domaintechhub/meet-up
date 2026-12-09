@@ -27,7 +27,7 @@ FROM public.open_tables WHERE id LIKE 'qa-%';
 SELECT 'PREVIEW: meetup_requests' AS section, id::text, user_id::text, person_id::text, recipient_user_id::text, status
 FROM public.meetup_requests WHERE id LIKE 'qa-%' OR person_id LIKE 'qa-%';
 
-SELECT 'PREVIEW: table_rsvps' AS section, id::text, user_id::text, table_id::text, status
+SELECT 'PREVIEW: table_rsvps' AS section, id::text, user_id::text, table_id::text, kind
 FROM public.table_rsvps WHERE table_id LIKE 'qa-%';
 
 SELECT 'PREVIEW: invites' AS section, id::text, creator_user_id::text, table_id::text, code
@@ -39,7 +39,7 @@ FROM public.invite_redemptions WHERE invite_id LIKE 'qa-%';
 SELECT 'PREVIEW: meetup_followups' AS section, id::text, user_id::text, neighbor_id::text, table_id::text
 FROM public.meetup_followups WHERE neighbor_id LIKE 'qa-%' OR table_id LIKE 'qa-%' OR id LIKE 'qa-%';
 
-SELECT 'PREVIEW: neighbor_contacts' AS section, id::text, neighbor_id::text, user_id::text
+SELECT 'PREVIEW: neighbor_contacts' AS section, neighbor_id::text, neighbor_id::text AS target_neighbor_id, user_id::text
 FROM public.neighbor_contacts WHERE neighbor_id LIKE 'qa-%';
 
 SELECT 'PREVIEW: favorites' AS section, id::text, user_id::text, target_type::text, target_id::text

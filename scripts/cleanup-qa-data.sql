@@ -31,7 +31,7 @@ SELECT 'open_tables'   AS tbl, id::text   AS row_id, user_id::text   AS user_id,
 SELECT 'invites'       AS tbl, id::text   AS row_id, creator_user_id::text AS creator_user_id FROM public.invites WHERE id LIKE 'qa-%' UNION ALL
 SELECT 'meetup_requests' AS tbl, id::text AS row_id, person_id::text AS person_id, recipient_user_id::text AS recipient_user_id FROM public.meetup_requests WHERE id LIKE 'qa-%' UNION ALL
 SELECT 'meetup_followups'  AS tbl, id::text   AS row_id, neighbor_id::text AS neighbor_id, NULL::text AS extra_info FROM public.meetup_followups WHERE id LIKE 'qa-%' UNION ALL
-SELECT 'neighbor_contacts' AS tbl, id::text   AS row_id, neighbor_id::text AS neighbor_id, NULL::text AS extra_info FROM public.neighbor_contacts WHERE id LIKE 'qa-%' UNION ALL
+SELECT 'neighbor_contacts' AS tbl, neighbor_id::text AS row_id, neighbor_id::text AS neighbor_id, NULL::text AS extra_info FROM public.neighbor_contacts WHERE neighbor_id LIKE 'qa-%' UNION ALL
 SELECT 'table_rsvps'     AS tbl, id::text   AS row_id, table_id::text AS table_id, NULL::text AS extra_info FROM public.table_rsvps WHERE id LIKE 'qa-%';
 
 -- -------------------------------------------------------
@@ -46,7 +46,7 @@ DELETE FROM public.table_rsvps WHERE id LIKE 'qa-%';
 DELETE FROM public.meetup_followups WHERE id LIKE 'qa-%';
 
 -- 3. Delete neighbor_contacts referencing QA neighbors
-DELETE FROM public.neighbor_contacts WHERE id LIKE 'qa-%';
+DELETE FROM public.neighbor_contacts WHERE neighbor_id LIKE 'qa-%';
 
 -- 4. Delete meetup_requests referencing QA neighbors
 DELETE FROM public.meetup_requests WHERE id LIKE 'qa-%';
@@ -70,7 +70,7 @@ SELECT 'open_tables'   AS tbl, COUNT(*) FROM public.open_tables WHERE id LIKE 'q
 SELECT 'invites'       AS tbl, COUNT(*) FROM public.invites WHERE id LIKE 'qa-%' UNION ALL
 SELECT 'meetup_requests' AS tbl, COUNT(*) FROM public.meetup_requests WHERE id LIKE 'qa-%' UNION ALL
 SELECT 'meetup_followups'  AS tbl, COUNT(*) FROM public.meetup_followups WHERE id LIKE 'qa-%' UNION ALL
-SELECT 'neighbor_contacts' AS tbl, COUNT(*) FROM public.neighbor_contacts WHERE id LIKE 'qa-%' UNION ALL
+SELECT 'neighbor_contacts' AS tbl, COUNT(*) FROM public.neighbor_contacts WHERE neighbor_id LIKE 'qa-%' UNION ALL
 SELECT 'table_rsvps'     AS tbl, COUNT(*) FROM public.table_rsvps WHERE id LIKE 'qa-%';
 
 -- All rows above should return 0 for a clean production DB.

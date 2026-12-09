@@ -6,12 +6,14 @@
 -- This migration is safe to re-run.
 
 -- Policy A: Anyone (anon + authenticated) can select reviews where is_hidden = false
-CREATE OR REPLACE POLICY "reviews_public_select" ON public.reviews
+DROP POLICY IF EXISTS reviews_public_select ON public.reviews;
+CREATE POLICY reviews_public_select ON public.reviews
   FOR SELECT
   USING (is_hidden = FALSE);
 
 -- Policy B: Authenticated users who are admins can also see hidden reviews
-CREATE OR REPLACE POLICY "reviews_admin_select_hidden" ON public.reviews
+DROP POLICY IF EXISTS reviews_admin_select_hidden ON public.reviews;
+CREATE POLICY reviews_admin_select_hidden ON public.reviews
   FOR SELECT
   TO authenticated
   USING (public.is_admin());
