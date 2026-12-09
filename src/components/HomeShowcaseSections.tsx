@@ -30,6 +30,22 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   const { dataSaver } = usePreferences();
   const prefersReducedMotion = Boolean(systemReducedMotion) || dataSaver;
 
+  // No real content: hide illustrative personas + placeholders; render honest empty state.
+  if (neighbors.length === 0 && openTables.length === 0) {
+    return (
+      <div className="w-full pb-12">
+        <SplitDeckSection
+          neighbors={neighbors}
+          prefersReducedMotion={prefersReducedMotion}
+          onNavigateBrowse={onNavigateBrowse}
+          onNavigateOpenTables={onNavigateOpenTables}
+          onNavigatePost={onNavigatePost}
+          onSelectNeighbor={onSelectNeighbor}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="w-full flex flex-col gap-16 md:gap-24 pb-12 overflow-x-clip">
       <SplitDeckSection

@@ -36,6 +36,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   onSelectNeighbor,
   onNavigateBrowse,
   onNavigateOpenTables,
+  onNavigatePost,
 }) => {
   const { dataSaver } = usePreferences();
   const t = useT();
@@ -77,7 +78,24 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     onAction: onNavigateOpenTables,
   };
 
-  const slides: CarouselSlide[] = [...neighborSlides, openTableSlide];
+  const activeSlides: CarouselSlide[] = [
+    ...neighborSlides,
+    ...(openTablesCount > 0 ? [openTableSlide] : []),
+  ];
+
+  const invitationSlide: CarouselSlide = {
+    id: 'invitation',
+    headline: 'No real neighbors yet',
+    quote: 'Be the first neighbor. Share when you are free for coffee, walks, or conversation.',
+    author: 'ThirdPlace',
+    neighborhood: 'Nairobi · Mombasa · Kisumu',
+    spotLabel: 'Your first chair',
+    initials: 'TP',
+    ctaLabel: 'Be the first',
+    onAction: onNavigatePost,
+  };
+
+  const slides: CarouselSlide[] = activeSlides.length ? activeSlides : [invitationSlide];
   const total = slides.length;
 
   useEffect(() => {
