@@ -1,6 +1,6 @@
 # Supabase migration order
 
-**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`019`**. Numbering gaps `005`, `006` are intentional, not missing files.
+**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`022`**. Numbering gaps `005`, `006` are intentional, not missing files.
 
 ## Inventory
 
@@ -23,6 +23,9 @@
 | 017 | `017_admin_atomic_audit.sql` | `admins_select_own`; no client admin writes; atomic `admin_grant_role`, `admin_revoke_role`; append-only `admin_audit_log`; admin triggers; `claim_admin_action`. |
 | 018 | `018_notification_events.sql` | Unique per-event `notification_events`; atomic `claim_notification_event`; `claimed_at`, `sent_at`. |
 | 019 | `019_public_api_grants.sql` | Restores PostgREST privileges: `anon` SELECT, `authenticated` CRUD, sequence and future-table defaults. RLS stays the access boundary. |
+| 020 | `020_reviews_public_access.sql` | Split reviews SELECT policies so anon can read non-hidden reviews without calling authenticated-only `is_admin()`. |
+| 021 | `021_block_test_data.sql` | Rejects `qa-`/`seed-`/`test-` ids unless session sets `app.allow_test_data=true`. |
+| 022 | `022_lookup_invite_anon_preview.sql` | Anon-safe read-only `lookup_invite_preview(text)` for signed-out /invite/:code; keeps `lookup_invite` authenticated-only. |
 
 External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; `admin_list_users`, `admin_dashboard_stats`, `admin_signups_last_30_days`; append-only audit + admin storage + seeds first admin instructions. Re-run **idempotent** `admin.sql` after `014`. Re-running after `017` would re-apply restrictive policies, not permissive ones; it does not re-create dropped `safety_reports_own_all`. **Migration `014` depends on pending `001`–`013`; `015` on `014`; `016` on `014`.**
 

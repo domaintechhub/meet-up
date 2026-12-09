@@ -1,8 +1,27 @@
 # ThirdPlace production go-live runbook
 
+## Go / No-Go (final)
+- [ ] **Data clean:** `supabase/manual/001_remove_qa_data.sql` preview shows only intended QA rows; delete run in staging then production; verification counts are 0. No `qa-`/`seed-`/`test-` rows visible via public API.
+- [ ] **Schema guard:** migration `021_block_test_data.sql` applied; production cannot insert `qa-`/`seed-`/`test-` ids (session flag not set).
+- [ ] **Admin:** first admin granted via `supabase/manual/002_grant_first_admin.sql`; `/admin` redirects signed-out users, denies non-admins without loading admin data, works for admin; last-admin cannot be removed.
+- [ ] **CSP:** `Content-Security-Policy` enforced (not Report-Only) on preview then production; no CSP violations on `/`, `/browse`, `/tables/*`, map, sign-in, admin; rollback = revert header name.
+- [ ] **Auth/email:** Resend domain verified (SPF/DKIM/DMARC), Supabase custom SMTP configured, Site URL/redirects set, password min 10 + leaked-password protection, rate limits/CAPTCHA reviewed, recovery flow tested end-to-end.
+- [ ] **Secrets/env:** no secrets in repo or `VITE_*`; `VITE_ALLOW_DEMO_IN_PROD` absent; Edge Function secrets set (`RESEND_API_KEY`, `NOTIFY_FROM_EMAIL`, `WEBHOOK_SECRET`/`DIGEST_CRON_SECRET` as needed).
+- [ ] **Verification:** `bash scripts/verify-prod.sh https://meet-up-bice.vercel.app` passes (with SUPABASE_URL/SUPABASE_ANON_KEY set for API checks). Manual two-account QA on staging passes (see `docs/QA_TWO_ACCOUNTS.md`).
+
 **Target:** `https://meet-up-bice.vercel.app`. **Never run migration or exploit tests against production.** Use a backup + disposable staging copy. **Production currently must not remain in `VITE_ALLOW_DEMO_IN_PROD` mode.** Current live details at checking time: only `VITE_ALLOW_DEMO_IN_PROD=true`, no `VITE_SUPABASE_*`; Supabase Free has no shown backups; migrations `001` + `002` only; `admins` absent. Re-check; do not rely on this stale snapshot.
 
 ## 1. Snapshot + backup + staging
+
+
+- **Resend sender verified** — Add `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` to Vercel env; test `meetup-request-notify` and `weekly-digest` functions send mail to the verified address.
+- **Supabase auth rate limits** — Review and adjust rate limits (signup, password reset, verification) to prevent abuse; ensure legitimate users are not blocked.
+- **Password minimum of 10** — Enforce minimum password length of 10 in Supabase Auth settings.
+- **Recovery email flow tested end to end** — Sign up a new user, trigger password recovery via `/login?mode=recovery`, reset password, and log in with the new password. Verify confirmation email flow too.
+- **Optional CAPTCHA** — Add Turnstile or hCaptcha to signup and password reset pages if desired for spam prevention.
+- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://meet-up-bice.vercel.app`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
+- **VITE_ALLOW_DEMO_IN_PROD removed** — Confirm `VITE_ALLOW_DEMO_IN_PROD` is absent or `false`; build fails if present.
+- **Supabase project settings** — Leaked-password protection enabled; email confirmations required; minimum password length 10.
 
 1. **Verify Supabase backup/PITR** on a paid plan. Free plan has no backups. If unavailable, create `pg_dump`, store encrypted off-site, test restore on scratch. Before migrations, snapshot/branch + backup. Check `LAST BACKUP`. Do not proceed without restore test + rollback.
    ```bash
@@ -45,7 +64,7 @@ Staging smoke `bash scripts/smoke-functions.sh`; disposable Resend test `SMOKE_R
 
 ## First admin
 
-The `public.admins` table is empty until the first admin is inserted. After signing up and confirming their email, run:
+The `public.admins` table is empty until the first admin is inserted. After signing up and confirming their email, run the manual script:
 
 ```sql
 INSERT INTO public.admins(user_id)
@@ -57,9 +76,28 @@ Replace `<ADMIN_EMAIL>` with the confirmed email of the account that should have
 
 Once the first admin is inserted, the `admin-users` Edge Function and `/admin` routes become active. Do not remove the admin row once created; it is append-only.
 
+Script reference: `scripts/provision-admin.sql` and `supabase/manual/002_grant_first_admin.sql`.
+
+Manual scripts:
+- `scripts/provision-admin.sql`
+- `supabase/manual/002_grant_first_admin.sql`
+
+## Launch checklist (manual, non-code items)
+
+- **Resend sender verified** — Add `RESEND_API_KEY` and `NOTIFY_FROM_EMAIL` to Vercel env; test `meetup-request-notify` and `weekly-digest` functions send mail to the verified address.
+- **Supabase auth rate limits** — Review and adjust rate limits (signup, password reset, verification) to prevent abuse; ensure legitimate users are not blocked.
+- **Password minimum of 10** — Enforce minimum password length of 10 in Supabase Auth settings.
+- **Recovery email flow tested end to end** — Sign up a new user, trigger password recovery via `/login?mode=recovery`, reset password, and log in with the new password. Verify confirmation email flow too.
+- **Optional CAPTCHA** — Add Turnstile or hCaptcha to signup and password reset pages if desired for spam prevention.
+- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://meet-up-bice.vercel.app`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
+- **VITE_ALLOW_DEMO_IN_PROD removed** — Confirm `VITE_ALLOW_DEMO_IN_PROD` is absent or `false`; build fails if present.
+- **Supabase project settings** — Leaked-password protection enabled; email confirmations required; minimum password length 10.
+
+## CSP section
+
 CSP uses wildcard Supabase + actual `VITE_SUPABASE_URL` only when `vercel.ts`; current `vercel.json` uses `https://*.supabase.co`, which may need exact project host. `VITE_SHOW_SAMPLE_DATA` absent/false. `VITE_ALLOW_DEMO_IN_PROD` absent + Supabase sets `isDemoMode=false`. No seeded content; seeds require demo or explicitly labeled sample. **No `Reset demo data`, `Demo mode`, `Sample`, maintenance screen in real production.** Admin production warning must be gone.
 
-**CSP:** `Content-Security-Policy-Report-Only` initially. Test main routes, `/browse`, `/tables`, map + Leaflet, OpenStreetMap, fonts, avatar upload + public reads, Supabase + Realtime + `wss`, `wa.me`, `mailto`, `tel`, share links, `og` image, OAuth if any. Review console + browser reports. Fix code/policy; narrow hosts; no `unsafe-inline` scripts / `unsafe-eval`; inline styles only if unavoidable. Then rename key to `Content-Security-Policy`. Re-test. Keep `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, `COOP`. `form-action 'self'`, `base-uri`, `object-src`, `frame-ancestors`. Security header check + secret scan. **HSTS** already Vercel.
+**CSP:** `Content-Security-Policy` is now enforced in `vercel.json` (with `Content-Security-Policy-Report-Only` kept alongside for observation). Test main routes, `/browse`, `/tables`, map + Leaflet, OpenStreetMap, fonts, avatar upload + public reads, Supabase + Realtime + `wss`, `wa.me`, `mailto`, `tel`, share links, `og` image, OAuth if any. Review console + browser reports. Fix code/policy; narrow hosts; no `unsafe-inline` scripts / `unsafe-eval`; inline styles only if unavoidable. Then rename key to `Content-Security-Policy`. Re-test. Keep `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS, `COOP`. `form-action 'self'`, `base-uri`, `object-src`, `frame-ancestors`. Security header check + secret scan. **HSTS** already Vercel.
 
 ## 5. Production verification
 

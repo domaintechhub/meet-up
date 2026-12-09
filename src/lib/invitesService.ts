@@ -250,11 +250,35 @@ export async function createInvite(params: {
   return created;
 }
 
+function mapPreviewRowToInvite(row: Record<string, unknown>): InviteCode {
+  // Anon-safe preview shape (migration 022): no creator_user_id / id / created_at.
+  return mapRowToInvite({
+    id: '',
+    created_at: '',
+    creator_user_id: '', // not revealed to anonymous viewers
+    ...row,
+  });
+}
+
 export async function lookupInviteByCode(code: string): Promise<InviteCode | null> {
   const clean = normalizeInviteCode(code);
   if (!clean) return null;
 
   if (isBackendEnabled() && supabase) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    // Signed out: use anon-safe read-only preview instead of authenticated-only
+    // `lookup_invite`, which would return 401 permission denied.
+    if (!session?.user) {
+      const { data, error } = await supabase.rpc('lookup_invite_preview', { p_code: clean });
+      if (error || !Array.isArray(data) || data.length === 0) {
+        return null;
+      }
+      return mapPreviewRowToInvite(data[0] as Record<string, unknown>);
+    }
+
     const { data, error } = await supabase.rpc('lookup_invite', { p_code: clean });
     if (error || !Array.isArray(data) || data.length === 0) {
       return null;

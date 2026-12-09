@@ -38,6 +38,8 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
   const [redeemedMessage, setRedeemedMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const isSignedIn = Boolean(auth?.session && auth?.user);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -56,13 +58,12 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
     return () => {
       cancelled = true;
     };
-  }, [cleanCode]);
+  }, [cleanCode, isSignedIn]);
 
   const linkedTable = invite?.tableId
     ? tables.find((t) => t.id === invite.tableId)
     : undefined;
   const isValid = invite ? isInviteCurrentlyValid(invite) : false;
-  const isSignedIn = Boolean(auth?.session && auth?.user);
   const isOwnInvite = Boolean(
     invite && auth?.user?.id && invite.creatorUserId === auth.user.id,
   );

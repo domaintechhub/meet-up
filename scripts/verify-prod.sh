@@ -49,11 +49,14 @@ check_header X-Frame-Options
 check_header Referrer-Policy
 check_header Permissions-Policy
 check_header Strict-Transport-Security
-if ! grep -qiE '^content-security-policy(-report-only)?:' "$headers"; then
-  echo "Missing Content-Security-Policy or Content-Security-Policy-Report-Only" >&2
+if grep -qi '^content-security-policy:' "$headers"; then
+  echo "Header OK: Content-Security-Policy (enforced)"
+elif grep -qi '^content-security-policy-report-only:' "$headers"; then
+  echo "WARN: Content-Security-Policy-Report-Only only (not enforced)" >&2
+else
+  echo "Missing Content-Security-Policy header" >&2
   exit 1
 fi
-echo "Header OK: Content Security Policy"
 
 nosniff="$(grep -i '^x-content-type-options:' "$headers" | head -1 || true)"
 [[ "${nosniff,,}" == *nosniff* ]] || { echo "X-Content-Type-Options is not nosniff" >&2; exit 1; }
@@ -89,6 +92,10 @@ for secret_var in \
 done
 if grep -R -n -E 'sb_secret_[A-Za-z0-9_-]+|sb_service_role_[A-Za-z0-9_-]+' "$TMP/js" "$TMP/index.html" >/dev/null; then
   echo "Obvious server secret key prefix found in shipped frontend output" >&2
+  exit 1
+fi
+if grep -R -n -F 'service_role' "$TMP/js" "$TMP/index.html" >/dev/null; then
+  echo "service_role string found in shipped frontend output" >&2
   exit 1
 fi
 echo "No known secrets found in shipped frontend output."
@@ -134,6 +141,28 @@ if [[ -n "${SUPABASE_URL:-}" && -n "${SUPABASE_ANON_KEY:-}" ]]; then
       exit 1
     fi
   done
+
+  # QA/seed/test data must not be visible in production.
+  for table in neighbors open_tables; do
+    for prefix in qa- seed- test-; do
+      body="$TMP/qa-$table-$prefix.json"
+      curl -sS -o "$body" -w '%{http_code}' \
+        -H "apikey: $SUPABASE_ANON_KEY" \
+        -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+        "$api/rest/v1/$table?select=id&id=like.${prefix}%&limit=1" >"$TMP/qa-$table-$prefix.code" || true
+      code="$(cat "$TMP/qa-$table-$prefix.code" 2>/dev/null || echo 000)"
+      if [[ "$code" == "200" ]]; then
+        if grep -qE '^\s*\[\s*\{' "$body"; then
+          echo "Test/QA row found in public table $table (prefix $prefix)" >&2
+          exit 1
+        fi
+      else
+        echo "Could not verify $table for prefix $prefix (HTTP $code)." >&2
+        exit 1
+      fi
+    done
+  done
+  echo "No qa-/seed-/test- rows visible in neighbors/open_tables."
 fi
 
 echo "Production verification passed for $BASE"
