@@ -6,7 +6,7 @@ import {
   writeStorage,
 } from '../hooks/useLocalStorage';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
-import { abortable, supabaseRequest } from './supabaseResilient';
+import { abortable, SupabaseBackendUnresponsiveError, supabaseRequest, SupabaseRequestTimeoutError } from './supabaseResilient';
 import {
   computeStatusBadge,
   formatMemberSince,
@@ -79,13 +79,17 @@ async function getAuthenticatedSessionUser(): Promise<{
 } | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   try {
-    const { data, error } = await supabase.auth.getUser();
+    const { data, error } = await supabaseRequest<{ data: { user: { id: string; email_confirmed_at?: string } | null }; error: unknown }>(
+      'getAuthenticatedSessionUser:getUser',
+      () => supabase!.auth.getUser(),
+    );
     if (error || !data.user) return null;
     return {
       id: data.user.id,
       emailConfirmed: Boolean(data.user.email_confirmed_at),
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof SupabaseRequestTimeoutError || err instanceof SupabaseBackendUnresponsiveError) throw err;
     return null;
   }
 }
