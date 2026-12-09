@@ -351,7 +351,8 @@ export default function App() {
             if (!cancelled && adminRequestId === hydrationSeq) setIsAdmin(nextIsAdmin);
           })
           .catch(() => {
-            if (!cancelled && adminRequestId === hydrationSeq) setIsAdmin(false);
+            // Timeout / backend error != proven non-admin; keep last known + show sync retry.
+            if (!cancelled && adminRequestId === hydrationSeq) setSyncIssue(true);
           });
 
         const snapshot = await dataService.syncAllFromSupabase({ force: Boolean(opts.force) || force });

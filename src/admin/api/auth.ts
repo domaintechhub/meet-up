@@ -23,7 +23,11 @@ export async function checkIsAdmin(): Promise<boolean> {
     () => supabase!.rpc('is_admin'),
   );
   if (error) {
-    return false;
+    // Error verifying admin != proven non-admin; caller keeps last known.
+    const message = typeof error === 'object' && error && 'message' in error
+      ? String((error as { message?: string }).message || 'Could not verify admin.')
+      : String(error || 'Could not verify admin.');
+    throw new Error(message);
   }
   return Boolean(data);
 }
