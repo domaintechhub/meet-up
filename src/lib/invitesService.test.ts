@@ -53,11 +53,18 @@ describe('lookupInviteByCode auth-gated RPC', () => {
     expect(result?.creatorUserId).toBe(''); // not revealed to anonymous viewers
   });
 
-  it('signed-out with error returns null, no throw', async () => {
+  it('returns null when invite truly not found (no error)', async () => {
+    getSessionMock.mockResolvedValueOnce({ data: { session: null } });
+    rpcMock.mockResolvedValueOnce({ data: [], error: null });
+
+    await expect(lookupInviteByCode('TP-ABC123')).resolves.toBeNull();
+  });
+
+  it('signed-out with error rejects (error != not found)', async () => {
     getSessionMock.mockResolvedValueOnce({ data: { session: null } });
     rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'permission denied' } });
 
-    await expect(lookupInviteByCode('TP-ABC123')).resolves.toBeNull();
+    await expect(lookupInviteByCode('TP-ABC123')).rejects.toThrow('permission denied');
   });
 
   it('signed-in: uses authenticated lookup_invite', async () => {

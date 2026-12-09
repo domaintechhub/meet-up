@@ -20,6 +20,7 @@ import {
   storePendingInviteCode,
 } from '../lib/invitesService';
 import type { InviteCode } from '../types';
+import { resetCircuitBreaker } from '../lib/supabaseResilient';
 
 interface InvitePageProps {
   tables: OpenTable[];
@@ -37,6 +38,7 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
   const [redeeming, setRedeeming] = useState(false);
   const [redeemedMessage, setRedeemedMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   const isSignedIn = Boolean(auth?.session && auth?.user);
 
@@ -52,13 +54,18 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
           storePendingInviteCode(found.code);
         }
       })
+      .catch((err) => {
+        if (cancelled) return;
+        setInvite(null); // error != "not found"
+        setErrorMessage(err instanceof Error ? err.message : 'Could not check this invite.');
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [cleanCode, isSignedIn]);
+  }, [cleanCode, isSignedIn, reloadToken]);
 
   const linkedTable = invite?.tableId
     ? tables.find((t) => t.id === invite.tableId)
@@ -120,6 +127,25 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
           <p className="font-body text-body-md text-light-on-surface-variant">
             Checking your invitation...
           </p>
+        </section>
+      ) : errorMessage && !invite ? (
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-8 text-center flex flex-col items-center gap-4">
+          <AlertCircle className="w-10 h-10 text-light-error" aria-hidden="true" />
+          <h1 className="font-headline text-headline-md text-light-on-surface">
+            Having trouble loading this invitation
+          </h1>
+          <p className="font-body text-body-md text-light-on-surface-variant max-w-md">{errorMessage}</p>
+          <button
+            type="button"
+            onClick={() => {
+              resetCircuitBreaker();
+              setErrorMessage(null);
+              setReloadToken((v) => v + 1);
+            }}
+            className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+          >
+            Retry
+          </button>
         </section>
       ) : !invite ? (
         <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-8 text-center flex flex-col items-center gap-4">

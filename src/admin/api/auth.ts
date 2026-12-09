@@ -1,4 +1,5 @@
 import { supabase } from '../../supabaseClient';
+import { supabaseRequest } from '../../lib/supabaseResilient';
 import { formatSupabaseError, requireSupabase } from './client';
 
 export interface AdminSessionStatus {
@@ -11,10 +12,16 @@ export interface AdminSessionStatus {
 
 export async function checkIsAdmin(): Promise<boolean> {
   if (!supabase) return false;
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData } = await supabaseRequest<{ data: { session: unknown } }>(
+    'checkIsAdmin:getSession',
+    () => supabase!.auth.getSession(),
+  );
   if (!sessionData.session) return false;
 
-  const { data, error } = await supabase.rpc('is_admin');
+  const { data, error } = await supabaseRequest<{ data: unknown; error: unknown }>(
+    'checkIsAdmin',
+    () => supabase!.rpc('is_admin'),
+  );
   if (error) {
     return false;
   }
@@ -48,9 +55,13 @@ export async function fetchAdminSessionStatus(): Promise<AdminSessionStatus> {
     };
   }
 
-  const { data: isAdminData, error: rpcError } = await supabase.rpc('is_admin');
+  const { data: isAdminData, error: rpcError } = await supabaseRequest<{ data: unknown; error: unknown }>(
+    'fetchAdminSessionStatus:is_admin',
+    () => supabase!.rpc('is_admin'),
+  );
   if (rpcError) {
-    throw new Error(formatSupabaseError(rpcError, 'Failed to verify admin permissions.'));
+    const msg = typeof rpcError === 'object' && rpcError && 'message' in rpcError ? String((rpcError as { message?: string }).message || '') : String(rpcError);
+    throw new Error(formatSupabaseError({ message: msg }, 'Failed to verify admin permissions.'));
   }
 
   return {

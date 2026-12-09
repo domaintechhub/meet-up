@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
+import { resetCircuitBreaker, supabaseResilient } from './lib/supabaseResilient';
 import { AuthGateModal } from './components/AuthGateModal';
 import { DemoModeBanner } from './components/DemoModeBanner';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
@@ -270,6 +271,10 @@ export default function App() {
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [syncIssue, setSyncIssue] = useState(false);
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [syncReady, setSyncReady] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
   const unreadMessagesCount = useUnreadMessagesCount(user?.id);
 
   const {
@@ -298,57 +303,126 @@ export default function App() {
   useEffect(() => {
     if (!dataService.isBackendEnabled() || !supabase) return;
     let cancelled = false;
+    let pendingOnVisible = false;
+    let pendingRealtime = new Set<dataService.PublicRealtimeTable>();
 
-    const hydrateFromSupabase = () => {
-      void checkIsAdmin()
-        .then((nextIsAdmin) => {
-          if (!cancelled) setIsAdmin(nextIsAdmin);
-        })
-        .catch(() => {
-          if (!cancelled) setIsAdmin(false);
-        });
+    const isTabHidden = () =>
+      typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-      void dataService
-        .syncAllFromSupabase()
-        .then((snapshot) => {
-          if (cancelled || !snapshot) return;
-          setNeighbors(snapshot.neighbors);
-          setOpenTables(snapshot.openTables);
-          setJoinedTableIds(snapshot.joinedTableIds);
-          setWaitlistTableIds(snapshot.waitlistTableIds);
-          setSentRequests(snapshot.sentRequests);
-          setIncomingRequests(snapshot.incomingRequests);
-          setFavoritePersonIds(snapshot.favoritePersonIds);
-          setFavoriteTableIds(snapshot.favoriteTableIds);
-          setSavedPlaces(snapshot.savedPlaces);
-          setBlockedIds(snapshot.blockedIds);
-          setReports(snapshot.reports);
-        })
-        .catch((error) => {
-          console.warn('[Supabase] Initial hydration failed, using cached state:', error);
-        });
+    const force = retryToken > 0;
+
+    const applySnapshot = (snapshot: dataService.SupabaseHydrationSnapshot) => {
+      if (cancelled) return;
+      setNeighbors(snapshot.neighbors);
+      setOpenTables(snapshot.openTables);
+      setJoinedTableIds(snapshot.joinedTableIds);
+      setWaitlistTableIds(snapshot.waitlistTableIds);
+      setSentRequests(snapshot.sentRequests);
+      setIncomingRequests(snapshot.incomingRequests);
+      setFavoritePersonIds(snapshot.favoritePersonIds);
+      setFavoriteTableIds(snapshot.favoriteTableIds);
+      setSavedPlaces(snapshot.savedPlaces);
+      setBlockedIds(snapshot.blockedIds);
+      setReports(snapshot.reports);
     };
 
-    hydrateFromSupabase();
+    const hydrateFromSupabase = async (opts: { force?: boolean } = {}) => {
+      if (cancelled) return;
+      if (isTabHidden() && !opts.force) {
+        pendingOnVisible = true; // paused; resume on visibility
+        return;
+      }
+      pendingOnVisible = false;
+      if (!cancelled) setSyncLoading(true);
+      try {
+        void checkIsAdmin()
+          .then((nextIsAdmin) => {
+            if (!cancelled) setIsAdmin(nextIsAdmin);
+          })
+          .catch(() => {
+            if (!cancelled) setIsAdmin(false);
+          });
+
+        const snapshot = await dataService.syncAllFromSupabase({ force: Boolean(opts.force) || force });
+        if (cancelled) return;
+        if (snapshot) applySnapshot(snapshot);
+        if (!cancelled) {
+          setSyncIssue(false);
+          setSyncReady(true);
+        }
+      } catch (error) {
+        console.warn('[Supabase] Hydration failed, showing retry; cached state kept:', error);
+        if (!cancelled) setSyncIssue(true);
+      } finally {
+        if (!cancelled) setSyncLoading(false);
+      }
+    };
+
+    const refetchRealtimeTable = async (table: dataService.PublicRealtimeTable) => {
+      if (cancelled) return;
+      if (isTabHidden()) {
+        pendingRealtime.add(table);
+        return;
+      }
+      try {
+        const snapshot = await dataService.syncAllFromSupabase({ onlyTable: table, force: true });
+        if (cancelled || !snapshot) return;
+        switch (table) {
+          case 'neighbors':
+            setNeighbors(snapshot.neighbors);
+            break;
+          case 'open_tables':
+            setOpenTables(snapshot.openTables);
+            break;
+          case 'table_rsvps':
+            setJoinedTableIds(snapshot.joinedTableIds);
+            setWaitlistTableIds(snapshot.waitlistTableIds);
+            break;
+          case 'meetup_requests':
+            setSentRequests(snapshot.sentRequests);
+            setIncomingRequests(snapshot.incomingRequests);
+            break;
+        }
+        if (!cancelled) setSyncIssue(false);
+      } catch {
+        if (!cancelled) setSyncIssue(true);
+      }
+    };
+
+    void hydrateFromSupabase();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      hydrateFromSupabase();
+      if (!cancelled) void hydrateFromSupabase({ force: true });
     });
 
-    const unsubscribeRealtime = dataService.subscribePublicRealtime(() => {
-      if (!cancelled) {
-        hydrateFromSupabase();
+    const unsubscribeRealtime = dataService.subscribePublicRealtime((table) => {
+      if (cancelled) return;
+      if (!table) {
+        void hydrateFromSupabase({ force: true });
+        return;
       }
+      void refetchRealtimeTable(table);
     });
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (pendingOnVisible) void hydrateFromSupabase();
+      for (const table of pendingRealtime) void refetchRealtimeTable(table);
+      pendingRealtime = new Set();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
 
     return () => {
       cancelled = true;
       subscription.unsubscribe();
       unsubscribeRealtime();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [retryToken]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -390,12 +464,18 @@ export default function App() {
   useEffect(() => {
     const syncOnRetentionUpdate = () => {
       if (dataService.isBackendEnabled() && supabase) {
+        // Scoped per-table refetch, not full re-sync.
         void dataService
-          .syncAllFromSupabase()
+          .syncAllFromSupabase({ onlyTable: 'table_rsvps', force: true })
           .then((snapshot) => {
             if (!snapshot) return;
             setJoinedTableIds(snapshot.joinedTableIds);
             setWaitlistTableIds(snapshot.waitlistTableIds);
+          })
+          .catch(() => {})
+          .then(() => dataService.syncAllFromSupabase({ onlyTable: 'open_tables', force: true }))
+          .then((snapshot) => {
+            if (!snapshot) return;
             setOpenTables(snapshot.openTables);
           })
           .catch(() => {});
@@ -1476,6 +1556,12 @@ export default function App() {
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
+  const retrySync = useCallback(() => {
+    resetCircuitBreaker();
+    setSyncIssue(false);
+    setRetryToken((v) => v + 1);
+  }, []);
+
   if (shouldShowMaintenanceScreen) {
     return <MaintenanceScreen />;
   }
@@ -1488,6 +1574,27 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
+      {syncIssue && !syncLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-auto max-w-[1280px] w-full px-gutter-md md:px-page-margin pt-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3">
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              Having trouble loading data. Please retry.
+            </p>
+            <button
+              type="button"
+              onClick={retrySync}
+              className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {!isAdminRoute && isDemoMode && <DemoModeBanner />}
       {!isAdminRoute && (
         <Header
@@ -1538,6 +1645,9 @@ export default function App() {
             <HomePage
               neighbors={visibleNeighbors}
               openTables={visibleOpenTables}
+              syncIssue={syncIssue}
+              syncLoading={syncLoading}
+              onRetrySync={retrySync}
               onNavigateBrowse={navigateBrowse}
               onNavigateOpenTables={navigateOpenTables}
               onNavigatePost={navigateMyDetails}
@@ -1551,6 +1661,9 @@ export default function App() {
             <BrowseMeetups
               neighbors={visibleNeighbors}
               openTables={visibleOpenTables}
+              syncIssue={syncIssue}
+              syncLoading={syncLoading}
+              onRetrySync={retrySync}
               userCoords={userCoords}
               geoStatus={geoStatus}
               geoError={geoError}

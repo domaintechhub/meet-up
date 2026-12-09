@@ -1,6 +1,7 @@
 import { readStorage, writeStorage } from '../hooks/useLocalStorage';
 import { STORAGE_KEYS } from './storageKeys';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
+import { supabaseRequest } from './supabaseResilient';
 import type { MeetupFollowup, MeetupRequest, MeetupReview, TrustSummary } from '../types';
 
 function isBackendEnabled(): boolean {
@@ -134,23 +135,34 @@ export async function fetchFollowupsAndReviews(): Promise<{
     };
   }
 
-  const [{ data: reviewRows }, { data: sessionData }] = await Promise.all([
-    supabase
-      .from('reviews')
-      .select('*')
-      .eq('is_hidden', false)
-      .order('created_at', { ascending: false })
-      .limit(250),
+  const [reviewsRes, { data: sessionData }] = await Promise.all([
+    supabaseRequest<{ data: unknown[] | null; error?: unknown }>('fetchFollowupsAndReviews:reviews', (signal) => {
+      const query = supabase!
+        .from('reviews')
+        .select('*')
+        .eq('is_hidden', false)
+        .order('created_at', { ascending: false })
+        .limit(250);
+      if (typeof (query as { abortSignal?: (s: AbortSignal) => typeof query }).abortSignal === 'function') {
+        return (query as { abortSignal: (s: AbortSignal) => typeof query }).abortSignal(signal);
+      }
+      return query;
+    }),
     supabase.auth.getSession(),
   ]);
+  const reviewRows = reviewsRes.data ?? null;
 
   let followups: MeetupFollowup[] = [];
   if (sessionData.session?.user?.id) {
-    const { data: followupRows } = await supabase
-      .from('meetup_followups')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(200);
+    const { data: followupRows } = await supabaseRequest<{ data: unknown[] | null }>(
+      'fetchFollowupsAndReviews:followups',
+      () =>
+        supabase!
+          .from('meetup_followups')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(200),
+    );
     followups = (followupRows ?? []).map((r) => mapRowToFollowup(r as Record<string, unknown>));
   }
 
