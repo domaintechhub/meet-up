@@ -10,7 +10,7 @@ import {
 } from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
-import { resetCircuitBreaker, supabaseResilient } from './lib/supabaseResilient';
+import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } from './lib/supabaseResilient';
 import { AuthGateModal } from './components/AuthGateModal';
 import { DemoModeBanner } from './components/DemoModeBanner';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
@@ -425,16 +425,8 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (cancelled) return;
-      // Avoid double re-hydration on page load + token refresh noise.
-      if (event === 'INITIAL_SESSION') return; // explicit mount hydration already runs
-      if (event === 'TOKEN_REFRESHED') return; // session refreshed; no need full re-sync
-      // Realtime/session changes that affect user-owned rows:
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-        void hydrateFromSupabase({ force: true });
-      }
-      // Intentionally NOT full re-sync on USER_UPDATED / PASSWORD_RECOVERY /
-      // MFA_CHALLENGE_VERIFIED / EMAIL_CHANGED / USER_DELETED unless content
-      // changes; per-table realtime + explicit retries cover changes.
+      if (!shouldRehydrateOnAuthChange(event)) return;
+      void hydrateFromSupabase({ force: true });
     });
 
     const unsubscribeRealtime = dataService.subscribePublicRealtime((table) => {

@@ -286,11 +286,20 @@ export function supabaseRequest<T>(key: string, executor: SupabaseRequestExecuto
 }
 
 /** Attach an AbortSignal to Supabase PostgREST queries when supported. */
-export function abortable<T extends { abortSignal?: (s: AbortSignal) => T }>(query: T, signal: AbortSignal): T {
-  if (query && typeof query.abortSignal === 'function') return query.abortSignal(signal);
+export function abortable<T>(query: T, signal: AbortSignal): T {
+  const maybe = query as { abortSignal?: (s: AbortSignal) => unknown };
+  if (query && typeof maybe.abortSignal === 'function') return maybe.abortSignal(signal) as T;
   return query;
 }
 
 export function resetCircuitBreaker(): void {
   supabaseResilient.resetCircuitBreaker();
+}
+
+
+/** Auth events that need a full re-hydration; token refresh + initial page load don't. */
+export function shouldRehydrateOnAuthChange(event: string): boolean {
+  if (event === 'INITIAL_SESSION') return false;
+  if (event === 'TOKEN_REFRESHED') return false;
+  return event === 'SIGNED_IN' || event === 'SIGNED_OUT';
 }

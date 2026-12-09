@@ -1,6 +1,6 @@
 # Supabase migration order
 
-**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`023`**. Numbering gaps `005`, `006` are intentional, not missing files.
+**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`024`**. Numbering gaps `005`, `006` are intentional, not missing files.
 
 ## Inventory
 
@@ -26,7 +26,8 @@
 | 020 | `020_reviews_public_access.sql` | Split reviews SELECT policies so anon can read non-hidden reviews without calling authenticated-only `is_admin()`. |
 | 021 | `021_block_test_data.sql` | Rejects `qa-`/`seed-`/`test-` ids unless session sets `app.allow_test_data=true`. |
 | 022 | `022_lookup_invite_anon_preview.sql` | Anon-safe read-only `lookup_invite_preview(text)` for signed-out /invite/:code; keeps `lookup_invite` authenticated-only. |
-| 023 | `023_lookup_invite_preview_rate_limit.sql` | Per-code + per-IP throttling for `lookup_invite_preview`; returns no-row not-found on throttle; hashed attempts table; **not applied**. |
+| 023 | `023_lookup_invite_preview_rate_limit.sql` | Per-code + per-IP throttling for `lookup_invite_preview`; returns no-row not-found on throttle; hashed attempts table. |
+| 024 | `024_conversations_perf.sql` | FK indexes + conversation RLS InitPlan; preserves policy checks. |
 
 External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; `admin_list_users`, `admin_dashboard_stats`, `admin_signups_last_30_days`; append-only audit + admin storage + seeds first admin instructions. Re-run **idempotent** `admin.sql` after `014`. Re-running after `017` would re-apply restrictive policies, not permissive ones; it does not re-create dropped `safety_reports_own_all`. **Migration `014` depends on pending `001`–`013`; `015` on `014`; `016` on `014`.**
 

@@ -136,6 +136,9 @@ export function useConversationChat(params: {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
+  const loadInFlightRef = useRef<Promise<void> | null>(null);
+  const loadQueuedRef = useRef(false);
+  const loadSeqRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -144,7 +147,7 @@ export function useConversationChat(params: {
     };
   }, []);
 
-  const load = useCallback(async () => {
+  const loadInner = useCallback(async () => {
     if (!isBackendEnabled()) {
       const snap = getSyncSnapshot();
       if (mountedRef.current) {
@@ -154,19 +157,40 @@ export function useConversationChat(params: {
       return;
     }
     if (mountedRef.current) setLoading(true);
+    const requestId = ++loadSeqRef.current;
+    const requestKey = requestRef.current.id;
     try {
       const res = await fetchConversationAndMessages(
         requestRef.current,
         effectiveUserId,
         blockedIdsRef.current,
       );
-      if (!mountedRef.current) return;
+      // Drop stale results if screens or session changed while awaiting.
+      if (!mountedRef.current || requestId !== loadSeqRef.current) return;
+      if (requestKey !== requestRef.current.id) return; // conversation/request switched
       setConversation(res.conversation);
       setMessages(res.messages);
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && requestId === loadSeqRef.current) setLoading(false);
     }
   }, [effectiveUserId, getSyncSnapshot]);
+
+  const load = useCallback((): Promise<void> => {
+    if (loadInFlightRef.current) {
+      loadQueuedRef.current = true; // trailing reload for screens/session/request changes
+      return loadInFlightRef.current;
+    }
+    let promise!: Promise<void>;
+    promise = loadInner().finally(() => {
+      loadInFlightRef.current = null;
+      if (mountedRef.current && loadQueuedRef.current) {
+        loadQueuedRef.current = false;
+        void load(); // run trailing reload
+      }
+    });
+    loadInFlightRef.current = promise;
+    return promise;
+  }, [loadInner]);
 
   useEffect(() => {
     if (isBackendEnabled()) {
@@ -182,7 +206,8 @@ export function useConversationChat(params: {
     };
     window.addEventListener(MESSAGES_UPDATED_EVENT, handler);
 
-    if (!isBackendEnabled() || !supabase || !conversation?.id) {
+    if (!isBackendEnabled() || !supabase || !conversation?.id || !isOpen) {
+      // Keep local event listener; create realtime DB channels only while chat is open.
       return () => window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
     }
 
