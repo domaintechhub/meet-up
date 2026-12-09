@@ -331,6 +331,7 @@ export default function App() {
     let lastHydrationStartedAt = 0;
     let hydrationQueued = false;
     let hydrationQueuedForce = false;
+    let hydrationTrailingTimer: number | null = null;
 
     const isTabHidden = () =>
       typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -412,8 +413,29 @@ export default function App() {
         return hydrationInFlight;
       }
 
+      // A single scheduled trailing run can serve any later request; it reads
+      // current user/session + latest app state when it starts.
+      if (hydrationTrailingTimer !== null) {
+        // reschedule only if explicitly forced; otherwise leave scheduled run.
+        if (opts.force) {
+          window.clearTimeout(hydrationTrailingTimer);
+          hydrationTrailingTimer = window.setTimeout(() => {
+            hydrationTrailingTimer = null;
+            if (!cancelled) void hydrateFromSupabase({ force: true });
+          }, 0);
+        }
+        return Promise.resolve();
+      }
+
       // ~500ms throttle for incidental calls; explicit force bypasses.
       if (!opts.force && Date.now() - lastHydrationStartedAt < 500) {
+        const elapsed = Date.now() - lastHydrationStartedAt;
+        if (hydrationTrailingTimer !== null) window.clearTimeout(hydrationTrailingTimer);
+        const delay = Math.max(0, 500 - elapsed);
+        hydrationTrailingTimer = window.setTimeout(() => {
+          hydrationTrailingTimer = null;
+          if (!cancelled) void hydrateFromSupabase({ force: Boolean(opts.force) });
+        }, delay);
         return Promise.resolve();
       }
       lastHydrationStartedAt = Date.now();
@@ -423,9 +445,16 @@ export default function App() {
         hydrationInFlight = null;
         if (!cancelled && hydrationQueued) {
           hydrationQueued = false;
-          const force = hydrationQueuedForce || Boolean(opts.force);
+          const queuedForce = hydrationQueuedForce || Boolean(opts.force);
           hydrationQueuedForce = false;
-          void hydrateFromSupabase({ force });
+          // Schedule trailing reload; don't let ~500ms throttle DROP queued work.
+          if (hydrationTrailingTimer !== null) window.clearTimeout(hydrationTrailingTimer);
+          const elapsed = Date.now() - lastHydrationStartedAt;
+          const delay = queuedForce ? 0 : Math.max(0, 500 - elapsed);
+          hydrationTrailingTimer = window.setTimeout(() => {
+            hydrationTrailingTimer = null;
+            if (!cancelled) void hydrateFromSupabase({ force: queuedForce });
+          }, delay);
         }
       });
       hydrationInFlight = promise;
@@ -494,6 +523,10 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      if (hydrationTrailingTimer !== null) {
+        window.clearTimeout(hydrationTrailingTimer);
+        hydrationTrailingTimer = null;
+      }
       subscription.unsubscribe();
       unsubscribeRealtime();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
