@@ -115,7 +115,6 @@ fi
 # acceptable; any returned row is not. Schema/table absence is checked separately
 # by migration tests, not hidden here.
 if [[ -n "${SUPABASE_URL:-}" && -n "${SUPABASE_ANON_KEY:-}" ]]; then
-  require_cmd psql || true # psql is not required for REST checks.
   api="${SUPABASE_URL%/}"
   for table in neighbor_contacts meetup_requests safety_reports admins admin_audit_log; do
     body="$TMP/supabase-$table.json"
