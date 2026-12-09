@@ -10,6 +10,11 @@ describe('production route availability', () => {
     expect(isKnownRoute('/activities/coffee')).toBe(true);
     expect(isKnownRoute('/cities/kilimani')).toBe(true);
     expect(isKnownRoute('/admin/users')).toBe(true);
+    expect(isKnownRoute('/privacy')).toBe(true);
+    expect(isKnownRoute('/terms')).toBe(true);
+    expect(isKnownRoute('/safety')).toBe(true);
+    expect(isKnownRoute('/about')).toBe(true);
+    expect(isKnownRoute('/contact')).toBe(true);
     expect(isKnownRoute('/og-image.jpg')).toBe(true);
   });
 

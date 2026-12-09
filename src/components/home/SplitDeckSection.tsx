@@ -33,6 +33,23 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
   const splitWordX = useTransform(splitSmooth, [0, 1], [70, -70]);
   const splitDeckSpread = useTransform(splitSmooth, [0, 0.5, 1], [-1, 0, 1]);
 
+  const renderedCards = neighbors.slice(0, 4).map((person, idx) => {
+    const name = (person.name || 'Neighbor').trim();
+    const shortName = name.split(/\s+/)[0] || name;
+    return {
+      id: person.id || `neighbor-${idx}`,
+      handle: name.startsWith('@') ? name : `@${shortName.toLowerCase()}`,
+      title:
+        (person.nextTime || '').trim() ||
+        (person.cardBio || '').trim().slice(0, 72) ||
+        name,
+      place: (person.defaultSpot || person.neighborhood || '').trim() || 'Neighborhood',
+      imageUrl: person.avatarUrl || '',
+      neighborId: person.id,
+      accent: DECK_CARDS[idx % DECK_CARDS.length].accent,
+    };
+  });
+
   return (
     <section
       ref={splitSectionRef}
@@ -92,13 +109,14 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
                 </button>
               </div>
             ) : (
-              DECK_CARDS.map((card, idx) => {
-                const offset = (idx - activeDeckIdx + DECK_CARDS.length) % DECK_CARDS.length;
+              renderedCards.map((card, idx) => {
+                const offset = (idx - activeDeckIdx + renderedCards.length) % renderedCards.length;
                 return (
                   <ParallaxDeckCard
                     key={card.id}
                     card={card}
                     offset={offset}
+                    totalCards={renderedCards.length}
                     splitDeckSpread={splitDeckSpread}
                     prefersReducedMotion={prefersReducedMotion}
                     onClick={() => {
@@ -119,7 +137,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
           <div className="flex flex-col gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveDeckIdx((prev) => (prev - 1 + DECK_CARDS.length) % DECK_CARDS.length)}
+              onClick={() => setActiveDeckIdx((prev) => (prev - 1 + renderedCards.length) % renderedCards.length)}
               aria-label="Previous featured card"
               className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
             >
@@ -127,7 +145,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveDeckIdx((prev) => (prev + 1) % DECK_CARDS.length)}
+              onClick={() => setActiveDeckIdx((prev) => (prev + 1) % renderedCards.length)}
               aria-label="Next featured card"
               className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
             >
@@ -153,6 +171,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
 interface ParallaxDeckCardProps {
   card: (typeof DECK_CARDS)[number];
   offset: number;
+  totalCards: number;
   splitDeckSpread: MotionValue<number>;
   prefersReducedMotion: boolean;
   onClick: () => void;
@@ -161,6 +180,7 @@ interface ParallaxDeckCardProps {
 const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
   card,
   offset,
+  totalCards,
   splitDeckSpread,
   prefersReducedMotion,
   onClick,
@@ -172,7 +192,7 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
   const translateY = offset * 4;
   const rotate = (offset - 1) * 3.5;
   const scale = 1 - offset * 0.055;
-  const zIndex = DECK_CARDS.length - offset;
+  const zIndex = totalCards - offset;
 
   return (
     <motion.div

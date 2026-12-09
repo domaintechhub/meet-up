@@ -72,6 +72,12 @@ const PersonDetail = lazy(() =>
 const PostDetails = lazy(() =>
   import('./components/PostDetails').then((m) => ({ default: m.PostDetails })),
 );
+const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./components/TermsPage').then((m) => ({ default: m.TermsPage })));
+const SafetyPage = lazy(() => import('./components/SafetyPage').then((m) => ({ default: m.SafetyPage })));
+const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./components/ContactPage').then((m) => ({ default: m.ContactPage })));
+
 const SettingsPage = lazy(() =>
   import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -305,6 +311,9 @@ export default function App() {
     let cancelled = false;
     let pendingOnVisible = false;
     let pendingRealtime = new Set<dataService.PublicRealtimeTable>();
+    let hydrationInFlight: Promise<void> | null = null;
+    let hydrationSeq = 0;
+    let lastHydrationStartedAt = 0;
 
     const isTabHidden = () =>
       typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -326,36 +335,57 @@ export default function App() {
       setReports(snapshot.reports);
     };
 
-    const hydrateFromSupabase = async (opts: { force?: boolean } = {}) => {
+    const hydrateFromSupabaseInner = async (opts: { force?: boolean } = {}): Promise<void> => {
       if (cancelled) return;
       if (isTabHidden() && !opts.force) {
         pendingOnVisible = true; // paused; resume on visibility
         return;
       }
       pendingOnVisible = false;
+      const requestId = ++hydrationSeq;
       if (!cancelled) setSyncLoading(true);
       try {
+        const adminRequestId = hydrationSeq;
         void checkIsAdmin()
           .then((nextIsAdmin) => {
-            if (!cancelled) setIsAdmin(nextIsAdmin);
+            if (!cancelled && adminRequestId === hydrationSeq) setIsAdmin(nextIsAdmin);
           })
           .catch(() => {
-            if (!cancelled) setIsAdmin(false);
+            if (!cancelled && adminRequestId === hydrationSeq) setIsAdmin(false);
           });
 
         const snapshot = await dataService.syncAllFromSupabase({ force: Boolean(opts.force) || force });
-        if (cancelled) return;
+        if (cancelled || requestId !== hydrationSeq) return; // stale request; newer hydration wins
         if (snapshot) applySnapshot(snapshot);
-        if (!cancelled) {
+        if (!cancelled && requestId === hydrationSeq) {
           setSyncIssue(false);
           setSyncReady(true);
         }
       } catch (error) {
+        if (cancelled || requestId !== hydrationSeq) return;
         console.warn('[Supabase] Hydration failed, showing retry; cached state kept:', error);
         if (!cancelled) setSyncIssue(true);
       } finally {
-        if (!cancelled) setSyncLoading(false);
+        if (!cancelled && requestId === hydrationSeq) setSyncLoading(false);
       }
+    };
+
+    const hydrateFromSupabase = (opts: { force?: boolean } = {}): Promise<void> => {
+      if (cancelled) return Promise.resolve();
+
+      // Coalesce concurrent calls; shared in-flight promise.
+      if (hydrationInFlight) return hydrationInFlight;
+
+      // ~500ms throttle for incidental calls; explicit force bypasses.
+      if (!opts.force && Date.now() - lastHydrationStartedAt < 500) {
+        return Promise.resolve();
+      }
+      lastHydrationStartedAt = Date.now();
+
+      hydrationInFlight = hydrateFromSupabaseInner(opts).finally(() => {
+        hydrationInFlight = null;
+      });
+      return hydrationInFlight;
     };
 
     const refetchRealtimeTable = async (table: dataService.PublicRealtimeTable) => {
@@ -393,8 +423,18 @@ export default function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      if (!cancelled) void hydrateFromSupabase({ force: true });
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (cancelled) return;
+      // Avoid double re-hydration on page load + token refresh noise.
+      if (event === 'INITIAL_SESSION') return; // explicit mount hydration already runs
+      if (event === 'TOKEN_REFRESHED') return; // session refreshed; no need full re-sync
+      // Realtime/session changes that affect user-owned rows:
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
+        void hydrateFromSupabase({ force: true });
+      }
+      // Intentionally NOT full re-sync on USER_UPDATED / PASSWORD_RECOVERY /
+      // MFA_CHALLENGE_VERIFIED / EMAIL_CHANGED / USER_DELETED unless content
+      // changes; per-table realtime + explicit retries cover changes.
     });
 
     const unsubscribeRealtime = dataService.subscribePublicRealtime((table) => {
@@ -1869,6 +1909,15 @@ export default function App() {
           }
         />
         <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/safety" element={<SafetyPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/safety" element={<SafetyPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         {import.meta.env.DEV && <Route path="/setup" element={<DevSetupRequiredScreen />} />}
         <Route path="/login" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signin" element={<SignInPage onNotify={addToast} />} />
