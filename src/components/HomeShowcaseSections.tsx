@@ -37,6 +37,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
         prefersReducedMotion={prefersReducedMotion}
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
+        onNavigatePost={onNavigatePost}
         onSelectNeighbor={onSelectNeighbor}
       />
 
