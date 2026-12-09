@@ -401,13 +401,32 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         />
 
         <div className="hidden md:flex flex-1 flex-col">
-          <BrowseRibbonHero
-            neighbors={neighbors}
-            onSelectNeighbor={onSelectNeighbor}
-            onOpenPostModal={onOpenPostModal}
-            onScrollToDirectory={scrollToDirectory}
-            onQuickFilter={handleQuickFilter}
-          />
+          {neighbors.length === 0 ? (
+            <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
+              <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
+                <p className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide">Neighborhood directory</p>
+                <h2 className="font-headline text-title-lg text-light-on-surface">No real neighbors yet</h2>
+                <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+                  Be the first neighbor. Share when you are free for coffee, walks, or conversation.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenPostModal}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span className="font-label text-label-lg">Be the first</span>
+                </button>
+              </div>
+            </section>
+          ) : (
+            <BrowseRibbonHero
+              neighbors={neighbors}
+              onSelectNeighbor={onSelectNeighbor}
+              onOpenPostModal={onOpenPostModal}
+              onScrollToDirectory={scrollToDirectory}
+              onQuickFilter={handleQuickFilter}
+            />
+          )}
 
         <div
           id="directory-filters"
