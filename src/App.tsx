@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Link,
   Route,
@@ -11,6 +11,7 @@ import {
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
 import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } from './lib/supabaseResilient';
+import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
 import { DemoModeBanner } from './components/DemoModeBanner';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
@@ -277,6 +278,8 @@ export default function App() {
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminCheckedUserId, setAdminCheckedUserId] = useState<string | null>(null);
+  const [adminCheckIssue, setAdminCheckIssue] = useState(false);
   const [syncIssue, setSyncIssue] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
   const [syncReady, setSyncReady] = useState(false);
@@ -302,6 +305,18 @@ export default function App() {
     [],
   );
 
+  const currentUserId = user?.id ?? null;
+  const currentUserIdRef = useRef<string | null>(currentUserId);
+  currentUserIdRef.current = currentUserId;
+  const effectiveIsAdmin = adminVerifiedForUser(isAdmin, adminCheckedUserId, currentUserId);
+
+  // Reset admin verification whenever signed-in user/session id changes.
+  useEffect(() => {
+    setIsAdmin(false);
+    setAdminCheckedUserId(null);
+    setAdminCheckIssue(false);
+  }, [currentUserId]);
+
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -314,6 +329,8 @@ export default function App() {
     let hydrationInFlight: Promise<void> | null = null;
     let hydrationSeq = 0;
     let lastHydrationStartedAt = 0;
+    let hydrationQueued = false;
+    let hydrationQueuedForce = false;
 
     const isTabHidden = () =>
       typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -343,20 +360,33 @@ export default function App() {
       }
       pendingOnVisible = false;
       const requestId = ++hydrationSeq;
+      const userIdAtStart = currentUserIdRef.current;   // keyed session id for this hydration run
       if (!cancelled) setSyncLoading(true);
       try {
         const adminRequestId = hydrationSeq;
+        const checkedUserId = userIdAtStart;
         void checkIsAdmin()
           .then((nextIsAdmin) => {
-            if (!cancelled && adminRequestId === hydrationSeq) setIsAdmin(nextIsAdmin);
+            if (cancelled || adminRequestId !== hydrationSeq) return;
+            if (checkedUserId !== currentUserIdRef.current) return; // session/user changed; newer check wins
+            setIsAdmin(nextIsAdmin);
+            // Only a completed check for this user can unlock admin; errors preserve safe last-known only if id unchanged.
+            setAdminCheckedUserId(nextIsAdmin && checkedUserId ? checkedUserId : null);
+            if (!nextIsAdmin) setIsAdmin(false);
+            setAdminCheckIssue(false);
           })
           .catch(() => {
-            // Timeout / backend error != proven non-admin; keep last known + show sync retry.
-            if (!cancelled && adminRequestId === hydrationSeq) setSyncIssue(true);
+            // Timeout / backend error != proven non-admin.
+            // Keep previously verified admin only for the same user; never transfer across ids.
+            if (!cancelled && adminRequestId === hydrationSeq) {
+              setSyncIssue(true);
+              setAdminCheckIssue(true);
+            }
           });
 
         const snapshot = await dataService.syncAllFromSupabase({ force: Boolean(opts.force) || force });
         if (cancelled || requestId !== hydrationSeq) return; // stale request; newer hydration wins
+        if (userIdAtStart !== currentUserIdRef.current) return; // signed-in user changed; newer session wins
         if (snapshot) applySnapshot(snapshot);
         if (!cancelled && requestId === hydrationSeq) {
           setSyncIssue(false);
@@ -364,6 +394,7 @@ export default function App() {
         }
       } catch (error) {
         if (cancelled || requestId !== hydrationSeq) return;
+        if (userIdAtStart !== currentUserIdRef.current) return; // old session failure ignored
         console.warn('[Supabase] Hydration failed, showing retry; cached state kept:', error);
         if (!cancelled) setSyncIssue(true);
       } finally {
@@ -374,8 +405,12 @@ export default function App() {
     const hydrateFromSupabase = (opts: { force?: boolean } = {}): Promise<void> => {
       if (cancelled) return Promise.resolve();
 
-      // Coalesce concurrent calls; shared in-flight promise.
-      if (hydrationInFlight) return hydrationInFlight;
+      // Coalesce concurrent calls; queue trailing reload for session/screen changes.
+      if (hydrationInFlight) {
+        hydrationQueued = true;
+        hydrationQueuedForce = hydrationQueuedForce || Boolean(opts.force);
+        return hydrationInFlight;
+      }
 
       // ~500ms throttle for incidental calls; explicit force bypasses.
       if (!opts.force && Date.now() - lastHydrationStartedAt < 500) {
@@ -383,10 +418,18 @@ export default function App() {
       }
       lastHydrationStartedAt = Date.now();
 
-      hydrationInFlight = hydrateFromSupabaseInner(opts).finally(() => {
+      let promise!: Promise<void>;
+      promise = hydrateFromSupabaseInner(opts).finally(() => {
         hydrationInFlight = null;
+        if (!cancelled && hydrationQueued) {
+          hydrationQueued = false;
+          const force = hydrationQueuedForce || Boolean(opts.force);
+          hydrationQueuedForce = false;
+          void hydrateFromSupabase({ force });
+        }
       });
-      return hydrationInFlight;
+      hydrationInFlight = promise;
+      return promise;
     };
 
     const refetchRealtimeTable = async (table: dataService.PublicRealtimeTable) => {
@@ -1592,6 +1635,7 @@ export default function App() {
   const retrySync = useCallback(() => {
     resetCircuitBreaker();
     setSyncIssue(false);
+    setAdminCheckIssue(false);
     setRetryToken((v) => v + 1);
   }, []);
 
@@ -1607,7 +1651,7 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
-      {syncIssue && !syncLoading ? (
+      {(syncIssue || adminCheckIssue) && !syncLoading ? (
         <div
           role="status"
           aria-live="polite"
@@ -1615,7 +1659,9 @@ export default function App() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3">
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Having trouble loading data. Please retry.
+              {adminCheckIssue
+                ? "Couldn't verify admin access. Retry."
+                : 'Having trouble loading data. Please retry.'}
             </p>
             <button
               type="button"
@@ -1632,7 +1678,7 @@ export default function App() {
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen}
-          isAdmin={isAdmin}
+          isAdmin={effectiveIsAdmin}
           cartCount={cartCount}
           incomingPendingCount={incomingPendingCount}
           unreadMessagesCount={unreadMessagesCount}
@@ -1990,7 +2036,7 @@ export default function App() {
             cartCount={cartCount}
             incomingPendingCount={incomingPendingCount}
             unreadMessagesCount={unreadMessagesCount}
-            isAdmin={isAdmin}
+            isAdmin={effectiveIsAdmin}
             onOpenCart={() => {
               setIsSearchOpen(false);
               setHasOpenedCart(true);
