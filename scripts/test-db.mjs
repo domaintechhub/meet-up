@@ -38,7 +38,7 @@ async function makeVerifiedUser(label, verified = true) {
   const { data, error } = await service.auth.admin.createUser({
     email,
     password,
-    email_confirm: verified,
+    email_confirm: true, // create confirmed session; reset below when verified=false
     user_metadata: { full_name: `Test ${label}` },
   });
   if (error || !data.user) throw error ?? new Error(`Could not create ${label}`);
@@ -46,6 +46,10 @@ async function makeVerifiedUser(label, verified = true) {
   const client = createClient(url, anonKey, { auth: { persistSession: false } });
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error || !signIn.data.session) throw signIn.error ?? new Error(`Could not sign in ${label}`);
+  if (!verified) {
+    const resetConfirmation = await service.auth.admin.updateUserById(data.user.id, { email_confirm: false });
+    if (resetConfirmation.error) throw resetConfirmation.error;
+  }
   return { id: data.user.id, email, client };
 }
 
