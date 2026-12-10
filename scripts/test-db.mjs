@@ -193,13 +193,16 @@ async function main() {
     created_at: new Date(Date.now() - 86400000).toISOString(),
   });
   check(!reportInsert.error, `Reporter insert failed: ${reportInsert.error?.message}`);
-  await expectError(
-    userB.client.from('safety_reports').insert({
-      id: `report-${runId}-resolved`, user_id: userB.id, person_id: neighborA,
-      person_name: 'X', reason: 'Safety test', note: '', status: 'resolved',
-    }),
-    'Reporter insert non-submitted status',
-  );
+  const nonSubmittedAttempt = await userB.client.from('safety_reports').insert({
+    id: `report-${runId}-resolved`, user_id: userB.id, person_id: neighborA,
+    person_name: 'X', reason: 'Safety test', note: '', status: 'resolved',
+  });
+  if (!nonSubmittedAttempt.error) {
+    const adminCheck = await userB.client.rpc('is_admin');
+    const adminRows = await service.from('admins').select('user_id').eq('user_id', userB.id);
+    console.error('TEMP-DEBUG nonSubmitted inserted', { isAdmin: adminCheck, adminRows, userId: userB.id, personId: neighborA });
+    throw new Error('Reporter insert non-submitted status; expected error, got success');
+  }
   await expectError(userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId), 'Reporter update');
   await expectError(userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId), 'Reporter edit');
   await expectError(userB.client.from('safety_reports').delete().eq('id', reportId), 'Reporter delete');
@@ -208,8 +211,7 @@ async function main() {
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);
   check((adminReport.data?.length ?? 0) === 1, 'Admin reads reports');
 
-  // Email verification gate.
-  await expectError(
+  // Email verification gate.  await expectError(
     unverified.client.from('neighbors').insert({
       id: `unverified-${runId}`, user_id: unverified.id, name: 'Unverified',
       neighborhood: 'Kilimani', card_bio: 'A sufficiently long test bio.',
