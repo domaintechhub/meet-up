@@ -51,6 +51,7 @@ jobs:
           DB_URL="${SUPABASE_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/admin.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/003_validation_and_ratelimits.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/014_security_hardening.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_atomic_rsvp.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/016_schedule_consistency.sql
