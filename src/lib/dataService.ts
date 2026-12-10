@@ -1,4 +1,5 @@
 import { getSeedNeighbors, SEED_OPEN_TABLES } from '../data/neighbors';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import {
   clearAllDemoStorage,
   readStorage,
@@ -128,6 +129,24 @@ export function subscribeLocalDataChanges(callback: () => void): () => void {
 
 export type RealtimeOnUpdate = (table?: PublicRealtimeTable) => void;
 
+type RealtimeClient = NonNullable<typeof supabase>;
+
+function removeRealtimeChannelSafely(
+  client: RealtimeClient,
+  channel: RealtimeChannel,
+  prefix: string,
+): void {
+  try {
+    void Promise.resolve(client.removeChannel(channel)).catch((error: unknown) => {
+      console.error(`${prefix} failed to remove realtime channel`, error);
+    });
+  } catch (error) {
+    console.error(`${prefix} failed to remove realtime channel`, error);
+  }
+}
+
+let publicRealtimeChannelCounter = 0;
+
 export function subscribePublicRealtime(onUpdate: RealtimeOnUpdate): () => void {
   // Local (non-backend) mode: fire on local changes.
   if (!supabase || !isSupabaseConfigured) {
@@ -175,19 +194,40 @@ export function subscribePublicRealtime(onUpdate: RealtimeOnUpdate): () => void 
   }
 
   const client = supabase;
-  const channel = client
-    .channel('public-directory-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced('neighbors'))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced('open_tables'))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced('table_rsvps'))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_requests' }, triggerDebounced('meetup_requests'))
-    .subscribe();
+  let channel: RealtimeChannel | null = null;
+  const prefix = '[subscribePublicRealtime]';
 
-  return () => {
+  const cleanupLocal = () => {
     if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
     if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+    debounceTimer = null;
     pendingTables = new Set();
-    void client.removeChannel(channel);
+  };
+
+  try {
+    // Per-instance topic: concurrent subscribers + immediate remount while
+    // async removeChannel is pending can't reuse an already-subscribed channel.
+    const topic = `public-directory-live-${++publicRealtimeChannelCounter}`;
+    channel = client.channel(topic);
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced('neighbors'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced('open_tables'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced('table_rsvps'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_requests' }, triggerDebounced('meetup_requests'));
+    channel.subscribe();
+  } catch (error) {
+    console.error(`${prefix} failed to set up realtime channel`, error);
+    cleanupLocal();
+    if (channel) removeRealtimeChannelSafely(client, channel, `${prefix} partial-cleanup`);
+    return () => {};
+  }
+
+  const activeChannel = channel;
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    cleanupLocal();
+    removeRealtimeChannelSafely(client, activeChannel, prefix);
   };
 }
 
