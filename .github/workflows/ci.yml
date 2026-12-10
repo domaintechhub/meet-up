@@ -34,7 +34,17 @@ jobs:
       - uses: supabase/setup-cli@v1
       - run: npm install --ignore-scripts
       - name: Start disposable Supabase
-        run: supabase start
+        run: |
+          set -euo pipefail
+          # `supabase start` otherwise auto-applies repo migrations to an empty
+          # disposable DB before canonical schema.sql. Next step applies order.
+          mv supabase/migrations supabase/migrations.ci-hidden
+          restore_migrations() {
+            if [ -d supabase/migrations ]; then rmdir supabase/migrations || true; fi
+            mv supabase/migrations.ci-hidden supabase/migrations
+          }
+          trap restore_migrations EXIT
+          supabase start
       - name: Apply canonical schema + pending migrations + admin
         run: |
           set -euo pipefail
