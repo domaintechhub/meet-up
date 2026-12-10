@@ -235,27 +235,40 @@ export async function fetchTotalUnreadMessagesCount(
   const conversations = convRes.data.map((row) =>
     mapRowToConversation(row as Record<string, unknown>),
   );
-  const msgRes = await supabaseRequest<{ data: unknown[] | null }>(
-    `unreadMessages:${uid}:${conversations.map((c) => c.id).join(',')}`,
-    (signal) =>
-      abortable(
-        supabase!
-          .from('messages')
-          .select(MESSAGE_COLUMNS)
-          .in(
-            'conversation_id',
-            conversations.map((c) => c.id),
-          )
-          .neq('sender_user_id', uid)
-          .order('created_at', { ascending: false })
-          .limit(200),
-        signal,
-      ) as PromiseLike<{ data: unknown[] | null }>,
-  );
+  const messages: ChatMessage[] = [];
+  const UNREAD_MESSAGES_PAGE_SIZE = 200;
+  let offset = 0;
 
-  const messages = (msgRes.data ?? []).map((row) =>
-    mapRowToMessage(row as Record<string, unknown>),
-  );
+  // Page through all incoming messages before applying per-conversation read
+  // watermarks. A single global `.limit(200)` can hide older unread messages.
+  while (true) {
+    const pageOffset = offset;
+    const msgRes = await supabaseRequest<{ data: unknown[] | null; error?: unknown }>(
+      `unreadMessages:${uid}:${conversations.map((c) => c.id).join(',')}:${pageOffset}`,
+      (signal) =>
+        abortable(
+          supabase!
+            .from('messages')
+            .select(MESSAGE_COLUMNS)
+            .in(
+              'conversation_id',
+              conversations.map((c) => c.id),
+            )
+            .neq('sender_user_id', uid)
+            .order('created_at', { ascending: false })
+            .range(pageOffset, pageOffset + UNREAD_MESSAGES_PAGE_SIZE - 1),
+          signal,
+        ) as PromiseLike<{ data: unknown[] | null; error?: unknown }>,
+    );
+
+    if (msgRes.error) return 0;
+
+    const page = (msgRes.data ?? []).map((row) => mapRowToMessage(row as Record<string, unknown>));
+    messages.push(...page);
+    if (page.length < UNREAD_MESSAGES_PAGE_SIZE) break;
+    offset += UNREAD_MESSAGES_PAGE_SIZE;
+  }
+
   return computeUnreadMessagesCount(conversations, messages, uid);
 }
 
