@@ -211,7 +211,8 @@ async function main() {
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);
   check((adminReport.data?.length ?? 0) === 1, 'Admin reads reports');
 
-  // Email verification gate.  await expectError(
+  // Email verification gate.
+  await expectError(
     unverified.client.from('neighbors').insert({
       id: `unverified-${runId}`, user_id: unverified.id, name: 'Unverified',
       neighborhood: 'Kilimani', card_bio: 'A sufficiently long test bio.',
