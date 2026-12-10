@@ -210,9 +210,19 @@ async function main() {
   } else {
     checks += 1; // rejected non-submitted insert is also safe
   }
-  await expectError(userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId), 'Reporter update');
-  await expectError(userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId), 'Reporter edit');
-  await expectError(userB.client.from('safety_reports').delete().eq('id', reportId), 'Reporter delete');
+  // RLS can filter UPDATE/DELETE to zero rows without `result.error`.
+  // Verify no state changed + row still exists, rather than only `.error`.
+  await userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId);
+  const afterUpdate = await service.from('safety_reports').select('status').eq('id', reportId).maybeSingle();
+  check(afterUpdate.data?.status === 'submitted', 'Reporter update changed status');
+
+  await userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId);
+  const afterEdit = await service.from('safety_reports').select('note').eq('id', reportId).maybeSingle();
+  check(afterEdit.data?.note === 'Disposable test report.', 'Reporter edit changed note');
+
+  await userB.client.from('safety_reports').delete().eq('id', reportId);
+  const afterDelete = await service.from('safety_reports').select('id').eq('id', reportId).maybeSingle();
+  check(afterDelete.data?.id === reportId, 'Reporter delete removed report');
   const otherReport = await userB.client.from('safety_reports').select('*').eq('id', requestId);
   check((otherReport.data?.length ?? 0) === 0, 'Reporter cannot read others');
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);
