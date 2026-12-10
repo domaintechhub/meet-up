@@ -14,6 +14,7 @@ import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } f
 import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -1976,7 +1977,9 @@ export default function App() {
                 </main>
               }
             >
-              <AdminRoutes onNotify={addToast} />
+              <ErrorBoundary name="admin">
+                <AdminRoutes onNotify={addToast} />
+              </ErrorBoundary>
             </Suspense>
           }
         />
