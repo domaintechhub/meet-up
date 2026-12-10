@@ -17,55 +17,93 @@ export interface AdminRealtimeCallbacks {
   onDirectoryChange?: () => void;
 }
 
-export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () => void {
+type RealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
+
+const listeners = new Set<AdminRealtimeCallbacks>();
+let stopRealtime: (() => void) | null = null;
+
+function emitReportChange(eventType: RealtimeEventType, report: AdminSafetyReport | null): void {
+  for (const listener of [...listeners]) listener.onReportChange?.(eventType, report);
+}
+
+function emitRequestChange(eventType: RealtimeEventType, request: AdminMeetupRequest | null): void {
+  for (const listener of [...listeners]) listener.onRequestChange?.(eventType, request);
+}
+
+function emitDirectoryChange(): void {
+  for (const listener of [...listeners]) listener.onDirectoryChange?.();
+}
+
+function startRealtime(): void {
+  if (stopRealtime) return;
+
   if (!supabase) {
-    return subscribeLocalDataChanges(() => {
-      callbacks.onReportChange?.('UPDATE', null);
-      callbacks.onRequestChange?.('UPDATE', null);
-      callbacks.onDirectoryChange?.();
+    stopRealtime = subscribeLocalDataChanges(() => {
+      emitReportChange('UPDATE', null);
+      emitRequestChange('UPDATE', null);
+      emitDirectoryChange();
     });
+    return;
   }
 
-  const channel = supabase
+  const client = supabase;
+  const channel = client
     .channel('admin-live-moderation')
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'safety_reports' },
       (payload) => {
-        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE';
+        const eventType = payload.eventType as RealtimeEventType;
         const row = (payload.new || payload.old) as DbSafetyReportRow | undefined;
         const mapped = row && row.id ? mapDbRowToAdminSafetyReport(row) : null;
-        callbacks.onReportChange?.(eventType, mapped);
+        emitReportChange(eventType, mapped);
       },
     )
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'meetup_requests' },
       (payload) => {
-        const eventType = payload.eventType as 'INSERT' | 'UPDATE' | 'DELETE';
+        const eventType = payload.eventType as RealtimeEventType;
         const row = (payload.new || payload.old) as DbMeetupRequestRow | undefined;
         const mapped = row && row.id ? mapDbRowToAdminMeetupRequest(row) : null;
-        callbacks.onRequestChange?.(eventType, mapped);
+        emitRequestChange(eventType, mapped);
       },
     )
     .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, () => {
-      callbacks.onDirectoryChange?.();
+      emitDirectoryChange();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, () => {
-      callbacks.onDirectoryChange?.();
+      emitDirectoryChange();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, () => {
-      callbacks.onDirectoryChange?.();
+      emitDirectoryChange();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'favorites' }, () => {
-      callbacks.onDirectoryChange?.();
+      emitDirectoryChange();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_neighbors' }, () => {
-      callbacks.onDirectoryChange?.();
+      emitDirectoryChange();
     })
     .subscribe();
 
+  stopRealtime = () => {
+    void client.removeChannel(channel);
+  };
+}
+
+export function subscribeAdminRealtime(callbacks: AdminRealtimeCallbacks): () => void {
+  listeners.add(callbacks);
+  if (listeners.size === 1) startRealtime();
+
+  let active = true;
   return () => {
-    void supabase?.removeChannel(channel);
+    if (!active) return;
+    active = false;
+    listeners.delete(callbacks);
+    if (listeners.size === 0 && stopRealtime) {
+      const stop = stopRealtime;
+      stopRealtime = null;
+      stop();
+    }
   };
 }
