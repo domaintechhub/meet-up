@@ -1,33 +1,55 @@
-# Follow-up: `fetchTotalUnreadMessagesCount` `.limit(200)` can undercount
+# `fetchTotalUnreadMessagesCount` pagination + correctness
 
-Confirmed read-only finding; **not fixed here**. Current `fetchTotalUnreadMessagesCount`
-( in `src/lib/messagesService.ts` ):
+Original finding (issue `#1`, confirmed read-only on original implementation): a
+single `.limit(200)` across all conversation messages applies before
+per-conversation `last_read` filtering; older unread can truncate; inactive
+conversations can show `0`.
+
+## Implemented in this PR
+
+`fetchTotalUnreadMessagesCount` (`src/lib/messagesService.ts`):
 
 1. Loads conversations for `uid`.
-2. Loads messages `.in(conversation_id, ids)`, filters `.neq(sender_user_id, uid)`,
-   `.order(created_at desc)`, `.limit(200)` **across all conversations**.
+2. Pages incoming messages `.in(conversation_id, ids)`, `.neq(sender_user_id,
+   uid)`, `.order(created_at desc)`, **`.range(offset, offset + 199)`**, page
+   size **200**, until short page; no global `.limit(200)`.
 3. Computes unread per conversation against `sender_last_read_at` /
-   `recipient_last_read_at` in JS.
+   `recipient_last_read_at`, matching sender/recipient `uid`, created_at vs
+   read watermark; skips own messages; `created_at` + read timestamps are
+   `timestamptz`. Read watermark selection isn't relaxed.
+4. Conversation query `error`, message query `error`, no conversations / no
+   unread, permission error paths don't return proven unread. **Permission
+   denied returns `0`, not proven accuracy; must not read as "no unread."
+   Separate authorization verification required.**
 
-Because `.limit(200)` applies globally before per-conversation `last_read`
-filtering, older unread messages in any conversation can be truncated; conversations
-with no recent traffic can show `0` incorrectly.
+## Regression tests
 
-## Recommended follow-up (do not change blindly)
-- Add `public.fetch_total_unread_count(p_user_id uuid) RETURNS integer`
-  `SECURITY DEFINER` `search_path=public`, **or** server view keyed by user, that
-  returns `COUNT(*) FROM messages m JOIN conversations c ON c.id=m.conversation_id`
-  where `m.sender_user_id <> p_user_id`, `m.created_at >` appropriate
-  `last_read` for user side (`c.sender_last_read_at` / `c.recipient_last_read_at`
-  matching `c.sender_user_id` / `c.recipient_user_id`), `m.created_at` + read
-  watermark; `created_at` + read timestamps are `timestamptz`. 
-- Called only after verifying `auth.uid() = p_user_id` (or `is_admin` + review);
-  restrict execute `authenticated`; fixed `search_path`; tests with >200 messages
-  in one conversation + >200 across conversations + read watermarks + no
-  unread + own messages + blocked + permission denied. 
-- Client calls RPC instead of paging global `.limit(200)`, or implement
-  per-conversation `.or(created_at.gt...)` + pagination. **Not a blind
-  `.limit` removal.** 
-- Relevant existing indexes: `idx_messages_conversation_created`,
-  `idx_conversation...`, `idx_conversations_sender`, `idx_conversations_recipient`;
-  `EXPLAIN (ANALYZE,BUFFERS)` on representative data.
+`src/lib/messagesService.unread.test.ts`, mocked disposable Supabase boundary:
+- >200 messages in one conversation;
+- >200 across conversations;
+- inactive conversation not truncated;
+- read + unread + read watermarks;
+- own messages;
+- empty + no conversations;
+- sender + recipient;
+- permission denied + query error;
+- pagination range calls.
+
+Full app verification at commit: typecheck, `npx vitest run`, build, lint local
+PASS; **production unverified; disposable production-shaped DB test + real
+`EXPLAIN (ANALYZE,BUFFERS)` + representative data not claimed unless run.**
+
+## Separate, not changed
+- `fetchConversationAndMessages` `.limit(200)` conversation history;
+- `followupService.fetchFollowupsAndReviews` `.limit(200)` followups +
+  `.limit(250)` reviews.
+- Not a blanket removal of every `.limit`.
+
+### Server RPC alternative (post-launch, only if needed)
+- `public.fetch_total_unread_count(p_user_id uuid) RETURNS integer`
+  `SECURITY DEFINER`, `search_path=public`, verify `auth.uid()=p_user_id`
+  (or `is_admin` + review); restrict `EXECUTE` `authenticated`; verify
+  `m.sender_user_id <> p_user_id`, `m.created_at >` correct `last_read`;
+  preserve sender/recipient `c.sender_user_id` / `c.recipient_user_id`.
+- Relevant existing indexes `idx_messages_conversation_created`,
+  `idx_conversations_sender`, `idx_conversations_recipient`.
