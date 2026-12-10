@@ -2,6 +2,7 @@
 // Requires SUPABASE_TEST_DISPOSABLE=1. Never point at production.
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? '';
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY ?? '';
@@ -33,6 +34,26 @@ async function expectError(promise, message, codePattern) {
   return result.error;
 }
 
+function resetEmailConfirmation(userId) {
+  if (process.env.SUPABASE_TEST_DISPOSABLE !== '1') throw new Error('Disposable test guard required.');
+  const dbUrl = process.env.SUPABASE_DB_URL || process.env.DB_URL;
+  if (!dbUrl) throw new Error('SUPABASE_DB_URL or DB_URL required for disposable test confirmation reset.');
+  const safeId = userId.replace(/'/g, "''");
+  try {
+    execFileSync(
+      'psql',
+      [
+        dbUrl,
+        '-v', 'ON_ERROR_STOP=1',
+        '-c', `UPDATE auth.users SET email_confirmed_at=NULL WHERE id='${safeId}'::uuid`,
+      ],
+      { stdio: 'pipe' },
+    );
+  } catch {
+    throw new Error('Could not reset disposable test email confirmation.'); // no DB URL/secrets printed
+  }
+}
+
 async function makeVerifiedUser(label, verified = true) {
   const email = `thirdplace-test-${runId}-${label}@example.invalid`;
   const { data, error } = await service.auth.admin.createUser({
@@ -46,10 +67,7 @@ async function makeVerifiedUser(label, verified = true) {
   const client = createClient(url, anonKey, { auth: { persistSession: false } });
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error || !signIn.data.session) throw signIn.error ?? new Error(`Could not sign in ${label}`);
-  if (!verified) {
-    const resetConfirmation = await service.auth.admin.updateUserById(data.user.id, { email_confirm: false });
-    if (resetConfirmation.error) throw resetConfirmation.error;
-  }
+  if (!verified) resetEmailConfirmation(data.user.id);
   return { id: data.user.id, email, client };
 }
 
@@ -228,14 +246,7 @@ async function main() {
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);
   check((adminReport.data?.length ?? 0) === 1, 'Admin reads reports');
 
-  // Email verification gate. TEMP diagnostic
-  const verificationProbe = await unverified.client.rpc('is_email_verified');
-  const verificationUser = await service.auth.admin.getUserById(unverified.id);
-  console.error('TEMP-DEBUG unverified', {
-    isEmailVerified: verificationProbe,
-    emailConfirmedAt: verificationUser.data?.user?.email_confirmed_at,
-    verificationUserError: verificationUser.error,
-  });
+  // Email verification gate.
   await expectError(
     unverified.client.from('neighbors').insert({
       id: `unverified-${runId}`, user_id: unverified.id, name: 'Unverified',

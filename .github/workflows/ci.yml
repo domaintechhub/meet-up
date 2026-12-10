@@ -63,6 +63,7 @@ jobs:
           set -euo pipefail
           eval "$(supabase status -o env)"
           SUPABASE_TEST_DISPOSABLE=1 \
+          SUPABASE_DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}" \
           SUPABASE_URL="${API_URL:-http://127.0.0.1:54321}" \
           SUPABASE_ANON_KEY="${ANON_KEY:-$SUPABASE_ANON_KEY}" \
           SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SUPABASE_SERVICE_ROLE_KEY}" \
