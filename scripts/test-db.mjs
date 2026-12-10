@@ -228,7 +228,14 @@ async function main() {
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);
   check((adminReport.data?.length ?? 0) === 1, 'Admin reads reports');
 
-  // Email verification gate.
+  // Email verification gate. TEMP diagnostic
+  const verificationProbe = await unverified.client.rpc('is_email_verified');
+  const verificationUser = await service.auth.admin.getUserById(unverified.id);
+  console.error('TEMP-DEBUG unverified', {
+    isEmailVerified: verificationProbe,
+    emailConfirmedAt: verificationUser.data?.user?.email_confirmed_at,
+    verificationUserError: verificationUser.error,
+  });
   await expectError(
     unverified.client.from('neighbors').insert({
       id: `unverified-${runId}`, user_id: unverified.id, name: 'Unverified',
