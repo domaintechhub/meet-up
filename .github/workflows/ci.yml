@@ -12,7 +12,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - run: npm install --ignore-scripts
       - run: npm run lint
       - run: npm test
@@ -32,28 +31,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - uses: supabase/setup-cli@v1
       - run: npm install --ignore-scripts
       - name: Start disposable Supabase
-        run: supabase start
+        run: |
+          set -euo pipefail
+          # `supabase start` otherwise auto-applies repo migrations to an empty
+          # disposable DB before canonical schema.sql. Next step applies order.
+          mv supabase/migrations supabase/migrations.ci-hidden
+          restore_migrations() {
+            if [ -d supabase/migrations ]; then rmdir supabase/migrations || true; fi
+            mv supabase/migrations.ci-hidden supabase/migrations
+          }
+          trap restore_migrations EXIT
+          supabase start
       - name: Apply canonical schema + pending migrations + admin
         run: |
           set -euo pipefail
           DB_URL="${SUPABASE_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/admin.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/003_validation_and_ratelimits.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/014_security_hardening.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/015_atomic_rsvp.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/016_schedule_consistency.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/017_admin_atomic_audit.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/018_notification_events.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/025_join_table_unambiguous.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/admin.sql
       - name: Run RLS + integrity + concurrency tests
         run: |
           set -euo pipefail
           eval "$(supabase status -o env)"
           SUPABASE_TEST_DISPOSABLE=1 \
+          SUPABASE_DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}" \
           SUPABASE_URL="${API_URL:-http://127.0.0.1:54321}" \
           SUPABASE_ANON_KEY="${ANON_KEY:-$SUPABASE_ANON_KEY}" \
           SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SUPABASE_SERVICE_ROLE_KEY}" \

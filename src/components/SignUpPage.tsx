@@ -30,7 +30,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [showTermsNote, setShowTermsNote] = useState(false);
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -392,22 +392,15 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   >
                     I accept the{' '}
                   </label>
-                  <button
-                    type="button"
-                    data-no-glass="true"
-                    onClick={() => setShowTermsNote((prev) => !prev)}
+                  <Link
+                    to="/terms"
                     className="-ml-1.5 font-body text-body-sm text-light-on-surface underline underline-offset-4 hover:text-light-tertiary cursor-pointer min-h-[44px] inline-flex items-center"
                   >
                     terms &amp; conditions
-                  </button>
+                  </Link>
                 </div>
 
-                {showTermsNote && (
-                  <p className="font-body text-body-sm text-light-on-surface-variant bg-light-surface-container-low/70 border border-light-outline-variant/60 rounded-md px-3 py-2">
-                    Meet in public neighborhood venues, treat neighbors respectfully, and only share
-                    contact details you are comfortable sharing.
-                  </p>
-                )}
+
               </div>
 
               <div className="pt-2 flex flex-col items-center gap-3">

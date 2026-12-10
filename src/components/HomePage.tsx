@@ -8,6 +8,9 @@ import { PersonalizedFeedSection } from './PersonalizedFeedSection';
 interface HomePageProps {
   neighbors: Neighbor[];
   openTables: OpenTable[];
+  syncIssue?: boolean;
+  syncLoading?: boolean;
+  onRetrySync?: () => void;
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
@@ -17,6 +20,9 @@ interface HomePageProps {
 export const HomePage: React.FC<HomePageProps> = ({
   neighbors,
   openTables,
+  syncIssue = false,
+  syncLoading = false,
+  onRetrySync,
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
@@ -55,6 +61,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         <HomeShowcaseSections
           neighbors={neighbors}
           openTables={openTables}
+          syncIssue={syncIssue}
+          syncLoading={syncLoading}
+          onRetrySync={onRetrySync}
           onNavigateBrowse={onNavigateBrowse}
           onNavigateOpenTables={onNavigateOpenTables}
           onNavigatePost={onNavigatePost}

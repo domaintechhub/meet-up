@@ -1,6 +1,7 @@
 import { readStorage, writeStorage } from '../hooks/useLocalStorage';
 import { STORAGE_KEYS } from './storageKeys';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
+import { abortable, supabaseRequest } from './supabaseResilient';
 import type { ChatConversation, ChatMessage, MeetupRequest } from '../types';
 
 function isBackendEnabled(): boolean {
@@ -42,6 +43,12 @@ export function getLocalMessagesStore(): LocalMessagesStore {
 function writeLocalMessagesStore(store: LocalMessagesStore): void {
   writeStorage(STORAGE_KEYS.messages, store);
 }
+
+const CONVERSATION_COLUMNS =
+  'id, request_id, sender_user_id, recipient_user_id, person_id, person_name, spot, slot_label, status, sender_last_read_at, recipient_last_read_at, created_at, updated_at';
+
+const MESSAGE_COLUMNS =
+  'id, conversation_id, sender_user_id, body, is_flagged, flag_reason, created_at';
 
 function mapRowToConversation(row: Record<string, unknown>): ChatConversation {
   return {
@@ -205,37 +212,63 @@ export async function fetchTotalUnreadMessagesCount(
   if (!isBackendEnabled() || !supabase) {
     return getLocalUnreadMessagesCount(currentUserId || 'local-demo-user');
   }
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const uid = session?.user?.id || currentUserId;
+  const sessionRes = await supabaseRequest<{ data: { session: { user?: { id?: string } } | null } }>(
+    'fetchTotalUnreadMessagesCount:getSession',
+    () => supabase!.auth.getSession(),
+  );
+  const uid = sessionRes.data.session?.user?.id || currentUserId;
   if (!uid) return 0;
 
-  const { data: convRows, error: convErr } = await supabase
-    .from('conversations')
-    .select('*')
-    .or(`sender_user_id.eq.${uid},recipient_user_id.eq.${uid}`);
-  if (convErr || !Array.isArray(convRows) || convRows.length === 0) {
-    return 0;
-  }
+  const convRes = await supabaseRequest<{ data: unknown[] | null; error: unknown }>(
+    `unreadConversations:${uid}`,
+    (signal) =>
+      abortable(
+        supabase!
+          .from('conversations')
+          .select(CONVERSATION_COLUMNS)
+          .or(`sender_user_id.eq.${uid},recipient_user_id.eq.${uid}`),
+        signal,
+      ) as PromiseLike<{ data: unknown[] | null; error: unknown }>,
+  );
+  if (convRes.error || !Array.isArray(convRes.data) || convRes.data.length === 0) return 0;
 
-  const conversations = convRows.map((row) =>
+  const conversations = convRes.data.map((row) =>
     mapRowToConversation(row as Record<string, unknown>),
   );
-  const { data: msgRows } = await supabase
-    .from('messages')
-    .select('*')
-    .in(
-      'conversation_id',
-      conversations.map((c) => c.id),
-    )
-    .neq('sender_user_id', uid)
-    .order('created_at', { ascending: false })
-    .limit(200);
+  const messages: ChatMessage[] = [];
+  const UNREAD_MESSAGES_PAGE_SIZE = 200;
+  let offset = 0;
 
-  const messages = (msgRows ?? []).map((row) =>
-    mapRowToMessage(row as Record<string, unknown>),
-  );
+  // Page through all incoming messages before applying per-conversation read
+  // watermarks. A single global `.limit(200)` can hide older unread messages.
+  while (true) {
+    const pageOffset = offset;
+    const msgRes = await supabaseRequest<{ data: unknown[] | null; error?: unknown }>(
+      `unreadMessages:${uid}:${conversations.map((c) => c.id).join(',')}:${pageOffset}`,
+      (signal) =>
+        abortable(
+          supabase!
+            .from('messages')
+            .select(MESSAGE_COLUMNS)
+            .in(
+              'conversation_id',
+              conversations.map((c) => c.id),
+            )
+            .neq('sender_user_id', uid)
+            .order('created_at', { ascending: false })
+            .range(pageOffset, pageOffset + UNREAD_MESSAGES_PAGE_SIZE - 1),
+          signal,
+        ) as PromiseLike<{ data: unknown[] | null; error?: unknown }>,
+    );
+
+    if (msgRes.error) return 0;
+
+    const page = (msgRes.data ?? []).map((row) => mapRowToMessage(row as Record<string, unknown>));
+    messages.push(...page);
+    if (page.length < UNREAD_MESSAGES_PAGE_SIZE) break;
+    offset += UNREAD_MESSAGES_PAGE_SIZE;
+  }
+
   return computeUnreadMessagesCount(conversations, messages, uid);
 }
 
@@ -256,27 +289,42 @@ export async function fetchConversationAndMessages(
     return { conversation, messages };
   }
 
-  const { data: convRow, error: convError } = await supabase
-    .from('conversations')
-    .select('*')
-    .eq('request_id', request.id)
-    .maybeSingle();
+  const convRes = await supabaseRequest<{ data: Record<string, unknown> | null; error: unknown }>(
+    `conversationByRequest:${request.id}`,
+    (signal) =>
+      abortable(
+        supabase!
+          .from('conversations')
+          .select(CONVERSATION_COLUMNS)
+          .eq('request_id', request.id)
+          .maybeSingle(),
+        signal,
+      ) as PromiseLike<{ data: Record<string, unknown> | null; error: unknown }>,
+  );
 
-  if (convError || !convRow) {
+  if (convRes.error || !convRes.data) {
     return { conversation: null, messages: [] };
   }
 
-  const conversation = mapRowToConversation(convRow as Record<string, unknown>);
+  const conversation = mapRowToConversation(convRes.data);
   if (blockedIds.includes(request.personId) && conversation.status === 'open') {
     conversation.status = 'locked';
   }
 
-  const { data: msgRows } = await supabase
-    .from('messages')
-    .select('*')
-    .eq('conversation_id', conversation.id)
-    .order('created_at', { ascending: true })
-    .limit(200);
+  const msgRes = await supabaseRequest<{ data: unknown[] | null }>(
+    `messages:${conversation.id}`,
+    (signal) =>
+      abortable(
+        supabase!
+          .from('messages')
+          .select(MESSAGE_COLUMNS)
+          .eq('conversation_id', conversation.id)
+          .order('created_at', { ascending: true })
+          .limit(200),
+        signal,
+      ) as PromiseLike<{ data: unknown[] | null }>,
+  );
+  const msgRows = msgRes.data;
 
   const messages = (msgRows ?? []).map((r) =>
     mapRowToMessage(r as Record<string, unknown>),
@@ -331,7 +379,7 @@ export async function sendChatMessage(params: {
         sender_user_id: session.user.id,
         body: trimmed,
       })
-      .select('*')
+      .select(MESSAGE_COLUMNS)
       .single();
 
     if (error || !data) {

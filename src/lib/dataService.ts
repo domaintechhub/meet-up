@@ -1,4 +1,5 @@
 import { getSeedNeighbors, SEED_OPEN_TABLES } from '../data/neighbors';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import {
   clearAllDemoStorage,
   readStorage,
@@ -6,6 +7,7 @@ import {
   writeStorage,
 } from '../hooks/useLocalStorage';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
+import { abortable, SupabaseBackendUnresponsiveError, supabaseRequest, SupabaseRequestTimeoutError } from './supabaseResilient';
 import {
   computeStatusBadge,
   formatMemberSince,
@@ -78,13 +80,17 @@ async function getAuthenticatedSessionUser(): Promise<{
 } | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   try {
-    const { data, error } = await supabase.auth.getUser();
+    const { data, error } = await supabaseRequest<{ data: { user: { id: string; email_confirmed_at?: string } | null }; error: unknown }>(
+      'getAuthenticatedSessionUser:getUser',
+      () => supabase!.auth.getUser(),
+    );
     if (error || !data.user) return null;
     return {
       id: data.user.id,
       emailConfirmed: Boolean(data.user.email_confirmed_at),
     };
-  } catch {
+  } catch (err) {
+    if (err instanceof SupabaseRequestTimeoutError || err instanceof SupabaseBackendUnresponsiveError) throw err;
     return null;
   }
 }
@@ -121,38 +127,107 @@ export function subscribeLocalDataChanges(callback: () => void): () => void {
   };
 }
 
-export function subscribePublicRealtime(onUpdate: () => void): () => void {
-  const unsubscribeLocal = subscribeLocalDataChanges(onUpdate);
+export type RealtimeOnUpdate = (table?: PublicRealtimeTable) => void;
+
+type RealtimeClient = NonNullable<typeof supabase>;
+
+function removeRealtimeChannelSafely(
+  client: RealtimeClient,
+  channel: RealtimeChannel,
+  prefix: string,
+): void {
+  try {
+    void Promise.resolve(client.removeChannel(channel)).catch((error: unknown) => {
+      console.error(`${prefix} failed to remove realtime channel`, error);
+    });
+  } catch (error) {
+    console.error(`${prefix} failed to remove realtime channel`, error);
+  }
+}
+
+let publicRealtimeChannelCounter = 0;
+
+export function subscribePublicRealtime(onUpdate: RealtimeOnUpdate): () => void {
+  // Local (non-backend) mode: fire on local changes.
   if (!supabase || !isSupabaseConfigured) {
+    const unsubscribeLocal = subscribeLocalDataChanges(() => onUpdate());
     return unsubscribeLocal;
   }
 
+  const REALTIME_DEBOUNCE_MS = 1000;
   let debounceTimer: number | null = null;
-  const triggerDebounced = () => {
-    if (debounceTimer !== null) {
-      window.clearTimeout(debounceTimer);
-    }
-    debounceTimer = window.setTimeout(() => {
-      debounceTimer = null;
-      onUpdate();
-    }, 250);
+  let pendingTables = new Set<PublicRealtimeTable>();
+
+  const isHidden = () =>
+    typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
+  const flush = () => {
+    debounceTimer = null;
+    if (isHidden()) return; // paused; resume on visibility
+    if (pendingTables.size === 0) return;
+    const tables = [...pendingTables];
+    pendingTables = new Set();
+    for (const table of tables) onUpdate(table); // only affected tables
   };
 
-  const client = supabase;
-  const channel = client
-    .channel('public-directory-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_requests' }, triggerDebounced)
-    .subscribe();
+  const schedule = () => {
+    if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+    if (isHidden()) return; // paused; don't schedule while hidden
+    debounceTimer = window.setTimeout(flush, REALTIME_DEBOUNCE_MS);
+  };
 
-  return () => {
-    unsubscribeLocal();
-    if (debounceTimer !== null) {
+  const triggerDebounced = (table: PublicRealtimeTable) => () => {
+    pendingTables.add(table);
+    schedule();
+  };
+
+  const handleVisibility = () => {
+    if (document.visibilityState === 'visible') {
+      if (pendingTables.size > 0) schedule();
+    } else if (debounceTimer !== null) {
       window.clearTimeout(debounceTimer);
+      debounceTimer = null;
     }
-    void client.removeChannel(channel);
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibility);
+  }
+
+  const client = supabase;
+  let channel: RealtimeChannel | null = null;
+  const prefix = '[subscribePublicRealtime]';
+
+  const cleanupLocal = () => {
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
+    if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+    debounceTimer = null;
+    pendingTables = new Set();
+  };
+
+  try {
+    // Per-instance topic: concurrent subscribers + immediate remount while
+    // async removeChannel is pending can't reuse an already-subscribed channel.
+    const topic = `public-directory-live-${++publicRealtimeChannelCounter}`;
+    channel = client.channel(topic);
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'neighbors' }, triggerDebounced('neighbors'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'open_tables' }, triggerDebounced('open_tables'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'table_rsvps' }, triggerDebounced('table_rsvps'));
+    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_requests' }, triggerDebounced('meetup_requests'));
+    channel.subscribe();
+  } catch (error) {
+    console.error(`${prefix} failed to set up realtime channel`, error);
+    cleanupLocal();
+    if (channel) removeRealtimeChannelSafely(client, channel, `${prefix} partial-cleanup`);
+    return () => {};
+  }
+
+  const activeChannel = channel;
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    cleanupLocal();
+    removeRealtimeChannelSafely(client, activeChannel, prefix);
   };
 }
 
@@ -631,22 +706,87 @@ export interface SupabaseHydrationSnapshot {
   reports: SafetyReport[];
 }
 
-export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot | null> {
+export type PublicRealtimeTable = 'neighbors' | 'open_tables' | 'table_rsvps' | 'meetup_requests';
+
+export interface SyncAllFromSupabaseOptions {
+  /** Refetch only one affected table (realtime); default = full sync. */
+  onlyTable?: PublicRealtimeTable;
+  /** Skip min-interval + return cached; realtime + manual retry use force. */
+  force?: boolean;
+}
+
+let syncAllInFlight: Promise<SupabaseHydrationSnapshot | null> | null = null;
+let lastSyncFinishedAt = 0;
+let lastSyncSnapshot: SupabaseHydrationSnapshot | null = null;
+const SYNC_MIN_INTERVAL_MS = 3000;
+
+export async function syncAllFromSupabase(options: SyncAllFromSupabaseOptions = {}): Promise<SupabaseHydrationSnapshot | null> {
+  if (!supabase || !isSupabaseConfigured) return null;
+
+  // Single-flight: share in-progress runs.
+  if (syncAllInFlight) return syncAllInFlight;
+
+  const force = Boolean(options.force);
+  const onlyTable = options.onlyTable;
+
+  // Minimum interval between runs (unless forced or scoped).
+  if (
+    !force &&
+    !onlyTable &&
+    lastSyncSnapshot &&
+    Date.now() - lastSyncFinishedAt < SYNC_MIN_INTERVAL_MS
+  ) {
+    return lastSyncSnapshot;
+  }
+
+  syncAllInFlight = syncAllFromSupabaseInner(options);
+  try {
+    const snapshot = await syncAllInFlight;
+    if (!onlyTable && snapshot) lastSyncSnapshot = snapshot;
+    return snapshot;
+  } finally {
+    syncAllInFlight = null;
+    lastSyncFinishedAt = Date.now();
+  }
+}
+
+type SupabaseReadResult = {
+  data: unknown[] | null;
+  error: { message?: string; code?: string; status?: number; statusCode?: number } | null;
+};
+
+async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}): Promise<SupabaseHydrationSnapshot | null> {
+  if (!supabase || !isSupabaseConfigured) return null;
+
+  const onlyTable = options.onlyTable;
   if (!supabase || !isSupabaseConfigured) return null;
 
   const sessionUser = await getAuthenticatedSessionUser();
   const userId = sessionUser?.id ?? null;
 
-  const [neighborsRes, tablesRes] = await Promise.all([
-    supabase
-      .from('neighbors')
-      .select(NEIGHBOR_PUBLIC_COLUMNS)
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('open_tables')
-      .select(OPEN_TABLE_PUBLIC_COLUMNS)
-      .order('created_at', { ascending: false }),
-  ]);
+  const needNeighbors = !onlyTable || onlyTable === 'neighbors';
+  const needOpenTables = !onlyTable || onlyTable === 'open_tables';
+
+  const client = supabase;
+
+  const [neighborsRes, tablesRes] = (await Promise.all([
+    needNeighbors
+      ? supabaseRequest<SupabaseReadResult>('sync:neighbors', (signal) =>
+          abortable(
+            client.from('neighbors').select(NEIGHBOR_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
+            signal,
+          ) as PromiseLike<SupabaseReadResult>,
+        )
+      : Promise.resolve({ data: null, error: null }),
+    needOpenTables
+      ? supabaseRequest<SupabaseReadResult>('sync:open_tables', (signal) =>
+          abortable(
+            client.from('open_tables').select(OPEN_TABLE_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
+            signal,
+          ) as PromiseLike<SupabaseReadResult>,
+        )
+      : Promise.resolve({ data: null, error: null }),
+  ])) as [SupabaseReadResult, SupabaseReadResult];
 
   let neighbors = getNeighbors();
   if (!neighborsRes.error && Array.isArray(neighborsRes.data)) {
@@ -716,36 +856,71 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
     };
   }
 
+  const needRsvps = !onlyTable || onlyTable === 'table_rsvps';
+  const needRequests = !onlyTable || onlyTable === 'meetup_requests';
+  const needContacts = !onlyTable; // contacts + extras only on full sync
+  const needExtras = !onlyTable;
+
   const [rsvpsRes, requestsRes, contactsRes, favoritesRes, savedPlacesRes, blockedRes, reportsRes] =
-    await Promise.all([
-      supabase.from('table_rsvps').select('table_id, kind').eq('user_id', userId),
-      supabase
-        .from('meetup_requests')
-        .select(MEETUP_REQUEST_COLUMNS)
-        .or(`user_id.eq.${userId},recipient_user_id.eq.${userId}`)
-        .order('created_at', { ascending: false }),
-      supabase.from('neighbor_contacts').select(NEIGHBOR_CONTACT_COLUMNS),
-      supabase.from('favorites').select('target_type, target_id').eq('user_id', userId),
-      supabase
-        .from('saved_places')
-        .select(SAVED_PLACE_COLUMNS)
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false }),
-      supabase.from('blocked_neighbors').select('person_id').eq('user_id', userId),
-      supabase
-        .from('safety_reports')
-        .select(SAFETY_REPORT_COLUMNS)
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false }),
-    ]);
+    ((await Promise.all([
+      needRsvps
+        ? supabaseRequest<SupabaseReadResult>('sync:table_rsvps', (signal) =>
+            abortable(client.from('table_rsvps').select('table_id, kind').eq('user_id', userId), signal) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needRequests
+        ? supabaseRequest<SupabaseReadResult>('sync:meetup_requests', (signal) =>
+            abortable(
+              client
+                .from('meetup_requests')
+                .select(MEETUP_REQUEST_COLUMNS)
+                .or(`user_id.eq.${userId},recipient_user_id.eq.${userId}`)
+                .order('created_at', { ascending: false }),
+              signal,
+            ) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needContacts
+        ? supabaseRequest<SupabaseReadResult>('sync:neighbor_contacts', (signal) =>
+            abortable(client.from('neighbor_contacts').select(NEIGHBOR_CONTACT_COLUMNS), signal) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needExtras
+        ? supabaseRequest<SupabaseReadResult>('sync:favorites', (signal) =>
+            abortable(client.from('favorites').select('target_type, target_id').eq('user_id', userId), signal) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needExtras
+        ? supabaseRequest<SupabaseReadResult>('sync:saved_places', (signal) =>
+            abortable(
+              client.from('saved_places').select(SAVED_PLACE_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }),
+              signal,
+            ) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needExtras
+        ? supabaseRequest<SupabaseReadResult>('sync:blocked_neighbors', (signal) =>
+            abortable(client.from('blocked_neighbors').select('person_id').eq('user_id', userId), signal) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+      needExtras
+        ? supabaseRequest<SupabaseReadResult>('sync:safety_reports', (signal) =>
+            abortable(
+              client.from('safety_reports').select(SAFETY_REPORT_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }),
+              signal,
+            ) as PromiseLike<SupabaseReadResult>,
+          )
+        : Promise.resolve({ data: null, error: null }),
+    ])) as [SupabaseReadResult, SupabaseReadResult, SupabaseReadResult, SupabaseReadResult, SupabaseReadResult, SupabaseReadResult, SupabaseReadResult]);
 
   let joinedTableIds = getJoinedTableIds();
   let waitlistTableIds = getWaitlistTableIds();
   if (!rsvpsRes.error && Array.isArray(rsvpsRes.data)) {
-    joinedTableIds = rsvpsRes.data
+    const rsvpRows = rsvpsRes.data as Array<{ kind?: string; table_id?: unknown }>;
+    joinedTableIds = rsvpRows
       .filter((r) => r.kind === 'joined')
       .map((r) => String(r.table_id));
-    waitlistTableIds = rsvpsRes.data
+    waitlistTableIds = rsvpRows
       .filter((r) => r.kind === 'waitlist')
       .map((r) => String(r.table_id));
     writeStorage(STORAGE_KEYS.joinedTables, joinedTableIds);
@@ -805,10 +980,11 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
   let favoritePersonIds = getFavoritePersonIds();
   let favoriteTableIds = getFavoriteTableIds();
   if (!favoritesRes.error && Array.isArray(favoritesRes.data)) {
-    favoritePersonIds = favoritesRes.data
+    const favRows = favoritesRes.data as Array<{ target_type?: string; target_id?: unknown }>;
+    favoritePersonIds = favRows
       .filter((f) => f.target_type === 'person')
       .map((f) => String(f.target_id));
-    favoriteTableIds = favoritesRes.data
+    favoriteTableIds = favRows
       .filter((f) => f.target_type === 'table')
       .map((f) => String(f.target_id));
     writeStorage(STORAGE_KEYS.favoritesPeople, favoritePersonIds);
@@ -825,7 +1001,7 @@ export async function syncAllFromSupabase(): Promise<SupabaseHydrationSnapshot |
 
   let blockedIds = getBlockedNeighborIds();
   if (!blockedRes.error && Array.isArray(blockedRes.data)) {
-    blockedIds = blockedRes.data.map((b) => String(b.person_id));
+    blockedIds = (blockedRes.data as Array<{ person_id?: unknown }>).map((b) => String(b.person_id));
     writeStorage(STORAGE_KEYS.blockedIds, blockedIds);
   }
 

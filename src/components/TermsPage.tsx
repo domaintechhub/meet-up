@@ -1,0 +1,27 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { LegalPage } from './legal/LegalPage';
+
+export const TermsPage: React.FC = () => (
+  <LegalPage title="Terms & Conditions" kicker="Service Terms">
+    <h2>Service</h2>
+    <p>ThirdPlace Kenya is a neighborhood directory + meetup helper. It connects consenting neighbors for public, low-pressure meetups; it is not a guarantee of safe introductions, attendance, accuracy, or meetup success. [Confirm minimum age + any Kenya registration/consumer requirements.]</p>
+
+    <h2>Your responsibilities</h2>
+    <ul>
+      <li>Provide accurate profile + contact + meetup information; don't impersonate others.</li>
+      <li>Meet in <strong>public neighborhood venues</strong>; never invite strangers into homes; share contact details only when comfortable; honor consent + boundaries; cancel/revoke + report issues.</li>
+      <li>Treat neighbors with respect; no harassment, discrimination, threats, exploitation, unsafe behavior, spam, scams, illegal activity, or attempts to extract contact data. No `qa-`, `seed-`, `test-`, fake, or misleading profiles.</li>
+      <li>You remain responsible for your own safety; see <Link to="/safety">Safety</Link>. You control what contact details you share. [Confirm insurance + liability positions.]</li>
+    </ul>
+
+    <h2>Content you submit</h2>
+    <p>You grant permission to display/share content needed to run the service; don't submit content you don't have rights to; content may be moderated, removed, restricted, or reported. Public profile + meetup fields are visible as marked; private contacts + messages are restricted.</p>
+
+    <h2>Availability + changes</h2>
+    <p>Features may change; service may pause/limited; notifications + maps + place suggestions may depend on providers; no uptime guarantee. [Confirm liability caps + governing law wording + dispute resolution + termination rights.]</p>
+
+    <h2>Legal</h2>
+    <p>Kenyan law intended; no secrets in repo. [Confirm legal entity registration + contact + disclaimer + indemnity + age + arbitration wording before relying.] Contact: <a href="mailto:domaintechhub@gmail.com">domaintechhub@gmail.com</a>.</p>
+  </LegalPage>
+);

@@ -2,6 +2,7 @@
 // Requires SUPABASE_TEST_DISPOSABLE=1. Never point at production.
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? '';
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY ?? '';
@@ -33,12 +34,32 @@ async function expectError(promise, message, codePattern) {
   return result.error;
 }
 
+function resetEmailConfirmation(userId) {
+  if (process.env.SUPABASE_TEST_DISPOSABLE !== '1') throw new Error('Disposable test guard required.');
+  const dbUrl = process.env.SUPABASE_DB_URL || process.env.DB_URL;
+  if (!dbUrl) throw new Error('SUPABASE_DB_URL or DB_URL required for disposable test confirmation reset.');
+  const safeId = userId.replace(/'/g, "''");
+  try {
+    execFileSync(
+      'psql',
+      [
+        dbUrl,
+        '-v', 'ON_ERROR_STOP=1',
+        '-c', `UPDATE auth.users SET email_confirmed_at=NULL WHERE id='${safeId}'::uuid`,
+      ],
+      { stdio: 'pipe' },
+    );
+  } catch {
+    throw new Error('Could not reset disposable test email confirmation.'); // no DB URL/secrets printed
+  }
+}
+
 async function makeVerifiedUser(label, verified = true) {
   const email = `thirdplace-test-${runId}-${label}@example.invalid`;
   const { data, error } = await service.auth.admin.createUser({
     email,
     password,
-    email_confirm: verified,
+    email_confirm: true, // create confirmed session; reset below when verified=false
     user_metadata: { full_name: `Test ${label}` },
   });
   if (error || !data.user) throw error ?? new Error(`Could not create ${label}`);
@@ -46,6 +67,7 @@ async function makeVerifiedUser(label, verified = true) {
   const client = createClient(url, anonKey, { auth: { persistSession: false } });
   const signIn = await client.auth.signInWithPassword({ email, password });
   if (signIn.error || !signIn.data.session) throw signIn.error ?? new Error(`Could not sign in ${label}`);
+  if (!verified) resetEmailConfirmation(data.user.id);
   return { id: data.user.id, email, client };
 }
 
@@ -189,16 +211,36 @@ async function main() {
     created_at: new Date(Date.now() - 86400000).toISOString(),
   });
   check(!reportInsert.error, `Reporter insert failed: ${reportInsert.error?.message}`);
-  await expectError(
-    userB.client.from('safety_reports').insert({
-      id: `report-${runId}-resolved`, user_id: userB.id, person_id: neighborA,
-      person_name: 'X', reason: 'Safety test', note: '', status: 'resolved',
-    }),
-    'Reporter insert non-submitted status',
-  );
-  await expectError(userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId), 'Reporter update');
-  await expectError(userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId), 'Reporter edit');
-  await expectError(userB.client.from('safety_reports').delete().eq('id', reportId), 'Reporter delete');
+  // Non-submitted status cannot persist. `014` trigger forces `submitted`;
+  // rejected insert OR server-normalized `submitted`, but never `resolved`.
+  const nonSubmittedAttempt = await userB.client.from('safety_reports').insert({
+    id: `report-${runId}-resolved`, user_id: userB.id, person_id: neighborA,
+    person_name: 'X', reason: 'Safety test', note: '', status: 'resolved',
+  });
+  if (!nonSubmittedAttempt.error) {
+    const readback = await service
+      .from('safety_reports')
+      .select('status')
+      .eq('id', `report-${runId}-resolved`)
+      .maybeSingle();
+    check(!readback.error, `Non-submitted readback failed: ${readback.error?.message}`);
+    check(readback.data?.status === 'submitted', 'Non-submitted status not normalized to submitted');
+  } else {
+    checks += 1; // rejected non-submitted insert is also safe
+  }
+  // RLS can filter UPDATE/DELETE to zero rows without `result.error`.
+  // Verify no state changed + row still exists, rather than only `.error`.
+  await userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId);
+  const afterUpdate = await service.from('safety_reports').select('status').eq('id', reportId).maybeSingle();
+  check(afterUpdate.data?.status === 'submitted', 'Reporter update changed status');
+
+  await userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId);
+  const afterEdit = await service.from('safety_reports').select('note').eq('id', reportId).maybeSingle();
+  check(afterEdit.data?.note === 'Disposable test report.', 'Reporter edit changed note');
+
+  await userB.client.from('safety_reports').delete().eq('id', reportId);
+  const afterDelete = await service.from('safety_reports').select('id').eq('id', reportId).maybeSingle();
+  check(afterDelete.data?.id === reportId, 'Reporter delete removed report');
   const otherReport = await userB.client.from('safety_reports').select('*').eq('id', requestId);
   check((otherReport.data?.length ?? 0) === 0, 'Reporter cannot read others');
   const adminReport = await admin.client.from('safety_reports').select('*').eq('id', reportId);

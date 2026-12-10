@@ -2,6 +2,7 @@ import { readStorage, writeStorage } from '../hooks/useLocalStorage';
 import { configuredSiteUrl } from './appMode';
 import { STORAGE_KEYS } from './storageKeys';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
+import { SupabaseBackendUnresponsiveError, supabaseRequest } from './supabaseResilient';
 import type { InviteCode, InviteRedeemResult, InviteRedemption } from '../types';
 
 export const CONNECTOR_THRESHOLD = 3;
@@ -153,7 +154,10 @@ export async function fetchConnectorUserIds(): Promise<Set<string>> {
     // Signed out: return empty list, no RPC call, no 401
     return new Set();
   }
-  const { data, error } = await supabase.rpc('get_connector_user_ids');
+  const { data, error } = await supabaseRequest<{ data: unknown; error: unknown }>(
+    'get_connector_user_ids',
+    () => supabase!.rpc('get_connector_user_ids'),
+  );
   if (error || !Array.isArray(data)) {
     return new Set();
   }
@@ -272,17 +276,21 @@ export async function lookupInviteByCode(code: string): Promise<InviteCode | nul
     // Signed out: use anon-safe read-only preview instead of authenticated-only
     // `lookup_invite`, which would return 401 permission denied.
     if (!session?.user) {
-      const { data, error } = await supabase.rpc('lookup_invite_preview', { p_code: clean });
-      if (error || !Array.isArray(data) || data.length === 0) {
-        return null;
-      }
+      const { data, error } = await supabaseRequest<{ data: unknown; error: { message?: string } | null }>(
+        `lookup_invite_preview:${clean}`,
+        () => supabase!.rpc('lookup_invite_preview', { p_code: clean }),
+      );
+      if (error) throw new SupabaseBackendUnresponsiveError(error.message || 'Could not check this invite.');
+      if (!Array.isArray(data) || data.length === 0) return null; // truly not found
       return mapPreviewRowToInvite(data[0] as Record<string, unknown>);
     }
 
-    const { data, error } = await supabase.rpc('lookup_invite', { p_code: clean });
-    if (error || !Array.isArray(data) || data.length === 0) {
-      return null;
-    }
+    const { data, error } = await supabaseRequest<{ data: unknown; error: { message?: string } | null }>(
+      `lookup_invite:${clean}`,
+      () => supabase!.rpc('lookup_invite', { p_code: clean }),
+    );
+    if (error) throw new SupabaseBackendUnresponsiveError(error.message || 'Could not check this invite.');
+    if (!Array.isArray(data) || data.length === 0) return null; // truly not found
     return mapRowToInvite(data[0] as Record<string, unknown>);
   }
 

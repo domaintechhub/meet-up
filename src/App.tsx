@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Link,
   Route,
@@ -10,8 +10,11 @@ import {
 } from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
+import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } from './lib/supabaseResilient';
+import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
 import { DemoModeBanner } from './components/DemoModeBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -71,6 +74,12 @@ const PersonDetail = lazy(() =>
 const PostDetails = lazy(() =>
   import('./components/PostDetails').then((m) => ({ default: m.PostDetails })),
 );
+const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./components/TermsPage').then((m) => ({ default: m.TermsPage })));
+const SafetyPage = lazy(() => import('./components/SafetyPage').then((m) => ({ default: m.SafetyPage })));
+const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./components/ContactPage').then((m) => ({ default: m.ContactPage })));
+
 const SettingsPage = lazy(() =>
   import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -270,6 +279,12 @@ export default function App() {
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminCheckedUserId, setAdminCheckedUserId] = useState<string | null>(null);
+  const [adminCheckIssue, setAdminCheckIssue] = useState(false);
+  const [syncIssue, setSyncIssue] = useState(false);
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [syncReady, setSyncReady] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
   const unreadMessagesCount = useUnreadMessagesCount(user?.id);
 
   const {
@@ -291,6 +306,18 @@ export default function App() {
     [],
   );
 
+  const currentUserId = user?.id ?? null;
+  const currentUserIdRef = useRef<string | null>(currentUserId);
+  currentUserIdRef.current = currentUserId;
+  const effectiveIsAdmin = adminVerifiedForUser(isAdmin, adminCheckedUserId, currentUserId);
+
+  // Reset admin verification whenever signed-in user/session id changes.
+  useEffect(() => {
+    setIsAdmin(false);
+    setAdminCheckedUserId(null);
+    setAdminCheckIssue(false);
+  }, [currentUserId]);
+
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -298,57 +325,214 @@ export default function App() {
   useEffect(() => {
     if (!dataService.isBackendEnabled() || !supabase) return;
     let cancelled = false;
+    let pendingOnVisible = false;
+    let pendingRealtime = new Set<dataService.PublicRealtimeTable>();
+    let hydrationInFlight: Promise<void> | null = null;
+    let hydrationSeq = 0;
+    let lastHydrationStartedAt = 0;
+    let hydrationQueued = false;
+    let hydrationQueuedForce = false;
+    let hydrationTrailingTimer: number | null = null;
 
-    const hydrateFromSupabase = () => {
-      void checkIsAdmin()
-        .then((nextIsAdmin) => {
-          if (!cancelled) setIsAdmin(nextIsAdmin);
-        })
-        .catch(() => {
-          if (!cancelled) setIsAdmin(false);
-        });
+    const isTabHidden = () =>
+      typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-      void dataService
-        .syncAllFromSupabase()
-        .then((snapshot) => {
-          if (cancelled || !snapshot) return;
-          setNeighbors(snapshot.neighbors);
-          setOpenTables(snapshot.openTables);
-          setJoinedTableIds(snapshot.joinedTableIds);
-          setWaitlistTableIds(snapshot.waitlistTableIds);
-          setSentRequests(snapshot.sentRequests);
-          setIncomingRequests(snapshot.incomingRequests);
-          setFavoritePersonIds(snapshot.favoritePersonIds);
-          setFavoriteTableIds(snapshot.favoriteTableIds);
-          setSavedPlaces(snapshot.savedPlaces);
-          setBlockedIds(snapshot.blockedIds);
-          setReports(snapshot.reports);
-        })
-        .catch((error) => {
-          console.warn('[Supabase] Initial hydration failed, using cached state:', error);
-        });
+    const force = retryToken > 0;
+
+    const applySnapshot = (snapshot: dataService.SupabaseHydrationSnapshot) => {
+      if (cancelled) return;
+      setNeighbors(snapshot.neighbors);
+      setOpenTables(snapshot.openTables);
+      setJoinedTableIds(snapshot.joinedTableIds);
+      setWaitlistTableIds(snapshot.waitlistTableIds);
+      setSentRequests(snapshot.sentRequests);
+      setIncomingRequests(snapshot.incomingRequests);
+      setFavoritePersonIds(snapshot.favoritePersonIds);
+      setFavoriteTableIds(snapshot.favoriteTableIds);
+      setSavedPlaces(snapshot.savedPlaces);
+      setBlockedIds(snapshot.blockedIds);
+      setReports(snapshot.reports);
     };
 
-    hydrateFromSupabase();
+    const hydrateFromSupabaseInner = async (opts: { force?: boolean } = {}): Promise<void> => {
+      if (cancelled) return;
+      if (isTabHidden() && !opts.force) {
+        pendingOnVisible = true; // paused; resume on visibility
+        return;
+      }
+      pendingOnVisible = false;
+      const requestId = ++hydrationSeq;
+      const userIdAtStart = currentUserIdRef.current;   // keyed session id for this hydration run
+      if (!cancelled) setSyncLoading(true);
+      try {
+        const adminRequestId = hydrationSeq;
+        const checkedUserId = userIdAtStart;
+        void checkIsAdmin()
+          .then((nextIsAdmin) => {
+            if (cancelled || adminRequestId !== hydrationSeq) return;
+            if (checkedUserId !== currentUserIdRef.current) return; // session/user changed; newer check wins
+            setIsAdmin(nextIsAdmin);
+            // Only a completed check for this user can unlock admin; errors preserve safe last-known only if id unchanged.
+            setAdminCheckedUserId(nextIsAdmin && checkedUserId ? checkedUserId : null);
+            if (!nextIsAdmin) setIsAdmin(false);
+            setAdminCheckIssue(false);
+          })
+          .catch(() => {
+            // Timeout / backend error != proven non-admin.
+            // Keep previously verified admin only for the same user; never transfer across ids.
+            if (!cancelled && adminRequestId === hydrationSeq) {
+              setSyncIssue(true);
+              setAdminCheckIssue(true);
+            }
+          });
+
+        const snapshot = await dataService.syncAllFromSupabase({ force: Boolean(opts.force) || force });
+        if (cancelled || requestId !== hydrationSeq) return; // stale request; newer hydration wins
+        if (userIdAtStart !== currentUserIdRef.current) return; // signed-in user changed; newer session wins
+        if (snapshot) applySnapshot(snapshot);
+        if (!cancelled && requestId === hydrationSeq) {
+          setSyncIssue(false);
+          setSyncReady(true);
+        }
+      } catch (error) {
+        if (cancelled || requestId !== hydrationSeq) return;
+        if (userIdAtStart !== currentUserIdRef.current) return; // old session failure ignored
+        console.warn('[Supabase] Hydration failed, showing retry; cached state kept:', error);
+        if (!cancelled) setSyncIssue(true);
+      } finally {
+        if (!cancelled && requestId === hydrationSeq) setSyncLoading(false);
+      }
+    };
+
+    const hydrateFromSupabase = (opts: { force?: boolean } = {}): Promise<void> => {
+      if (cancelled) return Promise.resolve();
+
+      // Coalesce concurrent calls; queue trailing reload for session/screen changes.
+      if (hydrationInFlight) {
+        hydrationQueued = true;
+        hydrationQueuedForce = hydrationQueuedForce || Boolean(opts.force);
+        return hydrationInFlight;
+      }
+
+      // A single scheduled trailing run can serve any later request; it reads
+      // current user/session + latest app state when it starts.
+      if (hydrationTrailingTimer !== null) {
+        // reschedule only if explicitly forced; otherwise leave scheduled run.
+        if (opts.force) {
+          window.clearTimeout(hydrationTrailingTimer);
+          hydrationTrailingTimer = window.setTimeout(() => {
+            hydrationTrailingTimer = null;
+            if (!cancelled) void hydrateFromSupabase({ force: true });
+          }, 0);
+        }
+        return Promise.resolve();
+      }
+
+      // ~500ms throttle for incidental calls; explicit force bypasses.
+      if (!opts.force && Date.now() - lastHydrationStartedAt < 500) {
+        const elapsed = Date.now() - lastHydrationStartedAt;
+        if (hydrationTrailingTimer !== null) window.clearTimeout(hydrationTrailingTimer);
+        const delay = Math.max(0, 500 - elapsed);
+        hydrationTrailingTimer = window.setTimeout(() => {
+          hydrationTrailingTimer = null;
+          if (!cancelled) void hydrateFromSupabase({ force: Boolean(opts.force) });
+        }, delay);
+        return Promise.resolve();
+      }
+      lastHydrationStartedAt = Date.now();
+
+      let promise!: Promise<void>;
+      promise = hydrateFromSupabaseInner(opts).finally(() => {
+        hydrationInFlight = null;
+        if (!cancelled && hydrationQueued) {
+          hydrationQueued = false;
+          const queuedForce = hydrationQueuedForce || Boolean(opts.force);
+          hydrationQueuedForce = false;
+          // Schedule trailing reload; don't let ~500ms throttle DROP queued work.
+          if (hydrationTrailingTimer !== null) window.clearTimeout(hydrationTrailingTimer);
+          const elapsed = Date.now() - lastHydrationStartedAt;
+          const delay = queuedForce ? 0 : Math.max(0, 500 - elapsed);
+          hydrationTrailingTimer = window.setTimeout(() => {
+            hydrationTrailingTimer = null;
+            if (!cancelled) void hydrateFromSupabase({ force: queuedForce });
+          }, delay);
+        }
+      });
+      hydrationInFlight = promise;
+      return promise;
+    };
+
+    const refetchRealtimeTable = async (table: dataService.PublicRealtimeTable) => {
+      if (cancelled) return;
+      if (isTabHidden()) {
+        pendingRealtime.add(table);
+        return;
+      }
+      try {
+        const snapshot = await dataService.syncAllFromSupabase({ onlyTable: table, force: true });
+        if (cancelled || !snapshot) return;
+        switch (table) {
+          case 'neighbors':
+            setNeighbors(snapshot.neighbors);
+            break;
+          case 'open_tables':
+            setOpenTables(snapshot.openTables);
+            break;
+          case 'table_rsvps':
+            setJoinedTableIds(snapshot.joinedTableIds);
+            setWaitlistTableIds(snapshot.waitlistTableIds);
+            break;
+          case 'meetup_requests':
+            setSentRequests(snapshot.sentRequests);
+            setIncomingRequests(snapshot.incomingRequests);
+            break;
+        }
+        if (!cancelled) setSyncIssue(false);
+      } catch {
+        if (!cancelled) setSyncIssue(true);
+      }
+    };
+
+    void hydrateFromSupabase();
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      hydrateFromSupabase();
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (cancelled) return;
+      if (!shouldRehydrateOnAuthChange(event)) return;
+      void hydrateFromSupabase({ force: true });
     });
 
-    const unsubscribeRealtime = dataService.subscribePublicRealtime(() => {
-      if (!cancelled) {
-        hydrateFromSupabase();
+    const unsubscribeRealtime = dataService.subscribePublicRealtime((table) => {
+      if (cancelled) return;
+      if (!table) {
+        void hydrateFromSupabase({ force: true });
+        return;
       }
+      void refetchRealtimeTable(table);
     });
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (pendingOnVisible) void hydrateFromSupabase();
+      for (const table of pendingRealtime) void refetchRealtimeTable(table);
+      pendingRealtime = new Set();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
 
     return () => {
       cancelled = true;
+      if (hydrationTrailingTimer !== null) {
+        window.clearTimeout(hydrationTrailingTimer);
+        hydrationTrailingTimer = null;
+      }
       subscription.unsubscribe();
       unsubscribeRealtime();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [retryToken]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -390,12 +574,18 @@ export default function App() {
   useEffect(() => {
     const syncOnRetentionUpdate = () => {
       if (dataService.isBackendEnabled() && supabase) {
+        // Scoped per-table refetch, not full re-sync.
         void dataService
-          .syncAllFromSupabase()
+          .syncAllFromSupabase({ onlyTable: 'table_rsvps', force: true })
           .then((snapshot) => {
             if (!snapshot) return;
             setJoinedTableIds(snapshot.joinedTableIds);
             setWaitlistTableIds(snapshot.waitlistTableIds);
+          })
+          .catch(() => {})
+          .then(() => dataService.syncAllFromSupabase({ onlyTable: 'open_tables', force: true }))
+          .then((snapshot) => {
+            if (!snapshot) return;
             setOpenTables(snapshot.openTables);
           })
           .catch(() => {});
@@ -1476,6 +1666,13 @@ export default function App() {
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isAdminRoute = location.pathname.startsWith('/admin');
 
+  const retrySync = useCallback(() => {
+    resetCircuitBreaker();
+    setSyncIssue(false);
+    setAdminCheckIssue(false);
+    setRetryToken((v) => v + 1);
+  }, []);
+
   if (shouldShowMaintenanceScreen) {
     return <MaintenanceScreen />;
   }
@@ -1488,11 +1685,34 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
+      {(syncIssue || adminCheckIssue) && !syncLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-auto max-w-[1280px] w-full px-gutter-md md:px-page-margin pt-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3">
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              {adminCheckIssue
+                ? "Couldn't verify admin access. Retry."
+                : 'Having trouble loading data. Please retry.'}
+            </p>
+            <button
+              type="button"
+              onClick={retrySync}
+              className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {!isAdminRoute && isDemoMode && <DemoModeBanner />}
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen}
-          isAdmin={isAdmin}
+          isAdmin={effectiveIsAdmin}
           cartCount={cartCount}
           incomingPendingCount={incomingPendingCount}
           unreadMessagesCount={unreadMessagesCount}
@@ -1538,6 +1758,9 @@ export default function App() {
             <HomePage
               neighbors={visibleNeighbors}
               openTables={visibleOpenTables}
+              syncIssue={syncIssue}
+              syncLoading={syncLoading}
+              onRetrySync={retrySync}
               onNavigateBrowse={navigateBrowse}
               onNavigateOpenTables={navigateOpenTables}
               onNavigatePost={navigateMyDetails}
@@ -1551,6 +1774,9 @@ export default function App() {
             <BrowseMeetups
               neighbors={visibleNeighbors}
               openTables={visibleOpenTables}
+              syncIssue={syncIssue}
+              syncLoading={syncLoading}
+              onRetrySync={retrySync}
               userCoords={userCoords}
               geoStatus={geoStatus}
               geoError={geoError}
@@ -1751,11 +1977,22 @@ export default function App() {
                 </main>
               }
             >
-              <AdminRoutes onNotify={addToast} />
+              <ErrorBoundary name="admin">
+                <AdminRoutes onNotify={addToast} />
+              </ErrorBoundary>
             </Suspense>
           }
         />
         <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/safety" element={<SafetyPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/safety" element={<SafetyPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         {import.meta.env.DEV && <Route path="/setup" element={<DevSetupRequiredScreen />} />}
         <Route path="/login" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signin" element={<SignInPage onNotify={addToast} />} />
@@ -1835,7 +2072,7 @@ export default function App() {
             cartCount={cartCount}
             incomingPendingCount={incomingPendingCount}
             unreadMessagesCount={unreadMessagesCount}
-            isAdmin={isAdmin}
+            isAdmin={effectiveIsAdmin}
             onOpenCart={() => {
               setIsSearchOpen(false);
               setHasOpenedCart(true);
