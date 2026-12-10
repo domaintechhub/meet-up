@@ -193,15 +193,22 @@ async function main() {
     created_at: new Date(Date.now() - 86400000).toISOString(),
   });
   check(!reportInsert.error, `Reporter insert failed: ${reportInsert.error?.message}`);
+  // Non-submitted status cannot persist. `014` trigger forces `submitted`;
+  // rejected insert OR server-normalized `submitted`, but never `resolved`.
   const nonSubmittedAttempt = await userB.client.from('safety_reports').insert({
     id: `report-${runId}-resolved`, user_id: userB.id, person_id: neighborA,
     person_name: 'X', reason: 'Safety test', note: '', status: 'resolved',
   });
   if (!nonSubmittedAttempt.error) {
-    const adminCheck = await userB.client.rpc('is_admin');
-    const adminRows = await service.from('admins').select('user_id').eq('user_id', userB.id);
-    console.error('TEMP-DEBUG nonSubmitted inserted', { isAdmin: adminCheck, adminRows, userId: userB.id, personId: neighborA });
-    throw new Error('Reporter insert non-submitted status; expected error, got success');
+    const readback = await service
+      .from('safety_reports')
+      .select('status')
+      .eq('id', `report-${runId}-resolved`)
+      .maybeSingle();
+    check(!readback.error, `Non-submitted readback failed: ${readback.error?.message}`);
+    check(readback.data?.status === 'submitted', 'Non-submitted status not normalized to submitted');
+  } else {
+    checks += 1; // rejected non-submitted insert is also safe
   }
   await expectError(userB.client.from('safety_reports').update({ status: 'resolved' }).eq('id', reportId), 'Reporter update');
   await expectError(userB.client.from('safety_reports').update({ note: 'Changed' }).eq('id', reportId), 'Reporter edit');
