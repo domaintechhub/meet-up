@@ -802,6 +802,37 @@ CREATE POLICY "conversations_participant_update_read" ON public.conversations
   USING (auth.uid() = sender_user_id OR auth.uid() = recipient_user_id OR public.is_admin())
   WITH CHECK (auth.uid() = sender_user_id OR auth.uid() = recipient_user_id OR public.is_admin());
 
+-- Helper: check if either user has blocked the neighbor card or counterpart
+CREATE OR REPLACE FUNCTION public.is_conversation_blocked(
+  p_sender UUID,
+  p_recipient UUID,
+  p_person_id TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+STABLE
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.blocked_neighbors bn
+    WHERE (bn.user_id = p_sender AND bn.person_id = p_person_id)
+       OR (bn.user_id = p_recipient AND bn.person_id = p_person_id)
+       OR EXISTS (
+         SELECT 1 FROM public.neighbors n
+         WHERE n.id = bn.person_id
+           AND (
+             (bn.user_id = p_sender AND n.user_id = p_recipient)
+             OR (bn.user_id = p_recipient AND n.user_id = p_sender)
+           )
+       )
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_conversation_blocked(UUID, UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_conversation_blocked(UUID, UUID, TEXT) TO authenticated;
+
 DROP POLICY IF EXISTS "messages_participant_select" ON public.messages;
 CREATE POLICY "messages_participant_select" ON public.messages
   FOR SELECT TO authenticated
