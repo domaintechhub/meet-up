@@ -349,7 +349,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
                     <p className="font-body text-body-sm text-light-on-surface-variant">{spot.kind}</p>
                   </div>
                 </div>
-                {spot.tableId && (
+                {spot.tableId && tables.some((table) => table.id === spot.tableId) && (
                   <Link
                     to={`/tables/${spot.tableId}`}
                     className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm text-light-primary shrink-0"

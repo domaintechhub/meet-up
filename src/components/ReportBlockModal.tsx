@@ -72,8 +72,8 @@ export const ReportBlockModal: React.FC<ReportBlockModalProps> = ({
 
         <p className="font-body text-body-md text-light-on-surface-variant">
           {mode === 'block'
-            ? `Blocking hides ${personName} from your neighbor directory in this browser. You can unblock them anytime.`
-            : 'Tell us why this profile feels unsafe or misleading. Reports are saved locally in this demo.'}
+            ? `Blocking hides ${personName} and restricts contact + access in implemented flows. You can unblock them anytime.`
+            : 'Tell us why this profile feels unsafe or misleading. Reports are sent for admin review.'}
         </p>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

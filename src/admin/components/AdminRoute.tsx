@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader2, LogOut, ShieldAlert } from 'lucide-react';
-import { allowDemoInProd, isDemoMode, isProduction } from '../../lib/appMode';
+import { isDemoMode } from '../../lib/appMode';
 import {
   type AdminSessionStatus,
   fetchAdminSessionStatus,
@@ -122,12 +122,10 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ onNotify, children }) =>
             <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           </div>
           <h1 className="font-headline text-headline-lg text-light-on-surface">
-            {isProduction && allowDemoInProd ? 'Production demo mode is enabled' : 'Not available'}
+            Not available
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-            {isProduction && allowDemoInProd
-              ? 'VITE_ALLOW_DEMO_IN_PROD=true is exposing seeded demo mode, but Supabase/admin are not configured. Remove this flag or configure real Supabase admin before launch.'
-              : 'This area is not available right now.'}
+            This area is not available right now.
           </p>
           <Link
             to="/"

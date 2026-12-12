@@ -221,8 +221,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (newPassword.length < 6) {
-      setErrorMessage('New password must be at least 6 characters.');
+    if (newPassword.length < 10) {
+      setErrorMessage('New password must be at least 10 characters.');
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -678,13 +678,13 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={6}
+                    minLength={10}
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="At least 6 characters"
+                    placeholder="At least 10 characters"
                     className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                   />
                 </label>
@@ -697,7 +697,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
-                    minLength={6}
+                    minLength={10}
                     value={confirmNewPassword}
                     onChange={(e) => {
                       setConfirmNewPassword(e.target.value);

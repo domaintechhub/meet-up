@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
-import { ArrowRight, ChevronRight, Coffee, MapPin, Puzzle, Trees, Users } from 'lucide-react';
-import { IMAGES } from '../assets/images';
+import { ArrowRight, ChevronRight, Coffee, MapPin, Trees, Users } from 'lucide-react';
+
 import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
 import { getCitySlugByNeighborhood } from '../data/menuPages';
 import { SafeImage } from './SafeImage';
@@ -20,49 +20,25 @@ const WHAT_WE_DO_STEPS = [
   {
     num: '01.',
     title: 'See who is free nearby',
-    body: 'Browse welcoming neighbors across Nairobi, Mombasa, and Kisumu sharing open hours for coffee, chai, or walks.',
+    body: 'Browse real neighbors sharing open hours for coffee, chai, walks, conversation, or open tables.',
   },
   {
     num: '02.',
-    title: 'Pick a real third place',
-    body: 'Every meetup happens at familiar public spots like The Arbor, Karura Forest, K1 Courtyard, or Dunga Hill.',
+    title: 'Pick a real public place',
+    body: 'Use the place + time + schedule shared in a member meetup; don’t invite strangers home.',
   },
   {
     num: '03.',
-    title: 'Say jambo with one note',
-    body: 'Suggest a time and spot directly. Your email stays private unless you both decide to meet in person.',
+    title: 'Say hello with one note',
+    body: 'Suggest a time + spot + note. You control what contact details you share; honor consent + boundaries.',
   },
 ];
 
 const MOBILE_FORMATS = [
-  {
-    id: 'coffee',
-    Icon: Coffee,
-    title: '1-on-1 Coffee',
-    meta: '45 mins · Cafes',
-    action: 'browse' as const,
-  },
-  {
-    id: 'tables',
-    Icon: Users,
-    title: 'Open Tables',
-    meta: '2 to 8 seats',
-    action: 'tables' as const,
-  },
-  {
-    id: 'walks',
-    Icon: Trees,
-    title: 'Forest Walks',
-    meta: 'Karura & trails',
-    action: 'browse' as const,
-  },
-  {
-    id: 'games',
-    Icon: Puzzle,
-    title: 'Bao & Games',
-    meta: 'Westlands & K1',
-    action: 'tables' as const,
-  },
+  { id: 'neighbors', Icon: Coffee, title: 'Find neighbors', action: 'browse' as const },
+  { id: 'tables', Icon: Users, title: 'Open tables', action: 'tables' as const },
+  { id: 'activities', Icon: Trees, title: 'Browse activities', action: 'browse' as const },
+  { id: 'local', Icon: MapPin, title: 'Find local areas', action: 'browse' as const },
 ];
 
 export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
@@ -74,6 +50,8 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   onSelectNeighbor,
 }) => {
   const navigate = useNavigate();
+  const firstNeighbor = neighbors[0];
+  const firstOpenTable = openTables[0];
   const prefersReducedMotion = useReducedMotion();
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
@@ -112,7 +90,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               >
                 <div>
                   <span className="font-mono text-[10px] text-white/80 block">Layer 03 · Place</span>
-                  <span className="font-title text-title-sm">The Arbor · Kilimani</span>
+                  <span className="font-title text-title-sm">
+                    {firstOpenTable?.placeName || firstOpenTable?.title || 'See real open tables'}
+                  </span>
                 </div>
                 <MapPin className="w-[18px] h-[18px] text-white/90" aria-hidden="true" />
               </motion.button>
@@ -123,29 +103,39 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
               >
                 <div>
                   <span className="font-mono text-[10px] text-light-tertiary block">Layer 02 · Open slot</span>
-                  <span className="font-title text-title-sm text-light-on-surface">Today · 3:30 PM pour-over</span>
+                  <span className="font-title text-title-sm text-light-on-surface">
+                    {firstOpenTable?.schedule || 'Real meetups shared by members'}
+                  </span>
                 </div>
-                <span className="font-mono text-mono-sm text-light-primary tabular-nums">45m</span>
+                <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                  {firstOpenTable ? `${firstOpenTable.goingCount}` : '—'}
+                </span>
               </motion.div>
 
               <motion.div
                 style={prefersReducedMotion ? undefined : { y: mobileTopLayerY }}
                 className="absolute z-20 w-full max-w-[290px] rounded-xl overflow-hidden border-2 border-white shadow-xl h-[76px]"
               >
-                <SafeImage
-                  src={IMAGES.neighborWanjiku}
-                  alt="Wanjiku at The Arbor Courtyard"
-                  width={580}
-                  height={152}
-                  fallbackInitials="WK"
-                  className="w-full h-full object-cover object-top"
-                />
+                {firstNeighbor?.avatarUrl ? (
+                  <SafeImage
+                    src={firstNeighbor.avatarUrl}
+                    alt=""
+                    width={580}
+                    height={152}
+                    fallbackInitials={firstNeighbor.initials || firstNeighbor.name.slice(0, 2).toUpperCase()}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-white/80">
+                    <Coffee className="w-6 h-6" aria-hidden="true" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent px-3.5 py-2 flex items-center justify-between text-white">
                   <div>
                     <span className="font-mono text-[10px] text-white/80 block">Layer 01 · Neighbor</span>
-                    <span className="font-title text-title-sm">Wanjiku Kamau</span>
+                    <span className="font-title text-title-sm">{firstNeighbor?.name || 'No real neighbors yet'}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-white/90">Free today</span>
+                  <span className="font-mono text-[10px] text-white/90">{firstNeighbor?.statusLabel || ''}</span>
                 </div>
               </motion.div>
             </div>
@@ -219,7 +209,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {neighbors.slice(0, 6).map((person) => (
+            {neighbors.length === 0 ? (
+              <p className="font-body text-body-md text-light-on-surface-variant px-4 py-8">
+                No real neighbors yet. Be the first to share real availability.
+              </p>
+            ) : neighbors.slice(0, 6).map((person) => (
               <button
                 key={person.id}
                 type="button"
@@ -291,7 +285,6 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                   <Icon className="w-[22px] h-[22px] text-light-primary" aria-hidden="true" />
                   <div>
                     <h3 className="font-title text-title-md text-light-on-surface">{fmt.title}</h3>
-                    <p className="font-mono text-[11px] text-light-on-surface-variant mt-0.5">{fmt.meta}</p>
                   </div>
                 </button>
               );
@@ -325,7 +318,11 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {openTables.slice(0, 5).map((table) => (
+            {openTables.length === 0 ? (
+              <p className="font-body text-body-md text-light-on-surface-variant px-4 py-8">
+                No real open tables yet. Members will appear here when they share a real meetup.
+              </p>
+            ) : openTables.slice(0, 5).map((table) => (
               <button
                 key={table.id}
                 type="button"

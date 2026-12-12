@@ -4,7 +4,7 @@ Manual steps only. **No migrations, data changes, deploys, or dashboard
 settings are performed by this document.** Work on staging first. Backup first.
 No secrets in repo or chat. Check env var NAMES only.
 
-Targets: production `https://meet-up-bice.vercel.app`. Branch
+Targets: production `https://thirdplacecoffee.online`. Branch
 `supabase-go-live-runbook`. Migration order `supabase/APPLY_ORDER.md`. Current
 highest repo migration `023`. Migration `023` **not applied**. Migration `020`
 /`021`/`022` status **must reconcile**; don't assume applied (see
@@ -14,7 +14,7 @@ is stalled).
 Final commands after all steps:
 ```bash
 npm run lint && npm test && npm run build
-bash scripts/verify-prod.sh https://meet-up-bice.vercel.app
+bash scripts/verify-prod.sh https://thirdplacecoffee.online
 ```
 Final DB verification SELECTs in `docs/VERIFICATION_STATUS.md`. **Don't run
 verification in loops.**
@@ -161,7 +161,7 @@ psql "$SUPABASE_DB_URL" -P pager=off -f supabase/manual/001_remove_qa_data.sql  
 
 ## 5. First admin
 - [ ] **Admin signed up + confirmed email first.** Person opens
-      `https://meet-up-bice.vercel.app/signup`, confirms verification email,
+      `https://thirdplacecoffee.online/signup`, confirms verification email,
       `email_confirmed_at` not null. Replace `<ADMIN_EMAIL>`; **no real email
       is committed**.
 - [ ] **Provision.** `supabase/manual/002_grant_first_admin.sql` or
@@ -195,18 +195,18 @@ SELECT COUNT(*) FROM public.admins;   -- note existing admins; don't reset
 
 ## 6. Auth settings
 - [ ] **Site URL** Supabase Dashboard > Authentication > URL Configuration:
-      `https://meet-up-bice.vercel.app/`
+      `https://thirdplacecoffee.online/`
       *Verify:* confirmation + recovery emails link to production origin.
 - [ ] **Additional Redirect URLs** include:
-  - `https://meet-up-bice.vercel.app/**`
-  - `https://meet-up-bice.vercel.app/login`
-  - `https://meet-up-bice.vercel.app/login?mode=recovery`
-  - `https://meet-up-bice.vercel.app/signup`
+  - `https://thirdplacecoffee.online/**`
+  - `https://thirdplacecoffee.online/login`
+  - `https://thirdplacecoffee.online/login?mode=recovery`
+  - `https://thirdplacecoffee.online/signup`
 - [ ] **Remove old `meet-up-domaintech` URL** (replace meet-up-domaintech
       entry; check old domaintechhub URLs not needed); no `meet-up-domaintech`
       vercel alias unless intentionally used.
       *Verify:* signup verification + recovery + reset `redirectTo` /
-      `emailRedirectTo` use `VITE_SITE_URL=https://meet-up-bice.vercel.app`.
+      `emailRedirectTo` use `VITE_SITE_URL=https://thirdplacecoffee.online`.
 - [ ] **Email confirmation on** Authentication > Signups / Email; require
       email confirmation.
       *Verify:* unconfirmed can't post; confirmed can; verification email
@@ -259,8 +259,8 @@ SELECT COUNT(*) FROM public.admins;   -- note existing admins; don't reset
 - [ ] `WEBHOOK_SECRET` **secret** for `meetup-request-notify` `x-webhook-secret`
 - [ ] `DIGEST_CRON_SECRET` **secret** for `weekly-digest` `x-cron-secret`;
       matching cron header; `claim_notification_event` idempotence
-- [ ] `SITE_URL` = `https://meet-up-bice.vercel.app`
-- [ ] `ADMIN_ALLOWED_ORIGIN` = `https://meet-up-bice.vercel.app`
+- [ ] `SITE_URL` = `https://thirdplacecoffee.online`
+- [ ] `ADMIN_ALLOWED_ORIGIN` = `https://thirdplacecoffee.online`
 - [ ] `NOTIFY_FROM_EMAIL` verified sender
 - [ ] `SUPPORT_EMAIL` support/reply-to (check actual function support)
       *(also include `RESEND_API_KEY`, `NOTIFY_FROM_EMAIL` etc only if used; no
@@ -309,8 +309,8 @@ SELECT COUNT(*) FROM public.admins;   -- note existing admins; don't reset
 ## Final
 ```bash
 npm run lint && npm test && npm run build
-bash scripts/verify-prod.sh https://meet-up-bice.vercel.app
-# or: bash scripts/verify-prod.sh --light https://meet-up-bice.vercel.app
+bash scripts/verify-prod.sh https://thirdplacecoffee.online
+# or: bash scripts/verify-prod.sh --light https://thirdplacecoffee.online
 ```
 Supply `SUPABASE_URL` + `SUPABASE_ANON_KEY` env vars (public; don't print) to
 run verify-prod DB checks. **Only verify currently deployed revision; merge +

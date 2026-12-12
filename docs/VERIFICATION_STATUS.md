@@ -10,7 +10,7 @@ Earlier claims checked:
 2. Migration `020` applied + verified.
 3. Migration `021` applied + verified.
 4. Migration `022` applied + verified.
-5. `public.admins` provisioned; count `1`; `domaintechhub@gmail.com`.
+5. `public.admins` provisioned; count `1`; `thirdplacecoffeeke@gmail.com`.
 6. `reviews_public_select` 401 fixed.
 7. `get_connector_user_ids` 401 noise fixed.
 8. `public.manifest.json` added + serving valid `application/json`.
@@ -77,7 +77,7 @@ Separate production HTTP checks this session:
 | Migration `023` rate limit | not previously claimed | **repo + scratch verified; not applied anywhere** | check `version='023'`; scratch re-run done; **do not run prod until backup + staging + explicit permission** |
 | `020 reviews_public_select` no `is_admin` for anon + admin hidden policy | fixed | **repo verified; production unverified this session** | `SELECT policyname, roles, cmd, qual, with_check FROM pg_policies WHERE schemaname='public' AND tablename='reviews' ORDER BY policyname;` |
 | Anonymous reviews `GET /rest/v1/reviews?is_hidden=eq.false` no 401 | fixed | **unverified this session** (backend timeout); no contradictory 401 observed but no 200 either | read-only `curl` / SQL `SELECT id FROM public.reviews WHERE is_hidden=false LIMIT 1;` after backend responds |
-| `public.admins` has first admin `domaintechhub@gmail.com` | `public.admins` provisioned count 1 | **contradicted by later empty report; unverified now** | `SELECT COUNT(*) FROM public.admins;` + `SELECT a.user_id,u.email,a.created_at FROM public.admins a JOIN auth.users u ON u.id=a.user_id;` |
+| `public.admins` has first admin `thirdplacecoffeeke@gmail.com` | `public.admins` provisioned count 1 | **contradicted by later empty report; unverified now** | `SELECT COUNT(*) FROM public.admins;` + `SELECT a.user_id,u.email,a.created_at FROM public.admins a JOIN auth.users u ON u.id=a.user_id;` |
 | `public.admins` empty | later report pending | **contradicted vs earlier claim; unverified actual DB** | `SELECT COUNT(*) FROM public.admins;` |
 | QA `neighbors` `qa-neighbor-host`,`qa-neighbor-guest` removed | removed | **contradicted by later live QA report; unverified now** | `SELECT id FROM public.neighbors WHERE id ~ '^(qa-|seed-|test-)';` |
 | QA `open_tables` `qa-table-1` "QA Coffee Table" at "QA Cafe" removed | removed | **contradicted by later live QA report; unverified now** | `SELECT id,title,place_name FROM public.open_tables WHERE id ~ '^(qa-|seed-|test-)' OR title ILIKE '%QA%' OR place_name ILIKE '%QA%';` *(QA check in `001` is id-prefix only; title scan is diagnostic)* |

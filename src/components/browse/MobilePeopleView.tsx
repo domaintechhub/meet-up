@@ -27,17 +27,7 @@ import { buildWhatsAppShareUrl, canUseNativeShare, copyToClipboard } from '../..
 import { SafeImage } from '../SafeImage';
 import { EnrichedNeighbor } from './NeighborCard';
 
-const STORY_HEADLINES: Record<string, string> = {
-  'wanjiku-kamau': 'Pour-Over & Sketching',
-  'otieno-ochieng': 'Bao & Board Games',
-  'amina-hassan': 'Kahawa Tungu & Tech',
-  'kamau-njoroge': 'Nyeri Espresso & Books',
-  'zawadi-mutua': 'Karura Forest Walk',
-  'kiprop-tanui': 'Lakeside Chess & Chai',
-};
-
 function getPersonHeadline(person: EnrichedNeighbor): string {
-  if (STORY_HEADLINES[person.id]) return STORY_HEADLINES[person.id];
   if (person.tags.length >= 2) return `${person.tags[0]} & ${person.tags[1]}`;
   if (person.tags.length === 1) return person.tags[0];
   return person.defaultSpot;

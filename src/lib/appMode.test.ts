@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assertProductionBuildEnv } from '../../vite.config';
+import { assertProductionBuildEnv, replaceSiteOrigin } from '../../vite.config';
 import { getMissingEnvVars, isValidSupabaseConfig, resolveAppMode } from './appMode';
 
 describe('appMode', () => {
@@ -30,11 +30,11 @@ describe('appMode', () => {
       PROD: true,
       VITE_SUPABASE_URL: 'https://demo.supabase.co',
       VITE_SUPABASE_ANON_KEY: 'eyJ-live-key',
-      VITE_SITE_URL: 'https://meet-up-bice.vercel.app/',
+      VITE_SITE_URL: 'https://thirdplacecoffee.online/',
     });
     expect(mode.isDemoMode).toBe(false);
     expect(mode.shouldShowMaintenanceScreen).toBe(false);
-    expect(mode.siteUrl).toBe('https://meet-up-bice.vercel.app');
+    expect(mode.siteUrl).toBe('https://thirdplacecoffee.online');
     expect(mode.missingEnvVars).toEqual([]);
   });
 
@@ -44,6 +44,19 @@ describe('appMode', () => {
       'VITE_SUPABASE_ANON_KEY',
       'VITE_SITE_URL',
     ]);
+  });
+
+  it('cannot enable seeded production content with legacy demo flags', () => {
+    const mode = resolveAppMode({
+      DEV: false,
+      PROD: true,
+      VITE_SUPABASE_URL: 'https://demo.supabase.co',
+      VITE_SUPABASE_ANON_KEY: 'eyJ-live-key',
+      VITE_ALLOW_DEMO_IN_PROD: 'true',
+      VITE_SITE_URL: 'https://example.test',
+    });
+    expect(mode.isDemoMode).toBe(false);
+    expect(mode.shouldShowMaintenanceScreen).toBe(false);
   });
 
   it('warns without throwing when building for production without Supabase env vars', () => {
@@ -61,5 +74,24 @@ describe('appMode', () => {
     ).not.toThrow();
     expect(warnSpy).not.toHaveBeenCalled();
     warnSpy.mockRestore();
+  });
+
+  it('retargets canonical, sharing, robots, and sitemap origins to the production domain', () => {
+    const rendered = replaceSiteOrigin(
+      'https://meet-up-bice.vercel.app/ https://meet-up-bice.vercel.app/og-image.jpg',
+      'https://thirdplacecoffee.online/',
+    );
+    expect(rendered).toContain('https://thirdplacecoffee.online/');
+    expect(rendered).toContain('https://thirdplacecoffee.online/og-image.jpg');
+    expect(rendered).not.toContain('meet-up-bice.vercel.app');
+  });
+
+  it('rejects production demo + sample-content build flags', () => {
+    expect(() =>
+      assertProductionBuildEnv('build', { VITE_ALLOW_DEMO_IN_PROD: 'true' }),
+    ).toThrow(/VITE_ALLOW_DEMO_IN_PROD/);
+    expect(() =>
+      assertProductionBuildEnv('build', { VITE_SHOW_SAMPLE_DATA: 'true' }),
+    ).toThrow(/VITE_SHOW_SAMPLE_DATA/);
   });
 });

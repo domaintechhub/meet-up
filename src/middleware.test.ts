@@ -24,7 +24,7 @@ describe('production route availability', () => {
     expect(isKnownRoute('/cities/not-real')).toBe(false);
     expect(isKnownRoute('/setup')).toBe(false);
 
-    const response = middleware(new Request('https://meet-up-bice.vercel.app/definitely-not-real'));
+    const response = middleware(new Request('https://thirdplacecoffee.online/definitely-not-real'));
     expect(response?.status).toBe(404);
     expect(response?.headers.get('X-Robots-Tag')).toBe('noindex,nofollow');
   });

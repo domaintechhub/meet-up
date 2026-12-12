@@ -12,9 +12,9 @@ supabase secrets set SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 supabase secrets set SUPABASE_ANON_KEY=YOUR_ANON_OR_PUBLISHABLE_KEY
 supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVER_ONLY_SERVICE_ROLE_KEY
 
-supabase secrets set SITE_URL=https://meet-up-bice.vercel.app
+supabase secrets set SITE_URL=https://thirdplacecoffee.online
 supabase secrets set NOTIFY_FROM_EMAIL='ThirdPlace Kenya <no-reply@YOUR_VERIFIED_DOMAIN>'
-supabase secrets set ADMIN_ALLOWED_ORIGIN=https://meet-up-bice.vercel.app
+supabase secrets set ADMIN_ALLOWED_ORIGIN=https://thirdplacecoffee.online
 ```
 
 Rotate any key ever pasted into chat, logs, terminal history, repo, or screenshots.

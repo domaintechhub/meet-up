@@ -4,22 +4,22 @@ Goal: make sign-up, confirmation, recovery, password policy, rate limiting, and
 transactional email reliable for launch. **No secrets in repo. Nothing here runs
 automatically.** Work on staging first. Fill placeholders yourself.
 
-Production origin: `https://meet-up-bice.vercel.app`. Keep `SITE_URL`,
+Production origin: `https://thirdplacecoffee.online`. Keep `SITE_URL`,
 `VITE_SITE_URL`, and Supabase Site URL aligned to this origin + trailing `/`.
 
 ---
 
 ## Supabase Auth — Site URL + Redirects
-- [ ] **Site URL:** `https://meet-up-bice.vercel.app/`
+- [ ] **Site URL:** `https://thirdplacecoffee.online/`
       How to verify: Supabase > Authentication > URL Configuration > Site URL shows exactly this. Confirm/recovery emails link back to this origin.
 - [ ] **Additional Redirect URLs** include:
-  - `https://meet-up-bice.vercel.app/**`
-  - `https://meet-up-bice.vercel.app/login`
-  - `https://meet-up-bice.vercel.app/login?mode=recovery`
-  - `https://meet-up-bice.vercel.app/signup`
+  - `https://thirdplacecoffee.online/**`
+  - `https://thirdplacecoffee.online/login`
+  - `https://thirdplacecoffee.online/login?mode=recovery`
+  - `https://thirdplacecoffee.online/signup`
   - Remove old `meet-up-domaintech` URLs unless still used.
       How to verify: request password reset + verification to a test inbox; click link; lands on `/login`, `/login?mode=recovery`, or `/signup`, not an unauthorized domain.
-- [ ] **Site URL `VITE_SITE_URL`** (Vercel + local `.env`): `https://meet-up-bice.vercel.app`
+- [ ] **Site URL `VITE_SITE_URL`** (Vercel + local `.env`): `https://thirdplacecoffee.online`
       How to verify: in app, `getRequiredSiteUrl()` returns this; reset `redirectTo`, `emailRedirectTo`, verification all derive from `VITE_SITE_URL`.
 
 ## Supabase Auth — Email
@@ -65,8 +65,8 @@ Production origin: `https://meet-up-bice.vercel.app`. Keep `SITE_URL`,
       How to verify: `meetup-request-notify` + `weekly-digest` send test; no key in repo or `VITE_*`.
 - [ ] `WEBHOOK_SECRET` **secret** (meetup-request-notify `x-webhook-secret`; only if DB webhook enabled; not `WEBHOOK_SECRET` in `VITE_*`)
 - [ ] `DIGEST_CRON_SECRET` **secret** (weekly-digest `x-cron-secret`; matching cron schedule `x-cron-secret` header)
-- [ ] `ADMIN_ALLOWED_ORIGIN` = `https://meet-up-bice.vercel.app`
-- [ ] `SITE_URL` = `https://meet-up-bice.vercel.app`
+- [ ] `ADMIN_ALLOWED_ORIGIN` = `https://thirdplacecoffee.online`
+- [ ] `SITE_URL` = `https://thirdplacecoffee.online`
 - [ ] `NOTIFY_FROM_EMAIL` (verified sender; e.g. `ThirdPlace <noreply@your-domain>`; required in production; not `VITE_*`)
 - [ ] `SUPPORT_EMAIL` (reply-to / support; not `VITE_*`; check actual function support before enabling)
       How to verify: redeploy functions; send test; correct `From`, `Reply-To`, `unsubscribe`, links; failures logged without secrets; production fails clearly if `RESEND_API_KEY` / `NOTIFY_FROM_EMAIL` unset.
@@ -74,7 +74,7 @@ Production origin: `https://meet-up-bice.vercel.app`. Keep `SITE_URL`,
 - [ ] **Rule:** No secret or service-role key may appear in repo, logs, browser bundle, `VITE_*`, screenshots, or commits. `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `WEBHOOK_SECRET`, `DIGEST_CRON_SECRET`, `SUPABASE_JWT_SECRET`, `SUPABASE_SECRET_KEY`, provider keys are server-only. Publishable/anon key may be exposed intentionally but is not a secret. 
 
 ## Vercel — environment + deploy
-- [ ] Production env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SITE_URL=https://meet-up-bice.vercel.app`
+- [ ] Production env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_SITE_URL=https://thirdplacecoffee.online`
 - [ ] `VITE_ALLOW_DEMO_IN_PROD` absent or `false`; `VITE_SHOW_SAMPLE_DATA` absent/false
 - [ ] No `VITE_*` secrets
 - [ ] Redeploy after changing `VITE_*` (Vite inlines at build)
@@ -94,6 +94,6 @@ Production origin: `https://meet-up-bice.vercel.app`. Keep `SITE_URL`,
 ## Final production checks
 ```bash
 npm run lint && npm test && npm run build
-bash scripts/verify-prod.sh https://meet-up-bice.vercel.app
+bash scripts/verify-prod.sh https://thirdplacecoffee.online
 ```
 Do not run verification in loops.

@@ -33,7 +33,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Full-Bleed Interactive Hero Showcase across all devices (matching reference video) */}
       <HeroShowcaseCarousel
         neighbors={neighbors}
-        openTablesCount={openTables.length}
+        openTables={openTables}
         onSelectNeighbor={onSelectNeighbor}
         onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}

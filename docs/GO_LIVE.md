@@ -7,9 +7,9 @@
 - [ ] **CSP:** `Content-Security-Policy` enforced (not Report-Only) on preview then production; no CSP violations on `/`, `/browse`, `/tables/*`, map, sign-in, admin; rollback = revert header name.
 - [ ] **Auth/email:** Resend domain verified (SPF/DKIM/DMARC), Supabase custom SMTP configured, Site URL/redirects set, password min 10 + leaked-password protection, rate limits/CAPTCHA reviewed, recovery flow tested end-to-end.
 - [ ] **Secrets/env:** no secrets in repo or `VITE_*`; `VITE_ALLOW_DEMO_IN_PROD` absent; Edge Function secrets set (`RESEND_API_KEY`, `NOTIFY_FROM_EMAIL`, `WEBHOOK_SECRET`/`DIGEST_CRON_SECRET` as needed).
-- [ ] **Verification:** `bash scripts/verify-prod.sh https://meet-up-bice.vercel.app` passes (with SUPABASE_URL/SUPABASE_ANON_KEY set for API checks). Manual two-account QA on staging passes (see `docs/QA_TWO_ACCOUNTS.md`).
+- [ ] **Verification:** `bash scripts/verify-prod.sh https://thirdplacecoffee.online` passes (with SUPABASE_URL/SUPABASE_ANON_KEY set for API checks). Manual two-account QA on staging passes (see `docs/QA_TWO_ACCOUNTS.md`).
 
-**Target:** `https://meet-up-bice.vercel.app`. **Never run migration or exploit tests against production.** Use a backup + disposable staging copy. **Production currently must not remain in `VITE_ALLOW_DEMO_IN_PROD` mode.** Current live details at checking time: only `VITE_ALLOW_DEMO_IN_PROD=true`, no `VITE_SUPABASE_*`; Supabase Free has no shown backups; migrations `001` + `002` only; `admins` absent. Re-check; do not rely on this stale snapshot.
+**Target:** `https://thirdplacecoffee.online`. **Never run migration or exploit tests against production.** Use a backup + disposable staging copy. **Production currently must not remain in `VITE_ALLOW_DEMO_IN_PROD` mode.** Current live details at checking time: only `VITE_ALLOW_DEMO_IN_PROD=true`, no `VITE_SUPABASE_*`; Supabase Free has no shown backups; migrations `001` + `002` only; `admins` absent. Re-check; do not rely on this stale snapshot.
 
 ## 1. Snapshot + backup + staging
 
@@ -19,7 +19,7 @@
 - **Password minimum of 10** — Enforce minimum password length of 10 in Supabase Auth settings.
 - **Recovery email flow tested end to end** — Sign up a new user, trigger password recovery via `/login?mode=recovery`, reset password, and log in with the new password. Verify confirmation email flow too.
 - **Optional CAPTCHA** — Add Turnstile or hCaptcha to signup and password reset pages if desired for spam prevention.
-- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://meet-up-bice.vercel.app`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
+- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://thirdplacecoffee.online`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
 - **VITE_ALLOW_DEMO_IN_PROD removed** — Confirm `VITE_ALLOW_DEMO_IN_PROD` is absent or `false`; build fails if present.
 - **Supabase project settings** — Leaked-password protection enabled; email confirmations required; minimum password length 10.
 
@@ -58,9 +58,9 @@ Staging smoke `bash scripts/smoke-functions.sh`; disposable Resend test `SMOKE_R
 
 ## 4. Auth + Vercel
 
-**Supabase Auth:** Site URL `https://meet-up-bice.vercel.app/`. Redirect URLs `https://meet-up-bice.vercel.app/**`, `/login`, `/login?mode=recovery`, `/signup`; remove old `meet-up-domaintech` unless still used. Require email confirmation. Verified sender + Resend domain. Enable leaked-password protection. Minimum password length **10** in Supabase + sign-up. Sensible auth rate limits; optional CAPTCHA Turnstile/hCaptcha for signup + reset. Check recovery `/login?mode=recovery`, verification `/login`, PKCE `type=recovery` vs `code`, `PASSWORD_RECOVERY`. Password reset uses `VITE_SITE_URL`. `emailRedirectTo`, reset `redirectTo`, OAuth (if added), verification all use `VITE_SITE_URL`; production `getRequiredSiteUrl` rejects missing `VITE_SITE_URL`. `SITE_URL` separately for Supabase Edge + Vercel share origin.
+**Supabase Auth:** Site URL `https://thirdplacecoffee.online/`. Redirect URLs `https://thirdplacecoffee.online/**`, `/login`, `/login?mode=recovery`, `/signup`; remove old `meet-up-domaintech` unless still used. Require email confirmation. Verified sender + Resend domain. Enable leaked-password protection. Minimum password length **10** in Supabase + sign-up. Sensible auth rate limits; optional CAPTCHA Turnstile/hCaptcha for signup + reset. Check recovery `/login?mode=recovery`, verification `/login`, PKCE `type=recovery` vs `code`, `PASSWORD_RECOVERY`. Password reset uses `VITE_SITE_URL`. `emailRedirectTo`, reset `redirectTo`, OAuth (if added), verification all use `VITE_SITE_URL`; production `getRequiredSiteUrl` rejects missing `VITE_SITE_URL`. `SITE_URL` separately for Supabase Edge + Vercel share origin.
 
-**Vercel Production env:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (anonymous/public only), `VITE_SITE_URL=https://meet-up-bice.vercel.app`. **Delete `VITE_ALLOW_DEMO_IN_PROD` or set `false`.** Build **fails** if Supabase + demo conflict. **Fails** if any `VITE_*` value appears to contain service-role/secret (including JWT `role=service_role`, `sb_secret_`, matching `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`). Keep `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `WEBHOOK_SECRET`, `DIGEST_CRON_SECRET`, provider keys out of `VITE_*`. Redeploy; Vite `VITE_*` baked at build.
+**Vercel Production env:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (anonymous/public only), `VITE_SITE_URL=https://thirdplacecoffee.online`. **Delete `VITE_ALLOW_DEMO_IN_PROD` or set `false`.** Build **fails** if Supabase + demo conflict. **Fails** if any `VITE_*` value appears to contain service-role/secret (including JWT `role=service_role`, `sb_secret_`, matching `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET`). Keep `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `WEBHOOK_SECRET`, `DIGEST_CRON_SECRET`, provider keys out of `VITE_*`. Redeploy; Vite `VITE_*` baked at build.
 
 ## First admin
 
@@ -89,7 +89,7 @@ Manual scripts:
 - **Password minimum of 10** — Enforce minimum password length of 10 in Supabase Auth settings.
 - **Recovery email flow tested end to end** — Sign up a new user, trigger password recovery via `/login?mode=recovery`, reset password, and log in with the new password. Verify confirmation email flow too.
 - **Optional CAPTCHA** — Add Turnstile or hCaptcha to signup and password reset pages if desired for spam prevention.
-- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://meet-up-bice.vercel.app`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
+- **Edge-function secrets set** — Ensure `SITE_URL`, `ADMIN_ALLOWED_ORIGIN` (`https://thirdplacecoffee.online`), `WEBHOOK_SECRET` (if using webhook), and `DIGEST_CRON_SECRET` are set in Vercel production env (not `VITE_*`).
 - **VITE_ALLOW_DEMO_IN_PROD removed** — Confirm `VITE_ALLOW_DEMO_IN_PROD` is absent or `false`; build fails if present.
 - **Supabase project settings** — Leaked-password protection enabled; email confirmations required; minimum password length 10.
 
@@ -104,7 +104,7 @@ CSP uses wildcard Supabase + actual `VITE_SUPABASE_URL` only when `vercel.ts`; c
 ```bash
 SUPABASE_URL=... SUPABASE_ANON_KEY=... \
 DEEP_LINK_TABLE_ID=<real-table-id> DEEP_LINK_PERSON_ID=<real-person-id> \
-bash scripts/verify-prod.sh https://meet-up-bice.vercel.app
+bash scripts/verify-prod.sh https://thirdplacecoffee.online
 ```
 
 Checks app shell on `/`, `/browse`, `/tables/<id>`, `/people/<id>`, `/admin`, query/trailing/unknown, recovery, headers + CSP, shipped JS known secret scan, anonymous private reads. **Rendered checks (real browser, two accounts):** deep links refresh; shared `/people`, `/tables`, share image; no console errors. Confirm **no seed**, no demo; `/admin` signed-out redirects, non-admin denied, admin verified; insert `public.admins` only trusted:

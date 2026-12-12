@@ -15,18 +15,18 @@ export const PrivacyPage: React.FC = () => (
     </ul>
 
     <h2>Why we process it</h2>
-    <p>To run the directory + meetup service; verify accounts; send transactional emails (verification, recovery, meetup requests, notifications, optional digest); moderate safety; prevent abuse + duplicate requests; operate + secure the service; comply with Kenya's Data Protection Act 2019 and other law.</p>
+    <p>To run the directory + meetup service; verify accounts; send transactional emails (verification, recovery, meetup requests, notifications, optional digest); moderate safety; prevent abuse + duplicate requests; operate + secure the service; comply with applicable law. Final legal + data-protection review is required; no KDPA compliance is claimed.</p>
 
     <h2>Sharing</h2>
-    <p>Public directory cards show only intended public fields. Private contacts + messages are restricted. Service providers such as Supabase (database + auth + realtime + edge functions), Vercel (hosting), Resend (email), Supabase + Edge Function providers, and map/place providers (e.g. OpenStreetMap/Nominatim, or Google/Mapbox if configured) process data as needed. No sale of personal data. International processing by providers may apply; see provider terms. [Confirm final processor list + transfer safeguards.]</p>
+    <p>Public directory cards show only intended public fields. Private contacts + messages are restricted. Service providers such as Supabase (database + auth + realtime + edge functions), Vercel (hosting), Resend (email), Supabase + Edge Function providers, and map/place providers (e.g. OpenStreetMap/Nominatim, or Google/Mapbox if configured) process data as needed. No sale of personal data. International processing by providers may apply; see provider terms. The final processor list + transfer safeguards are not yet confirmed; no transfer safeguard is claimed.</p>
 
     <h2>Retention + your rights</h2>
-    <p>We keep data only as long as needed for service + safety + legal requirements; retention workflows remove expired items + old notifications where implemented. Under KDPA you can request access, correction, deletion, restriction, objection, and withdrawal of consent where applicable. You can edit/delete some profile + connections + content in-app; contact us for assistance or a data-deletion request. Requests are verified before action. We aim to respond promptly; [confirm statutory response window + any exemptions].</p>
+    <p>We keep data only as long as needed for service + safety + legal requirements; retention workflows remove expired items + old notifications where implemented. If KDPA applies to your information, contact us to request access, correction, deletion, restriction, objection, or withdrawal of consent where applicable. You can edit/delete some profile + connections + content in-app; contact us for assistance or a data-deletion request. Requests are verified before action. No specific statutory response period, exemptions, retention periods, or response time are promised.</p>
 
     <h2>Cookies + storage</h2>
     <p>Essential session + preference + pending-invite storage; no advertising tracking. Monitoring (if enabled) should not receive secrets.</p>
 
     <h2>Contact</h2>
-    <p>Privacy + data-deletion + safety requests: <a href="mailto:domaintechhub@gmail.com">domaintechhub@gmail.com</a>. [Confirm data-protection officer/contact if required.]</p>
+    <p>Privacy + data-deletion + safety requests: <a href="mailto:thirdplacecoffeeke@gmail.com">thirdplacecoffeeke@gmail.com</a>. No separate data-protection officer/contact has been confirmed. Final contact + legal review are required.</p>
   </LegalPage>
 );

@@ -3,7 +3,7 @@ import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { GalleryHorizontal, Layers, Plus, Sparkles } from 'lucide-react';
 import { Neighbor, OpenTable } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
-import { ACTIVITY_RHYTHMS, FAN_CARDS, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
+import { ACTIVITY_RHYTHMS, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
 
 interface RhythmFanSectionProps {
   neighbors: Neighbor[];
@@ -35,7 +35,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
   const filteredRhythmNeighbors = useMemo(() => {
     if (rhythmActivity === 'all') return neighbors.slice(0, 6);
     const matched = neighbors.filter((n) => n.topics.includes(rhythmActivity));
-    return matched.length > 0 ? matched.slice(0, 6) : neighbors.slice(0, 6);
+    return matched.slice(0, 6);
   }, [neighbors, rhythmActivity]);
 
   const filteredRhythmTables: OpenTable[] = useMemo(() => openTables.slice(0, 6), [openTables]);
@@ -49,8 +49,13 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
         transition={{ duration: 0.55, ease: REVEAL_EASE }}
         className="bg-light-surface-container-low border border-light-outline-variant rounded-2xl px-6 py-10 md:py-14 flex flex-col items-center text-center gap-8 overflow-hidden"
       >
+        {openTables.length === 0 ? (
+          <p className="font-body text-body-md text-light-on-surface-variant text-center">
+            No real open tables yet. Members will appear here when they share a real meetup.
+          </p>
+        ) : (
         <div className="relative w-full h-[210px] md:h-[250px] flex items-center justify-center">
-          {FAN_CARDS.map((card, idx) => {
+          {openTables.slice(0, 5).map((table, idx) => {
             const centerOffset = idx - 2;
             const spreadX =
               fanSpreadMode === 'stack'
@@ -67,8 +72,8 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
 
             return (
               <FanCardItem
-                key={card.id}
-                card={card}
+                key={table.id}
+                table={table}
                 centerOffset={centerOffset}
                 fanProgress={fanProgress}
                 fixedX={spreadX}
@@ -79,9 +84,10 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
             );
           })}
         </div>
+        )}
 
         <p className="font-headline text-[24px] leading-[32px] md:text-[32px] md:leading-[40px] text-light-on-surface max-w-2xl text-balance">
-          Whether you are free for a morning pour-over or seeking a Karura walking partner, ThirdPlace brings neighbors together in person.
+          See what real neighbors are sharing; new meetups + tables appear as members add them.
         </p>
 
         <div className="flex items-center gap-2 p-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
@@ -244,7 +250,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
 };
 
 interface FanCardItemProps {
-  card: (typeof FAN_CARDS)[number];
+  table: OpenTable;
   centerOffset: number;
   fanProgress: ReturnType<typeof useTransform<number, number>>;
   fixedX?: number;
@@ -254,7 +260,7 @@ interface FanCardItemProps {
 }
 
 const FanCardItem: React.FC<FanCardItemProps> = ({
-  card,
+  table,
   centerOffset,
   fanProgress,
   fixedX,
@@ -278,19 +284,20 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
         zIndex,
       }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      aria-label={`${card.title} ${card.subtitle}`}
-      className={`absolute w-[140px] sm:w-[165px] md:w-[185px] h-[180px] sm:h-[210px] rounded-2xl overflow-hidden border-2 border-white shadow-xl cursor-pointer text-left ${card.bg}`}
+      aria-label={`${table.placeName} ${table.schedule}`}
+      className="absolute w-[140px] sm:w-[165px] md:w-[185px] h-[180px] sm:h-[210px] rounded-2xl overflow-hidden border-2 border-white shadow-xl cursor-pointer text-left bg-light-surface-container-low"
     >
       <SafeImage
-        src={card.imageUrl}
-        alt=""
+        src={table.imageUrl}
+        alt={table.placeName}
         width={370}
         height={420}
+        fallbackLabel={table.placeName}
         className="w-full h-full object-cover"
       />
       <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent">
-        <p className="font-title text-label-md text-white truncate">{card.title}</p>
-        <p className="font-mono text-[10px] text-white/90 truncate">{card.subtitle}</p>
+        <p className="font-title text-label-md text-white truncate">{table.placeName}</p>
+        <p className="font-mono text-[10px] text-white/90 truncate">{table.schedule}</p>
       </div>
     </motion.button>
   );

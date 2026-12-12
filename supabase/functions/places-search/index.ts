@@ -6,8 +6,8 @@
 //   SUPABASE_SERVICE_ROLE_KEY
 // Optional secrets:
 //   PLACES_PROVIDER = 'osm' | 'google' | 'mapbox' (default 'osm')
-//   PLACES_USER_AGENT = 'ThirdPlaceKenya/1.0 (https://meet-up-bice.vercel.app; domaintechhub@gmail.com)'
-//   PLACES_REFERER = 'https://meet-up-bice.vercel.app'
+//   PLACES_USER_AGENT = 'ThirdPlaceKenya/1.0 (https://thirdplacecoffee.online; thirdplacecoffeeke@gmail.com)'
+//   PLACES_REFERER = 'https://thirdplacecoffee.online'
 //   GOOGLE_PLACES_API_KEY
 //   MAPBOX_ACCESS_TOKEN
 //   ADMIN_ALLOWED_ORIGIN
@@ -708,8 +708,8 @@ Deno.serve(async (req: Request) => {
 
   const userAgent =
     Deno.env.get('PLACES_USER_AGENT') ||
-    'ThirdPlaceKenya/1.0 (https://meet-up-bice.vercel.app; domaintechhub@gmail.com)';
-  const referer = Deno.env.get('PLACES_REFERER') || 'https://meet-up-bice.vercel.app';
+    'ThirdPlaceKenya/1.0 (https://thirdplacecoffee.online; thirdplacecoffeeke@gmail.com)';
+  const referer = Deno.env.get('PLACES_REFERER') || 'https://thirdplacecoffee.online';
 
   try {
     let rawCount = 0;

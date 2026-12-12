@@ -385,8 +385,12 @@ export function escapeCsvCell(value: unknown): string {
       : typeof value === 'object'
         ? JSON.stringify(value)
         : String(value);
-  // Neutralize spreadsheet formula prefixes (=, +, -, @) while preserving normal text
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  // Neutralize spreadsheet formula prefixes, including whitespace-prefixed
+  // payloads (=, +, -, @, tab/CR + leading blanks); preserve normal text.
+  const safe =
+    /^[\s]*[=+\-@]/.test(raw) || /^[\t\r\n ]/.test(raw) || /^[\s]+$/.test(raw)
+      ? `'${raw}`
+      : raw;
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
