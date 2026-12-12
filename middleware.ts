@@ -77,7 +77,67 @@ export default function middleware(request: Request): Response | undefined {
   if (isKnownRoute(url.pathname)) return undefined;
 
   return new Response(
-    '<!doctype html><html lang="en"><head><meta name="robots" content="noindex,nofollow"><title>Page not found</title></head><body><main><h1>Page not found</h1><p><a href="/">Back home</a></p></main></body></html>',
+    `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Page not found · ThirdPlace Kenya</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #faf7f0;
+    color: #1f2a24;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 34rem; text-align: center; }
+  .kicker {
+    margin: 0 0 12px;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6b7a70;
+  }
+  h1 { margin: 0 0 12px; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.2; }
+  p { margin: 0 0 24px; font-size: 1rem; line-height: 1.6; color: #4a5a50; }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1px solid #d8d2c4;
+    background: #ffffff;
+    color: #1f2a24;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a.primary { background: #2f5d46; border-color: #2f5d46; color: #ffffff; }
+  a:focus-visible { outline: 3px solid #2f5d46; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">404 · Page not found</p>
+  <h1>This corner table isn&rsquo;t on our map yet</h1>
+  <p>The page you followed may have moved, or the link has a typo. Head back to find neighbours free for coffee or open tables nearby.</p>
+  <nav aria-label="Helpful links">
+    <a class="primary" href="/">Back home</a>
+    <a href="/browse">Browse people</a>
+    <a href="/tables">Open tables</a>
+  </nav>
+</main>
+</body>
+</html>`,
     {
       status: 404,
       headers: {

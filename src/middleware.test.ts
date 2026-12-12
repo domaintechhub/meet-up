@@ -27,7 +27,7 @@ describe('production route availability', () => {
     expect(middleware(new Request('https://thirdplacecoffee.online/reset-password'))).toBeUndefined();
   });
 
-  it('returns a real 404 response for unknown top-level routes', () => {
+  it('returns a real 404 response for unknown top-level routes', async () => {
     expect(isKnownRoute('/definitely-not-real')).toBe(false);
     expect(isKnownRoute('/activities/not-real')).toBe(false);
     expect(isKnownRoute('/cities/not-real')).toBe(false);
@@ -36,5 +36,12 @@ describe('production route availability', () => {
     const response = middleware(new Request('https://thirdplacecoffee.online/definitely-not-real'));
     expect(response?.status).toBe(404);
     expect(response?.headers.get('X-Robots-Tag')).toBe('noindex,nofollow');
+
+    const body = (await response?.text()) ?? '';
+    expect(body).toContain('name="viewport"');
+    expect(body).toContain('href="/"');
+    expect(body).toContain('href="/browse"');
+    expect(body).toContain('href="/tables"');
+    expect(body).toContain('aria-label="Helpful links"');
   });
 });
