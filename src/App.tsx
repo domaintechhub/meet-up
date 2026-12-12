@@ -770,6 +770,21 @@ export default function App() {
     } else if (pathname === '/settings') {
       title = 'Notification Settings · ThirdPlace Kenya';
       description = 'Manage email digest cadence, quiet hours, notifications, and followed neighborhoods or hosts.';
+    } else if (pathname === '/privacy') {
+      title = 'Privacy Policy · ThirdPlace Kenya';
+      description = 'How ThirdPlace Kenya handles personal data, contacts, messages, profiles, and safety information.';
+    } else if (pathname === '/terms') {
+      title = 'Terms & Conditions · ThirdPlace Kenya';
+      description = 'Service + user responsibilities + content + availability + legal terms for ThirdPlace Kenya.';
+    } else if (pathname === '/safety') {
+      title = 'Safety Policy · ThirdPlace Kenya';
+      description = 'Meet safely, consent + boundaries + report + block + real public meetups + emergency contacts.';
+    } else if (pathname === '/about') {
+      title = 'About ThirdPlace Kenya';
+      description = 'Real neighbors + real meetups; community directory + meetup helper for Kenyan communities.';
+    } else if (pathname === '/contact') {
+      title = 'Contact + Support · ThirdPlace Kenya';
+      description = 'Contact + support + safety + privacy + data-deletion + content corrections for ThirdPlace Kenya.';
     } else if (pathname.startsWith('/admin')) {
       title = 'Admin Dashboard · ThirdPlace Kenya';
       description = 'Moderation and directory operations console for ThirdPlace Kenya.';
@@ -1985,10 +2000,6 @@ export default function App() {
         />
         <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
         <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/safety" element={<SafetyPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/contact" element={<ContactPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/safety" element={<SafetyPage />} />
         <Route path="/about" element={<AboutPage />} />
