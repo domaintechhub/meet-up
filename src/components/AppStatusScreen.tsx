@@ -18,8 +18,7 @@ export const MaintenanceScreen: React.FC = () => {
           We&apos;re getting things ready
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          ThirdPlace Kenya is briefly unavailable while we finish setting things up. Please check
-          back in a few minutes.
+          ThirdPlace Kenya is temporarily unavailable. Please check back shortly.
         </p>
       </section>
     </main>
@@ -89,10 +88,10 @@ export const DevSetupRequiredScreen: React.FC = () => {
 
         <div className="flex flex-wrap gap-3 pt-1">
           <Link
-            to="/"
+            to="/setup"
             className="min-h-[44px] inline-flex items-center justify-center px-5 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg"
           >
-            Continue in local demo mode
+            View setup status
           </Link>
         </div>
       </section>

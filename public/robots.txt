@@ -11,4 +11,4 @@ Disallow: /signup
 Disallow: /invite/
 Disallow: /setup
 
-Sitemap: https://meet-up-bice.vercel.app/sitemap.xml
+Sitemap: https://thirdplacecoffee.online/sitemap.xml

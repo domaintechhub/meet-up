@@ -9,7 +9,7 @@ export interface SharePayload {
 export function buildAbsoluteShareUrl(pathOrUrl?: string): string {
   const base =
     configuredSiteUrl ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://thirdplace.ke');
+    (typeof window !== 'undefined' ? window.location.origin : 'https://thirdplacecoffee.online');
 
   if (!pathOrUrl) {
     if (typeof window !== 'undefined') {

@@ -1031,6 +1031,9 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
 // ---------------------------------------------------------------------------
 
 export function shouldIncludeSampleContent(): boolean {
+  // Production can only render real backend/member content. Explicit local
+  // development samples remain available for offline work only.
+  if (import.meta.env.PROD) return false;
   return !isBackendEnabled() || import.meta.env.VITE_SHOW_SAMPLE_DATA === 'true';
 }
 

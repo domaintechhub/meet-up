@@ -1,7 +1,19 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
+
+export const DEFAULT_SITE_ORIGIN = 'https://thirdplacecoffee.online';
+export const LEGACY_SITE_ORIGIN = 'https://meet-up-bice.vercel.app';
+
+export function replaceSiteOrigin(content: string, origin: string): string {
+  if (!origin) return content;
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  return content
+    .replaceAll(LEGACY_SITE_ORIGIN, normalizedOrigin)
+    .replaceAll(DEFAULT_SITE_ORIGIN, normalizedOrigin);
+}
 
 export function hasValidSupabaseEnv(url: string, anonKey: string): boolean {
   const trimmedUrl = url.trim();
@@ -51,6 +63,7 @@ export function assertProductionBuildEnv(
   const supabaseUrl = env.VITE_SUPABASE_URL ?? '';
   const supabaseKey = env.VITE_SUPABASE_ANON_KEY ?? '';
   const allowDemoInProd = env.VITE_ALLOW_DEMO_IN_PROD === 'true';
+  const showSampleData = env.VITE_SHOW_SAMPLE_DATA === 'true';
 
   const serviceRoleVars = findServiceRoleViteVars({ ...process.env, ...env });
   if (serviceRoleVars.length > 0) {
@@ -59,15 +72,20 @@ export function assertProductionBuildEnv(
     );
   }
 
-  if (hasValidSupabaseEnv(supabaseUrl, supabaseKey) && allowDemoInProd) {
+  if (allowDemoInProd) {
     throw new Error(
-      'Conflicting production configuration: Supabase is configured but VITE_ALLOW_DEMO_IN_PROD=true. Remove VITE_ALLOW_DEMO_IN_PROD (or set it to false) and redeploy.',
+      'VITE_ALLOW_DEMO_IN_PROD=true is forbidden in production. Remove it; real members + real content only.',
+    );
+  }
+  if (showSampleData) {
+    throw new Error(
+      'VITE_SHOW_SAMPLE_DATA=true is forbidden in production. Remove it; seeded content is development-only.',
     );
   }
 
-  if (!hasValidSupabaseEnv(supabaseUrl, supabaseKey) && !allowDemoInProd) {
+  if (!hasValidSupabaseEnv(supabaseUrl, supabaseKey)) {
     console.warn(
-      '[ThirdPlace] Building for production without VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The deployed site will display the maintenance screen ("We\'re getting things ready") until you add VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_SITE_URL in your hosting settings and redeploy.',
+      '[ThirdPlace] Building for production without VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. The deployed site will display the maintenance screen ("We\'re getting things ready") until real backend configuration is added and redeployed.',
     );
   }
 }
@@ -103,15 +121,21 @@ export default defineConfig(({ command, mode }) => {
       react(),
       tailwindcss(),
       {
-        name: 'thirdplace-absolute-og-urls',
+        name: 'thirdplace-site-origin',
         transformIndexHtml(html) {
           if (!siteOrigin) return html;
-          return html
-            .replaceAll('content="/og-image.jpg"', `content="${siteOrigin}/og-image.jpg"`)
-            .replace(
-              '<meta property="og:type" content="website" />',
-              `<meta property="og:type" content="website" />\n    <meta property="og:url" content="${siteOrigin}/" />`,
-            );
+          return replaceSiteOrigin(html, siteOrigin)
+            .replaceAll('content="/og-image.jpg"', `content="${siteOrigin}/og-image.jpg"`);
+        },
+        closeBundle() {
+          if (!siteOrigin) return;
+          const outputDir = path.resolve(process.cwd(), 'dist');
+          for (const name of ['robots.txt', 'sitemap.xml']) {
+            const outputFile = path.join(outputDir, name);
+            if (!fs.existsSync(outputFile)) continue;
+            const current = fs.readFileSync(outputFile, 'utf8');
+            fs.writeFileSync(outputFile, replaceSiteOrigin(current, siteOrigin));
+          }
         },
       },
     ],

@@ -8,10 +8,10 @@ staging first.
 ## Keep OSM Nominatim (free; provider `osm`)
 Requirements from OSM Nominatim usage policy + ODbL attribution:
 - [ ] `User-Agent` identifies app + contact + valid reachable site/email.
-      Repo default: `ThirdPlaceKenya/1.0 (https://meet-up-bice.vercel.app;
-      domaintechhub@gmail.com)`. Better set `PLACES_USER_AGENT` explicitly.
+      Repo default: `ThirdPlaceKenya/1.0 (https://thirdplacecoffee.online;
+      thirdplacecoffeeke@gmail.com)`. Better set `PLACES_USER_AGENT` explicitly.
       No `User-Agent` spoofing; don't send a browser-only UA.
-- [ ] `Referer` valid app origin. Repo default `https://meet-up-bice.vercel.app`;
+- [ ] `Referer` valid app origin. Repo default `https://thirdplacecoffee.online`;
       set `PLACES_REFERER`.
 - [ ] **Contact:** `SUPPORT_EMAIL` / `PLACES_CONTACT` / `PLACES_USER_AGENT`
       includes real contact email; Nominatim says contact via UA or Referer.
@@ -52,4 +52,4 @@ Requirements from OSM Nominatim usage policy + ODbL attribution:
       `attribution`, `cached`, `totalBeforeFilter`, no `PROVIDER_ERROR`.
 - [ ] `/tables`, `/tables/*`, map + place picker render + realtime + search.
 - [ ] Production check after deployment + `bash scripts/verify-prod.sh
-      https://meet-up-bice.vercel.app`; **not in loops.**
+      https://thirdplacecoffee.online`; **not in loops.**

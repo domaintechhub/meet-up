@@ -3,7 +3,7 @@
 -- Purpose: grant the first admin role to a confirmed user.
 --
 -- BEFORE RUNNING:
---   1. The person must sign up at https://meet-up-bice.vercel.app and confirm their email.
+--   1. The person must sign up at https://thirdplacecoffee.online and confirm their email.
 --   2. Replace <ADMIN_EMAIL> with their real email.
 --   3. Run in staging first if possible.
 

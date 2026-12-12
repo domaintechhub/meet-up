@@ -14,12 +14,12 @@ export const SafetyPage: React.FC = () => (
     </ul>
 
     <h2>Report + block</h2>
-    <p>Use in-app block + safety report tools where available; report harassment, unsafe behavior, scams, fake profiles, contact harvesting, illegal activity, or content concerns. Reports may be reviewed by admins; append-only audit + restricted access; you can ask for help at <a href="mailto:domaintechhub@gmail.com">domaintechhub@gmail.com</a>. Blocks + revokes restrict access in implemented flows. No retaliation.</p>
+    <p>Use in-app block + safety report tools where available; report harassment, unsafe behavior, scams, fake profiles, contact harvesting, illegal activity, or content concerns. Reports may be reviewed by admins; append-only audit + restricted access; you can ask for help at <a href="mailto:thirdplacecoffeeke@gmail.com">thirdplacecoffeeke@gmail.com</a>. Blocks + revokes restrict access in implemented flows. No retaliation.</p>
 
     <h2>Real meetups</h2>
     <p>Confirm place + time; respect local rules; treat venue staff + neighbors + other guests respectfully; no discriminatory behavior. Reviews + reputation must reflect real experience; no fake or retaliatory content.</p>
 
     <h2>No guarantees</h2>
-    <p>We try to reduce abuse but can't verify every person or guarantee safety. See <Link to="/terms">Terms</Link> + <Link to="/privacy">Privacy</Link>. [Confirm KDPA + safety + emergency contact + age requirements before launch.]</p>
+    <p>We try to reduce abuse but can't verify every person or guarantee safety. See <Link to="/terms">Terms</Link> + <Link to="/privacy">Privacy</Link>. No KDPA + safety + separate emergency contact + age requirements are claimed; final legal review + confirmed emergency + safety contacts are required. For imminent danger, use local emergency services.</p>
   </LegalPage>
 );

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { IMAGES } from '../assets/images';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
 import { SafeImage } from './SafeImage';
@@ -62,91 +61,20 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
   const prefersReducedMotionRef = useRef(false);
   const [isDraggingUI, setIsDraggingUI] = useState(false);
 
-  // Build 12 alternating photo & editorial graphic tiles so the curved arc stays densely populated
-  const ribbonItems: RibbonCardItem[] = useMemo(() => {
-    const neighborTiles: RibbonCardItem[] = neighbors.slice(0, 6).map((person) => ({
-      kind: 'neighbor',
-      id: `rib-person-${person.id}`,
-      person,
-      title: person.name,
-      subtitle: `${person.neighborhood} · ${person.nextTime}`,
-      imageUrl: person.avatarUrl,
-      initials: person.initials || person.name.slice(0, 2).toUpperCase(),
-    }));
-
-    const spotlightTiles: RibbonCardItem[] = [
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-kilimani',
-        title: 'Kilimani',
-        subtitle: 'Pour-over & sketchbooks',
-        badge: '01 · Nairobi',
-        neighborhood: 'Kilimani',
-        topic: 'Coffee',
-        variant: 'terracotta',
-      },
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-bao',
-        title: 'Bao & Games',
-        subtitle: 'Artcaffe & K1 tables',
-        badge: 'Westlands',
-        neighborhood: 'Westlands',
-        topic: 'Board games',
-        imageUrl: IMAGES.kenyaBaoCoffeeTable,
-        variant: 'photo',
-      },
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-karura',
-        title: 'Karura Trails',
-        subtitle: 'Morning forest walks',
-        badge: '02 · Walks',
-        neighborhood: 'Lavington',
-        topic: 'Walks',
-        variant: 'teal',
-      },
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-arbor',
-        title: 'The Arbor',
-        subtitle: 'Garden tables & chai',
-        badge: 'Kilimani',
-        neighborhood: 'Kilimani',
-        topic: 'Coffee',
-        imageUrl: IMAGES.placeArborKilimani,
-        variant: 'photo',
-      },
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-nyali',
-        title: 'Nyali Coast',
-        subtitle: 'Kahawa & co-working',
-        badge: '03 · Mombasa',
-        neighborhood: 'Nyali, Mombasa',
-        topic: 'Co-working',
-        variant: 'cream',
-      },
-      {
-        kind: 'spotlight',
-        id: 'rib-spot-kisumu',
-        title: 'Dunga Sunset',
-        subtitle: 'Lakeside walks & chess',
-        badge: 'Kisumu',
-        neighborhood: 'Milimani, Kisumu',
-        imageUrl: IMAGES.placeDungaKisumu,
-        variant: 'photo',
-      },
-    ];
-
-    const interleaved: RibbonCardItem[] = [];
-    const maxLen = Math.max(neighborTiles.length, spotlightTiles.length);
-    for (let i = 0; i < maxLen; i++) {
-      if (neighborTiles[i]) interleaved.push(neighborTiles[i]);
-      if (spotlightTiles[i]) interleaved.push(spotlightTiles[i]);
-    }
-    return interleaved;
-  }, [neighbors]);
+  // Render only real member cards; no invented spotlight tiles or filler content.
+  const ribbonItems: RibbonCardItem[] = useMemo(
+    () =>
+      neighbors.slice(0, 12).map((person) => ({
+        kind: 'neighbor' as const,
+        id: `rib-person-${person.id}`,
+        person,
+        title: person.name,
+        subtitle: `${person.neighborhood} · ${person.nextTime}`,
+        imageUrl: person.avatarUrl,
+        initials: person.initials || person.name.slice(0, 2).toUpperCase(),
+      })),
+    [neighbors],
+  );
 
   const totalCount = ribbonItems.length;
   const totalTrackWidth = totalCount * CARD_STEP;

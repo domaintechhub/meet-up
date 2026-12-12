@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { IMAGES } from '../../assets/images';
+
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
-import { BENTO_NOTES, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
+import { REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
 
 interface NeighborsMarqueeAndBentoProps {
   neighbors: Neighbor[];
@@ -23,7 +23,6 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
   onSelectNeighbor,
 }) => {
   const { dataSaver } = usePreferences();
-  const [bentoCity, setBentoCity] = useState<'Nairobi' | 'Mombasa' | 'Kisumu'>('Nairobi');
   const [bentoNoteIdx, setBentoNoteIdx] = useState(0);
   const marqueeSectionRef = useRef<HTMLElement | null>(null);
   const [isMarqueeVisible, setIsMarqueeVisible] = useState(true);
@@ -45,76 +44,23 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
   const shouldAnimateMarquee = !marqueeDisabled && isMarqueeVisible;
   const trackCopies = marqueeDisabled ? [0] : [0, 1];
 
-  const marqueeHalf = useMemo(() => {
-    const base = [
-      ...neighbors.slice(0, 6).map((p) => ({
+  const marqueeHalf = useMemo(
+    () =>
+      neighbors.slice(0, 12).map((p) => ({
         id: `m-${p.id}`,
         title: p.name.split(' ')[0],
         sub: p.neighborhood,
         imageUrl: p.avatarUrl,
         person: p,
       })),
-      {
-        id: 'm-arbor',
-        title: 'The Arbor',
-        sub: 'Kilimani',
-        imageUrl: IMAGES.placeArborKilimani,
-        person: neighbors[0],
-      },
-      {
-        id: 'm-k1',
-        title: 'K1 Market',
-        sub: 'Parklands',
-        imageUrl: IMAGES.placeK1Courtyard,
-        person: neighbors[1],
-      },
-      {
-        id: 'm-karura',
-        title: 'Karura Deck',
-        sub: 'Limuru Rd',
-        imageUrl: IMAGES.placeKaruraRiverCafe,
-        person: neighbors[4] || neighbors[0],
-      },
-      {
-        id: 'm-oldtown',
-        title: 'Jahazi House',
-        sub: 'Old Town',
-        imageUrl: IMAGES.placeOldtownMombasa,
-        person: neighbors[2] || neighbors[0],
-      },
-      {
-        id: 'm-dunga',
-        title: 'Dunga Sunset',
-        sub: 'Kisumu',
-        imageUrl: IMAGES.placeDungaKisumu,
-        person: neighbors[5] || neighbors[0],
-      },
-      {
-        id: 'm-arboretum',
-        title: 'Arboretum',
-        sub: 'State House',
-        imageUrl: IMAGES.placeArboretumNairobi,
-        person: neighbors[3] || neighbors[0],
-      },
-      {
-        id: 'm-safari',
-        title: 'Nairobi Park',
-        sub: 'Magadi Rd',
-        imageUrl: IMAGES.kenyaSavannaWildlife,
-        person: neighbors[0],
-      },
-      {
-        id: 'm-flamingos',
-        title: 'Lake Nakuru',
-        sub: 'Rift Valley',
-        imageUrl: IMAGES.kenyaRiftFlamingos,
-        person: neighbors[1],
-      },
-    ];
-    return base;
-  }, [neighbors]);
+    [neighbors],
+  );
 
   const reversedHalf = useMemo(() => [...marqueeHalf].reverse(), [marqueeHalf]);
+  const memberNotes = neighbors
+    .map((person) => person.cardBio.trim())
+    .filter(Boolean)
+    .slice(0, 4);
 
   return (
     <>
@@ -248,38 +194,19 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             className="md:col-span-6 bg-light-surface-container-low border border-light-outline-variant rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
           >
             <div className="flex items-center justify-center py-4">
-              <div className="relative flex items-center justify-center">
-                <img
-                  src={IMAGES.kenyaAcousticCowork}
-                  alt="Co-working over coffee and passionfruit juice"
-                  width={256}
-                  height={288}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-32 h-36 object-cover rounded-xl shadow-md -rotate-6 border-2 border-white"
-                />
-                <img
-                  src={IMAGES.heroNairobiThirdplace}
-                  alt="Neighbors at garden cafe"
+              {neighbors[0]?.avatarUrl ? (
+                <SafeImage
+                  src={neighbors[0].avatarUrl}
+                  alt=""
                   width={288}
                   height={320}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-36 h-40 object-cover rounded-xl shadow-xl z-10 -ml-8 border-2 border-white"
+                  className="w-36 h-40 object-cover rounded-xl shadow-xl border-2 border-white"
                 />
-                <img
-                  src={IMAGES.kenyaElephantSanctuary}
-                  alt="Sheldrick elephant sanctuary visit"
-                  width={256}
-                  height={288}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-32 h-36 object-cover rounded-xl shadow-md rotate-6 -ml-8 border-2 border-white"
-                />
-              </div>
+              ) : (
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Real member photos appear when shared.
+                </p>
+              )}
             </div>
             <div className="flex items-end justify-between gap-4">
               <div className="flex flex-col gap-1">
@@ -307,49 +234,20 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             transition={{ duration: 0.55, delay: 0.08, ease: REVEAL_EASE }}
             className="md:col-span-6 bg-[#2356D8] text-white rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-mono text-mono-sm text-white/95">Live cities</span>
-              <div className="flex items-center gap-1.5 bg-white/15 p-1 rounded-full">
-                {(['Nairobi', 'Mombasa', 'Kisumu'] as const).map((city) => (
-                  <button
-                    key={city}
-                    type="button"
-                    onClick={() => setBentoCity(city)}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-full font-label text-label-md transition-colors cursor-pointer ${
-                      bentoCity === city ? 'bg-white text-[#2356D8]' : 'text-white/95 hover:text-white'
-                    }`}
-                  >
-                    <span>{city}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div className="flex flex-col gap-3">
+              <span className="font-mono text-mono-sm text-white/95">Browse by neighborhood</span>
               <h3 className="font-headline text-[28px] leading-[34px]">
-                {bentoCity === 'Nairobi' && 'Kilimani, Westlands, Karen & Lavington'}
-                {bentoCity === 'Mombasa' && 'Nyali & Mombasa Old Town'}
-                {bentoCity === 'Kisumu' && 'Milimani & Dunga Hill Lakeside'}
+                Find your local area
               </h3>
               <p className="font-body text-body-md text-white/95">
-                {bentoCity === 'Nairobi' && 'Join Kenyan AA pour-overs at The Arbor, Bao tables at Artcaffe, or shaded walks in Karura Forest.'}
-                {bentoCity === 'Mombasa' && 'Swap code over spiced kahawa tungu at Cafesserie Nyali or catch the ocean breeze in Old Town.'}
-                {bentoCity === 'Kisumu' && 'Meet creatives for Friday patio co-working, chess games, and golden-hour walks along Lake Victoria.'}
+                Explore real neighbors + open tables across Kenyan communities. New meetups appear as members share them.
               </p>
               <button
                 type="button"
-                onClick={() =>
-                  onNavigateBrowse(
-                    bentoCity === 'Nairobi'
-                      ? 'Kilimani'
-                      : bentoCity === 'Mombasa'
-                        ? 'Nyali, Mombasa'
-                        : 'Milimani, Kisumu',
-                  )
-                }
+                onClick={() => onNavigateBrowse()}
                 className="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 -ml-3.5 rounded-full font-label text-label-md text-white w-fit cursor-pointer"
               >
-                <span>See {bentoCity} neighbors</span>
+                <span>Browse neighborhoods</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -362,22 +260,13 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             transition={{ duration: 0.55, ease: REVEAL_EASE }}
             className="md:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden flex flex-col"
           >
-            <div className="h-56 md:h-64 overflow-hidden">
-              <SafeImage
-                src={IMAGES.kenyaMuseumCourtyard}
-                alt="Neighbors talking over coffee and notebooks in a sunlit Kenyan courtyard"
-                width={1200}
-                height={896}
-                className="w-full h-full object-cover"
-              />
-            </div>
             <div className="p-6 flex items-center justify-between gap-4">
               <div>
                 <h3 className="font-title text-title-lg text-light-on-surface">
                   Turn Free Hours into Real Conversations
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  Explore open weekend tables across cafes, parks, and Sunday craft markets.
+                  Browse real open tables + meetups shared by members; no invented events.
                 </p>
               </div>
               <button
@@ -398,21 +287,25 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             className="md:col-span-5 bg-[#231917] text-[#FFF8F6] rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
           >
             <div className="flex items-center justify-between">
-              <span className="font-mono text-mono-sm text-white/85">Local notes</span>
-              <button
-                type="button"
-                onClick={() => setBentoNoteIdx((prev) => (prev + 1) % BENTO_NOTES.length)}
-                aria-label="Next local note"
-                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
-              </button>
+              <span className="font-mono text-mono-sm text-white/85">Member stories</span>
+              {memberNotes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBentoNoteIdx((prev) => (prev + 1) % memberNotes.length)}
+                  aria-label="Next member story"
+                  className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              )}
             </div>
             <p className="font-headline text-[26px] leading-[34px] text-balance">
-              {BENTO_NOTES[bentoNoteIdx]}
+              {memberNotes.length > 0
+                ? memberNotes[bentoNoteIdx % memberNotes.length]
+                : 'No member stories yet. Real profiles will appear here.'}
             </p>
             <div className="flex items-center gap-0.5">
-              {BENTO_NOTES.map((_, i) => (
+              {memberNotes.map((_, i) => (
                 <button
                   key={i}
                   type="button"
@@ -424,7 +317,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                   <span
                     aria-hidden="true"
                     className={`block h-1.5 rounded-full transition-all ${
-                      i === bentoNoteIdx ? 'w-6 bg-white' : 'w-2 bg-white/35'
+                      i === bentoNoteIdx % memberNotes.length ? 'w-6 bg-white' : 'w-2 bg-white/35'
                     }`}
                   />
                 </button>

@@ -54,9 +54,10 @@ export function resolveAppMode(env: AppModeEnv): AppModeState {
     env.VITE_SUPABASE_ANON_KEY,
   );
   const allowDemoInProd = env.VITE_ALLOW_DEMO_IN_PROD === 'true';
-  const isDemoMode = !isSupabaseConfigured && (isDev || allowDemoInProd);
-  const shouldShowMaintenanceScreen =
-    isProduction && !isSupabaseConfigured && !allowDemoInProd;
+  // Seeded local demo content is development-only. A production build can never
+  // render sample people, places, or claims, even if a legacy flag is set.
+  const isDemoMode = !isSupabaseConfigured && isDev;
+  const shouldShowMaintenanceScreen = isProduction && !isSupabaseConfigured;
 
   return {
     isProduction,
@@ -105,7 +106,7 @@ export function logMissingEnvVarsInDev(): void {
 export function logProductionDemoModeWarning(): void {
   if (isProduction && allowDemoInProd) {
     console.warn(
-      '[ThirdPlace] VITE_ALLOW_DEMO_IN_PROD=true in a production build. Seeded demo content is enabled; Supabase persistence/admin are not. Remove this flag for production.',
+      '[ThirdPlace] VITE_ALLOW_DEMO_IN_PROD=true is forbidden in production; seeded demo content cannot be enabled. Remove this flag.',
     );
   }
 }

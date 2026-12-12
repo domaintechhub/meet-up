@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
-import { IMAGES } from '../assets/images';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
-import { Neighbor } from '../data/neighbors';
+import type { Neighbor, OpenTable } from '../data/neighbors';
 import { SafeImage } from './SafeImage';
 
 interface HeroShowcaseCarouselProps {
   neighbors: Neighbor[];
-  openTablesCount: number;
+  openTables: OpenTable[];
   onSelectNeighbor: (person: Neighbor) => void;
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
@@ -32,7 +31,7 @@ const AUTO_ADVANCE_MS = 4200;
 
 export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   neighbors,
-  openTablesCount,
+  openTables,
   onSelectNeighbor,
   onNavigateBrowse,
   onNavigateOpenTables,
@@ -64,24 +63,24 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     };
   });
 
-  const openTableSlide: CarouselSlide = {
-    id: 'featured-open-tables',
-    headline: `${openTablesCount} Kenyan ${openTablesCount === 1 ? 'spot' : 'spots'} open this week`,
+  const openTableSlides: CarouselSlide[] = openTables.slice(0, 3).map((table) => ({
+    id: `open-table-${table.id}`,
+    headline: table.title.trim() || table.placeName.trim(),
     quote:
-      'Pull up a chair at The Arbor Courtyard, Karura River Cafe, K1 Flea Market, or Dunga Hill Camp with zero awkward intros.',
-    author: 'Open Tables',
-    neighborhood: 'Nairobi, Mombasa & Kisumu',
-    spotLabel: 'The Arbor Courtyard · Kilimani',
-    imageUrl: IMAGES.heroNairobiThirdplace,
+      table.description.trim() ||
+      table.whyVisit.trim() ||
+      table.schedule.trim() ||
+      table.locationAndTime.trim(),
+    author: table.hostName.trim() ? `Open table · ${table.hostName.trim()}` : 'Open Tables',
+    neighborhood: [table.area, table.city].filter(Boolean).join(', '),
+    spotLabel: table.placeName.trim() || table.title.trim(),
+    imageUrl: table.imageUrl,
     initials: 'OT',
-    ctaLabel: 'Explore open tables',
+    ctaLabel: 'See real open tables',
     onAction: onNavigateOpenTables,
-  };
+  }));
 
-  const activeSlides: CarouselSlide[] = [
-    ...neighborSlides,
-    ...(openTablesCount > 0 ? [openTableSlide] : []),
-  ];
+  const activeSlides: CarouselSlide[] = [...neighborSlides, ...openTableSlides];
 
   const invitationSlide: CarouselSlide = {
     id: 'invitation',

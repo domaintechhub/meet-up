@@ -70,8 +70,8 @@ describe('I2 deep links, vercel.json, and share URLs', () => {
   });
 
   it('resolves absolute site origin from VITE_SITE_URL for OG/Twitter images', () => {
-    expect(resolveSiteOrigin({ VITE_SITE_URL: 'https://meet-up-bice.vercel.app/' })).toBe(
-      'https://meet-up-bice.vercel.app',
+    expect(resolveSiteOrigin({ VITE_SITE_URL: 'https://thirdplacecoffee.online/' })).toBe(
+      'https://thirdplacecoffee.online',
     );
   });
 
