@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Sparkles, Sprout } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import {
@@ -20,6 +20,11 @@ interface SignUpPageProps {
 
 export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = (() => {
+    const from = (location.state as { from?: string } | null)?.from;
+    return from && from.startsWith('/') && !from.startsWith('//') ? from : null;
+  })();
   const [searchParams] = useSearchParams();
   const queryInvite = normalizeInviteCode(searchParams.get('invite') || '');
   const activeInviteCode = queryInvite || getPendingInviteCode() || '';
@@ -109,7 +114,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       }
 
       if (data.session) {
-        let targetRoute = '/';
+        let targetRoute = returnTo ?? '/post';
         if (activeInviteCode) {
           try {
             const redeemed = await redeemInviteCode(activeInviteCode, data.user?.id);
@@ -130,6 +135,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
         state: {
           fromSignup: true,
           email: trimmedEmail,
+          ...(returnTo ? { from: returnTo } : {}),
         },
       });
     } catch (err) {

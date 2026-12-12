@@ -8,7 +8,9 @@ Disallow: /settings
 Disallow: /login
 Disallow: /signin
 Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
 Disallow: /invite/
 Disallow: /setup
 
-Sitemap: https://thirdplacecoffee.online/sitemap.xml
+Sitemap: https://www.thirdplacecoffee.online/sitemap.xml
