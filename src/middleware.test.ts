@@ -18,6 +18,15 @@ describe('production route availability', () => {
     expect(isKnownRoute('/og-image.jpg')).toBe(true);
   });
 
+  it('allows the password recovery routes', () => {
+    expect(isKnownRoute('/forgot-password')).toBe(true);
+    expect(isKnownRoute('/reset-password')).toBe(true);
+    expect(isKnownRoute('/forgot-password/')).toBe(true);
+
+    expect(middleware(new Request('https://thirdplacecoffee.online/forgot-password'))).toBeUndefined();
+    expect(middleware(new Request('https://thirdplacecoffee.online/reset-password'))).toBeUndefined();
+  });
+
   it('returns a real 404 response for unknown top-level routes', () => {
     expect(isKnownRoute('/definitely-not-real')).toBe(false);
     expect(isKnownRoute('/activities/not-real')).toBe(false);

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { isKnownRoute } from '../middleware';
 
 const repoFile = (relative: string) =>
   readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
@@ -21,6 +22,19 @@ describe('SPA routing', () => {
       source: '/(.*)',
       destination: '/index.html',
     });
+  });
+
+  it('lets the edge middleware through for every static app route', () => {
+    const staticPaths = [...app.matchAll(/<Route\s+path="([^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((path) => path !== '*' && !path.includes(':') && !path.includes('*'))
+      // /setup is a dev-only route and is intentionally blocked in production.
+      .filter((path) => path !== '/setup');
+
+    expect(staticPaths.length).toBeGreaterThan(10);
+    for (const path of staticPaths) {
+      expect(isKnownRoute(path), `${path} must not be blocked by middleware`).toBe(true);
+    }
   });
 
   it('keeps auth and recovery routes out of search indexes', () => {
