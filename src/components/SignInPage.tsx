@@ -60,13 +60,16 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const initialState = location.state as SignInLocationState | null;
 
   const [mode, setMode] = useState<AuthViewMode>(() => {
+    if (typeof window === 'undefined') return 'signin';
+    const { hash, pathname, search } = window.location;
     if (
-      typeof window !== 'undefined' &&
-      (window.location.hash.includes('type=recovery') ||
-        window.location.search.includes('mode=recovery'))
+      hash.includes('type=recovery') ||
+      search.includes('mode=recovery') ||
+      pathname === '/reset-password'
     ) {
       return 'recovery';
     }
+    if (pathname === '/forgot-password') return 'forgot';
     return 'signin';
   });
 
@@ -98,6 +101,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       );
     }
   }, [location.state]);
+
+  useEffect(() => {
+    if (location.pathname === '/forgot-password') {
+      setMode('forgot');
+    } else if (location.pathname === '/reset-password') {
+      setMode('recovery');
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -171,9 +182,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       }
 
       onNotify?.('Signed in to ThirdPlace.', 'success');
-      const fromPath = (location.state as SignInLocationState | null)?.from;
+      const state = location.state as SignInLocationState | null;
+      const fromPath = state?.from;
       const safeTarget =
-        fromPath && fromPath.startsWith('/') && !fromPath.startsWith('//') ? fromPath : '/';
+        fromPath && fromPath.startsWith('/') && !fromPath.startsWith('//')
+          ? fromPath
+          : state?.fromSignup
+            ? '/post'
+            : '/';
       navigate(safeTarget, { replace: true });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Unable to sign in right now.');
