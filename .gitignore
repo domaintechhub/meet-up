@@ -7,3 +7,7 @@ coverage/
 .env*
 !.env.example
 supabase/.temp/
+
+# Real pilot data must never be committed
+supabase/seed/pilot-data.json
+supabase/seed/pilot-data.local.json

@@ -22,18 +22,39 @@ production.
 
 ## Load real pilot data
 
-Create `supabase/seed/pilot-data.json` from `pilot-data.example.json`, then:
+`pilot-data.sample.json` documents the exact shape with fully synthetic values.
+Its ids use a `sample-` prefix and its `user_id` is a placeholder UUID, so the
+loader rejects it *even if you rename it* to `pilot-data.json`. Fill a new
+`pilot-data.json` with real values, then:
 
 ```bash
+# 1. Validate shape and guardrails only (no credentials, no write)
+ALLOW_PILOT_SEED=1 DRY_RUN=1 npm run seed:pilot -- supabase/seed/pilot-data.json
+
+# 2. Validate, check auth users, then upsert
 ALLOW_PILOT_SEED=1 \
 SUPABASE_URL="https://<project>.supabase.co" \
 SUPABASE_SERVICE_ROLE_KEY="<server-side key>" \
-npm run seed:pilot
+npm run seed:pilot -- supabase/seed/pilot-data.json
 ```
 
-The loader refuses to run without `ALLOW_PILOT_SEED=1`, rejects `seed-*`,
-`test`, `demo`, `sample` and `fake` records, and upserts by `id`. It never
-creates auth users, never changes `email_confirmed_at`, and never prints keys.
+The loader refuses to run without `ALLOW_PILOT_SEED=1` and enforces four
+independent guards, so the filename is never the protection:
+
+1. Record ids starting with `seed-`, `test-`, `demo-`, `sample-`, `fake-`,
+   `placeholder-`, `synthetic-` or `pilot-sample` are rejected.
+2. Text fields beginning with test/demo/sample/fake/synthetic/placeholder/
+   example/lorem ipsum are rejected.
+3. `user_id` must be a real v4-style UUID and must not be a repeated-digit
+   placeholder (`11111111-1111-4111-8111-…`, all-zero, etc.).
+4. Before any write, every distinct `user_id` is looked up with the Admin API;
+   a missing or unconfirmed account aborts the whole run.
+
+It never creates auth users, never changes `email_confirmed_at`, and never
+prints keys or email addresses.
+
+Real pilot records must stay out of git: keep `supabase/seed/pilot-data.json`
+untracked (the repo already ignores it) and delete it after loading.
 
 ## Required neighbour fields
 
