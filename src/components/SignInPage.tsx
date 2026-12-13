@@ -65,7 +65,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     if (
       hash.includes('type=recovery') ||
       search.includes('mode=recovery') ||
-      pathname === '/reset-password'
+      pathname === '/reset-password' ||
+      pathname === '/auth/callback'
     ) {
       return 'recovery';
     }
@@ -105,7 +106,10 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   useEffect(() => {
     if (location.pathname === '/forgot-password') {
       setMode('forgot');
-    } else if (location.pathname === '/reset-password') {
+    } else if (
+      location.pathname === '/reset-password' ||
+      location.pathname === '/auth/callback'
+    ) {
       setMode('recovery');
     }
   }, [location.pathname]);

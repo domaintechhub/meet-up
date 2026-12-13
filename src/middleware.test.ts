@@ -21,10 +21,12 @@ describe('production route availability', () => {
   it('allows the password recovery routes', () => {
     expect(isKnownRoute('/forgot-password')).toBe(true);
     expect(isKnownRoute('/reset-password')).toBe(true);
+    expect(isKnownRoute('/auth/callback')).toBe(true);
     expect(isKnownRoute('/forgot-password/')).toBe(true);
 
     expect(middleware(new Request('https://thirdplacecoffee.online/forgot-password'))).toBeUndefined();
     expect(middleware(new Request('https://thirdplacecoffee.online/reset-password'))).toBeUndefined();
+    expect(middleware(new Request('https://thirdplacecoffee.online/auth/callback'))).toBeUndefined();
   });
 
   it('returns a real 404 response for unknown top-level routes', async () => {
