@@ -9,29 +9,48 @@
  * Usage:
  *   ALLOW_PILOT_SEED=1 SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... \
  *     node scripts/seed-pilot.mjs [path-to-json]
+ *
+ *   ALLOW_PILOT_SEED=1 DRY_RUN=1 node scripts/seed-pilot.mjs sample.json
+ *     validates only; no client and no writes are needed.
  */
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 
 const ALLOWED_NEIGHBOR_STATUS = new Set(['active', 'paused']);
 const ALLOWED_TABLE_STATUS = new Set(['open', 'full', 'cancelled']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const FAKE_ID_RE = /^(seed-|test-|demo-|sample-|fake-)/i;
-const FAKE_TEXT_RE = /^(test|demo|sample|fake)\b/i;
+const FAKE_ID_RE = /^(seed[-_]|test[-_]|demo[-_]|sample[-_]|fake[-_]|placeholder[-_]|synthetic[-_]|pilot[-_]?sample)/i;
+const FAKE_TEXT_RE = /^(test|demo|sample|fake|synthetic|placeholder|example|lorem ipsum)\b/i;
 const FAKE_HOST_RE = /(example\.invalid|thirdplace\.test)$/i;
 
 function fail(message) {
   throw new Error(message);
 }
 
-function assertString(value, field, min = 1, max = 5000) {
+/**
+ * Placeholder UUIDs survive a syntax check, so reject them explicitly.
+ * Catches all-zero/all-one repeats (the version and variant nibbles are
+ * ignored) such as 11111111-1111-4111-8111-111111111111.
+ */
+export function isPlaceholderUuid(value) {
+  const hex = String(value).toLowerCase().replace(/-/g, '');
+  if (!/^[0-9a-f]{32}$/.test(hex)) return true;
+  if (/^0{32}$/.test(hex)) return true;
+  const body = hex.slice(0, 12) + hex.slice(13, 16) + hex.slice(17);
+  return [...body].every((char) => char === body[0]);
+}
+
+function assertString(value, field, min = 1, max = 5000, { allowFakeProbe = false } = {}) {
   if (typeof value !== 'string') fail(`${field} must be a string`);
   const trimmed = value.trim();
   if (trimmed.length < min || trimmed.length > max) {
     fail(`${field} must be ${min}-${max} characters`);
   }
-  if (FAKE_TEXT_RE.test(trimmed)) fail(`${field} looks like fabricated data`);
+  if (!allowFakeProbe && FAKE_TEXT_RE.test(trimmed)) {
+    fail(`${field} looks like fabricated data`);
+  }
   return trimmed;
 }
 
@@ -47,10 +66,15 @@ function assertCoords(coords, field) {
 
 function assertIdAndUser(record, label) {
   if (!record || typeof record !== 'object') fail(`${label} must be an object`);
-  const id = assertString(record.id, `${label}.id`, 2, 120);
-  if (FAKE_ID_RE.test(id)) fail(`${label}.id must not use a seed/test/demo prefix`);
+  const id = assertString(record.id, `${label}.id`, 2, 120, { allowFakeProbe: true });
+  if (FAKE_ID_RE.test(id)) {
+    fail(`${label}.id must not use a seed/test/demo/sample/placeholder prefix`);
+  }
   const userId = assertString(record.user_id, `${label}.user_id`, 36, 36);
   if (!UUID_RE.test(userId)) fail(`${label}.user_id must be a real auth user UUID`);
+  if (isPlaceholderUuid(userId)) {
+    fail(`${label}.user_id is a placeholder UUID, not a real auth user id`);
+  }
   return { id, userId };
 }
 
@@ -130,28 +154,59 @@ function validateOpenTable(record, index) {
   };
 }
 
-async function main() {
-  if (process.env.ALLOW_PILOT_SEED !== '1') {
-    fail('Refusing to write. Set ALLOW_PILOT_SEED=1 only for real, consented pilot data.');
-  }
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) fail('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.');
-
-  const file = resolve(process.argv[2] ?? 'supabase/seed/pilot-data.json');
-  const payload = JSON.parse(readFileSync(file, 'utf8'));
+export function parsePilotData(payload) {
+  if (!payload || typeof payload !== 'object') fail('pilot data must be a JSON object');
   const neighbors = Array.isArray(payload.neighbors)
     ? payload.neighbors.map(validateNeighbor)
     : [];
   const openTables = Array.isArray(payload.open_tables)
     ? payload.open_tables.map(validateOpenTable)
     : [];
-
   if (neighbors.length === 0 && openTables.length === 0) {
     fail('No records found. Add real pilot data before running this loader.');
   }
+  return { neighbors, openTables };
+}
+
+export async function assertAuthUsersExist(supabase, userIds) {
+  for (const userId of userIds) {
+    const { data, error } = await supabase.auth.admin.getUserById(userId);
+    const shortId = `${userId.slice(0, 8)}…`;
+    if (error || !data?.user) {
+      fail(`user_id ${shortId} does not exist in auth.users`);
+    }
+    if (!data.user.email_confirmed_at) {
+      fail(`user_id ${shortId} exists but its email is not confirmed`);
+    }
+  }
+}
+
+export async function main({ file, dryRun = false, env = process.env } = {}) {
+  if (env.ALLOW_PILOT_SEED !== '1') {
+    fail('Refusing to run. Set ALLOW_PILOT_SEED=1 only for real, consented pilot data.');
+  }
+
+  const filePath = resolve(file ?? env.PILOT_SEED_FILE ?? 'supabase/seed/pilot-data.json');
+  const payload = JSON.parse(readFileSync(filePath, 'utf8'));
+  const { neighbors, openTables } = parsePilotData(payload);
+
+  if (dryRun) {
+    console.log(
+      `Validated ${neighbors.length} neighbours and ${openTables.length} open tables (dry run, no write).`,
+    );
+    return { neighbors, openTables };
+  }
+
+  const url = env.SUPABASE_URL;
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) fail('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.');
 
   const supabase = createClient(url, key, { auth: { persistSession: false } });
+
+  // Fail before writing anything if a record points at a missing or
+  // unconfirmed account. This is a read-only Admin API call.
+  const userIds = [...new Set([...neighbors, ...openTables].map((row) => row.user_id))];
+  await assertAuthUsersExist(supabase, userIds);
 
   if (neighbors.length > 0) {
     const { error } = await supabase.from('neighbors').upsert(neighbors, { onConflict: 'id' });
@@ -163,9 +218,18 @@ async function main() {
   }
 
   console.log(`Seeded ${neighbors.length} neighbours and ${openTables.length} open tables.`);
+  return { neighbors, openTables };
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isDirectRun) {
+  main({
+    file: process.argv[2],
+    dryRun: process.env.DRY_RUN === '1',
+  }).catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
