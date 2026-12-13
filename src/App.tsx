@@ -794,7 +794,11 @@ export default function App() {
     } else if (pathname === '/signup') {
       title = 'Create Account · ThirdPlace Kenya';
       description = 'Create your ThirdPlace Kenya account.';
-    } else if (pathname === '/forgot-password' || pathname === '/reset-password') {
+    } else if (
+      pathname === '/forgot-password' ||
+      pathname === '/reset-password' ||
+      pathname === '/auth/callback'
+    ) {
       title = 'Reset Password · ThirdPlace Kenya';
       description = 'Reset your ThirdPlace Kenya account password.';
     } else if (pathname.startsWith('/invite/')) {
@@ -848,6 +852,7 @@ export default function App() {
       pathname === '/signup' ||
       pathname === '/forgot-password' ||
       pathname === '/reset-password' ||
+      pathname === '/auth/callback' ||
       pathname === '/setup' ||
       pathname.startsWith('/invite/');
     if (isNoindexRoute || isNotFound) {
@@ -1544,7 +1549,8 @@ export default function App() {
       location.pathname === '/signin' ||
       location.pathname === '/signup' ||
       location.pathname === '/forgot-password' ||
-      location.pathname === '/reset-password'
+      location.pathname === '/reset-password' ||
+      location.pathname === '/auth/callback'
     ) {
       return;
     }
@@ -2017,6 +2023,7 @@ export default function App() {
         <Route path="/signup" element={<SignUpPage onNotify={addToast} />} />
         <Route path="/forgot-password" element={<SignInPage onNotify={addToast} />} />
         <Route path="/reset-password" element={<SignInPage onNotify={addToast} />} />
+        <Route path="/auth/callback" element={<SignInPage onNotify={addToast} />} />
         <Route
           path="/invite/:code"
           element={<InvitePage tables={visibleOpenTables} onNotify={addToast} />}

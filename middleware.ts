@@ -12,6 +12,7 @@ const KNOWN_EXACT_ROUTES = new Set([
   '/signup',
   '/forgot-password',
   '/reset-password',
+  '/auth/callback',
   '/privacy',
   '/terms',
   '/safety',

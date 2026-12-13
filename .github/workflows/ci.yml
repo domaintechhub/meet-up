@@ -58,6 +58,11 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/017_admin_atomic_audit.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/018_notification_events.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/025_join_table_unambiguous.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/026_backend_launch_hardening.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/027_postgis_nearby.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/028_storage_buckets.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/029_realtime_public_tables.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/030_retention_jobs.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/admin.sql
       - name: Run RLS + integrity + concurrency tests
         run: |
