@@ -15,6 +15,7 @@ import {
   isSameLocalDay,
 } from './dates';
 import { roundToApproximateCoords } from './geo';
+import { ensureWebpImage } from './imageUpload';
 import type { Locale } from './i18n';
 import { formatSupabaseMutationError, sanitizeHttpUrl } from './validation';
 import {
@@ -2037,15 +2038,15 @@ export async function submitReport(
 export async function uploadProfilePhoto(photo: Blob): Promise<string> {
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser({ requireVerified: true });
-    const ext = photo.type === 'image/webp' ? 'webp' : photo.type === 'image/png' ? 'png' : 'jpg';
-    const path = `${user.id}/${generateStableId()}.${ext}`;
-    const { error } = await supabase.storage.from('avatars').upload(path, photo, {
-      contentType: photo.type || 'image/jpeg',
+    const webpPhoto = await ensureWebpImage(photo, 800);
+    const path = `${user.id}/${generateStableId()}.webp`;
+    const { error } = await supabase.storage.from('avatars').upload(path, webpPhoto, {
+      contentType: 'image/webp',
       upsert: false,
     });
     if (error) {
       throw new Error(
-        formatSupabaseMutationError(error, 'Failed to upload profile photo. Please try a smaller JPEG, PNG, or WebP image.'),
+        formatSupabaseMutationError(error, 'Failed to upload profile photo. Please try a smaller image.'),
       );
     }
     const { data } = supabase.storage.from('avatars').getPublicUrl(path);
@@ -2055,10 +2056,11 @@ export async function uploadProfilePhoto(photo: Blob): Promise<string> {
     return data.publicUrl;
   }
 
+  const webpPhoto = await ensureWebpImage(photo, 800);
   try {
-    return await blobToDataUrl(photo);
+    return await blobToDataUrl(webpPhoto);
   } catch {
-    return URL.createObjectURL(photo);
+    return URL.createObjectURL(webpPhoto);
   }
 }
 

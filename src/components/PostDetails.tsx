@@ -1180,11 +1180,11 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors cursor-pointer font-label text-label-md">
                     <Camera className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                    <span>{isCompressingPhoto ? 'Resizing photo...' : photoPreviewUrl ? 'Change photo' : 'Upload photo'}</span>
+                    <span>{isCompressingPhoto ? 'Converting to WebP...' : photoPreviewUrl ? 'Change photo' : 'Upload photo'}</span>
                     <input
                       id="field-photo"
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/*"
                       onChange={handlePhotoChange}
                       disabled={isCompressingPhoto}
                       aria-describedby={errors.photo ? 'field-photo-error' : 'field-photo-hint'}
@@ -1209,7 +1209,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                   </p>
                 ) : (
                   <p id="field-photo-hint" className="font-body text-body-sm text-light-on-surface-variant">
-                    Resized in your browser to max 800px WebP before saving.
+                    Any uploaded image is converted to WebP (max 800px) in your browser before saving.
                   </p>
                 )}
               </div>

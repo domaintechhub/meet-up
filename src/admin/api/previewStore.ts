@@ -31,6 +31,7 @@ import {
   writeStoredOpenTables,
   writeWaitlistTableIds,
 } from '../../lib/dataService';
+import { ensureWebpImage } from '../../lib/imageUpload';
 import {
   getLocalFollows,
   getLocalNotifications,
@@ -1273,14 +1274,23 @@ export function previewListMedia(): AdminMediaFile[] {
     });
   }
 
+  const detectMimeType = (url: string): string => {
+    const lower = url.toLowerCase();
+    if (lower.startsWith('data:image/webp') || /\.webp(?:[?#]|$)/.test(lower)) return 'image/webp';
+    if (lower.startsWith('data:image/png') || /\.png(?:[?#]|$)/.test(lower)) return 'image/png';
+    return 'image/jpeg';
+  };
+
   const deriveFolderAndName = (url: string, fallbackFolder: string, fallbackId: string) => {
+    const mime = detectMimeType(url);
+    const defaultExt = mime === 'image/webp' ? 'webp' : mime === 'image/png' ? 'png' : 'jpg';
     if (url.startsWith('data:')) {
-      return { folder: fallbackFolder, name: `${fallbackId}.jpg` };
+      return { folder: fallbackFolder, name: `${fallbackId}.${defaultExt}`, mimeType: mime };
     }
     const clean = url.split('?')[0].split('#')[0];
     const parts = clean.split('/').filter(Boolean);
-    const name = parts[parts.length - 1] || `${fallbackId}.jpg`;
-    return { folder: fallbackFolder, name };
+    const name = parts[parts.length - 1] || `${fallbackId}.${defaultExt}`;
+    return { folder: fallbackFolder, name, mimeType: mime };
   };
 
   for (const n of neighbors) {
@@ -1288,7 +1298,7 @@ export function previewListMedia(): AdminMediaFile[] {
     if (!url) continue;
     const clean = url.split('?')[0].trim();
     if (byUrl.has(clean)) continue;
-    const { folder, name } = deriveFolderAndName(url, 'avatars', n.id);
+    const { folder, name, mimeType } = deriveFolderAndName(url, 'avatars', n.id);
     const usedBy = urlRefs.get(clean) ?? [`Neighbor: ${n.name} (${n.id})`];
     byUrl.set(clean, {
       id: `media-neighbor-${n.id}`,
@@ -1297,7 +1307,7 @@ export function previewListMedia(): AdminMediaFile[] {
       folder,
       publicUrl: url,
       sizeBytes: 0,
-      mimeType: 'image/jpeg',
+      mimeType,
       createdAtIso: n.createdAtIso,
       updatedAtIso: n.createdAtIso,
       isOrphaned: usedBy.length === 0,
@@ -1310,7 +1320,7 @@ export function previewListMedia(): AdminMediaFile[] {
     if (!url) continue;
     const clean = url.split('?')[0].trim();
     if (byUrl.has(clean)) continue;
-    const { folder, name } = deriveFolderAndName(url, 'tables', t.id);
+    const { folder, name, mimeType } = deriveFolderAndName(url, 'tables', t.id);
     const usedBy = urlRefs.get(clean) ?? [`Table: ${t.placeName} (${t.id})`];
     byUrl.set(clean, {
       id: `media-table-${t.id}`,
@@ -1319,7 +1329,7 @@ export function previewListMedia(): AdminMediaFile[] {
       folder,
       publicUrl: url,
       sizeBytes: 0,
-      mimeType: 'image/jpeg',
+      mimeType,
       createdAtIso: t.createdAtIso,
       updatedAtIso: t.createdAtIso,
       isOrphaned: usedBy.length === 0,
@@ -1333,17 +1343,17 @@ export function previewListMedia(): AdminMediaFile[] {
 }
 
 export async function previewUploadMedia(blob: Blob, folder = 'admin'): Promise<AdminMediaFile> {
+  const webpBlob = await ensureWebpImage(blob, 1200);
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'admin';
-  const ext = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/png' ? 'png' : 'jpg';
-  const name = `${generateAdminId('media')}.${ext}`;
+  const name = `${generateAdminId('media')}.webp`;
   const path = `${cleanFolder}/${name}`;
   const nowIso = new Date().toISOString();
 
   let publicUrl: string;
   try {
-    publicUrl = await blobToDataUrl(blob);
+    publicUrl = await blobToDataUrl(webpBlob);
   } catch {
-    publicUrl = URL.createObjectURL(blob);
+    publicUrl = URL.createObjectURL(webpBlob);
   }
 
   const storedRecord: StoredMediaRecord = {
@@ -1352,14 +1362,14 @@ export async function previewUploadMedia(blob: Blob, folder = 'admin'): Promise<
     path,
     folder: cleanFolder,
     publicUrl,
-    sizeBytes: blob.size,
-    mimeType: blob.type || 'image/jpeg',
+    sizeBytes: webpBlob.size,
+    mimeType: 'image/webp',
     createdAtIso: nowIso,
     updatedAtIso: nowIso,
   };
 
   writeStoredMediaRecords([storedRecord, ...readStoredMediaRecords().filter((m) => m.path !== path)]);
-  recordLocalAudit('upload_media', 'storage.objects', path, { sizeBytes: blob.size });
+  recordLocalAudit('upload_media', 'storage.objects', path, { sizeBytes: webpBlob.size });
   emitLocalDataChanged();
 
   return {

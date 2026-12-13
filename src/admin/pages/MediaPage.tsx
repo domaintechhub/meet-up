@@ -73,7 +73,7 @@ export const MediaPage: React.FC = () => {
     try {
       const compressed = await compressProfilePhoto(file, 1000);
       await uploadMediaFile(compressed, uploadFolder);
-      onNotify(`Uploaded image to avatars/${uploadFolder}.`, 'success');
+      onNotify(`Converted to WebP and uploaded to avatars/${uploadFolder}.`, 'success');
       await loadFiles();
     } catch (err) {
       onNotify(`Error: ${err instanceof Error ? err.message : 'Upload failed.'}`, 'info');
@@ -154,7 +154,7 @@ export const MediaPage: React.FC = () => {
           </select>
           <label className="min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg inline-flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" aria-hidden="true" />
-            <span>{uploading ? 'Uploading...' : 'Upload image'}</span>
+            <span>{uploading ? 'Converting to WebP...' : 'Upload image'}</span>
             <input
               type="file"
               accept="image/*"

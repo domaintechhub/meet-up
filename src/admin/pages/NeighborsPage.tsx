@@ -166,7 +166,9 @@ export const NeighborsPage: React.FC = () => {
       const url = await uploadAdminAvatar(compressed, 'admin');
       setForm((prev) => ({ ...prev, avatarUrl: url }));
       onNotify(
-        isPreviewMode ? 'Avatar uploaded to local browser storage.' : 'Avatar uploaded to avatars bucket.',
+        isPreviewMode
+          ? 'Avatar converted to WebP and saved locally.'
+          : 'Avatar converted to WebP and uploaded to avatars bucket.',
         'success',
       );
     } catch (err) {

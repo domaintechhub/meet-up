@@ -237,7 +237,9 @@ export const TablesPage: React.FC = () => {
       const url = await uploadAdminAvatar(compressed, 'tables');
       setForm((p) => ({ ...p, imageUrl: url }));
       onNotify(
-        isPreviewMode ? 'Place photo saved to local browser storage.' : 'Place photo uploaded to avatars bucket.',
+        isPreviewMode
+          ? 'Place photo converted to WebP and saved locally.'
+          : 'Place photo converted to WebP and uploaded to avatars bucket.',
         'success',
       );
     } catch (err) {
