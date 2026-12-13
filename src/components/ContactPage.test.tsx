@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import React from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { AppPreferencesProvider } from '../contexts/AppPreferencesContext';
+import { ContactPage } from './ContactPage';
+
+beforeAll(() => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+function renderContact() {
+  return render(
+    <MemoryRouter>
+      <AppPreferencesProvider>
+        <ContactPage />
+      </AppPreferencesProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('ContactPage editorial flow and interactions', () => {
+  it('toggles numbered accordion rows and steps through the progress walkthrough', () => {
+    const { container } = renderContact();
+
+    expect(container.textContent).not.toContain('—');
+    expect(container.textContent).not.toMatch(/Kristina Holysheva|Borys Baklanov|uwwa/i);
+
+    const row02Btn = screen.getByRole('button', { name: /SAFETY & HARASSMENT REPORTS/i });
+    fireEvent.click(row02Btn);
+    expect(row02Btn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/contact harvesting, or privacy concerns/i)).toBeInTheDocument();
+
+    expect(screen.getByTestId('contact-step-progress')).toHaveTextContent('PROGRESS 33%');
+    fireEvent.click(screen.getByRole('button', { name: /Next support step/i }));
+    expect(screen.getByTestId('contact-step-progress')).toHaveTextContent('PROGRESS 66%');
+    expect(screen.getByText(/Use in-app controls or email directly/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /STEP 03/i }));
+    expect(screen.getByTestId('contact-step-progress')).toHaveTextContent('PROGRESS 100%');
+  });
+
+  it('validates support inquiry fields and generates a mailto draft', () => {
+    renderContact();
+
+    fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/at least 2 characters/i);
+
+    fireEvent.change(screen.getByLabelText(/First & Last Name/i), {
+      target: { value: 'Nairobi Member' },
+    });
+    fireEvent.change(screen.getByLabelText(/Account Email/i), {
+      target: { value: 'member@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/Relevant page & what happened/i), {
+      target: { value: 'Please update the neighborhood listed on my profile card.' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
+    expect(screen.getByText(/Your support email is ready/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open email app/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('mailto:thirdplacecoffeeke@gmail.com'),
+    );
+  });
+});

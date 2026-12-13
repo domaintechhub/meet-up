@@ -1,18 +1,961 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LegalPage } from './legal/LegalPage';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Mail } from 'lucide-react';
+import { IMAGES } from '../assets/images';
+import { SafeImage } from './SafeImage';
+import { isValidEmail } from '../lib/validation';
+import {
+  AsteriskMedallionSvg,
+  DiamondClusterBadgeSvg,
+  ProcessStepSceneSvg,
+  SparkleMedallionSvg,
+  SquiggleArrowSvg,
+  WindingPathArrowSvg,
+} from './contact/ContactGraphics';
 
-export const ContactPage: React.FC = () => (
-  <LegalPage title="Contact + Support" kicker="Help">
-    <p>Need help, want to ask a question, report a safety issue, request data access/deletion, or correct your profile? Contact <a href="mailto:thirdplacecoffeeke@gmail.com">thirdplacecoffeeke@gmail.com</a>.</p>
-    <h2>What to include</h2>
-    <ul>
-      <li>Your account email + name + relevant page + what happened. For safety reports use in-app block + report + contact. For data requests include your verified account email.</li>
-      <li><strong>Do not send passwords, API keys, OTPs, payment details, or private messages unless explicitly requested through a safe verified channel.</strong></li>
-    </ul>
-    <h2>Safety + emergencies</h2>
-    <p>For imminent danger, contact local emergency services. For community safety concerns see <Link to="/safety">Safety</Link>; abuse + harassment + scams + fake profiles + privacy concerns can be reported. Block in-app where available. Support hours + separate abuse/data-protection contacts are not yet confirmed.</p>
-    <h2>Legal + privacy</h2>
-    <p><Link to="/privacy">Privacy Policy</Link>, <Link to="/terms">Terms</Link>, data-protection rights + retention questions + data-deletion requests. Draft content requires legal review before launch; no KDPA compliance is claimed.</p>
-  </LegalPage>
-);
+interface SupportTopic {
+  num: string;
+  title: string;
+  summary: string;
+  actionLabel: string;
+  actionTo: string;
+}
+
+interface ProcessStep {
+  step: string;
+  progress: number;
+  title: string;
+  description: string;
+  checklist: string[];
+}
+
+const MARQUEE_ITEMS = [
+  'SAFETY REPORTS',
+  'PRIVACY REQUESTS',
+  'PROFILE CORRECTIONS',
+  'ACCOUNT HELP',
+  'DATA ACCESS',
+  'COMMUNITY CARE',
+];
+
+const SUPPORT_TOPICS: SupportTopic[] = [
+  {
+    num: '01',
+    title: 'ACCOUNT & PROFILE CORRECTIONS',
+    summary:
+      'Need to fix details on your neighbor card or update an account email? Email thirdplacecoffeeke@gmail.com with your account email, name, the relevant page, and what needs updating.',
+    actionLabel: 'Go to your details',
+    actionTo: '/post',
+  },
+  {
+    num: '02',
+    title: 'SAFETY & HARASSMENT REPORTS',
+    summary:
+      'Report abuse, harassment, scams, fake profiles, contact harvesting, or privacy concerns. Use the in-app block and safety report controls directly on cards where available.',
+    actionLabel: 'Read Safety Policy',
+    actionTo: '/safety',
+  },
+  {
+    num: '03',
+    title: 'DATA ACCESS & DELETION REQUESTS',
+    summary:
+      'For data-protection questions, data access, retention inquiries, or account deletion requests, include your verified account email so we can verify ownership safely.',
+    actionLabel: 'Read Privacy Policy',
+    actionTo: '/privacy',
+  },
+  {
+    num: '04',
+    title: 'WHAT TO INCLUDE IN YOUR EMAIL',
+    summary:
+      'Share your account email, name, the relevant page URL or section, and a clear note describing what happened so the issue can be reviewed quickly.',
+    actionLabel: 'Jump to message form',
+    actionTo: '#contact-form-section',
+  },
+  {
+    num: '05',
+    title: 'WHAT NEVER TO SHARE',
+    summary:
+      'Do not send passwords, API keys, one-time codes (OTPs), payment details, or private messages unless explicitly requested through a safe verified channel.',
+    actionLabel: 'Review security practices',
+    actionTo: '/safety',
+  },
+  {
+    num: '06',
+    title: 'EMERGENCY & IMMINENT DANGER',
+    summary:
+      'For imminent physical danger, contact local emergency services right away. Support hours and separate abuse or data-protection contacts are not yet confirmed.',
+    actionLabel: 'View Terms & disclosures',
+    actionTo: '/terms',
+  },
+];
+
+const PROCESS_STEPS: ProcessStep[] = [
+  {
+    step: 'STEP 01',
+    progress: 33,
+    title: 'Prepare your support details',
+    description:
+      'Gather your account email, display name, the page involved, and a clear description of the issue or profile correction.',
+    checklist: [
+      'Include the verified email tied to your account',
+      'Mention the relevant neighbor card, open table, or page',
+      'Describe what happened or what needs updating',
+      'Keep passwords, OTPs, API keys, and payments out of emails',
+    ],
+  },
+  {
+    step: 'STEP 02',
+    progress: 66,
+    title: 'Use in-app controls or email directly',
+    description:
+      'Block or report unsafe profiles directly inside the app where available, or email thirdplacecoffeeke@gmail.com for review.',
+    checklist: [
+      'In-app block restricts access immediately across implemented flows',
+      'Safety reports log details for moderator review',
+      'Use the inquiry form below to compose a clean mailto draft',
+      'Call local emergency services immediately for imminent danger',
+    ],
+  },
+  {
+    step: 'STEP 03',
+    progress: 100,
+    title: 'Review, privacy & transparent limits',
+    description:
+      'Draft policies require final legal review before launch, and no KDPA compliance, separate abuse desk, or fixed support hours are claimed yet.',
+    checklist: [
+      'Review current Terms, Privacy, and Safety disclosures',
+      'Data deletion and access requests require verified email match',
+      'No retaliation is permitted for good-faith reports',
+      'Only share private details inside verified, official channels',
+    ],
+  },
+];
+
+const DOCK_SECTIONS = [
+  { id: 'contact-overview', label: 'Overview' },
+  { id: 'contact-topics', label: 'Topics' },
+  { id: 'contact-steps', label: 'Process' },
+  { id: 'contact-form-section', label: 'Message' },
+] as const;
+
+export const ContactPage: React.FC = () => {
+  const prefersReducedMotion = useReducedMotion();
+
+  const [activeDockId, setActiveDockId] = useState<string>('contact-overview');
+  const [openTopicNum, setOpenTopicNum] = useState<string>('01');
+  const [statementHovered, setStatementHovered] = useState(false);
+  const [stepIdx, setStepIdx] = useState(0);
+
+  // Form state
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [topic, setTopic] = useState('Profile or account help');
+  const [details, setDetails] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [preparedMailto, setPreparedMailto] = useState<{
+    href: string;
+    plainText: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const activeStep = PROCESS_STEPS[stepIdx] ?? PROCESS_STEPS[0];
+
+  const scrollToId = (id: string) => {
+    setActiveDockId(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
+  const cycleStep = (delta: number) => {
+    setStepIdx((prev) => (prev + delta + PROCESS_STEPS.length) % PROCESS_STEPS.length);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim();
+    const cleanDetails = details.trim();
+
+    if (cleanName.length < 2) {
+      setFormError('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (!isValidEmail(cleanEmail)) {
+      setFormError('Please enter your valid account email address.');
+      return;
+    }
+    if (cleanDetails.length < 10) {
+      setFormError('Please describe the relevant page and what happened (at least 10 characters).');
+      return;
+    }
+
+    setFormError(null);
+    const subject = `[ThirdPlace Kenya Support] ${topic} from ${cleanName}`;
+    const body = `Account Email: ${cleanEmail}\nName: ${cleanName}\nTopic: ${topic}\n\nDetails:\n${cleanDetails}`;
+    const href = `mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+
+    setPreparedMailto({
+      href,
+      plainText: `${subject}\n\n${body}`,
+    });
+  };
+
+  const handleCopy = async () => {
+    if (!preparedMailto) return;
+    try {
+      await navigator.clipboard.writeText(preparedMailto.plainText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="flex-1 w-full bg-[#F6F5F1] text-[#1C1C1A] -mb-10 focus:outline-none"
+    >
+      {/* 1. Opening Typographic Hero + Marquee + Architectural Workbench Card */}
+      <section id="contact-overview" className="max-w-[1200px] mx-auto px-5 md:px-10 pt-10 md:pt-14 pb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-8">
+            <h1
+              className="font-title font-medium tracking-[-0.035em] text-[#1C1C1A] text-balance"
+              style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)', lineHeight: 1.03 }}
+            >
+              Contact &amp; Support
+              <span className="flex flex-wrap items-center gap-3 mt-1">
+                <SquiggleArrowSvg className="w-12 sm:w-16 h-8 sm:h-10 text-[#6F6D66] shrink-0" />
+                <span>for ThirdPlace</span>
+                <AsteriskMedallionSvg className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
+              </span>
+            </h1>
+          </div>
+
+          <div className="lg:col-span-4 flex flex-col justify-between gap-5 pt-2">
+            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+              Need help, want to ask a question, report a safety issue, request data access or deletion, or correct your profile? Reach out directly.
+            </p>
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={() => scrollToId('contact-topics')}
+              className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:text-[#5A5852] font-label text-label-md w-fit cursor-pointer"
+            >
+              <ArrowDown className="w-4 h-4" aria-hidden="true" />
+              <span>Explore help topics</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Continuous Horizontal Ticker */}
+        <div className="mt-10 border-y border-[#1C1C1A]/15 py-2.5 overflow-hidden marquee-group">
+          <div className="flex w-max animate-marquee-left">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-6 pr-6" aria-hidden={dup === 1}>
+                {MARQUEE_ITEMS.map((item) => (
+                  <span
+                    key={`${dup}-${item}`}
+                    className="inline-flex items-center gap-6 font-mono text-[11px] tracking-[0.14em] text-[#5A5852] whitespace-nowrap"
+                  >
+                    <span>{item}</span>
+                    <ArrowRight className="w-3 h-3 text-[#8E8C84]" aria-hidden="true" />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </section>
+
+      {/* 2. Editorial Intro + Floating Speech Prompt + Kinetic Statement */}
+      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#1C1C1A]/12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-2">
+            <span className="font-mono text-mono-sm text-[#6F6D66]">( Support )</span>
+          </div>
+
+          <div className="lg:col-span-4">
+            <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium tracking-tight leading-snug">
+              Clear answers &amp; direct community care
+            </h2>
+          </div>
+
+          <div className="lg:col-span-6 flex flex-col gap-6">
+            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+              Send your account email, name, relevant page, and what happened. For safety reports, use in-app block and report controls alongside direct email at{' '}
+              <a
+                href="mailto:thirdplacecoffeeke@gmail.com"
+                className="text-[#1C1C1A] underline underline-offset-2 font-medium"
+              >
+                thirdplacecoffeeke@gmail.com
+              </a>
+              .
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl bg-white border border-[#1C1C1A]/15 px-4 py-3 font-body text-body-sm text-[#1C1C1A] max-w-[260px]">
+                Do not send passwords, API keys, OTPs, payment details, or private messages.
+              </div>
+              <button
+                type="button"
+                data-no-glass="true"
+                onClick={() => scrollToId('contact-form-section')}
+                className="min-h-[48px] px-7 py-3 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Send a message
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Kinetic Large Statement Strip */}
+        <div
+          onMouseEnter={() => setStatementHovered(true)}
+          onMouseLeave={() => setStatementHovered(false)}
+          className="mt-16 md:mt-24 py-8 border-y border-[#1C1C1A]/12 overflow-hidden"
+        >
+          <div
+            className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 font-title font-medium tracking-[-0.04em] select-none"
+            style={{ fontSize: 'clamp(2.5rem, 6.2vw, 5.2rem)', lineHeight: 1 }}
+          >
+            <span className="text-[#1C1C1A]">We</span>
+            <SquiggleArrowSvg
+              className={`w-14 sm:w-20 h-9 sm:h-12 transition-transform duration-300 ${
+                statementHovered && !prefersReducedMotion ? 'translate-x-2 text-[#1C1C1A]' : 'text-[#8E8C84]'
+              }`}
+            />
+            <span
+              className={`transition-colors duration-300 ${
+                statementHovered ? 'text-[#1C1C1A]' : 'text-[#73716A]'
+              }`}
+            >
+              are
+            </span>
+            <SparkleMedallionSvg className="w-11 h-11 sm:w-14 sm:h-14" />
+            <span className="text-[#1C1C1A]">listening.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Expandable Numbered Accordion Rows (01..06 with Badge Pop-In) */}
+      <section id="contact-topics" className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+            Support topics &amp; guidelines
+          </h2>
+          <span className="font-mono text-mono-sm text-[#6F6D66]">06 topics</span>
+        </div>
+
+        <div className="border-t border-[#1C1C1A]/15">
+          {SUPPORT_TOPICS.map((item) => {
+            const isOpen = openTopicNum === item.num;
+            return (
+              <div key={item.num} className="border-b border-[#1C1C1A]/15">
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenTopicNum(isOpen ? '' : item.num)}
+                  className="w-full py-5 md:py-6 grid grid-cols-12 items-center gap-4 text-left cursor-pointer hover:bg-black/[0.02] transition-colors px-1"
+                >
+                  <span
+                    className={`col-span-2 sm:col-span-2 font-mono text-mono-sm tabular-nums ${
+                      isOpen ? 'text-[#1C1C1A] font-semibold' : 'text-[#6F6D66]'
+                    }`}
+                  >
+                    {isOpen ? `(${item.num})` : item.num}
+                  </span>
+
+                  <span className="col-span-2 sm:col-span-3 font-mono text-body-md text-[#1C1C1A]">
+                    {isOpen ? '( - )' : '( + )'}
+                  </span>
+
+                  <span className="col-span-8 sm:col-span-7 font-title text-title-md sm:text-title-lg font-medium tracking-tight text-[#1C1C1A]">
+                    {item.title}
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.16 }}
+                    className="pb-7 pt-1 px-1 grid grid-cols-12 items-center gap-4"
+                  >
+                    <div className="col-span-12 sm:col-span-5 flex items-center sm:justify-center py-2">
+                      <DiamondClusterBadgeSvg className="w-16 h-16 sm:w-20 sm:h-20" />
+                    </div>
+                    <div className="col-span-12 sm:col-span-7 space-y-4">
+                      <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+                        {item.summary}
+                      </p>
+                      {item.actionTo.startsWith('#') ? (
+                        <button
+                          type="button"
+                          data-no-glass="true"
+                          onClick={() => scrollToId(item.actionTo.slice(1))}
+                          className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:underline font-label text-label-md cursor-pointer"
+                        >
+                          <span>{item.actionLabel}</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <Link
+                          to={item.actionTo}
+                          className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:underline font-label text-label-md"
+                        >
+                          <span>{item.actionLabel}</span>
+                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. Interactive Step-by-Step Support Process with Progress Bar */}
+      <section id="contact-steps" className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#1C1C1A]/12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-10">
+          <div className="lg:col-span-3">
+            <span className="font-mono text-mono-sm text-[#6F6D66]">( How It Works )</span>
+          </div>
+          <div className="lg:col-span-4">
+            <h2 className="font-title text-headline-lg text-[#1C1C1A] font-medium tracking-tight leading-tight">
+              Clear steps for every request
+            </h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+              Follow these three steps when asking for help, reporting unsafe behavior, or requesting data access or deletion.
+            </p>
+          </div>
+        </div>
+
+        {/* Step Controls + Live Progress Meter */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pb-6">
+          <div className="lg:col-span-5 flex items-center gap-3">
+            <h3 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+              {activeStep.title}
+            </h3>
+          </div>
+
+          <div className="lg:col-span-7 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                {PROCESS_STEPS.map((step, idx) => {
+                  const selected = idx === stepIdx;
+                  return (
+                    <button
+                      key={step.step}
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setStepIdx(idx)}
+                      className={`min-h-[36px] px-3 py-1 rounded-full font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        selected
+                          ? 'bg-[#1C1C1A] text-white'
+                          : 'bg-[#E5E3DC] text-[#1C1C1A] hover:bg-[#D7D4CB]'
+                      }`}
+                    >
+                      {step.step}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="contact-step-progress"
+                  className="font-mono text-mono-sm text-[#1C1C1A] tabular-nums"
+                >
+                  PROGRESS {activeStep.progress}%
+                </span>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  aria-label="Previous support step"
+                  onClick={() => cycleStep(-1)}
+                  className="w-9 h-9 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  aria-label="Next support step"
+                  onClick={() => cycleStep(1)}
+                  className="w-9 h-9 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+                >
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="w-full h-2 rounded-full bg-[#DFDDD5] overflow-hidden">
+              <div
+                className="h-full bg-[#1C1C1A] transition-all duration-300"
+                style={{ width: `${activeStep.progress}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#1C1C1A]/10 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <p className="font-body text-body-md text-[#1C1C1A] leading-relaxed">
+              {activeStep.description}
+            </p>
+            <div>
+              <p className="font-label text-label-md text-[#1C1C1A] mb-3">Checklist:</p>
+              <ul className="space-y-2 font-body text-body-sm text-[#5A5852] list-disc pl-5">
+                {activeStep.checklist.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 rounded-2xl overflow-hidden bg-[#1E1E1D]">
+            <ProcessStepSceneSvg stepIndex={stepIdx} />
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Alternating Tinted Channel & Policy Showcase Bands */}
+      <section className="space-y-6 pb-14">
+        <div className="bg-[#EFECE6] border-y border-[#1C1C1A]/10">
+          <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-5 flex flex-col gap-3">
+              <span className="font-mono text-mono-sm text-[#6F6D66]">Safety + emergencies</span>
+              <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+                Safety &amp; Moderation Tools
+              </h2>
+              <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+                For imminent danger, contact local emergency services. Abuse, harassment, scams, fake profiles, and privacy concerns can be reported in-app or by email.
+              </p>
+              <Link
+                to="/safety"
+                className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md w-fit"
+              >
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <span>Open Safety Policy</span>
+              </Link>
+            </div>
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#1C1C1A]/10 bg-white p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
+                <p className="font-label text-label-md text-[#1C1C1A]">In-app blocking</p>
+                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+                  Block profiles directly from neighbor detail screens where available.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
+                <p className="font-label text-label-md text-[#1C1C1A]">Verified channels only</p>
+                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+                  Never share passwords, OTPs, API keys, or private payment info.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#E5E4DA] border-y border-[#1C1C1A]/10">
+          <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-5 flex flex-col gap-3">
+              <span className="font-mono text-mono-sm text-[#5A5852]">Legal + privacy</span>
+              <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+                Privacy &amp; Data Rights
+              </h2>
+              <p className="font-body text-body-md text-[#3E3D38] leading-relaxed">
+                Read our Privacy Policy and Terms for data-protection rights, retention questions, and deletion requests. Draft content requires legal review before launch; no KDPA compliance is claimed.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <Link
+                  to="/privacy"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md"
+                >
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <span>Privacy Policy</span>
+                </Link>
+                <Link
+                  to="/terms"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#1C1C1A]/30 text-[#1C1C1A] hover:bg-white/60 transition-colors font-label text-label-md"
+                >
+                  <span>Terms</span>
+                </Link>
+              </div>
+            </div>
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#1C1C1A]/10 bg-white p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
+                <p className="font-label text-label-md text-[#1C1C1A]">Data deletion requests</p>
+                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+                  Include your verified account email when requesting account or profile removal.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
+                <p className="font-label text-label-md text-[#1C1C1A]">Transparent disclosures</p>
+                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+                  Support hours and separate abuse or data-protection contacts are not yet confirmed.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Three Square Tinted Support Channel Cards */}
+      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-10">
+          <div className="lg:col-span-3">
+            <span className="font-mono text-mono-sm text-[#6F6D66]">( Channels )</span>
+          </div>
+          <div className="lg:col-span-4">
+            <h2 className="font-title text-headline-lg text-[#1C1C1A] font-medium">Support Channels</h2>
+          </div>
+          <div className="lg:col-span-5">
+            <p className="font-body text-body-md text-[#5A5852]">
+              Every support path keeps your account credentials private and routes directly to real community care.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="flex flex-col gap-4">
+            <div className="aspect-square rounded-2xl bg-[#D7D4DC] overflow-hidden">
+              <SafeImage
+                src={IMAGES.kenyaBaoCoffeeTable}
+                alt="Kenyan coffee table setting representing community email support"
+                width={420}
+                height={420}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <h3 className="font-title text-title-lg text-[#1C1C1A]">Direct Email</h3>
+              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+                Send account updates, profile corrections, or general help questions to thirdplacecoffeeke@gmail.com.
+              </p>
+            </div>
+            <a
+              href="mailto:thirdplacecoffeeke@gmail.com"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#E5E3DC] text-[#1C1C1A] hover:bg-[#D7D4CB] font-label text-label-md inline-flex items-center justify-center w-fit"
+            >
+              Email Support
+            </a>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="aspect-square rounded-2xl bg-[#D6DDD1] overflow-hidden">
+              <SafeImage
+                src={IMAGES.kenyaKaruraWalk}
+                alt="Public forest trail representing community safety and blocking"
+                width={420}
+                height={420}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <h3 className="font-title text-title-lg text-[#1C1C1A]">Safety Reporting</h3>
+              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+                Block or report harassment, scams, fake profiles, or privacy issues in-app, or reach emergency services for danger.
+              </p>
+            </div>
+            <Link
+              to="/safety"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] font-label text-label-md inline-flex items-center justify-center w-fit"
+            >
+              Safety Policy
+            </Link>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="aspect-square rounded-2xl bg-[#DDD5C9] overflow-hidden">
+              <SafeImage
+                src={IMAGES.kenyaMuseumCourtyard}
+                alt="Public museum courtyard representing transparent community governance"
+                width={420}
+                height={420}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div>
+              <h3 className="font-title text-title-lg text-[#1C1C1A]">Privacy &amp; Legal</h3>
+              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+                Review draft data-protection disclosures, retention rules, and terms requiring final legal review.
+              </p>
+            </div>
+            <Link
+              to="/privacy"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] font-label text-label-md inline-flex items-center justify-center w-fit"
+            >
+              Privacy Policy
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. Dark Rounded CTA & Interactive Support Form Band */}
+      <section id="contact-form-section" className="px-3 sm:px-6 pt-4 pb-10">
+        <div className="max-w-[1240px] mx-auto rounded-3xl bg-[#1E1E1D] text-white p-7 sm:p-12 md:p-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7">
+              <h2
+                className="font-title font-medium tracking-[-0.035em] text-white text-balance"
+                style={{ fontSize: 'clamp(2.4rem, 5.2vw, 4.4rem)', lineHeight: 1.03 }}
+              >
+                Send Your
+                <br />
+                Support Note
+              </h2>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col items-start lg:items-end gap-4">
+              <div className="flex items-center gap-3">
+                <AsteriskMedallionSvg className="w-12 h-12" />
+                <SparkleMedallionSvg className="w-12 h-12" />
+              </div>
+              <WindingPathArrowSvg />
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div className="lg:col-span-5 flex flex-col justify-between gap-8">
+              <p className="font-body text-body-md text-white/80 leading-relaxed max-w-sm">
+                Include your account email, name, relevant page, and what happened. Do not send passwords, API keys, OTPs, payment details, or private messages.
+              </p>
+
+              <div className="space-y-2">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/60">
+                  Contact us
+                </p>
+                <a
+                  href="mailto:thirdplacecoffeeke@gmail.com"
+                  className="inline-flex items-center gap-2 font-title text-title-md text-white hover:underline"
+                >
+                  <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>thirdplacecoffeeke@gmail.com</span>
+                </a>
+                <p className="font-body text-body-sm text-white/65">
+                  Support hours and separate abuse or data-protection contacts are not yet confirmed.
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              {preparedMailto ? (
+                <div className="rounded-2xl border border-white/15 bg-white/5 p-6 space-y-4">
+                  <p className="font-title text-title-lg text-white">
+                    Your support email is ready
+                  </p>
+                  <p className="font-body text-body-sm text-white/80">
+                    Open your email app to send directly to thirdplacecoffeeke@gmail.com, or copy the message below.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href={preparedMailto.href}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-[#1C1C1A] hover:bg-[#E5E3DC] font-label text-label-md whitespace-nowrap"
+                    >
+                      <Mail className="w-4 h-4" aria-hidden="true" />
+                      <span>Open email app</span>
+                    </a>
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => void handleCopy()}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/30 text-white hover:bg-white/10 font-label text-label-md whitespace-nowrap cursor-pointer"
+                    >
+                      {copied ? (
+                        <>
+                          <Check className="w-4 h-4" aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-4 h-4" aria-hidden="true" />
+                          <span>Copy message</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setPreparedMailto(null)}
+                      className="min-h-[44px] px-3 py-2 text-white/75 hover:text-white font-label text-label-md cursor-pointer"
+                    >
+                      Edit note
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                    >
+                      First &amp; Last Name *
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                    >
+                      Account Email *
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-topic"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                    >
+                      Topic
+                    </label>
+                    <select
+                      id="contact-topic"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-[#1E1E1D] py-2 font-body text-body-md text-white focus:outline-none"
+                    >
+                      <option value="Profile or account help">Profile or account help</option>
+                      <option value="Safety or harassment report">Safety or harassment report</option>
+                      <option value="Data access or deletion request">Data access or deletion request</option>
+                      <option value="Content correction">Content correction</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-details"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                    >
+                      Relevant page &amp; what happened *
+                    </label>
+                    <textarea
+                      id="contact-details"
+                      rows={3}
+                      required
+                      value={details}
+                      onChange={(e) => setDetails(e.target.value)}
+                      placeholder="Share the page and how we can help..."
+                      className="w-full border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none resize-y"
+                    />
+                  </div>
+
+                  {formError && (
+                    <p role="alert" className="font-body text-body-sm text-[#FCA5A5]">
+                      {formError}
+                    </p>
+                  )}
+
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      data-no-glass="true"
+                      className="min-h-[46px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-full bg-white text-[#1C1C1A] hover:bg-[#E5E3DC] transition-colors font-label text-label-md whitespace-nowrap cursor-pointer"
+                    >
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                      <span>Send message</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Clean Light Bottom Policy Bar matching the video */}
+      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 pb-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-t border-[#1C1C1A]/12">
+        <div className="space-y-1">
+          <p className="font-title text-title-md text-[#1C1C1A]">ThirdPlace Kenya</p>
+          <p className="font-body text-body-sm text-[#5A5852]">
+            Draft content requires legal review before launch; no KDPA compliance is claimed.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-5 font-label text-label-md">
+          <Link to="/privacy" className="text-[#1C1C1A] hover:underline">
+            Privacy Policy
+          </Link>
+          <Link to="/terms" className="text-[#1C1C1A] hover:underline">
+            Terms
+          </Link>
+          <Link to="/safety" className="text-[#1C1C1A] hover:underline">
+            Safety
+          </Link>
+          <Link to="/about" className="text-[#1C1C1A] hover:underline">
+            About
+          </Link>
+          <button
+            type="button"
+            data-no-glass="true"
+            aria-label="Scroll back to top"
+            onClick={() => scrollToId('contact-overview')}
+            className="w-10 h-10 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center text-[#1C1C1A] hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowUp className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      {/* Floating Bottom Segmented Pill Navigation (desktop) */}
+      <div className="hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+        <nav
+          aria-label="Contact page sections"
+          className="pointer-events-auto bg-[#F6F5F1]/95 backdrop-blur-md border border-[#1C1C1A]/15 rounded-full p-1 shadow-lg flex items-center gap-1"
+        >
+          {DOCK_SECTIONS.map((sec) => {
+            const active = activeDockId === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                data-no-glass="true"
+                onClick={() => scrollToId(sec.id)}
+                className={`min-h-[36px] px-4 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? 'bg-[#1C1C1A] text-white'
+                    : 'text-[#5A5852] hover:text-[#1C1C1A]'
+                }`}
+              >
+                {sec.label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </main>
+  );
+};
