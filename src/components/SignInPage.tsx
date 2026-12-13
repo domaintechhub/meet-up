@@ -12,9 +12,15 @@ import {
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { getRequiredSiteUrl } from '../lib/appMode';
+import {
+  cooldownMessage,
+  formatAuthEmailError,
+  isEmailRateLimitError,
+} from '../lib/authEmailCooldown';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import { clearUserSessionStorage } from '../lib/storageKeys';
 import { isValidEmail } from '../lib/validation';
+import { useAuthEmailCooldown } from '../hooks/useAuthEmailCooldown';
 import { supabase } from '../supabaseClient';
 
 interface SignInPageProps {
@@ -90,6 +96,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   );
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
+  const recoveryCooldown = useAuthEmailCooldown('recovery');
+  const verificationCooldown = useAuthEmailCooldown('verification');
 
   useEffect(() => {
     const state = location.state as SignInLocationState | null;
@@ -205,6 +213,10 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    if (recoveryCooldown.remainingMs > 0) {
+      setErrorMessage(cooldownMessage('recovery', recoveryCooldown.remainingMs));
+      return;
+    }
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!isValidEmail(trimmedEmail)) {
@@ -224,14 +236,18 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
         redirectTo: `${getRequiredSiteUrl('password reset')}/login?mode=recovery`,
       });
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(formatAuthEmailError(error.message));
+        if (isEmailRateLimitError(error.message)) recoveryCooldown.start();
         return;
       }
+      recoveryCooldown.start();
       setStatusMessage(
         `If an account exists for ${trimmedEmail}, we sent a password reset link. Check your inbox and spam folder.`,
       );
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to send reset email.');
+      const message = err instanceof Error ? err.message : 'Unable to send reset email.';
+      setErrorMessage(formatAuthEmailError(message));
+      if (isEmailRateLimitError(message)) recoveryCooldown.start();
     } finally {
       setIsSubmitting(false);
     }
@@ -279,6 +295,10 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
       setErrorMessage('Enter your email address above first so we can resend confirmation.');
       return;
     }
+    if (verificationCooldown.remainingMs > 0) {
+      setErrorMessage(cooldownMessage('verification', verificationCooldown.remainingMs));
+      return;
+    }
 
     setIsResendingConfirmation(true);
     setErrorMessage(null);
@@ -291,15 +311,20 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
         },
       });
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(formatAuthEmailError(error.message));
+        if (isEmailRateLimitError(error.message)) verificationCooldown.start();
         return;
       }
+      verificationCooldown.start();
       setShowRecoveryHint(false);
       setStatusMessage(
         `Confirmation link sent to ${trimmedEmail}. Open the link in your email, then sign in.`,
       );
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Could not resend confirmation email.');
+      const message =
+        err instanceof Error ? err.message : 'Could not resend confirmation email.';
+      setErrorMessage(formatAuthEmailError(message));
+      if (isEmailRateLimitError(message)) verificationCooldown.start();
     } finally {
       setIsResendingConfirmation(false);
     }
@@ -479,11 +504,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                   <button
                     type="button"
                     data-no-glass="true"
-                    disabled={isResendingConfirmation}
+                    disabled={isResendingConfirmation || verificationCooldown.active}
                     onClick={() => void handleResendConfirmation()}
                     className="self-start ml-6 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
                   >
-                    {isResendingConfirmation ? 'Sending...' : 'Resend confirmation email'}
+                    {isResendingConfirmation
+                      ? 'Sending...'
+                      : verificationCooldown.active
+                        ? `Try again in ${verificationCooldown.remainingSeconds}s`
+                        : 'Resend confirmation email'}
                   </button>
                 )}
               </div>
@@ -602,13 +631,17 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                           <button
                             type="button"
                             data-no-glass="true"
-                            disabled={isResendingConfirmation}
+                            disabled={isResendingConfirmation || verificationCooldown.active}
                             onClick={() => void handleResendConfirmation()}
                             className="inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
                           >
                             <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>
-                              {isResendingConfirmation ? 'Sending...' : 'Resend confirmation'}
+                              {isResendingConfirmation
+                                ? 'Sending...'
+                                : verificationCooldown.active
+                                  ? `Try again in ${verificationCooldown.remainingSeconds}s`
+                                  : 'Resend confirmation'}
                             </span>
                           </button>
                         </div>
@@ -656,10 +689,14 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                   <button
                     type="submit"
                     data-no-glass="true"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || recoveryCooldown.active}
                     className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
                   >
-                    {isSubmitting ? 'Sending link...' : 'Send reset link'}
+                    {isSubmitting
+                      ? 'Sending link...'
+                      : recoveryCooldown.active
+                        ? `Try again in ${recoveryCooldown.remainingSeconds}s`
+                        : 'Send reset link'}
                   </button>
 
                   {errorMessage && (
