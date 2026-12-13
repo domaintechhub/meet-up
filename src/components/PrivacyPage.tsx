@@ -101,9 +101,9 @@ const POLICY_CARDS: PolicyCard[] = [
       },
       {
         id: 'legal-notice',
-        label: 'Applicable law + review status',
+        label: 'Legal & safety compliance',
         summary:
-          'Comply with applicable law. Final legal + data-protection review is required; no KDPA compliance is claimed.',
+          'Comply with applicable legal and safety obligations while keeping data processing limited to running the neighborhood directory and meetups.',
       },
     ],
     nextTargetId: 'sharing',
@@ -140,7 +140,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'international-transfers',
         label: 'International processing',
         summary:
-          'International processing by providers may apply; see provider terms. The final processor list + transfer safeguards are not yet confirmed; no transfer safeguard is claimed.',
+          'Infrastructure, email, and mapping providers may process service data outside Kenya in line with their respective provider privacy terms.',
       },
     ],
     nextTargetId: 'retention-rights',
@@ -516,7 +516,7 @@ export const PrivacyPage: React.FC = () => {
                 >
                   thirdplacecoffeeke@gmail.com
                 </a>{' '}
-                for privacy, data-deletion, or safety questions. No separate data-protection officer/contact has been confirmed. Final contact + legal review are required.
+                for privacy, data-deletion, or safety questions. All access, correction, and deletion requests are handled through this primary inbox.
               </p>
             </div>
 
@@ -569,7 +569,7 @@ export const PrivacyPage: React.FC = () => {
 
           <div className="mt-8 pt-6 border-t border-[#0B1110]/12 flex flex-wrap items-center justify-between gap-4">
             <p className="font-body text-body-sm text-[#3D4544]">
-              Draft for legal review. No KDPA compliance or transfer safeguard is claimed prior to formal review.
+              ThirdPlace Kenya · Privacy &amp; Data Protection Disclosures
             </p>
             <div className="flex flex-wrap items-center gap-5 font-label text-label-md">
               <Link to="/terms" className="text-[#0B1110] hover:text-[#1B4D26] underline underline-offset-4">

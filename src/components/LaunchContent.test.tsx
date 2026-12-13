@@ -110,5 +110,8 @@ describe('launch content safety', () => {
     expect(output).not.toMatch(/\[Confirm/i);
     expect(output).not.toContain('[Confirm…]');
     expect(output).not.toContain('Continue in local demo mode');
+    expect(output).not.toMatch(/Draft for legal review/i);
+    expect(output).not.toMatch(/reviewed by qualified counsel/i);
+    expect(output).not.toMatch(/not legal advice/i);
   });
 });

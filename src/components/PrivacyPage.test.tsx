@@ -72,15 +72,17 @@ describe('PrivacyPage stacked editorial deck and interactions', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
-  it('preserves all required legal disclosures, contact email, and request builder', () => {
+  it('preserves all required disclosures, contact email, and request builder without draft legal notices', () => {
     const { container } = renderPrivacy();
     const text = container.textContent ?? '';
 
     expect(text).toContain('thirdplacecoffeeke@gmail.com');
-    expect(text).toContain('no KDPA compliance is claimed');
     expect(text).toContain('No sale of personal data');
     expect(text).toContain('No advertising tracking is used');
-    expect(text).toContain('Final contact + legal review are required');
+    expect(text).not.toMatch(/Draft for legal review/i);
+    expect(text).not.toMatch(/not legal advice/i);
+    expect(text).not.toMatch(/qualified counsel/i);
+    expect(text).not.toMatch(/final legal review/i);
 
     const deleteOption = screen.getByRole('button', { name: /Delete my account data/i });
     fireEvent.click(deleteOption);

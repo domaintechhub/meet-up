@@ -839,7 +839,7 @@ export const AboutPage: React.FC = () => {
                 ThirdPlace Kenya focuses on real neighbors and real public meetups across Nairobi, Mombasa, Kisumu, and local Kenyan communities. Consent, safety, privacy, and honest empty states guide every feature, including reviews, invites, saved places, favorites, waitlists, notifications, and admin moderation where enabled.
               </p>
               <p className="font-body text-body-sm text-slate-600 leading-relaxed">
-                Public contact details are shared only in accepted connections, while messages and contacts remain restricted. Organization, team, accreditation, and content-rights details are not yet published; no accreditation or content rights are claimed, and final legal review is required.
+                Public contact details are shared only in accepted connections, while messages and private contacts remain restricted across all community flows.
               </p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 font-label text-label-md">
                 <Link to="/privacy" className="text-[#063B9E] hover:underline">

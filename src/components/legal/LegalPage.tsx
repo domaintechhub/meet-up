@@ -15,11 +15,6 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, kicker = 'Legal', c
         <Link to="/" className="font-label text-label-md text-light-primary hover:text-light-tertiary">← Back home</Link>
         <p className="mt-4 font-mono text-mono-sm text-light-tertiary">{kicker}</p>
         <h1 className="mt-2 font-headline text-headline-lg text-light-on-surface">{title}</h1>
-        <p className="mt-3 rounded-lg border border-light-outline-variant bg-light-surface-container-low px-4 py-3 font-body text-body-sm text-light-on-surface-variant">
-          <strong>Draft for legal review.</strong> This page is provided for transparency but is not legal advice.
-          It must be reviewed by qualified counsel before relying on it for launch, especially on data protection,
-          consumer, safety, and contractual obligations. Facts marked in brackets need confirmation.
-        </p>
       </div>
       <div className="flex flex-col gap-4 font-body text-body-md text-light-on-surface-variant leading-relaxed [&_h2]:mt-4 [&_h2]:font-title [&_h2]:text-title-lg [&_h2]:text-light-on-surface [&_h3]:mt-2 [&_h3]:font-title [&_h3]:text-title-md [&_h3]:text-light-on-surface [&_ul]:list-disc [&_ul]:pl-6 [&_li]:my-1 [&_a]:text-light-primary [&_a]:underline">
         {children}

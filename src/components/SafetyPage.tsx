@@ -462,9 +462,6 @@ export const SafetyPage: React.FC = () => {
             <p className="font-body text-body-sm text-[#141414]/85 leading-relaxed">
               We try to reduce abuse but cannot verify every person or guarantee safety. For imminent danger, contact local emergency services right away. If someone&apos;s life may be at risk, alert emergency help plainly.
             </p>
-            <p className="font-body text-body-sm text-[#141414]/75 leading-relaxed">
-              Draft for legal review. No KDPA, separate emergency contact, or age requirements are claimed; final legal review and confirmed emergency and safety contacts are required before launch.
-            </p>
           </div>
 
           <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3">

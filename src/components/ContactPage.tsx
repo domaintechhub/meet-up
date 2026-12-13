@@ -84,7 +84,7 @@ const SUPPORT_TOPICS: SupportTopic[] = [
     num: '06',
     title: 'EMERGENCY & IMMINENT DANGER',
     summary:
-      'For imminent physical danger, contact local emergency services right away. Support hours and separate abuse or data-protection contacts are not yet confirmed.',
+      'For imminent physical danger, contact local emergency services right away. Use thirdplacecoffeeke@gmail.com for support, safety, and privacy notices.',
     actionLabel: 'View Terms & disclosures',
     actionTo: '/terms',
   },
@@ -122,7 +122,7 @@ const PROCESS_STEPS: ProcessStep[] = [
     progress: 100,
     title: 'Review, privacy & transparent limits',
     description:
-      'Draft policies require final legal review before launch, and no KDPA compliance, separate abuse desk, or fixed support hours are claimed yet.',
+      'All support, moderation, and data-deletion requests go directly to thirdplacecoffeeke@gmail.com and require verified email confirmation before action.',
     checklist: [
       'Review current Terms, Privacy, and Safety disclosures',
       'Data deletion and access requests require verified email match',
@@ -578,7 +578,7 @@ export const ContactPage: React.FC = () => {
                 Privacy &amp; Data Rights
               </h2>
               <p className="font-body text-body-md text-[#3E3D38] leading-relaxed">
-                Read our Privacy Policy and Terms for data-protection rights, retention questions, and deletion requests. Draft content requires legal review before launch; no KDPA compliance is claimed.
+                Read our Privacy Policy and Terms for data-protection rights, retention details, and deletion requests.
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
                 <Link
@@ -604,9 +604,9 @@ export const ContactPage: React.FC = () => {
                 </p>
               </div>
               <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
-                <p className="font-label text-label-md text-[#1C1C1A]">Transparent disclosures</p>
+                <p className="font-label text-label-md text-[#1C1C1A]">Direct privacy &amp; safety contact</p>
                 <p className="mt-1 font-body text-body-sm text-[#5A5852]">
-                  Support hours and separate abuse or data-protection contacts are not yet confirmed.
+                  Send privacy, moderation, and abuse reports directly to thirdplacecoffeeke@gmail.com.
                 </p>
               </div>
             </div>
@@ -692,7 +692,7 @@ export const ContactPage: React.FC = () => {
             <div>
               <h3 className="font-title text-title-lg text-[#1C1C1A]">Privacy &amp; Legal</h3>
               <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
-                Review draft data-protection disclosures, retention rules, and terms requiring final legal review.
+                Review data-protection disclosures, retention rules, and service terms for ThirdPlace Kenya.
               </p>
             </div>
             <Link
@@ -747,7 +747,7 @@ export const ContactPage: React.FC = () => {
                   <span>thirdplacecoffeeke@gmail.com</span>
                 </a>
                 <p className="font-body text-body-sm text-white/65">
-                  Support hours and separate abuse or data-protection contacts are not yet confirmed.
+                  Primary inbox for community support, safety reports, and data inquiries.
                 </p>
               </div>
             </div>
@@ -901,7 +901,7 @@ export const ContactPage: React.FC = () => {
         <div className="space-y-1">
           <p className="font-title text-title-md text-[#1C1C1A]">ThirdPlace Kenya</p>
           <p className="font-body text-body-sm text-[#5A5852]">
-            Draft content requires legal review before launch; no KDPA compliance is claimed.
+            Neighborhood Directory &amp; Meetup Support · Kenya
           </p>
         </div>
 
