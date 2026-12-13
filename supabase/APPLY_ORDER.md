@@ -1,6 +1,6 @@
 # Supabase migration order
 
-**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`030`**. Numbering gaps `005`, `006` are intentional, not missing files.
+**Do not re-run `supabase/schema.sql` on current live.** On current live, apply only pending numbered migrations. `schema.sql` is canonical fresh setup, not an incremental migration. Never edit or renumber migrations `001` or `002`, which are already applied live; no numbered migration in repo may reuse an applied number. Highest numbered migration in repo: **`031`**. Numbering gaps `005`, `006` are intentional, not missing files.
 
 ## Inventory
 
@@ -34,6 +34,7 @@
 | 028 | `028_storage_buckets.sql` | `venue-images` + `public-assets` buckets and owner/admin storage policies. |
 | 029 | `029_realtime_public_tables.sql` | Adds `neighbors`, `open_tables` and `table_rsvps` to the Realtime publication the app already subscribes to. |
 | 030 | `030_retention_jobs.sql` | Enables `pg_cron` and schedules safe notification/cache/rate-limit cleanup jobs. |
+| 031 | `031_admin_query_indexes.sql` | Indexes for admin report/request/blocked lists (`status`, `created_at`, `person_id`). |
 
 External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; `admin_list_users`, `admin_dashboard_stats`, `admin_signups_last_30_days`; append-only audit + admin storage + seeds first admin instructions. Re-run **idempotent** `admin.sql` after `014`. Re-running after `017` would re-apply restrictive policies, not permissive ones; it does not re-create dropped `safety_reports_own_all`. **Migration `014` depends on pending `001`–`013`; `015` on `014`; `016` on `014`.**
 
@@ -44,7 +45,7 @@ External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; 
 1. Apply `supabase/schema.sql`. It includes `admins` + `is_admin` bootstrap. Requires Supabase `auth`, `storage`, extensions. Create `avatars` bucket if needed.
 2. Apply `supabase/admin.sql` if admin.
 3. Apply `014`, `015`, `016`, `017`, `018`, `019` in numeric order.
-4. Apply `026`–`030` in numeric order (PostGIS, storage, Realtime, cron).
+4. Apply `026`–`031` in numeric order (PostGIS, storage, Realtime, cron, admin indexes).
 5. Re-apply `supabase/admin.sql` if admin.
 6. Create first admin only in trusted SQL, not client:
    `INSERT INTO public.admins(user_id) SELECT id FROM auth.users WHERE email='<admin email>' ON CONFLICT DO NOTHING;`
@@ -69,7 +70,7 @@ External **`supabase/admin.sql`** creates admin tables + `is_admin`; admin RLS; 
 16. `017`
 17. `018`
 18. `019`
-19. `020`–`030` in numeric order.
+19. `020`–`031` in numeric order.
 20. Re-apply `supabase/admin.sql`.
 
 If `admin.sql` cannot run early, insert trusted `public.admins` + minimal `public.is_admin() RETURNS BOOLEAN ...` bootstrap before `010`, then full `admin.sql` after `018`. **No ad-hoc client grants outside `019`; RLS remains the access boundary.**
@@ -80,7 +81,7 @@ Reliable order shorthand:
 001,002,004,003,007,008,009,
 admin.sql,
 010,011,012,013,014,015,016,017,018,019,
-026,027,028,029,030,
+026,027,028,029,030,031,
 admin.sql
 ```
 
