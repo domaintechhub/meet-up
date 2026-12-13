@@ -124,7 +124,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                 }}
                 className="group relative w-[184px] lg:w-[220px] min-h-[200px] self-stretch rounded-xl overflow-hidden bg-[#172119] shrink-0 text-left cursor-pointer border border-black/10"
               >
-                {!dataSaver ? (
+                {!dataSaver && activePreviewItem.imageUrl.trim() ? (
                   <AnimatePresence mode="wait">
                     <motion.img
                       key={activePreviewItem.imageUrl}

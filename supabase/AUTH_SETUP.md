@@ -34,34 +34,6 @@ http://localhost:3000/**
 recovery hash/query. The existing `/login?mode=recovery` link also continues to
 work.
 
-## If you see `email rate limit exceeded`
-
-This comes from **Supabase Auth**, not from the app. The built-in email sender
-has a small hourly allowance, and the same address also has a short (about
-60 second) cooldown between messages. It is most often triggered by clicking
-resend several times, or by requesting a reset immediately after a signup
-confirmation email.
-
-What the app already does:
-
-- A 60-second per-action cooldown disables the reset/resend/sign-up button and
-  shows a countdown, so a second click cannot fire another request.
-- The raw error is replaced with guidance to check inbox/spam and wait.
-- Signup still requires confirmation (`mailer_autoconfirm=false`).
-
-What only the owner can change in the dashboard:
-
-1. **Authentication → Rate Limits** — raise the email limit *after* custom SMTP
-   is configured. Raising it on the built-in sender does not make delivery
-   reliable.
-2. **Authentication → SMTP Settings** — configure custom SMTP (for example
-   Resend, Postmark, SES, or Google Workspace). Then verify SPF, DKIM and DMARC.
-3. Send one confirmation, one reset, and one magic link to a controlled mailbox
-   and confirm they arrive. A `200` from the Auth API does not prove delivery.
-
-Do not repeatedly retry while the limit is active; each attempt can extend the
-wait and may count against the provider's quota.
-
 ## 3. Email templates
 
 Branded templates are in `supabase/templates/`:

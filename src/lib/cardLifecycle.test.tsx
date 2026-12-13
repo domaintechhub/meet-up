@@ -10,6 +10,7 @@ import { MyActivityPage } from '../components/MyActivityPage';
 import { PersonDetail } from '../components/PersonDetail';
 import { PostDetails } from '../components/PostDetails';
 import type { MeetupRequest, Neighbor } from '../types';
+import { STORAGE_KEYS } from './storageKeys';
 
 const mockSupabaseState = vi.hoisted(() => ({
   configured: false,
@@ -114,11 +115,16 @@ afterEach(() => {
 
 describe('I4 card edit, pause/resume, delete cleanup, and owner-only rules', () => {
   it('rejects editing or deleting a card that is not owned by the current user (local mode)', async () => {
+    window.localStorage.setItem(
+      STORAGE_KEYS.neighbors,
+      JSON.stringify([buildOwnNeighbor({ id: 'other-member-1', userId: 'other-user', isOwnPost: false })]),
+    );
+
     await expect(
-      dataService.updateNeighbor('wanjiku-kamau', { name: 'Hijacked Name' }),
+      dataService.updateNeighbor('other-member-1', { name: 'Hijacked Name' }),
     ).rejects.toThrow(/only edit your own neighbor card/i);
 
-    await expect(dataService.deleteNeighbor('wanjiku-kamau')).rejects.toThrow(
+    await expect(dataService.deleteNeighbor('other-member-1')).rejects.toThrow(
       /only remove your own neighbor card/i,
     );
   });

@@ -1,13 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { getRequiredSiteUrl } from '../lib/appMode';
-import {
-  cooldownRemainingMs,
-  cooldownSeconds,
-  formatAuthEmailError,
-  isEmailRateLimitError,
-  startAuthEmailCooldown,
-} from '../lib/authEmailCooldown';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { clearUserSessionStorage, STORAGE_KEYS } from '../lib/storageKeys';
@@ -234,13 +227,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!supabase || !user?.email) {
       return { ok: false, message: 'No email address is attached to your current session.' };
     }
-    const waitMs = cooldownRemainingMs('verification');
-    if (waitMs > 0) {
-      return {
-        ok: false,
-        message: `Please wait ${cooldownSeconds(waitMs)}s before resending the confirmation email.`,
-      };
-    }
     try {
       const { error } = await supabase.auth.resend({
         type: 'signup',
@@ -250,20 +236,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
       });
       if (error) {
-        if (isEmailRateLimitError(error.message)) {
-          startAuthEmailCooldown('verification');
-        }
-        return { ok: false, message: formatAuthEmailError(error.message) };
+        return { ok: false, message: error.message };
       }
-      startAuthEmailCooldown('verification');
       return {
         ok: true,
         message: `Verification email sent to ${user.email}. Check your inbox and spam folder.`,
       };
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not send verification email.';
-      if (isEmailRateLimitError(message)) startAuthEmailCooldown('verification');
-      return { ok: false, message: formatAuthEmailError(message) };
+      return {
+        ok: false,
+        message: err instanceof Error ? err.message : 'Could not send verification email.',
+      };
     }
   }, [user]);
 

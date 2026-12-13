@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Footer } from '../components/Footer';
 import { PersonDetail } from '../components/PersonDetail';
 import { AppPreferencesProvider } from '../contexts/AppPreferencesContext';
-import { SEED_NEIGHBORS } from '../data/neighbors';
+import type { Neighbor } from '../data/neighbors';
 import { STORAGE_KEYS } from './storageKeys';
 import { TRANSLATIONS, translate } from './i18n';
 
@@ -34,7 +34,31 @@ describe('I13 Copy & i18n parity', () => {
   });
 
   it('fixes the PersonDetail grammar typo and localizes the prompt', () => {
-    const person = SEED_NEIGHBORS[0];
+    const person: Neighbor = {
+      id: 'test-member-1',
+      name: 'Kilimani Neighbor',
+      avatarUrl: '',
+      neighborhood: 'Kilimani',
+      coords: { lat: -1.2896, lng: 36.7831 },
+      distanceLabel: 'Kilimani · 0.5 km',
+      memberSinceIso: '2026-01-01T09:00:00.000Z',
+      memberSince: 'Kilimani · Jan 2026',
+      statusLabel: 'Free today',
+      freeToday: true,
+      cardBio: 'Coffee and reading.',
+      fullBio: 'Coffee and reading.',
+      tags: ['Kenyan coffee'],
+      detailInterests: ['Kenyan coffee'],
+      topics: ['Coffee'],
+      nextTimeIso: '2026-12-13T10:00:00.000Z',
+      nextTime: 'Today · 10:00 AM',
+      defaultSpot: 'The Arbor Courtyard, Kilimani',
+      openTimes: [{ iso: '2026-12-13T10:00:00.000Z', slot: 'Today · 10:00 AM', duration: '45 min' }],
+      favoriteSpots: [{ name: 'The Arbor Courtyard', address: '904 James Gichuru Rd' }],
+      createdAtIso: '2026-01-01T09:00:00.000Z',
+      status: 'active',
+      isOwnPost: false,
+    };
     render(
       <MemoryRouter>
         <AppPreferencesProvider>

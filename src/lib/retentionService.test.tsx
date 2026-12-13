@@ -8,7 +8,7 @@ import { Header } from '../components/Header';
 import { PersonalizedFeedSection } from '../components/PersonalizedFeedSection';
 import { SettingsPage } from '../components/SettingsPage';
 import { AppPreferencesProvider } from '../contexts/AppPreferencesContext';
-import { getSeedNeighbors, SEED_OPEN_TABLES } from '../data/neighbors';
+import { SEED_OPEN_TABLES, type Neighbor } from '../data/neighbors';
 import { STORAGE_KEYS } from './storageKeys';
 import {
   buildPersonalizedFeed,
@@ -112,8 +112,34 @@ describe('I14: Retention basics (quiet hours, notifications, follows, 12h waitli
   });
 
   it('toggles neighborhood and host follows and prioritizes them in PersonalizedFeedSection & builder', async () => {
-    const seedNeighbors = getSeedNeighbors();
-    const targetNeighbor = seedNeighbors.find((n) => n.neighborhood === 'Westlands') ?? seedNeighbors[0];
+    const seedNeighbors: Neighbor[] = [
+      {
+        id: 'test-westlands-1',
+        name: 'Westlands Neighbor',
+        avatarUrl: '',
+        neighborhood: 'Westlands',
+        coords: { lat: -1.2648, lng: 36.8048 },
+        distanceLabel: 'Westlands · 1.0 km',
+        memberSinceIso: '2026-01-01T09:00:00.000Z',
+        memberSince: 'Westlands · Jan 2026',
+        statusLabel: 'Free today',
+        freeToday: true,
+        cardBio: 'Board games and Kenyan coffee.',
+        fullBio: 'Board games and Kenyan coffee.',
+        tags: ['Board games'],
+        detailInterests: ['Board games'],
+        topics: ['Board games'],
+        nextTimeIso: '2026-12-13T18:00:00.000Z',
+        nextTime: 'Today · 6:00 PM',
+        defaultSpot: 'Artcaffe Westgate, Westlands',
+        openTimes: [{ iso: '2026-12-13T18:00:00.000Z', slot: 'Today · 6:00 PM', duration: '2 hrs' }],
+        favoriteSpots: [{ name: 'Artcaffe Westgate', address: 'Mwanzi Rd' }],
+        createdAtIso: '2026-01-01T09:00:00.000Z',
+        status: 'active',
+        isOwnPost: false,
+      },
+    ];
+    const targetNeighbor = seedNeighbors[0];
     expect(targetNeighbor).toBeDefined();
 
     const firstToggle = await toggleFollow('neighborhood', targetNeighbor.neighborhood);

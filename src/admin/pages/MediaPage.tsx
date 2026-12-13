@@ -265,13 +265,19 @@ export const MediaPage: React.FC = () => {
                 }`}
               >
                 <div className="relative aspect-[4/3] bg-light-surface-container-low overflow-hidden">
-                  <img
-                    src={file.publicUrl}
-                    alt={file.name}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
+                  {file.publicUrl.trim() ? (
+                    <img
+                      src={file.publicUrl}
+                      alt={file.name}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-light-outline font-mono text-[11px]">
+                      No preview
+                    </div>
+                  )}
                   <label className="absolute top-2 left-2 w-8 h-8 rounded-md bg-white/90 border border-black/15 flex items-center justify-center cursor-pointer">
                     <input
                       type="checkbox"
@@ -352,12 +358,16 @@ export const MediaPage: React.FC = () => {
               {previewFile.path}
             </h2>
             <div className="rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low max-h-[55vh] flex items-center justify-center">
-              <img
-                src={previewFile.publicUrl}
-                alt={previewFile.name}
-                referrerPolicy="no-referrer"
-                className="max-h-[55vh] w-auto object-contain"
-              />
+              {previewFile.publicUrl.trim() ? (
+                <img
+                  src={previewFile.publicUrl}
+                  alt={previewFile.name}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[55vh] w-auto object-contain"
+                />
+              ) : (
+                <div className="p-8 text-light-outline font-mono text-body-sm">No preview available</div>
+              )}
             </div>
             <div className="space-y-2 font-body text-body-sm">
               <div className="font-mono text-[11px] break-all p-2 rounded bg-light-surface-container-low border border-light-outline-variant">

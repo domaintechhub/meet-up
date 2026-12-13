@@ -4,87 +4,12 @@ import { IMAGES } from '../../assets/images';
 export const REVEAL_VIEWPORT = { once: true, amount: 0.12 } as const;
 export const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
 
-export const DECK_CARDS = [
-  {
-    id: 'deck-1',
-    handle: '@wanjiku',
-    title: 'Nyeri AA & Sketching',
-    place: 'The Arbor, Kilimani',
-    imageUrl: IMAGES.placeArborKilimani,
-    neighborId: 'wanjiku-kamau',
-    accent: 'bg-[#FDE8D7] text-[#231917]',
-  },
-  {
-    id: 'deck-2',
-    handle: '@otieno',
-    title: 'Bao & Board Games',
-    place: 'Artcaffe Westgate',
-    imageUrl: IMAGES.kenyaBaoCoffeeTable,
-    neighborId: 'otieno-ochieng',
-    accent: 'bg-[#E5F2F0] text-[#004D49]',
-  },
-  {
-    id: 'deck-3',
-    handle: '@amina',
-    title: 'Kahawa & Co-working',
-    place: 'Cafesserie, Nyali',
-    imageUrl: IMAGES.kenyaAcousticCowork,
-    neighborId: 'amina-hassan',
-    accent: 'bg-[#FADCD5] text-[#611201]',
-  },
-  {
-    id: 'deck-4',
-    handle: '@zawadi',
-    title: 'Karura Waterfall Loop',
-    place: 'Karura Gate A',
-    imageUrl: IMAGES.kenyaKaruraWalk,
-    neighborId: 'zawadi-mutua',
-    accent: 'bg-[#F4E7DA] text-[#231917]',
-  },
-];
-
-export const SPOTLIGHT_BANNERS = [
-  {
-    id: 'spot-arbor',
-    kicker: 'This week in Kilimani',
-    title: 'The Arbor Courtyard',
-    handle: '@wanjiku',
-    caption: 'Shaded garden tables, single-origin Nyeri pour-over, and weekend sketchbook tables.',
-    imageUrl: IMAGES.kenyaChaiTable,
-    actionLabel: 'Browse Kilimani',
-    neighborhood: 'Kilimani',
-  },
-  {
-    id: 'spot-karura',
-    kicker: 'This week on Limuru Rd',
-    title: 'Karura & The River Cafe',
-    handle: '@zawadi',
-    caption: 'Easy 5 km forest trail past the waterfall, followed by warm cardamom mandazi on the deck.',
-    imageUrl: IMAGES.placeKaruraRiverCafe,
-    actionLabel: 'Browse Lavington',
-    neighborhood: 'Lavington',
-  },
-  {
-    id: 'spot-oldtown',
-    kicker: 'This week in Mombasa',
-    title: 'Old Town & Jahazi House',
-    handle: '@amina',
-    caption: 'Breezy Swahili courtyard for spiced kahawa tungu and sunset walks toward Fort Jesus.',
-    imageUrl: IMAGES.kenyaHeritageFort,
-    actionLabel: 'Browse Nyali',
-    neighborhood: 'Nyali, Mombasa',
-  },
-  {
-    id: 'spot-dunga',
-    kicker: 'This week in Kisumu',
-    title: 'Dunga Hill Camp',
-    handle: '@kiprop',
-    caption: 'Lake Victoria golden-hour views, grassy picnic lawns, and Friday acoustic tables.',
-    imageUrl: IMAGES.placeDungaKisumu,
-    actionLabel: 'Browse Milimani',
-    neighborhood: 'Milimani, Kisumu',
-  },
-];
+export const DECK_CARD_ACCENTS = [
+  'bg-[#FDE8D7] text-[#231917]',
+  'bg-[#E5F2F0] text-[#004D49]',
+  'bg-[#FADCD5] text-[#611201]',
+  'bg-[#F4E7DA] text-[#231917]',
+] as const;
 
 export const FAN_CARDS = [
   {

@@ -10,6 +10,7 @@ import App from './App';
 import { AppPreferencesProvider } from './contexts/AppPreferencesContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { resolveSiteOrigin } from '../vite.config';
+import { STORAGE_KEYS } from './lib/storageKeys';
 
 vi.mock('./components/OpenTablesMap', () => ({
   OpenTablesMap: () => <div data-testid="mock-open-tables-map" />,
@@ -92,8 +93,38 @@ describe('I2 deep links, vercel.json, and share URLs', () => {
   });
 
   it('renders /people/<id> directly while signed out and opens shared WhatsApp link target', async () => {
-    renderAppAt('/people/wanjiku-kamau');
-    expect((await screen.findAllByText(/Wanjiku Kamau/i)).length).toBeGreaterThan(0);
+    window.localStorage.setItem(
+      STORAGE_KEYS.neighbors,
+      JSON.stringify([
+        {
+          id: 'member-kilimani-1',
+          name: 'Kilimani Host',
+          avatarUrl: '',
+          neighborhood: 'Kilimani',
+          coords: { lat: -1.2896, lng: 36.7831 },
+          distanceLabel: 'Kilimani · 0.5 km',
+          memberSinceIso: '2026-01-01T09:00:00.000Z',
+          memberSince: 'Kilimani · Jan 2026',
+          statusLabel: 'Free today',
+          freeToday: true,
+          cardBio: 'Morning pour-over and quiet reading in Kilimani.',
+          fullBio: 'Morning pour-over and quiet reading in Kilimani.',
+          tags: ['Kenyan coffee'],
+          detailInterests: ['Kenyan coffee'],
+          topics: ['Coffee'],
+          nextTimeIso: '2026-12-13T10:00:00.000Z',
+          nextTime: 'Today · 10:00 AM',
+          defaultSpot: 'The Arbor Courtyard, Kilimani',
+          openTimes: [{ iso: '2026-12-13T10:00:00.000Z', slot: 'Today · 10:00 AM', duration: '1 hr' }],
+          favoriteSpots: [{ name: 'The Arbor Courtyard', address: '904 James Gichuru Rd' }],
+          createdAtIso: '2026-01-01T09:00:00.000Z',
+          status: 'active',
+          isOwnPost: false,
+        },
+      ]),
+    );
+    renderAppAt('/people/member-kilimani-1');
+    expect((await screen.findAllByText(/Kilimani Host/i)).length).toBeGreaterThan(0);
 
     const shareButton = screen.getByRole('button', { name: /^Share$/i });
     fireEvent.click(shareButton);

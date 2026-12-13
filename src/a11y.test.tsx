@@ -11,7 +11,34 @@ import { OpenTablesPage } from './components/OpenTablesPage';
 import { PostDetails } from './components/PostDetails';
 import { AppPreferencesProvider } from './contexts/AppPreferencesContext';
 import { AuthProvider } from './contexts/AuthContext';
-import { SEED_OPEN_TABLES, SEED_NEIGHBORS } from './data/neighbors';
+import { SEED_OPEN_TABLES, type Neighbor } from './data/neighbors';
+
+const TEST_NEIGHBORS: Neighbor[] = Array.from({ length: 13 }, (_, idx) => ({
+  id: `test-neighbor-${idx + 1}`,
+  name: `Neighbor ${idx + 1}`,
+  initials: `N${idx + 1}`,
+  avatarUrl: '',
+  neighborhood: idx % 2 === 0 ? 'Kilimani' : 'Westlands',
+  coords: { lat: -1.2896, lng: 36.7831 },
+  distanceLabel: 'Kilimani · 1.2 km',
+  memberSinceIso: '2026-01-01T09:00:00.000Z',
+  memberSince: 'Kilimani · Jan 2026',
+  statusLabel: 'Free today',
+  freeToday: true,
+  cardBio: 'Coffee and neighborhood walk.',
+  fullBio: 'Coffee and neighborhood walk.',
+  tags: ['Kenyan coffee'],
+  detailInterests: ['Kenyan coffee'],
+  topics: ['Coffee'],
+  nextTimeIso: '2026-12-13T10:00:00.000Z',
+  nextTime: 'Today · 10:00 AM',
+  defaultSpot: 'The Arbor Courtyard, Kilimani',
+  openTimes: [{ iso: '2026-12-13T10:00:00.000Z', slot: 'Today · 10:00 AM', duration: '45 min' }],
+  favoriteSpots: [{ name: 'The Arbor Courtyard', address: '904 James Gichuru Rd' }],
+  createdAtIso: '2026-01-01T09:00:00.000Z',
+  status: 'active',
+  isOwnPost: false,
+}));
 
 vi.mock('./components/OpenTablesMap', () => ({
   OpenTablesMap: () => <div data-testid="mock-open-tables-map" />,
@@ -74,7 +101,7 @@ describe('I12 accessibility, pagination, and deduplication checks', () => {
         <AppPreferencesProvider>
           <AuthProvider>
             <HomePage
-              neighbors={SEED_NEIGHBORS}
+              neighbors={TEST_NEIGHBORS}
               openTables={SEED_OPEN_TABLES}
               onNavigateBrowse={vi.fn()}
               onNavigateOpenTables={vi.fn()}
@@ -97,7 +124,7 @@ describe('I12 accessibility, pagination, and deduplication checks', () => {
         <AppPreferencesProvider>
           <AuthProvider>
             <BrowseMeetups
-              neighbors={SEED_NEIGHBORS}
+              neighbors={TEST_NEIGHBORS}
               openTables={SEED_OPEN_TABLES}
               userCoords={null}
               geoStatus="idle"
@@ -121,7 +148,7 @@ describe('I12 accessibility, pagination, and deduplication checks', () => {
     const grid = container.querySelector('#people-grid');
     expect(grid).not.toBeNull();
     expect(grid?.querySelectorAll('.person-card').length).toBeLessThanOrEqual(12);
-    if (SEED_NEIGHBORS.length > 12) {
+    if (TEST_NEIGHBORS.length > 12) {
       expect(screen.getByRole('navigation', { name: /neighbors pagination/i })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Page 2' }));
       expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');

@@ -13,7 +13,6 @@ import { checkIsAdmin } from './admin/api/auth';
 import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } from './lib/supabaseResilient';
 import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
-import { DemoModeBanner } from './components/DemoModeBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
@@ -24,11 +23,11 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { ToastContainer, ToastItem } from './components/Toast';
 import { Neighbor, OpenTable } from './data/neighbors';
 import { getActivityBySlug, getCityGuideBySlug } from './data/menuPages';
-import { usePreferences, useT } from './contexts/AppPreferencesContext';
+import { useT } from './contexts/AppPreferencesContext';
 import { useAuth } from './contexts/AuthContext';
 import { useGeolocation } from './hooks/useGeolocation';
 import { useUnreadMessagesCount } from './hooks/useMessages';
-import { configuredSiteUrl, isDemoMode, shouldShowMaintenanceScreen } from './lib/appMode';
+import { configuredSiteUrl, shouldShowMaintenanceScreen } from './lib/appMode';
 import * as dataService from './lib/dataService';
 import {
   clearPendingInviteCode,
@@ -233,7 +232,6 @@ function PostDetailsRoute({
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { resetPreferences } = usePreferences();
   const {
     session,
     user,
@@ -1482,25 +1480,6 @@ export default function App() {
     [handleRequireHostAuth, navigate],
   );
 
-  const handleResetDemoData = () => {
-    if (!isDemoMode) return;
-    const fresh = dataService.resetAllDemoData();
-    setNeighbors(fresh.neighbors);
-    setOpenTables(fresh.openTables);
-    setJoinedTableIds(fresh.joinedTableIds);
-    setWaitlistTableIds(fresh.waitlistTableIds);
-    setSentRequests(fresh.sentRequests);
-    setIncomingRequests(fresh.incomingRequests);
-    setFavoritePersonIds(fresh.favoritePersonIds);
-    setFavoriteTableIds(fresh.favoriteTableIds);
-    setSavedPlaces(fresh.savedPlaces);
-    setBlockedIds(fresh.blockedIds);
-    setReports(fresh.reports);
-    resetPreferences(false);
-    clearLocation();
-    addToast('Sample directory data restored.', 'info');
-  };
-
   const handleClearCart = useCallback(async () => {
     if (
       !requireAuth({
@@ -1736,7 +1715,6 @@ export default function App() {
         </div>
       ) : null}
 
-      {!isAdminRoute && isDemoMode && <DemoModeBanner />}
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen}
@@ -2033,10 +2011,7 @@ export default function App() {
       </Suspense>
 
       {!isAdminRoute && (
-        <Footer
-          hideOnMobile={isMobilePeopleScreen}
-          onResetDemoData={isDemoMode ? handleResetDemoData : undefined}
-        />
+        <Footer hideOnMobile={isMobilePeopleScreen} />
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

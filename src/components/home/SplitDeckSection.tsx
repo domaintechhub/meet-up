@@ -3,7 +3,7 @@ import { MotionValue, motion, useScroll, useSpring, useTransform } from 'motion/
 import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
-import { DECK_CARDS } from './showcaseData';
+import { DECK_CARD_ACCENTS } from './showcaseData';
 
 interface SplitDeckSectionProps {
   neighbors: Neighbor[];
@@ -46,7 +46,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
       place: (person.defaultSpot || person.neighborhood || '').trim() || 'Neighborhood',
       imageUrl: person.avatarUrl || '',
       neighborId: person.id,
-      accent: DECK_CARDS[idx % DECK_CARDS.length].accent,
+      accent: DECK_CARD_ACCENTS[idx % DECK_CARD_ACCENTS.length],
     };
   });
 
@@ -168,8 +168,18 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
   );
 };
 
+interface DeckCardItem {
+  id: string;
+  handle: string;
+  title: string;
+  place: string;
+  imageUrl: string;
+  neighborId: string;
+  accent: string;
+}
+
 interface ParallaxDeckCardProps {
-  card: (typeof DECK_CARDS)[number];
+  card: DeckCardItem;
   offset: number;
   totalCards: number;
   splitDeckSpread: MotionValue<number>;
