@@ -10,6 +10,12 @@ import {
   storePendingInviteCode,
 } from '../lib/invitesService';
 import { getRequiredSiteUrl } from '../lib/appMode';
+import {
+  cooldownMessage,
+  formatAuthEmailError,
+  isEmailRateLimitError,
+} from '../lib/authEmailCooldown';
+import { useAuthEmailCooldown } from '../hooks/useAuthEmailCooldown';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
@@ -41,6 +47,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
+  const signupCooldown = useAuthEmailCooldown('signup');
 
   useEffect(() => {
     if (!activeInviteCode) return;
@@ -57,6 +64,10 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    if (signupCooldown.remainingMs > 0) {
+      setErrorMessage(cooldownMessage('signup', signupCooldown.remainingMs));
+      return;
+    }
 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
@@ -102,7 +113,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(formatAuthEmailError(error.message));
+        if (isEmailRateLimitError(error.message)) signupCooldown.start();
         return;
       }
 
@@ -139,7 +151,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
         },
       });
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to create account right now.');
+      const message = err instanceof Error ? err.message : 'Unable to create account right now.';
+      setErrorMessage(formatAuthEmailError(message));
+      if (isEmailRateLimitError(message)) signupCooldown.start();
     } finally {
       setIsSubmitting(false);
     }
@@ -413,10 +427,14 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 <button
                   type="submit"
                   data-no-glass="true"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || signupCooldown.active}
                   className="w-full sm:w-auto sm:min-w-[210px] min-h-[46px] inline-flex items-center justify-center px-8 py-2.5 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container disabled:opacity-60 transition-colors duration-state-change font-label text-label-lg cursor-pointer"
                 >
-                  {isSubmitting ? 'Creating account...' : 'Create'}
+                  {isSubmitting
+                    ? 'Creating account...'
+                    : signupCooldown.active
+                      ? `Try again in ${signupCooldown.remainingSeconds}s`
+                      : 'Create'}
                 </button>
 
                 {errorMessage && (
