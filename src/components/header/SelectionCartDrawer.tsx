@@ -175,7 +175,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                       Nothing selected yet
                     </h3>
                     <p className="font-body text-body-md text-light-on-surface-variant">
-                      Tap the heart on places or neighbors you like, save a seat at an open table, or send a meetup invite — everything collects here.
+                      Tap the heart on places or neighbors you like, save a seat at an open table, or send a meetup invite. Everything collects here.
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-center gap-2.5 pt-1">

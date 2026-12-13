@@ -449,7 +449,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     >
                       <SafeImage
                         src={thumb.src}
-                        alt={`${place.placeName} — ${thumb.label}`}
+                        alt={`${place.placeName} · ${thumb.label}`}
                         width={440}
                         height={248}
                         eager

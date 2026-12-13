@@ -412,7 +412,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                           }`}
                         >
                           {req.status === 'accepted'
-                            ? 'Accepted — contact shared'
+                            ? 'Accepted · contact shared'
                             : req.status === 'declined'
                               ? 'Declined'
                               : req.status === 'cancelled'

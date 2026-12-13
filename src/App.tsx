@@ -1075,7 +1075,7 @@ export default function App() {
         if (table) {
           if (waitlisted) {
             addToast(
-              `This table just filled up — you're on the waitlist for ${table.placeName}.`,
+              `This table just filled up. You're on the waitlist for ${table.placeName}.`,
               'info',
             );
           } else {

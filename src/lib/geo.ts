@@ -122,7 +122,7 @@ export function setStoredPreferredArea(area: string | null): void {
       window.localStorage.removeItem(AREA_FALLBACK_STORAGE_KEY);
       return;
     }
-    // Persist only the selected city/neighborhood label — never coordinates.
+    // Persist only the selected city/neighborhood label, never coordinates.
     window.localStorage.setItem(AREA_FALLBACK_STORAGE_KEY, area);
   } catch {
     // Ignore storage access errors

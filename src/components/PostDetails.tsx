@@ -1820,7 +1820,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                 Share one specific activity, the vibe, and a spot you like so it is easy for a neighbor to start a conversation.
               </p>
               <blockquote className="rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-3 py-2 font-body text-body-sm text-light-on-surface italic">
-                &ldquo;Good example: Grabbing Saturday morning kahawa in Kilimani before a slow walk in Arboretum — love books, design, and discovering local food spots.&rdquo;
+                &ldquo;Good example: Grabbing Saturday morning kahawa in Kilimani before a slow walk in Arboretum. Love books, design, and discovering local food spots.&rdquo;
               </blockquote>
             </div>
 

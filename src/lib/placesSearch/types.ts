@@ -26,7 +26,7 @@ export interface PlacesSearchParams {
   radiusKm?: number;
   categories?: PlaceCategory[];
   limit?: number;
-  /** Tables currently shown in the UI — duplicates of these within 150 m are removed. */
+  /** Tables currently shown in the UI; duplicates of these within 150 m are removed. */
   localTables?: OpenTable[];
   /** Full directory of tables used to annotate "N tables here" on unshown matches. */
   allTables?: OpenTable[];

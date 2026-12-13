@@ -108,7 +108,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                   </span>
                 </div>
                 <span className="font-mono text-mono-sm text-light-primary tabular-nums">
-                  {firstOpenTable ? `${firstOpenTable.goingCount}` : '—'}
+                  {firstOpenTable ? `${firstOpenTable.goingCount}` : '-'}
                 </span>
               </motion.div>
 

@@ -541,7 +541,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
               </div>
               <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
                 {isFlexible
-                  ? 'Flexible, ask me — propose a time that works for you.'
+                  ? 'Flexible, ask me: propose a time that works for you.'
                   : `${formatRecurrenceLabel(person.availability?.recurrence)} · ${person.availability?.timezone || DEFAULT_TIMEZONE}. Pick a slot to pre-fill your note.`}
               </p>
               <div className="flex flex-col gap-gutter-sm" role="radiogroup" aria-label="Available meetup times">

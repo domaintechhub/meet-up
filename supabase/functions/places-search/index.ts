@@ -1,6 +1,6 @@
 // Supabase Edge Function: places-search
 // Deploy with: supabase functions deploy places-search
-// Required secrets (Supabase Dashboard / CLI — NEVER in VITE_* client env):
+// Required secrets (Supabase Dashboard / CLI; NEVER in VITE_* client env):
 //   SUPABASE_URL
 //   SUPABASE_ANON_KEY
 //   SUPABASE_SERVICE_ROLE_KEY

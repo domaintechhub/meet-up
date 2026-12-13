@@ -420,7 +420,7 @@ export function getAvailabilityExpiryState(
     return {
       status: 'expired',
       daysLeft: 0,
-      message: 'Your open times have passed — refresh your hours so neighbors can invite you.',
+      message: 'Your open times have passed. Refresh your hours so neighbors can invite you.',
     };
   }
   const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
@@ -429,7 +429,7 @@ export function getAvailabilityExpiryState(
     return {
       status: 'expiring_soon',
       daysLeft,
-      message: `Your availability wraps up in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} — add next week's slots or switch to Weekly.`,
+      message: `Your availability wraps up in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}. Add next week's slots or switch to Weekly.`,
     };
   }
   return { status: 'active' };

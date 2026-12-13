@@ -170,7 +170,7 @@ export const AuthGateModal: React.FC = () => {
               className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container font-label text-label-md cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
-              <span>I&apos;ve verified — check again</span>
+              <span>I&apos;ve verified, check again</span>
             </button>
           </div>
         </div>

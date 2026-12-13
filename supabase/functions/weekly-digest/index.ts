@@ -359,11 +359,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const htmlItems = [
         ...matchedNeighbors.map(
           (n) =>
-            `<li><strong>${escapeHtml(n.name)}</strong> (${escapeHtml(n.neighborhood)}) — ${escapeHtml(n.next_time)} at ${escapeHtml(n.default_spot)}</li>`,
+            `<li><strong>${escapeHtml(n.name)}</strong> (${escapeHtml(n.neighborhood)}) · ${escapeHtml(n.next_time)} at ${escapeHtml(n.default_spot)}</li>`,
         ),
         ...matchedTables.map(
           (t) =>
-            `<li><strong>${escapeHtml(t.place_name)}</strong> (${escapeHtml(t.area)}, ${escapeHtml(t.city)}) — ${escapeHtml(t.schedule)}</li>`,
+            `<li><strong>${escapeHtml(t.place_name)}</strong> (${escapeHtml(t.area)}, ${escapeHtml(t.city)}) · ${escapeHtml(t.schedule)}</li>`,
         ),
       ].join('');
 

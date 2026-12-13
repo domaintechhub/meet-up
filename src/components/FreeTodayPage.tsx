@@ -251,7 +251,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Flexible schedules — ask anytime ({flexibleNeighbors.length})
+              Flexible schedules · ask anytime ({flexibleNeighbors.length})
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               Neighbors who are open to spontaneous plans today or later this week.

@@ -98,7 +98,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
               <div className="w-full max-w-md rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center">
                 <p className="font-title text-title-lg text-light-on-surface">No real neighbors yet</p>
                 <p className="mt-2 font-body text-body-md text-light-on-surface-variant">
-                  Be the first neighbor — share when you're free for coffee, walks, or conversation.
+                  Be the first neighbor: share when you're free for coffee, walks, or conversation.
                 </p>
                 <button
                   type="button"

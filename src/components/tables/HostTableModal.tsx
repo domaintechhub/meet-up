@@ -124,7 +124,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       });
       setLookupResults(res.results);
       if (res.results.length === 0) {
-        setLookupError('No matching Kenyan spots found on the map — you can still enter details manually.');
+        setLookupError('No matching Kenyan spots found on the map. You can still enter details manually.');
       }
     } catch (err) {
       setLookupError(

@@ -59,7 +59,7 @@ export const PlaceResultCard: React.FC<PlaceResultCardProps> = ({
   )}`;
   const whatsAppUrl = buildWhatsAppShareUrl({
     title: place.name,
-    text: `${place.name} (${place.area}, ${place.city}) — found on ThirdPlace Kenya`,
+    text: `${place.name} (${place.area}, ${place.city}) · found on ThirdPlace Kenya`,
     url: mapsUrl,
   });
 
