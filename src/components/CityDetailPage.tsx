@@ -1,6 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BellPlus, BellRing, Clock, Compass, MapPin, Navigation } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BellPlus,
+  BellRing,
+  ChevronDown,
+  Clock,
+  Compass,
+  MapPin,
+  Navigation,
+} from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { useOptionalAuth } from '../contexts/AuthContext';
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
@@ -58,6 +68,11 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
   const { follows, toggleFollowTarget } = useRetentionData(auth?.user?.id);
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
+  const [isMobileAreasOpen, setIsMobileAreasOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMobileAreasOpen(false);
+  }, [slug]);
 
   const guide = useMemo(() => getCityGuideBySlug(slug), [slug]);
   const isFollowingArea = guide
@@ -127,18 +142,65 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-10 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-6 md:gap-10 focus:outline-none"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/cities"
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors rounded-full"
-        >
-          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-          <span>All cities &amp; neighborhoods</span>
-        </Link>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to="/cities"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-md sm:text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors rounded-full min-w-0"
+          >
+            <ArrowLeft className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+            <span className="truncate">All cities &amp; neighborhoods</span>
+          </Link>
 
-        <nav aria-label="Neighborhood chapters" className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-expanded={isMobileAreasOpen}
+            aria-controls="mobile-city-chapters"
+            onClick={() => setIsMobileAreasOpen((prev) => !prev)}
+            className="md:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Areas</span>
+            <span className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+              {CITY_GUIDES.length}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-light-on-surface-variant transition-transform duration-150 ${
+                isMobileAreasOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {isMobileAreasOpen && (
+          <nav
+            id="mobile-city-chapters"
+            aria-label="Neighborhood chapters (mobile)"
+            className="md:hidden grid grid-cols-2 gap-1.5 max-h-[260px] overflow-y-auto p-2.5 rounded-xl border border-light-outline-variant bg-light-surface-container-low"
+          >
+            {CITY_GUIDES.map((item) => {
+              const active = item.slug === guide.slug;
+              return (
+                <Link
+                  key={item.slug}
+                  to={`/cities/${item.slug}`}
+                  onClick={() => setIsMobileAreasOpen(false)}
+                  className={`min-h-[44px] flex items-center px-3 py-2 rounded-lg font-label text-label-sm transition-colors ${
+                    active
+                      ? 'bg-light-primary text-light-on-primary'
+                      : 'bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface border border-light-outline-variant'
+                  }`}
+                >
+                  <span className="truncate">{item.menuLabel}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
+
+        <nav aria-label="Neighborhood chapters" className="hidden md:flex md:flex-wrap md:items-center md:gap-1.5">
           {CITY_GUIDES.map((item) => {
             const active = item.slug === guide.slug;
             return (
