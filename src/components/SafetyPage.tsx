@@ -188,16 +188,16 @@ export const SafetyPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#EFECE6] text-[#141414] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F2EAE1] text-[#39251F] -mb-10 focus:outline-none"
     >
       {/* Top Floating Pill Navigation Bar matching the editorial template */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 md:pt-8 pb-5">
-        <div className="bg-white/95 rounded-full border border-[#141414]/15 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="bg-[#FAF7F2]/95 rounded-full border border-[#39251F]/15 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <Link
             to="/"
-            className="min-h-[40px] inline-flex items-center gap-2 px-2 text-[#141414] hover:text-[#C43810] transition-colors font-title text-title-sm font-semibold whitespace-nowrap shrink-0"
+            className="min-h-[40px] inline-flex items-center gap-2 px-2 text-[#39251F] hover:text-[#773D45] transition-colors font-title text-title-sm font-semibold whitespace-nowrap shrink-0"
           >
-            <ShieldAlert className="w-4 h-4 text-[#C43810]" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[#773D45]" aria-hidden="true" />
             <span>Community Safety</span>
           </Link>
 
@@ -214,7 +214,7 @@ export const SafetyPage: React.FC = () => {
                   data-no-glass="true"
                   onClick={() => selectBand(anchor.id, false)}
                   className={`min-h-[36px] text-label-md font-label transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isCurrent ? 'text-[#C43810]' : 'text-[#141414]/80 hover:text-[#141414]'
+                    isCurrent ? 'text-[#773D45]' : 'text-[#39251F]/80 hover:text-[#39251F]'
                   }`}
                 >
                   {anchor.label}
@@ -226,13 +226,13 @@ export const SafetyPage: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/contact"
-              className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#39251F] text-white hover:bg-[#4F352C] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
               Report issue
             </Link>
             <Link
               to="/tables"
-              className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#C43810] text-white hover:bg-[#A62E0B] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+              className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#773D45] text-white hover:bg-[#5E2E35] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
               Safe venues
             </Link>
@@ -242,11 +242,11 @@ export const SafetyPage: React.FC = () => {
         {/* Title & Directional Stepper Controls */}
         <div className="mt-7 md:mt-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-mono-sm text-[#141414]/70">
+            <p className="font-mono text-mono-sm text-[#5A3E33]">
               ThirdPlace Kenya · Safety Policy
             </p>
             <h1
-              className="mt-1 font-title font-semibold tracking-[-0.03em] text-[#141414] text-balance"
+              className="mt-1 font-title font-semibold tracking-[-0.03em] text-[#39251F] text-balance"
               style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)', lineHeight: 1.05 }}
             >
               Meet safely across Kenya
@@ -259,7 +259,7 @@ export const SafetyPage: React.FC = () => {
               data-no-glass="true"
               aria-label="Previous safety rule"
               onClick={() => stepBand(-1)}
-              className="w-11 h-11 rounded-full bg-[#DEDAD2] text-[#141414] hover:bg-[#CFCAC0] transition-colors inline-flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#E9DDC9] text-[#39251F] hover:bg-[#DCCCB3] transition-colors inline-flex items-center justify-center cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -268,7 +268,7 @@ export const SafetyPage: React.FC = () => {
               data-no-glass="true"
               aria-label="Next safety rule"
               onClick={() => stepBand(1)}
-              className="w-11 h-11 rounded-full bg-[#C43810] text-white hover:bg-[#A62E0B] transition-colors inline-flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#773D45] text-white hover:bg-[#5E2E35] transition-colors inline-flex items-center justify-center cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -277,7 +277,7 @@ export const SafetyPage: React.FC = () => {
       </section>
 
       {/* Interactive Horizontal Stacked Photo-Reveal Bands */}
-      <section aria-label="Safety guidelines" className="border-t border-[#141414]/25">
+      <section aria-label="Safety guidelines" className="border-t border-[#39251F]/25">
         {SAFETY_BANDS.map((band, idx) => {
           const isActive = idx === activeBandIdx;
           const isExpanded = expandedBandId === band.id;
@@ -286,15 +286,15 @@ export const SafetyPage: React.FC = () => {
             <div
               key={band.id}
               id={`safety-band-${band.id}`}
-              className="border-b border-[#141414]/25"
+              className="border-b border-[#39251F]/25"
             >
               <div
                 onMouseEnter={() => setActiveBandIdx(idx)}
                 className={`relative overflow-hidden transition-colors duration-200 ${
-                  isActive ? 'bg-[#141414] text-white' : 'bg-[#EFECE6] text-[#141414]'
+                  isActive ? 'bg-[#4E2329] text-white' : 'bg-[#F2EAE1] text-[#39251F]'
                 }`}
               >
-                {/* Revealed full-bleed dark-scrimmed photography when active */}
+                {/* Revealed full-bleed velvet-scrimmed photography when active */}
                 {isActive && !dataSaver && (
                   <img
                     src={band.image}
@@ -310,7 +310,7 @@ export const SafetyPage: React.FC = () => {
                 {isActive && (
                   <div
                     aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/75 pointer-events-none"
+                    className="absolute inset-0 bg-gradient-to-r from-[#2D1418]/85 via-[#4E2329]/65 to-[#39251F]/80 pointer-events-none"
                   />
                 )}
 
@@ -326,7 +326,7 @@ export const SafetyPage: React.FC = () => {
                     >
                       <h2
                         className={`font-title font-normal uppercase tracking-[-0.02em] transition-colors ${
-                          isActive ? 'text-white' : 'text-[#141414]'
+                          isActive ? 'text-white' : 'text-[#39251F]'
                         }`}
                         style={{ fontSize: 'clamp(1.75rem, 3.8vw, 3.15rem)', lineHeight: 1.05 }}
                       >
@@ -338,7 +338,7 @@ export const SafetyPage: React.FC = () => {
                   <div className="lg:col-span-5 flex flex-col items-start lg:items-end justify-between gap-4">
                     <p
                       className={`font-body text-body-md leading-snug max-w-md lg:text-left ${
-                        isActive ? 'text-white/90' : 'text-[#141414]/85'
+                        isActive ? 'text-white/90' : 'text-[#5A3E33]'
                       }`}
                     >
                       {band.shortDesc}
@@ -352,8 +352,8 @@ export const SafetyPage: React.FC = () => {
                         onClick={() => selectBand(band.id, true)}
                         className={`min-h-[40px] inline-flex items-center gap-2 font-title text-title-lg font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           isActive
-                            ? 'text-white hover:text-[#F8B49F]'
-                            : 'text-[#141414] hover:text-[#C43810]'
+                            ? 'text-white hover:text-[#E9DDC9]'
+                            : 'text-[#39251F] hover:text-[#773D45]'
                         }`}
                       >
                         <span>{isExpanded ? 'Hide protocol' : band.actionLabel}</span>
@@ -369,11 +369,11 @@ export const SafetyPage: React.FC = () => {
                   initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.16 }}
-                  className="bg-white border-t border-[#141414]/15"
+                  className="bg-[#FAF7F2] border-t border-[#39251F]/15"
                 >
                   <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div className="lg:col-span-8">
-                      <ul className="space-y-2.5 list-disc pl-5 font-body text-body-md text-[#141414]">
+                      <ul className="space-y-2.5 list-disc pl-5 font-body text-body-md text-[#39251F]">
                         {band.details.map((detail) => (
                           <li key={detail}>{detail}</li>
                         ))}
@@ -383,7 +383,7 @@ export const SafetyPage: React.FC = () => {
                       {band.routeTo && band.routeLabel && (
                         <Link
                           to={band.routeTo}
-                          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#111111] text-white hover:bg-[#2A2A2A] transition-colors font-label text-label-md whitespace-nowrap"
+                          className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#773D45] text-white hover:bg-[#5E2E35] transition-colors font-label text-label-md whitespace-nowrap"
                         >
                           <span>{band.routeLabel}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -398,7 +398,7 @@ export const SafetyPage: React.FC = () => {
         })}
       </section>
 
-      {/* Bottom 4-Column Numbered Editorial Strip with Black Pill Morph Hover */}
+      {/* Bottom 4-Column Numbered Editorial Strip with Burgundy Pill Morph Hover */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-14 md:py-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
           {SAFETY_PILLARS.map((pillar) => {
@@ -427,25 +427,25 @@ export const SafetyPage: React.FC = () => {
                   className="h-16 w-full text-left flex items-center cursor-pointer focus:outline-none"
                 >
                   {isHovered ? (
-                    <span className="w-full h-14 px-5 rounded-full bg-[#111111] text-white inline-flex items-center justify-center font-label text-label-lg whitespace-nowrap transition-all duration-150">
+                    <span className="w-full h-14 px-5 rounded-full bg-[#773D45] text-white inline-flex items-center justify-center font-label text-label-lg whitespace-nowrap transition-all duration-150">
                       {pillar.pillLabel}
                     </span>
                   ) : (
-                    <span className="inline-flex items-start gap-1 text-[#141414]">
+                    <span className="inline-flex items-start gap-1 text-[#39251F]">
                       <span
                         className="font-title font-normal tracking-[-0.03em]"
                         style={{ fontSize: 'clamp(2.25rem, 3.6vw, 3.25rem)', lineHeight: 1 }}
                       >
                         {pillar.title}
                       </span>
-                      <sup className="font-mono text-[13px] font-medium text-[#141414]/70 mt-1 tabular-nums">
+                      <sup className="font-mono text-[13px] font-medium text-[#773D45] mt-1 tabular-nums">
                         {pillar.index}
                       </sup>
                     </span>
                   )}
                 </button>
 
-                <p className="font-body text-body-sm text-[#141414]/85 leading-relaxed">
+                <p className="font-body text-body-sm text-[#5A3E33] leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
@@ -454,12 +454,12 @@ export const SafetyPage: React.FC = () => {
         </div>
 
         {/* Essential Legal & Emergency Disclosures (No Guarantees Notice) */}
-        <div className="mt-14 pt-8 border-t border-[#141414]/20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="mt-14 pt-8 border-t border-[#39251F]/20 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-8 space-y-3">
-            <h2 className="font-title text-title-md text-[#141414]">
+            <h2 className="font-title text-title-md text-[#39251F]">
               Emergency help &amp; policy disclosures
             </h2>
-            <p className="font-body text-body-sm text-[#141414]/85 leading-relaxed">
+            <p className="font-body text-body-sm text-[#5A3E33] leading-relaxed">
               We try to reduce abuse but cannot verify every person or guarantee safety. For imminent danger, contact local emergency services right away. If someone&apos;s life may be at risk, alert emergency help plainly.
             </p>
           </div>
@@ -467,22 +467,22 @@ export const SafetyPage: React.FC = () => {
           <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-3">
             <a
               href="mailto:thirdplacecoffeeke@gmail.com"
-              className="min-h-[40px] inline-flex items-center gap-2 font-label text-label-md text-[#141414] hover:text-[#C43810] underline underline-offset-4"
+              className="min-h-[40px] inline-flex items-center gap-2 font-label text-label-md text-[#39251F] hover:text-[#773D45] underline underline-offset-4"
             >
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>thirdplacecoffeeke@gmail.com</span>
             </a>
             <div className="flex flex-wrap items-center gap-4 font-label text-label-md">
-              <Link to="/terms" className="text-[#141414] hover:text-[#C43810] underline">
+              <Link to="/terms" className="text-[#39251F] hover:text-[#773D45] underline">
                 Terms
               </Link>
-              <Link to="/privacy" className="text-[#141414] hover:text-[#C43810] underline">
+              <Link to="/privacy" className="text-[#39251F] hover:text-[#773D45] underline">
                 Privacy
               </Link>
-              <Link to="/about" className="text-[#141414] hover:text-[#C43810] underline">
+              <Link to="/about" className="text-[#39251F] hover:text-[#773D45] underline">
                 About
               </Link>
-              <Link to="/contact" className="text-[#141414] hover:text-[#C43810] underline">
+              <Link to="/contact" className="text-[#39251F] hover:text-[#773D45] underline">
                 Contact
               </Link>
             </div>

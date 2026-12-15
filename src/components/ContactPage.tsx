@@ -220,19 +220,19 @@ export const ContactPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#F6F5F1] text-[#1C1C1A] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F3F1E8] text-[#2B2E1E] -mb-10 focus:outline-none"
     >
       {/* 1. Opening Typographic Hero + Marquee + Architectural Workbench Card */}
       <section id="contact-overview" className="max-w-[1200px] mx-auto px-5 md:px-10 pt-10 md:pt-14 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8">
             <h1
-              className="font-title font-medium tracking-[-0.035em] text-[#1C1C1A] text-balance"
+              className="font-title font-medium tracking-[-0.035em] text-[#2B2E1E] text-balance"
               style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)', lineHeight: 1.03 }}
             >
               Contact &amp; Support
               <span className="flex flex-wrap items-center gap-3 mt-1">
-                <SquiggleArrowSvg className="w-12 sm:w-16 h-8 sm:h-10 text-[#6F6D66] shrink-0" />
+                <SquiggleArrowSvg className="w-12 sm:w-16 h-8 sm:h-10 text-[#5E6342] shrink-0" />
                 <span>for ThirdPlace</span>
                 <AsteriskMedallionSvg className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
               </span>
@@ -240,14 +240,14 @@ export const ContactPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-4 flex flex-col justify-between gap-5 pt-2">
-            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+            <p className="font-body text-body-md text-[#4C503B] leading-relaxed">
               Need help, want to ask a question, report a safety issue, request data access or deletion, or correct your profile? Reach out directly.
             </p>
             <button
               type="button"
               data-no-glass="true"
               onClick={() => scrollToId('contact-topics')}
-              className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:text-[#5A5852] font-label text-label-md w-fit cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-2 text-[#3C4128] hover:text-[#5E6342] font-label text-label-md w-fit cursor-pointer"
             >
               <ArrowDown className="w-4 h-4" aria-hidden="true" />
               <span>Explore help topics</span>
@@ -256,17 +256,17 @@ export const ContactPage: React.FC = () => {
         </div>
 
         {/* Continuous Horizontal Ticker */}
-        <div className="mt-10 border-y border-[#1C1C1A]/15 py-2.5 overflow-hidden marquee-group">
+        <div className="mt-10 border-y border-[#3C4128]/15 py-2.5 overflow-hidden marquee-group">
           <div className="flex w-max animate-marquee-left">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-6 pr-6" aria-hidden={dup === 1}>
                 {MARQUEE_ITEMS.map((item) => (
                   <span
                     key={`${dup}-${item}`}
-                    className="inline-flex items-center gap-6 font-mono text-[11px] tracking-[0.14em] text-[#5A5852] whitespace-nowrap"
+                    className="inline-flex items-center gap-6 font-mono text-[11px] tracking-[0.14em] text-[#4C503B] whitespace-nowrap"
                   >
                     <span>{item}</span>
-                    <ArrowRight className="w-3 h-3 text-[#8E8C84]" aria-hidden="true" />
+                    <ArrowRight className="w-3 h-3 text-[#777B55]" aria-hidden="true" />
                   </span>
                 ))}
               </div>
@@ -277,24 +277,24 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 2. Editorial Intro + Floating Speech Prompt + Kinetic Statement */}
-      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#1C1C1A]/12">
+      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#3C4128]/14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-2">
-            <span className="font-mono text-mono-sm text-[#6F6D66]">( Support )</span>
+            <span className="font-mono text-mono-sm text-[#5E6342]">( Support )</span>
           </div>
 
           <div className="lg:col-span-4">
-            <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium tracking-tight leading-snug">
+            <h2 className="font-title text-headline-md text-[#2B2E1E] font-medium tracking-tight leading-snug">
               Clear answers &amp; direct community care
             </h2>
           </div>
 
           <div className="lg:col-span-6 flex flex-col gap-6">
-            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+            <p className="font-body text-body-md text-[#4C503B] leading-relaxed">
               Send your account email, name, relevant page, and what happened. For safety reports, use in-app block and report controls alongside direct email at{' '}
               <a
                 href="mailto:thirdplacecoffeeke@gmail.com"
-                className="text-[#1C1C1A] underline underline-offset-2 font-medium"
+                className="text-[#3C4128] underline underline-offset-2 font-medium"
               >
                 thirdplacecoffeeke@gmail.com
               </a>
@@ -302,14 +302,14 @@ export const ContactPage: React.FC = () => {
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="rounded-2xl bg-white border border-[#1C1C1A]/15 px-4 py-3 font-body text-body-sm text-[#1C1C1A] max-w-[260px]">
+              <div className="rounded-2xl bg-[#FAF7F2] border border-[#3C4128]/18 px-4 py-3 font-body text-body-sm text-[#2B2E1E] max-w-[260px]">
                 Do not send passwords, API keys, OTPs, payment details, or private messages.
               </div>
               <button
                 type="button"
                 data-no-glass="true"
                 onClick={() => scrollToId('contact-form-section')}
-                className="min-h-[48px] px-7 py-3 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[48px] px-7 py-3 rounded-full bg-[#3C4128] text-white hover:bg-[#5E6342] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Send a message
               </button>
@@ -321,27 +321,27 @@ export const ContactPage: React.FC = () => {
         <div
           onMouseEnter={() => setStatementHovered(true)}
           onMouseLeave={() => setStatementHovered(false)}
-          className="mt-16 md:mt-24 py-8 border-y border-[#1C1C1A]/12 overflow-hidden"
+          className="mt-16 md:mt-24 py-8 border-y border-[#3C4128]/14 overflow-hidden"
         >
           <div
             className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 font-title font-medium tracking-[-0.04em] select-none"
             style={{ fontSize: 'clamp(2.5rem, 6.2vw, 5.2rem)', lineHeight: 1 }}
           >
-            <span className="text-[#1C1C1A]">We</span>
+            <span className="text-[#2B2E1E]">We</span>
             <SquiggleArrowSvg
               className={`w-14 sm:w-20 h-9 sm:h-12 transition-transform duration-300 ${
-                statementHovered && !prefersReducedMotion ? 'translate-x-2 text-[#1C1C1A]' : 'text-[#8E8C84]'
+                statementHovered && !prefersReducedMotion ? 'translate-x-2 text-[#3C4128]' : 'text-[#777B55]'
               }`}
             />
             <span
               className={`transition-colors duration-300 ${
-                statementHovered ? 'text-[#1C1C1A]' : 'text-[#73716A]'
+                statementHovered ? 'text-[#2B2E1E]' : 'text-[#5E6342]'
               }`}
             >
               are
             </span>
             <SparkleMedallionSvg className="w-11 h-11 sm:w-14 sm:h-14" />
-            <span className="text-[#1C1C1A]">listening.</span>
+            <span className="text-[#2B2E1E]">listening.</span>
           </div>
         </div>
       </section>
@@ -349,37 +349,37 @@ export const ContactPage: React.FC = () => {
       {/* 3. Expandable Numbered Accordion Rows (01..06 with Badge Pop-In) */}
       <section id="contact-topics" className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
         <div className="mb-8 flex items-end justify-between gap-4">
-          <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+          <h2 className="font-title text-headline-md text-[#2B2E1E] font-medium">
             Support topics &amp; guidelines
           </h2>
-          <span className="font-mono text-mono-sm text-[#6F6D66]">06 topics</span>
+          <span className="font-mono text-mono-sm text-[#5E6342]">06 topics</span>
         </div>
 
-        <div className="border-t border-[#1C1C1A]/15">
+        <div className="border-t border-[#3C4128]/15">
           {SUPPORT_TOPICS.map((item) => {
             const isOpen = openTopicNum === item.num;
             return (
-              <div key={item.num} className="border-b border-[#1C1C1A]/15">
+              <div key={item.num} className="border-b border-[#3C4128]/15">
                 <button
                   type="button"
                   data-no-glass="true"
                   aria-expanded={isOpen}
                   onClick={() => setOpenTopicNum(isOpen ? '' : item.num)}
-                  className="w-full py-5 md:py-6 grid grid-cols-12 items-center gap-4 text-left cursor-pointer hover:bg-black/[0.02] transition-colors px-1"
+                  className="w-full py-5 md:py-6 grid grid-cols-12 items-center gap-4 text-left cursor-pointer hover:bg-[#3C4128]/[0.04] transition-colors px-1"
                 >
                   <span
                     className={`col-span-2 sm:col-span-2 font-mono text-mono-sm tabular-nums ${
-                      isOpen ? 'text-[#1C1C1A] font-semibold' : 'text-[#6F6D66]'
+                      isOpen ? 'text-[#3C4128] font-semibold' : 'text-[#5E6342]'
                     }`}
                   >
                     {isOpen ? `(${item.num})` : item.num}
                   </span>
 
-                  <span className="col-span-2 sm:col-span-3 font-mono text-body-md text-[#1C1C1A]">
+                  <span className="col-span-2 sm:col-span-3 font-mono text-body-md text-[#3C4128]">
                     {isOpen ? '( - )' : '( + )'}
                   </span>
 
-                  <span className="col-span-8 sm:col-span-7 font-title text-title-md sm:text-title-lg font-medium tracking-tight text-[#1C1C1A]">
+                  <span className="col-span-8 sm:col-span-7 font-title text-title-md sm:text-title-lg font-medium tracking-tight text-[#2B2E1E]">
                     {item.title}
                   </span>
                 </button>
@@ -395,7 +395,7 @@ export const ContactPage: React.FC = () => {
                       <DiamondClusterBadgeSvg className="w-16 h-16 sm:w-20 sm:h-20" />
                     </div>
                     <div className="col-span-12 sm:col-span-7 space-y-4">
-                      <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+                      <p className="font-body text-body-md text-[#4C503B] leading-relaxed">
                         {item.summary}
                       </p>
                       {item.actionTo.startsWith('#') ? (
@@ -403,7 +403,7 @@ export const ContactPage: React.FC = () => {
                           type="button"
                           data-no-glass="true"
                           onClick={() => scrollToId(item.actionTo.slice(1))}
-                          className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:underline font-label text-label-md cursor-pointer"
+                          className="min-h-[40px] inline-flex items-center gap-2 text-[#3C4128] hover:underline font-label text-label-md cursor-pointer"
                         >
                           <span>{item.actionLabel}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -411,7 +411,7 @@ export const ContactPage: React.FC = () => {
                       ) : (
                         <Link
                           to={item.actionTo}
-                          className="min-h-[40px] inline-flex items-center gap-2 text-[#1C1C1A] hover:underline font-label text-label-md"
+                          className="min-h-[40px] inline-flex items-center gap-2 text-[#3C4128] hover:underline font-label text-label-md"
                         >
                           <span>{item.actionLabel}</span>
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -427,18 +427,18 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 4. Interactive Step-by-Step Support Process with Progress Bar */}
-      <section id="contact-steps" className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#1C1C1A]/12">
+      <section id="contact-steps" className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#3C4128]/14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-10">
           <div className="lg:col-span-3">
-            <span className="font-mono text-mono-sm text-[#6F6D66]">( How It Works )</span>
+            <span className="font-mono text-mono-sm text-[#5E6342]">( How It Works )</span>
           </div>
           <div className="lg:col-span-4">
-            <h2 className="font-title text-headline-lg text-[#1C1C1A] font-medium tracking-tight leading-tight">
+            <h2 className="font-title text-headline-lg text-[#2B2E1E] font-medium tracking-tight leading-tight">
               Clear steps for every request
             </h2>
           </div>
           <div className="lg:col-span-5">
-            <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+            <p className="font-body text-body-md text-[#4C503B] leading-relaxed">
               Follow these three steps when asking for help, reporting unsafe behavior, or requesting data access or deletion.
             </p>
           </div>
@@ -447,7 +447,7 @@ export const ContactPage: React.FC = () => {
         {/* Step Controls + Live Progress Meter */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pb-6">
           <div className="lg:col-span-5 flex items-center gap-3">
-            <h3 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+            <h3 className="font-title text-headline-md text-[#2B2E1E] font-medium">
               {activeStep.title}
             </h3>
           </div>
@@ -465,8 +465,8 @@ export const ContactPage: React.FC = () => {
                       onClick={() => setStepIdx(idx)}
                       className={`min-h-[36px] px-3 py-1 rounded-full font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         selected
-                          ? 'bg-[#1C1C1A] text-white'
-                          : 'bg-[#E5E3DC] text-[#1C1C1A] hover:bg-[#D7D4CB]'
+                          ? 'bg-[#3C4128] text-white'
+                          : 'bg-[#DDE1CF] text-[#2B2E1E] hover:bg-[#C9D0B5]'
                       }`}
                     >
                       {step.step}
@@ -478,7 +478,7 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span
                   data-testid="contact-step-progress"
-                  className="font-mono text-mono-sm text-[#1C1C1A] tabular-nums"
+                  className="font-mono text-mono-sm text-[#2B2E1E] tabular-nums"
                 >
                   PROGRESS {activeStep.progress}%
                 </span>
@@ -487,7 +487,7 @@ export const ContactPage: React.FC = () => {
                   data-no-glass="true"
                   aria-label="Previous support step"
                   onClick={() => cycleStep(-1)}
-                  className="w-9 h-9 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full border border-[#3C4128]/25 inline-flex items-center justify-center text-[#2B2E1E] hover:bg-[#3C4128] hover:text-white transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -496,16 +496,16 @@ export const ContactPage: React.FC = () => {
                   data-no-glass="true"
                   aria-label="Next support step"
                   onClick={() => cycleStep(1)}
-                  className="w-9 h-9 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+                  className="w-9 h-9 rounded-full border border-[#3C4128]/25 inline-flex items-center justify-center text-[#2B2E1E] hover:bg-[#3C4128] hover:text-white transition-colors cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className="w-full h-2 rounded-full bg-[#DFDDD5] overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-[#DDE1CF] overflow-hidden">
               <div
-                className="h-full bg-[#1C1C1A] transition-all duration-300"
+                className="h-full bg-[#5E6342] transition-all duration-300"
                 style={{ width: `${activeStep.progress}%` }}
               />
             </div>
@@ -513,13 +513,13 @@ export const ContactPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#1C1C1A]/10 p-6 sm:p-8 flex flex-col justify-between gap-6">
-            <p className="font-body text-body-md text-[#1C1C1A] leading-relaxed">
+          <div className="lg:col-span-5 bg-[#FAF7F2] rounded-2xl border border-[#3C4128]/14 p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <p className="font-body text-body-md text-[#2B2E1E] leading-relaxed">
               {activeStep.description}
             </p>
             <div>
-              <p className="font-label text-label-md text-[#1C1C1A] mb-3">Checklist:</p>
-              <ul className="space-y-2 font-body text-body-sm text-[#5A5852] list-disc pl-5">
+              <p className="font-label text-label-md text-[#3C4128] mb-3">Checklist:</p>
+              <ul className="space-y-2 font-body text-body-sm text-[#4C503B] list-disc pl-5">
                 {activeStep.checklist.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
@@ -527,7 +527,7 @@ export const ContactPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl overflow-hidden bg-[#1E1E1D]">
+          <div className="lg:col-span-7 rounded-2xl overflow-hidden bg-[#313624]">
             <ProcessStepSceneSvg stepIndex={stepIdx} />
           </div>
         </div>
@@ -535,34 +535,34 @@ export const ContactPage: React.FC = () => {
 
       {/* 5. Alternating Tinted Channel & Policy Showcase Bands */}
       <section className="space-y-6 pb-14">
-        <div className="bg-[#EFECE6] border-y border-[#1C1C1A]/10">
+        <div className="bg-[#E9DDC9] border-y border-[#39251F]/12">
           <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3">
-              <span className="font-mono text-mono-sm text-[#6F6D66]">Safety + emergencies</span>
-              <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+              <span className="font-mono text-mono-sm text-[#5E6342]">Safety + emergencies</span>
+              <h2 className="font-title text-headline-md text-[#39251F] font-medium">
                 Safety &amp; Moderation Tools
               </h2>
-              <p className="font-body text-body-md text-[#5A5852] leading-relaxed">
+              <p className="font-body text-body-md text-[#5A3E33] leading-relaxed">
                 For imminent danger, contact local emergency services. Abuse, harassment, scams, fake profiles, and privacy concerns can be reported in-app or by email.
               </p>
               <Link
                 to="/safety"
-                className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md w-fit"
+                className="mt-2 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3C4128] text-white hover:bg-[#5E6342] transition-colors font-label text-label-md w-fit"
               >
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 <span>Open Safety Policy</span>
               </Link>
             </div>
-            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#1C1C1A]/10 bg-white p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
-                <p className="font-label text-label-md text-[#1C1C1A]">In-app blocking</p>
-                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#39251F]/12 bg-[#FAF7F2] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[#F3F1E8] border border-[#3C4128]/14">
+                <p className="font-label text-label-md text-[#2B2E1E]">In-app blocking</p>
+                <p className="mt-1 font-body text-body-sm text-[#4C503B]">
                   Block profiles directly from neighbor detail screens where available.
                 </p>
               </div>
-              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
-                <p className="font-label text-label-md text-[#1C1C1A]">Verified channels only</p>
-                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+              <div className="p-4 rounded-xl bg-[#F3F1E8] border border-[#3C4128]/14">
+                <p className="font-label text-label-md text-[#2B2E1E]">Verified channels only</p>
+                <p className="mt-1 font-body text-body-sm text-[#4C503B]">
                   Never share passwords, OTPs, API keys, or private payment info.
                 </p>
               </div>
@@ -570,42 +570,42 @@ export const ContactPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-[#E5E4DA] border-y border-[#1C1C1A]/10">
+        <div className="bg-[#DDE1CF] border-y border-[#3C4128]/14">
           <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3">
-              <span className="font-mono text-mono-sm text-[#5A5852]">Legal + privacy</span>
-              <h2 className="font-title text-headline-md text-[#1C1C1A] font-medium">
+              <span className="font-mono text-mono-sm text-[#3C4128]">Legal + privacy</span>
+              <h2 className="font-title text-headline-md text-[#2B2E1E] font-medium">
                 Privacy &amp; Data Rights
               </h2>
-              <p className="font-body text-body-md text-[#3E3D38] leading-relaxed">
+              <p className="font-body text-body-md text-[#3C4128] leading-relaxed">
                 Read our Privacy Policy and Terms for data-protection rights, retention details, and deletion requests.
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
                 <Link
                   to="/privacy"
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] transition-colors font-label text-label-md"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3C4128] text-white hover:bg-[#5E6342] transition-colors font-label text-label-md"
                 >
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   <span>Privacy Policy</span>
                 </Link>
                 <Link
                   to="/terms"
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#1C1C1A]/30 text-[#1C1C1A] hover:bg-white/60 transition-colors font-label text-label-md"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#3C4128]/35 text-[#2B2E1E] hover:bg-[#FAF7F2]/75 transition-colors font-label text-label-md"
                 >
                   <span>Terms</span>
                 </Link>
               </div>
             </div>
-            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#1C1C1A]/10 bg-white p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
-                <p className="font-label text-label-md text-[#1C1C1A]">Data deletion requests</p>
-                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#3C4128]/14 bg-[#FAF7F2] p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-[#F3F1E8] border border-[#3C4128]/14">
+                <p className="font-label text-label-md text-[#2B2E1E]">Data deletion requests</p>
+                <p className="mt-1 font-body text-body-sm text-[#4C503B]">
                   Include your verified account email when requesting account or profile removal.
                 </p>
               </div>
-              <div className="p-4 rounded-xl bg-[#F6F5F1] border border-[#1C1C1A]/10">
-                <p className="font-label text-label-md text-[#1C1C1A]">Direct privacy &amp; safety contact</p>
-                <p className="mt-1 font-body text-body-sm text-[#5A5852]">
+              <div className="p-4 rounded-xl bg-[#F3F1E8] border border-[#3C4128]/14">
+                <p className="font-label text-label-md text-[#2B2E1E]">Direct privacy &amp; safety contact</p>
+                <p className="mt-1 font-body text-body-sm text-[#4C503B]">
                   Send privacy, moderation, and abuse reports directly to thirdplacecoffeeke@gmail.com.
                 </p>
               </div>
@@ -618,13 +618,13 @@ export const ContactPage: React.FC = () => {
       <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-10">
           <div className="lg:col-span-3">
-            <span className="font-mono text-mono-sm text-[#6F6D66]">( Channels )</span>
+            <span className="font-mono text-mono-sm text-[#5E6342]">( Channels )</span>
           </div>
           <div className="lg:col-span-4">
-            <h2 className="font-title text-headline-lg text-[#1C1C1A] font-medium">Support Channels</h2>
+            <h2 className="font-title text-headline-lg text-[#2B2E1E] font-medium">Support Channels</h2>
           </div>
           <div className="lg:col-span-5">
-            <p className="font-body text-body-md text-[#5A5852]">
+            <p className="font-body text-body-md text-[#4C503B]">
               Every support path keeps your account credentials private and routes directly to real community care.
             </p>
           </div>
@@ -632,7 +632,7 @@ export const ContactPage: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="flex flex-col gap-4">
-            <div className="aspect-square rounded-2xl bg-[#D7D4DC] overflow-hidden">
+            <div className="aspect-square rounded-2xl bg-[#E9DDC9] overflow-hidden border border-[#39251F]/10">
               <SafeImage
                 src={IMAGES.kenyaBaoCoffeeTable}
                 alt="Kenyan coffee table setting representing community email support"
@@ -642,21 +642,21 @@ export const ContactPage: React.FC = () => {
               />
             </div>
             <div>
-              <h3 className="font-title text-title-lg text-[#1C1C1A]">Direct Email</h3>
-              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+              <h3 className="font-title text-title-lg text-[#2B2E1E]">Direct Email</h3>
+              <p className="mt-1 font-body text-body-sm text-[#4C503B] leading-relaxed">
                 Send account updates, profile corrections, or general help questions to thirdplacecoffeeke@gmail.com.
               </p>
             </div>
             <a
               href="mailto:thirdplacecoffeeke@gmail.com"
-              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#E5E3DC] text-[#1C1C1A] hover:bg-[#D7D4CB] font-label text-label-md inline-flex items-center justify-center w-fit"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#5E6342] text-white hover:bg-[#3C4128] font-label text-label-md inline-flex items-center justify-center w-fit"
             >
               Email Support
             </a>
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className="aspect-square rounded-2xl bg-[#D6DDD1] overflow-hidden">
+            <div className="aspect-square rounded-2xl bg-[#D5DBC4] overflow-hidden border border-[#3C4128]/15">
               <SafeImage
                 src={IMAGES.kenyaKaruraWalk}
                 alt="Public forest trail representing community safety and blocking"
@@ -666,21 +666,21 @@ export const ContactPage: React.FC = () => {
               />
             </div>
             <div>
-              <h3 className="font-title text-title-lg text-[#1C1C1A]">Safety Reporting</h3>
-              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+              <h3 className="font-title text-title-lg text-[#2B2E1E]">Safety Reporting</h3>
+              <p className="mt-1 font-body text-body-sm text-[#4C503B] leading-relaxed">
                 Block or report harassment, scams, fake profiles, or privacy issues in-app, or reach emergency services for danger.
               </p>
             </div>
             <Link
               to="/safety"
-              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] font-label text-label-md inline-flex items-center justify-center w-fit"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#3C4128] text-white hover:bg-[#5E6342] font-label text-label-md inline-flex items-center justify-center w-fit"
             >
               Safety Policy
             </Link>
           </div>
 
           <div className="flex flex-col gap-4">
-            <div className="aspect-square rounded-2xl bg-[#DDD5C9] overflow-hidden">
+            <div className="aspect-square rounded-2xl bg-[#E3D1CE] overflow-hidden border border-[#773D45]/15">
               <SafeImage
                 src={IMAGES.kenyaMuseumCourtyard}
                 alt="Public museum courtyard representing transparent community governance"
@@ -690,14 +690,14 @@ export const ContactPage: React.FC = () => {
               />
             </div>
             <div>
-              <h3 className="font-title text-title-lg text-[#1C1C1A]">Privacy &amp; Legal</h3>
-              <p className="mt-1 font-body text-body-sm text-[#5A5852] leading-relaxed">
+              <h3 className="font-title text-title-lg text-[#2B2E1E]">Privacy &amp; Legal</h3>
+              <p className="mt-1 font-body text-body-sm text-[#4C503B] leading-relaxed">
                 Review data-protection disclosures, retention rules, and service terms for ThirdPlace Kenya.
               </p>
             </div>
             <Link
               to="/privacy"
-              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#1C1C1A] text-white hover:bg-[#333330] font-label text-label-md inline-flex items-center justify-center w-fit"
+              className="mt-auto min-h-[40px] px-4 py-2 rounded-full bg-[#773D45] text-white hover:bg-[#5E2E35] font-label text-label-md inline-flex items-center justify-center w-fit"
             >
               Privacy Policy
             </Link>
@@ -705,9 +705,9 @@ export const ContactPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 7. Dark Rounded CTA & Interactive Support Form Band */}
+      {/* 7. Dark Botanical Olive Rounded CTA & Interactive Support Form Band */}
       <section id="contact-form-section" className="px-3 sm:px-6 pt-4 pb-10">
-        <div className="max-w-[1240px] mx-auto rounded-3xl bg-[#1E1E1D] text-white p-7 sm:p-12 md:p-16">
+        <div className="max-w-[1240px] mx-auto rounded-3xl bg-[#313624] text-white p-7 sm:p-12 md:p-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7">
               <h2
@@ -731,22 +731,22 @@ export const ContactPage: React.FC = () => {
 
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 flex flex-col justify-between gap-8">
-              <p className="font-body text-body-md text-white/80 leading-relaxed max-w-sm">
+              <p className="font-body text-body-md text-[#E9DDC9]/90 leading-relaxed max-w-sm">
                 Include your account email, name, relevant page, and what happened. Do not send passwords, API keys, OTPs, payment details, or private messages.
               </p>
 
               <div className="space-y-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/60">
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C8CCB0]">
                   Contact us
                 </p>
                 <a
                   href="mailto:thirdplacecoffeeke@gmail.com"
-                  className="inline-flex items-center gap-2 font-title text-title-md text-white hover:underline"
+                  className="inline-flex items-center gap-2 font-title text-title-md text-[#E9DDC9] hover:text-white hover:underline"
                 >
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>thirdplacecoffeeke@gmail.com</span>
                 </a>
-                <p className="font-body text-body-sm text-white/65">
+                <p className="font-body text-body-sm text-[#C8CCB0]">
                   Primary inbox for community support, safety reports, and data inquiries.
                 </p>
               </div>
@@ -754,17 +754,17 @@ export const ContactPage: React.FC = () => {
 
             <div className="lg:col-span-7">
               {preparedMailto ? (
-                <div className="rounded-2xl border border-white/15 bg-white/5 p-6 space-y-4">
+                <div className="rounded-2xl border border-[#E9DDC9]/20 bg-[#3E442E]/70 p-6 space-y-4">
                   <p className="font-title text-title-lg text-white">
                     Your support email is ready
                   </p>
-                  <p className="font-body text-body-sm text-white/80">
+                  <p className="font-body text-body-sm text-[#E9DDC9]/90">
                     Open your email app to send directly to thirdplacecoffeeke@gmail.com, or copy the message below.
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <a
                       href={preparedMailto.href}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-white text-[#1C1C1A] hover:bg-[#E5E3DC] font-label text-label-md whitespace-nowrap"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#E9DDC9] text-[#2B2E1E] hover:bg-white font-label text-label-md whitespace-nowrap"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Open email app</span>
@@ -773,7 +773,7 @@ export const ContactPage: React.FC = () => {
                       type="button"
                       data-no-glass="true"
                       onClick={() => void handleCopy()}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/30 text-white hover:bg-white/10 font-label text-label-md whitespace-nowrap cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E9DDC9]/35 text-[#E9DDC9] hover:bg-[#E9DDC9]/10 font-label text-label-md whitespace-nowrap cursor-pointer"
                     >
                       {copied ? (
                         <>
@@ -791,7 +791,7 @@ export const ContactPage: React.FC = () => {
                       type="button"
                       data-no-glass="true"
                       onClick={() => setPreparedMailto(null)}
-                      className="min-h-[44px] px-3 py-2 text-white/75 hover:text-white font-label text-label-md cursor-pointer"
+                      className="min-h-[44px] px-3 py-2 text-[#C8CCB0] hover:text-white font-label text-label-md cursor-pointer"
                     >
                       Edit note
                     </button>
@@ -802,7 +802,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       First &amp; Last Name *
                     </label>
@@ -813,14 +813,14 @@ export const ContactPage: React.FC = () => {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none"
+                      className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Account Email *
                     </label>
@@ -831,14 +831,14 @@ export const ContactPage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none"
+                      className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="contact-topic"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Topic
                     </label>
@@ -846,7 +846,7 @@ export const ContactPage: React.FC = () => {
                       id="contact-topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="w-full min-h-[44px] border-b border-white/25 focus:border-white bg-[#1E1E1D] py-2 font-body text-body-md text-white focus:outline-none"
+                      className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-[#313624] py-2 font-body text-body-md text-white focus:outline-none"
                     >
                       <option value="Profile or account help">Profile or account help</option>
                       <option value="Safety or harassment report">Safety or harassment report</option>
@@ -858,7 +858,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-details"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 mb-1"
+                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Relevant page &amp; what happened *
                     </label>
@@ -869,12 +869,12 @@ export const ContactPage: React.FC = () => {
                       value={details}
                       onChange={(e) => setDetails(e.target.value)}
                       placeholder="Share the page and how we can help..."
-                      className="w-full border-b border-white/25 focus:border-white bg-transparent py-2 font-body text-body-md text-white placeholder:text-white/40 focus:outline-none resize-y"
+                      className="w-full border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none resize-y"
                     />
                   </div>
 
                   {formError && (
-                    <p role="alert" className="font-body text-body-sm text-[#FCA5A5]">
+                    <p role="alert" className="font-body text-body-sm text-[#F4B8BE]">
                       {formError}
                     </p>
                   )}
@@ -883,7 +883,7 @@ export const ContactPage: React.FC = () => {
                     <button
                       type="submit"
                       data-no-glass="true"
-                      className="min-h-[46px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-full bg-white text-[#1C1C1A] hover:bg-[#E5E3DC] transition-colors font-label text-label-md whitespace-nowrap cursor-pointer"
+                      className="min-h-[46px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-full bg-[#E9DDC9] text-[#2B2E1E] hover:bg-white transition-colors font-label text-label-md whitespace-nowrap cursor-pointer"
                     >
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       <span>Send message</span>
@@ -896,26 +896,26 @@ export const ContactPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Clean Light Bottom Policy Bar matching the video */}
-      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 pb-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-t border-[#1C1C1A]/12">
+      {/* Clean Light Bottom Policy Bar */}
+      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 pb-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-t border-[#3C4128]/14">
         <div className="space-y-1">
-          <p className="font-title text-title-md text-[#1C1C1A]">ThirdPlace Kenya</p>
-          <p className="font-body text-body-sm text-[#5A5852]">
+          <p className="font-title text-title-md text-[#2B2E1E]">ThirdPlace Kenya</p>
+          <p className="font-body text-body-sm text-[#4C503B]">
             Neighborhood Directory &amp; Meetup Support · Kenya
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-5 font-label text-label-md">
-          <Link to="/privacy" className="text-[#1C1C1A] hover:underline">
+          <Link to="/privacy" className="text-[#3C4128] hover:underline">
             Privacy Policy
           </Link>
-          <Link to="/terms" className="text-[#1C1C1A] hover:underline">
+          <Link to="/terms" className="text-[#3C4128] hover:underline">
             Terms
           </Link>
-          <Link to="/safety" className="text-[#1C1C1A] hover:underline">
+          <Link to="/safety" className="text-[#3C4128] hover:underline">
             Safety
           </Link>
-          <Link to="/about" className="text-[#1C1C1A] hover:underline">
+          <Link to="/about" className="text-[#3C4128] hover:underline">
             About
           </Link>
           <button
@@ -923,7 +923,7 @@ export const ContactPage: React.FC = () => {
             data-no-glass="true"
             aria-label="Scroll back to top"
             onClick={() => scrollToId('contact-overview')}
-            className="w-10 h-10 rounded-full border border-[#1C1C1A]/25 inline-flex items-center justify-center text-[#1C1C1A] hover:bg-[#1C1C1A] hover:text-white transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full border border-[#3C4128]/25 inline-flex items-center justify-center text-[#2B2E1E] hover:bg-[#3C4128] hover:text-white transition-colors cursor-pointer"
           >
             <ArrowUp className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -934,7 +934,7 @@ export const ContactPage: React.FC = () => {
       <div className="hidden md:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
         <nav
           aria-label="Contact page sections"
-          className="pointer-events-auto bg-[#F6F5F1]/95 backdrop-blur-md border border-[#1C1C1A]/15 rounded-full p-1 shadow-lg flex items-center gap-1"
+          className="pointer-events-auto bg-[#313624]/95 backdrop-blur-md border border-[#E9DDC9]/20 rounded-full p-1 shadow-lg flex items-center gap-1"
         >
           {DOCK_SECTIONS.map((sec) => {
             const active = activeDockId === sec.id;
@@ -946,8 +946,8 @@ export const ContactPage: React.FC = () => {
                 onClick={() => scrollToId(sec.id)}
                 className={`min-h-[36px] px-4 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#1C1C1A] text-white'
-                    : 'text-[#5A5852] hover:text-[#1C1C1A]'
+                    ? 'bg-[#E9DDC9] text-[#2B2E1E]'
+                    : 'text-[#E9DDC9]/80 hover:text-white'
                 }`}
               >
                 {sec.label}

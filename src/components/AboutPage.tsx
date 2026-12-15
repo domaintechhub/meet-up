@@ -327,25 +327,25 @@ export const AboutPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-white text-[#0F172A] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#FAF7F2] text-[#39251F] -mb-10 focus:outline-none"
     >
-      {/* 1. Opening Typographic Hero + Sculptural Blue Canvas */}
-      <section className="bg-white pt-10 md:pt-16">
+      {/* 1. Opening Typographic Hero + Sculptural Walnut Canvas */}
+      <section className="bg-[#FAF7F2] pt-10 md:pt-16">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10 pb-8 md:pb-12">
-          <p className="font-mono text-mono-sm text-[#063B9E] tracking-wide mb-3">
+          <p className="font-mono text-mono-sm text-[#81543C] tracking-wide mb-3">
             About ThirdPlace Kenya
           </p>
           <h1
-            className="font-title font-normal tracking-[-0.025em] text-[#0F172A] max-w-4xl text-balance"
+            className="font-title font-normal tracking-[-0.025em] text-[#39251F] max-w-4xl text-balance"
             style={{ fontSize: 'clamp(2.15rem, 4.3vw, 3.65rem)', lineHeight: 1.12 }}
           >
-            Welcome to <span className="text-[#0947BD]">ThirdPlace Kenya</span>, a warm neighborhood directory for coffee, chai, walks, and real public meetups.
+            Welcome to <span className="text-[#81543C]">ThirdPlace Kenya</span>, a warm neighborhood directory for coffee, chai, walks, and real public meetups.
           </h1>
 
-          <div className="mt-8 md:mt-10 pt-5 border-t border-slate-200 flex flex-wrap items-center gap-5">
+          <div className="mt-8 md:mt-10 pt-5 border-t border-[#E9DDC9] flex flex-wrap items-center gap-5">
             <Link
               to="/browse"
-              className="min-h-[44px] inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#063B9E] text-white hover:bg-[#052D7A] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+              className="min-h-[44px] inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#81543C] text-white hover:bg-[#6A432F] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
               <span>Browse neighbors</span>
@@ -354,16 +354,16 @@ export const AboutPage: React.FC = () => {
               type="button"
               data-no-glass="true"
               onClick={() => scrollToSection('about-pillars')}
-              className="min-h-[44px] inline-flex items-center gap-2 px-2 py-2 text-[#0F172A] hover:text-[#0947BD] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-2 px-2 py-2 text-[#39251F] hover:text-[#81543C] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ArrowDown className="w-4 h-4 text-[#0947BD]" aria-hidden="true" />
+              <ArrowDown className="w-4 h-4 text-[#81543C]" aria-hidden="true" />
               <span>Discover how it works</span>
             </button>
           </div>
         </div>
 
-        {/* Sculptural Cobalt Blue Feature Banner */}
-        <div className="relative w-full min-h-[340px] md:min-h-[440px] overflow-hidden bg-[#053592] text-white">
+        {/* Sculptural Walnut Feature Banner */}
+        <div className="relative w-full min-h-[340px] md:min-h-[440px] overflow-hidden bg-[#39251F] text-white">
           <SculpturalPetalHeroSvg />
           <div className="relative z-10 max-w-[1240px] mx-auto px-5 md:px-10 h-full min-h-[340px] md:min-h-[440px] py-10 md:py-12 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-4">
@@ -401,12 +401,12 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Bold Cobalt Manifesto Statement Band */}
-      <section className="bg-[#063B9E] text-white border-t border-white/15">
+      {/* 2. Bold Walnut Manifesto Statement Band */}
+      <section className="bg-[#6F4631] text-white border-t border-[#E9DDC9]/20">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10 py-14 md:py-24">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 flex flex-col gap-4">
-              <p className="font-body text-body-md text-white/85 max-w-[240px]">
+              <p className="font-body text-body-md text-[#E9DDC9] max-w-[240px]">
                 Real neighbors and real public meetups with zero seeded profiles.
               </p>
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mission themes">
@@ -422,8 +422,8 @@ export const AboutPage: React.FC = () => {
                       onClick={() => setManifestoIdx(idx)}
                       className={`min-h-[40px] px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         selected
-                          ? 'bg-white text-[#063B9E]'
-                          : 'bg-white/10 text-white hover:bg-white/20'
+                          ? 'bg-[#FAF7F2] text-[#39251F]'
+                          : 'bg-white/12 text-white hover:bg-white/22'
                       }`}
                     >
                       {mode.label}
@@ -450,16 +450,16 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 3. Interactive Horizontal Showcase Carousel (How People Connect · 01 / 04) */}
-      <section id="about-highlights" className="bg-white py-14 md:py-20 border-b border-slate-200">
+      <section id="about-highlights" className="bg-[#FAF7F2] py-14 md:py-20 border-b border-[#E9DDC9]">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 items-end gap-6 pb-8 border-b border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-12 items-end gap-6 pb-8 border-b border-[#E9DDC9]">
             <div className="md:col-span-6">
               <h2
                 className="font-title font-normal tracking-[-0.025em] text-balance"
                 style={{ fontSize: 'clamp(2rem, 3.6vw, 3.1rem)', lineHeight: 1.08 }}
               >
-                <span className="block text-[#475569]">How People</span>
-                <span className="block text-[#063B9E]">Connect</span>
+                <span className="block text-[#5A3E33]">How People</span>
+                <span className="block text-[#81543C]">Connect</span>
               </h2>
             </div>
 
@@ -467,12 +467,12 @@ export const AboutPage: React.FC = () => {
               <div className="flex items-baseline gap-2 tabular-nums">
                 <span
                   data-testid="about-carousel-index"
-                  className="font-title font-normal text-[#063B9E]"
+                  className="font-title font-normal text-[#81543C]"
                   style={{ fontSize: 'clamp(2.5rem, 4.2vw, 3.6rem)', lineHeight: 1 }}
                 >
                   0{activeSlide + 1}
                 </span>
-                <span className="font-mono text-mono-sm text-slate-500">
+                <span className="font-mono text-mono-sm text-[#5A3E33]">
                   / 0{HIGHLIGHT_CARDS.length}
                 </span>
               </div>
@@ -483,7 +483,7 @@ export const AboutPage: React.FC = () => {
                   data-no-glass="true"
                   aria-label="Previous highlight"
                   onClick={() => stepSlide(-1)}
-                  className="w-11 h-11 rounded-full border border-slate-300 bg-white text-[#0F172A] hover:border-[#063B9E] hover:text-[#063B9E] transition-colors inline-flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full border border-[#39251F]/25 bg-white text-[#39251F] hover:border-[#81543C] hover:text-[#81543C] transition-colors inline-flex items-center justify-center cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -492,7 +492,7 @@ export const AboutPage: React.FC = () => {
                   data-no-glass="true"
                   aria-label="Next highlight"
                   onClick={() => stepSlide(1)}
-                  className="w-11 h-11 rounded-full border border-slate-300 bg-white text-[#0F172A] hover:border-[#063B9E] hover:text-[#063B9E] transition-colors inline-flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full border border-[#39251F]/25 bg-white text-[#39251F] hover:border-[#81543C] hover:text-[#81543C] transition-colors inline-flex items-center justify-center cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -509,8 +509,8 @@ export const AboutPage: React.FC = () => {
                   onMouseEnter={() => setActiveSlide(idx)}
                   className={`flex flex-col justify-between p-6 rounded-sm border transition-colors duration-200 ${
                     isActive
-                      ? 'bg-[#063B9E] text-white border-[#063B9E]'
-                      : 'bg-white text-[#0F172A] border-slate-200 hover:border-[#063B9E]/50'
+                      ? 'bg-[#81543C] text-white border-[#81543C]'
+                      : 'bg-white text-[#39251F] border-[#E9DDC9] hover:border-[#81543C]/60'
                   }`}
                 >
                   <div>
@@ -522,7 +522,7 @@ export const AboutPage: React.FC = () => {
                     >
                       <span
                         className={`font-label text-label-md block mb-3 ${
-                          isActive ? 'text-white/80' : 'text-[#063B9E]'
+                          isActive ? 'text-[#E9DDC9]' : 'text-[#81543C]'
                         }`}
                       >
                         {card.category}
@@ -536,7 +536,7 @@ export const AboutPage: React.FC = () => {
                   <div className="mt-8 pt-4 border-t border-current/15 flex flex-col gap-4">
                     <p
                       className={`font-body text-body-sm ${
-                        isActive ? 'text-white/80' : 'text-slate-600'
+                        isActive ? 'text-[#E9DDC9]' : 'text-[#5A3E33]'
                       }`}
                     >
                       {card.meta}
@@ -545,8 +545,8 @@ export const AboutPage: React.FC = () => {
                       to={card.to}
                       className={`min-h-[40px] inline-flex items-center gap-2 self-start px-4 py-2 rounded-full font-label text-label-md transition-colors whitespace-nowrap shrink-0 ${
                         isActive
-                          ? 'bg-white text-[#063B9E] hover:bg-slate-100'
-                          : 'border border-slate-300 text-[#0F172A] hover:border-[#063B9E] hover:text-[#063B9E]'
+                          ? 'bg-[#FAF7F2] text-[#39251F] hover:bg-white'
+                          : 'border border-[#39251F]/25 text-[#39251F] hover:border-[#81543C] hover:text-[#81543C]'
                       }`}
                     >
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -561,7 +561,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 4. Alternating Geometric Wireframe Pillars */}
-      <section id="about-pillars" className="bg-white">
+      <section id="about-pillars" className="bg-[#FAF7F2]">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10">
           {PILLARS.map((pillar, idx) => {
             const isExpanded = expandedPillar === pillar.id;
@@ -569,7 +569,7 @@ export const AboutPage: React.FC = () => {
               <div
                 key={pillar.id}
                 className={`group grid grid-cols-1 lg:grid-cols-12 items-center gap-8 md:gap-12 py-14 md:py-20 ${
-                  idx > 0 ? 'border-t border-slate-200' : ''
+                  idx > 0 ? 'border-t border-[#E9DDC9]' : ''
                 }`}
               >
                 <div className="lg:col-span-6 flex items-center justify-center py-4">
@@ -579,16 +579,16 @@ export const AboutPage: React.FC = () => {
                 </div>
 
                 <div className="lg:col-span-6 flex flex-col items-start gap-4">
-                  <span className="font-mono text-mono-sm text-slate-500">
+                  <span className="font-mono text-mono-sm text-[#5A3E33]">
                     0{idx + 1}. Core principle
                   </span>
                   <h2
-                    className="font-title font-normal tracking-[-0.02em] text-[#063B9E] text-balance"
+                    className="font-title font-normal tracking-[-0.02em] text-[#81543C] text-balance"
                     style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.5rem)', lineHeight: 1.15 }}
                   >
                     {pillar.title}
                   </h2>
-                  <p className="font-body text-body-lg text-slate-600 leading-relaxed max-w-xl">
+                  <p className="font-body text-body-lg text-[#5A3E33] leading-relaxed max-w-xl">
                     {pillar.summary}
                   </p>
 
@@ -599,7 +599,7 @@ export const AboutPage: React.FC = () => {
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={prefersReducedMotion ? undefined : { opacity: 0, height: 0 }}
                         transition={{ duration: 0.2 }}
-                        className="font-body text-body-md text-slate-700 leading-relaxed max-w-xl overflow-hidden"
+                        className="font-body text-body-md text-[#39251F] leading-relaxed max-w-xl overflow-hidden"
                       >
                         {pillar.details}
                       </motion.p>
@@ -612,17 +612,17 @@ export const AboutPage: React.FC = () => {
                       data-no-glass="true"
                       aria-expanded={isExpanded}
                       onClick={() => setExpandedPillar(isExpanded ? null : pillar.id)}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-slate-300 bg-white text-[#0F172A] hover:border-[#063B9E] hover:text-[#063B9E] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#39251F]/25 bg-white text-[#39251F] hover:border-[#81543C] hover:text-[#81543C] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <ArrowRight
-                        className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90 text-[#063B9E]' : ''}`}
+                        className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90 text-[#81543C]' : ''}`}
                         aria-hidden="true"
                       />
                       <span>{isExpanded ? 'Hide details' : 'Learn more'}</span>
                     </button>
                     <Link
                       to={pillar.to}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-[#063B9E] hover:underline font-label text-label-md whitespace-nowrap shrink-0"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-[#81543C] hover:underline font-label text-label-md whitespace-nowrap shrink-0"
                     >
                       <span>{pillar.linkLabel}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -636,7 +636,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 5. Interactive "How It Works" Horizontal Step Timeline */}
-      <section className="bg-[#063B9E] text-white py-16 md:py-24">
+      <section className="bg-[#6F4631] text-white py-16 md:py-24">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10">
           <div className="flex items-center justify-between gap-4">
             <h2
@@ -652,7 +652,7 @@ export const AboutPage: React.FC = () => {
                 data-no-glass="true"
                 aria-label="Previous step"
                 onClick={() => stepJourney(-1)}
-                className="w-11 h-11 rounded-full border border-white/35 text-white hover:bg-white hover:text-[#063B9E] transition-colors inline-flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-full border border-[#E9DDC9]/40 text-white hover:bg-[#FAF7F2] hover:text-[#39251F] transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -661,7 +661,7 @@ export const AboutPage: React.FC = () => {
                 data-no-glass="true"
                 aria-label="Next step"
                 onClick={() => stepJourney(1)}
-                className="w-11 h-11 rounded-full border border-white/35 text-white hover:bg-white hover:text-[#063B9E] transition-colors inline-flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-full border border-[#E9DDC9]/40 text-white hover:bg-[#FAF7F2] hover:text-[#39251F] transition-colors inline-flex items-center justify-center cursor-pointer"
               >
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -741,7 +741,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 6. Circular Photo Cluster & Transparent Community Commitment */}
-      <section className="bg-white py-16 md:py-24 border-b border-slate-200">
+      <section className="bg-[#FAF7F2] py-16 md:py-24 border-b border-[#E9DDC9]">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 flex flex-col items-center lg:items-start gap-5">
             <div className="relative w-full max-w-[320px] h-[300px]">
@@ -753,8 +753,8 @@ export const AboutPage: React.FC = () => {
                 onClick={() => setActivePhotoIdx(0)}
                 className={`absolute top-0 left-12 w-36 h-36 rounded-full overflow-hidden border-2 transition-transform cursor-pointer ${
                   activePhotoIdx === 0
-                    ? 'border-[#063B9E] scale-[1.03]'
-                    : 'border-slate-200 hover:scale-[1.02]'
+                    ? 'border-[#81543C] scale-[1.03]'
+                    : 'border-[#E9DDC9] hover:scale-[1.02]'
                 }`}
               >
                 <SafeImage
@@ -762,14 +762,14 @@ export const AboutPage: React.FC = () => {
                   alt={PHOTO_SPOTS[0].alt}
                   width={160}
                   height={160}
-                  className="w-full h-full object-cover grayscale contrast-110"
+                  className="w-full h-full object-cover sepia-[0.22] contrast-105"
                 />
               </button>
 
-              {/* Warm coral accent disc matching the video composition */}
+              {/* Signature Burgundy accent disc */}
               <div
                 aria-hidden="true"
-                className="absolute top-32 right-6 w-11 h-11 rounded-full bg-[#E8543E]"
+                className="absolute top-32 right-6 w-11 h-11 rounded-full bg-[#773D45]"
               />
 
               {/* Bottom-left circular spot */}
@@ -780,8 +780,8 @@ export const AboutPage: React.FC = () => {
                 onClick={() => setActivePhotoIdx(1)}
                 className={`absolute bottom-3 left-0 w-32 h-32 rounded-full overflow-hidden border-2 transition-transform cursor-pointer ${
                   activePhotoIdx === 1
-                    ? 'border-[#063B9E] scale-[1.03]'
-                    : 'border-slate-200 hover:scale-[1.02]'
+                    ? 'border-[#81543C] scale-[1.03]'
+                    : 'border-[#E9DDC9] hover:scale-[1.02]'
                 }`}
               >
                 <SafeImage
@@ -789,7 +789,7 @@ export const AboutPage: React.FC = () => {
                   alt={PHOTO_SPOTS[1].alt}
                   width={140}
                   height={140}
-                  className="w-full h-full object-cover grayscale contrast-110"
+                  className="w-full h-full object-cover sepia-[0.22] contrast-105"
                 />
               </button>
 
@@ -801,8 +801,8 @@ export const AboutPage: React.FC = () => {
                 onClick={() => setActivePhotoIdx(2)}
                 className={`absolute bottom-0 right-10 w-36 h-36 rounded-full overflow-hidden border-2 transition-transform cursor-pointer ${
                   activePhotoIdx === 2
-                    ? 'border-[#063B9E] scale-[1.03]'
-                    : 'border-slate-200 hover:scale-[1.02]'
+                    ? 'border-[#81543C] scale-[1.03]'
+                    : 'border-[#E9DDC9] hover:scale-[1.02]'
                 }`}
               >
                 <SafeImage
@@ -810,48 +810,48 @@ export const AboutPage: React.FC = () => {
                   alt={PHOTO_SPOTS[2].alt}
                   width={160}
                   height={160}
-                  className="w-full h-full object-cover grayscale contrast-110"
+                  className="w-full h-full object-cover sepia-[0.22] contrast-105"
                 />
               </button>
             </div>
 
-            <p className="font-body text-body-sm text-slate-600 max-w-xs text-center lg:text-left">
+            <p className="font-body text-body-sm text-[#5A3E33] max-w-xs text-center lg:text-left">
               {activePhoto.caption}
             </p>
           </div>
 
           <div className="lg:col-span-7 flex flex-col gap-6">
             <h2
-              className="font-title font-normal tracking-[-0.025em] text-[#0F172A] text-balance"
+              className="font-title font-normal tracking-[-0.025em] text-[#39251F] text-balance"
               style={{ fontSize: 'clamp(2rem, 4vw, 3.4rem)', lineHeight: 1.1 }}
             >
-              <span className="text-[#063B9E]">We&apos;re here to listen.</span> Feel free to email or reach out anytime.
+              <span className="text-[#81543C]">We&apos;re here to listen.</span> Feel free to email or reach out anytime.
             </h2>
 
-            <div className="pt-6 border-t border-slate-200 flex flex-col gap-4">
+            <div className="pt-6 border-t border-[#E9DDC9] flex flex-col gap-4">
               <div>
-                <h3 className="font-title text-title-md text-[#0F172A]">ThirdPlace Kenya</h3>
-                <p className="font-body text-body-sm text-slate-600">
+                <h3 className="font-title text-title-md text-[#39251F]">ThirdPlace Kenya</h3>
+                <p className="font-body text-body-sm text-[#5A3E33]">
                   Independent Neighborhood Directory
                 </p>
               </div>
-              <p className="font-body text-body-md text-slate-700 leading-relaxed">
+              <p className="font-body text-body-md text-[#39251F]/90 leading-relaxed">
                 ThirdPlace Kenya focuses on real neighbors and real public meetups across Nairobi, Mombasa, Kisumu, and local Kenyan communities. Consent, safety, privacy, and honest empty states guide every feature, including reviews, invites, saved places, favorites, waitlists, notifications, and admin moderation where enabled.
               </p>
-              <p className="font-body text-body-sm text-slate-600 leading-relaxed">
+              <p className="font-body text-body-sm text-[#5A3E33] leading-relaxed">
                 Public contact details are shared only in accepted connections, while messages and private contacts remain restricted across all community flows.
               </p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 font-label text-label-md">
-                <Link to="/privacy" className="text-[#063B9E] hover:underline">
+                <Link to="/privacy" className="text-[#81543C] hover:underline">
                   Privacy
                 </Link>
-                <Link to="/terms" className="text-[#063B9E] hover:underline">
+                <Link to="/terms" className="text-[#81543C] hover:underline">
                   Terms
                 </Link>
-                <Link to="/safety" className="text-[#063B9E] hover:underline">
+                <Link to="/safety" className="text-[#81543C] hover:underline">
                   Safety
                 </Link>
-                <Link to="/contact" className="text-[#063B9E] hover:underline">
+                <Link to="/contact" className="text-[#81543C] hover:underline">
                   Contact
                 </Link>
               </div>
@@ -861,19 +861,19 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 7. Interactive Stacked Rhythm & Cities Typographic Band */}
-      <section className="bg-[#063B9E] text-white py-16 md:py-24 border-b border-white/15">
+      <section className="bg-[#6F4631] text-white py-16 md:py-24 border-b border-[#E9DDC9]/20">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-24">
             <h2 className="font-title text-headline-sm text-white font-medium">
               Spaces built for your rhythm
             </h2>
-            <p className="font-body text-body-md text-white/85 leading-relaxed max-w-sm">
+            <p className="font-body text-body-md text-[#E9DDC9] leading-relaxed max-w-sm">
               {activeRhythm.subtitle}
             </p>
             <div className="pt-2">
               <Link
                 to={activeRhythm.to}
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-white text-[#063B9E] hover:bg-slate-100 transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#FAF7F2] text-[#39251F] hover:bg-white transition-colors font-label text-label-md whitespace-nowrap shrink-0"
               >
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 <span>Explore {activeRhythm.label}</span>
@@ -896,7 +896,7 @@ export const AboutPage: React.FC = () => {
                     navigate(item.to);
                   }}
                   className={`text-left py-2 transition-colors cursor-pointer focus:outline-none ${
-                    isActive ? 'text-white' : 'text-white/60 hover:text-white'
+                    isActive ? 'text-white' : 'text-[#E9DDC9]/65 hover:text-white'
                   }`}
                   style={{ fontSize: 'clamp(1.75rem, 3.6vw, 3rem)', lineHeight: 1.15 }}
                 >
@@ -909,7 +909,7 @@ export const AboutPage: React.FC = () => {
       </section>
 
       {/* 8. Split Brand & Interactive Inquiry Form Band */}
-      <section className="bg-gradient-to-br from-[#042E7D] via-[#063B9E] to-[#0B4EC7] text-white py-16 md:py-24">
+      <section className="bg-gradient-to-br from-[#39251F] via-[#59382B] to-[#81543C] text-white py-16 md:py-24">
         <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 flex flex-col gap-6">
             <h2
@@ -921,27 +921,27 @@ export const AboutPage: React.FC = () => {
 
             <a
               href="mailto:thirdplacecoffeeke@gmail.com"
-              className="inline-flex items-center gap-2.5 text-white hover:text-white/85 font-title text-title-lg w-fit"
+              className="inline-flex items-center gap-2.5 text-white hover:text-[#E9DDC9] font-title text-title-lg w-fit"
             >
               <Mail className="w-5 h-5 shrink-0" aria-hidden="true" />
               <span>thirdplacecoffeeke@gmail.com</span>
             </a>
 
-            <p className="font-body text-body-md text-white/80 max-w-sm">
+            <p className="font-body text-body-md text-[#E9DDC9] max-w-sm">
               Nairobi, Mombasa, Kisumu, Nakuru, and Eldoret community directory.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <Link
                 to="/contact"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/40 text-white hover:bg-white hover:text-[#063B9E] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E9DDC9]/45 text-white hover:bg-[#FAF7F2] hover:text-[#39251F] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
               >
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 <span>Support details</span>
               </Link>
               <Link
                 to="/post"
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#063B9E] hover:bg-slate-100 transition-colors font-label text-label-md whitespace-nowrap shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FAF7F2] text-[#39251F] hover:bg-white transition-colors font-label text-label-md whitespace-nowrap shrink-0"
               >
                 <span>Post your details</span>
               </Link>
@@ -949,17 +949,17 @@ export const AboutPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="bg-white text-[#0F172A] rounded-2xl p-6 sm:p-8 shadow-xl">
+            <div className="bg-[#FAF7F2] text-[#39251F] rounded-2xl p-6 sm:p-8 shadow-xl">
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div>
-                  <p className="font-body text-body-sm text-slate-600">How can we help?</p>
-                  <h3 className="font-title text-headline-sm text-[#0F172A]">Let&apos;s Talk</h3>
+                  <p className="font-body text-body-sm text-[#5A3E33]">How can we help?</p>
+                  <h3 className="font-title text-headline-sm text-[#39251F]">Let&apos;s Talk</h3>
                 </div>
                 <button
                   type="button"
                   data-no-glass="true"
                   onClick={handleInquiryReset}
-                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 text-slate-600 hover:text-[#063B9E] font-label text-label-md cursor-pointer"
+                  className="min-h-[36px] inline-flex items-center gap-1.5 px-2.5 py-1 text-[#5A3E33] hover:text-[#81543C] font-label text-label-md cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Reset</span>
@@ -968,18 +968,18 @@ export const AboutPage: React.FC = () => {
 
               {submittedDraft ? (
                 <div className="space-y-4 py-2">
-                  <div className="rounded-xl bg-[#EEF4FF] border border-[#063B9E]/20 p-4">
-                    <p className="font-title text-title-md text-[#063B9E]">
+                  <div className="rounded-xl bg-[#E9DDC9]/55 border border-[#81543C]/25 p-4">
+                    <p className="font-title text-title-md text-[#39251F]">
                       Inquiry ready for your email app
                     </p>
-                    <p className="mt-1 font-body text-body-sm text-slate-700">
+                    <p className="mt-1 font-body text-body-sm text-[#5A3E33]">
                       Open your email client below or copy the message to send to thirdplacecoffeeke@gmail.com.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     <a
                       href={submittedDraft.mailtoHref}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#063B9E] text-white hover:bg-[#052D7A] font-label text-label-md whitespace-nowrap"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#81543C] text-white hover:bg-[#6A432F] font-label text-label-md whitespace-nowrap"
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Open email app</span>
@@ -988,11 +988,11 @@ export const AboutPage: React.FC = () => {
                       type="button"
                       data-no-glass="true"
                       onClick={() => void handleCopyInquiry()}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-slate-300 text-[#0F172A] hover:border-[#063B9E] font-label text-label-md whitespace-nowrap cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-[#39251F]/25 text-[#39251F] hover:border-[#81543C] font-label text-label-md whitespace-nowrap cursor-pointer"
                     >
                       {copiedNotice ? (
                         <>
-                          <Check className="w-4 h-4 text-[#063B9E]" aria-hidden="true" />
+                          <Check className="w-4 h-4 text-[#81543C]" aria-hidden="true" />
                           <span>Copied</span>
                         </>
                       ) : (
@@ -1009,7 +1009,7 @@ export const AboutPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="about-inquiry-name"
-                      className="block font-label text-label-md text-slate-700 mb-1"
+                      className="block font-label text-label-md text-[#39251F] mb-1"
                     >
                       Name *
                     </label>
@@ -1020,14 +1020,14 @@ export const AboutPage: React.FC = () => {
                       value={senderName}
                       onChange={(e) => setSenderName(e.target.value)}
                       placeholder="Your name"
-                      className="w-full min-h-[42px] border-b border-slate-300 focus:border-[#063B9E] bg-transparent py-2 font-body text-body-md text-[#0F172A] focus:outline-none"
+                      className="w-full min-h-[42px] border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="about-inquiry-email"
-                      className="block font-label text-label-md text-slate-700 mb-1"
+                      className="block font-label text-label-md text-[#39251F] mb-1"
                     >
                       Email *
                     </label>
@@ -1038,14 +1038,14 @@ export const AboutPage: React.FC = () => {
                       value={senderEmail}
                       onChange={(e) => setSenderEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full min-h-[42px] border-b border-slate-300 focus:border-[#063B9E] bg-transparent py-2 font-body text-body-md text-[#0F172A] focus:outline-none"
+                      className="w-full min-h-[42px] border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="about-inquiry-topic"
-                      className="block font-label text-label-md text-slate-700 mb-1"
+                      className="block font-label text-label-md text-[#39251F] mb-1"
                     >
                       Interested in
                     </label>
@@ -1053,7 +1053,7 @@ export const AboutPage: React.FC = () => {
                       id="about-inquiry-topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="w-full min-h-[42px] border-b border-slate-300 focus:border-[#063B9E] bg-transparent py-2 font-body text-body-md text-[#0F172A] focus:outline-none"
+                      className="w-full min-h-[42px] border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none"
                     >
                       <option value="General question">General question</option>
                       <option value="Hosting an open table">Hosting an open table</option>
@@ -1065,7 +1065,7 @@ export const AboutPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="about-inquiry-message"
-                      className="block font-label text-label-md text-slate-700 mb-1"
+                      className="block font-label text-label-md text-[#39251F] mb-1"
                     >
                       Message *
                     </label>
@@ -1076,20 +1076,20 @@ export const AboutPage: React.FC = () => {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="How can we help?"
-                      className="w-full border-b border-slate-300 focus:border-[#063B9E] bg-transparent py-2 font-body text-body-md text-[#0F172A] focus:outline-none resize-y"
+                      className="w-full border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none resize-y"
                     />
                   </div>
 
                   {formError && (
-                    <p role="alert" className="font-body text-body-sm text-[#BA1A1A]">
+                    <p role="alert" className="font-body text-body-sm text-[#773D45]">
                       {formError}
                     </p>
                   )}
 
                   <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <p className="font-body text-body-sm text-slate-600 max-w-xs">
+                    <p className="font-body text-body-sm text-[#5A3E33] max-w-xs">
                       Please read our{' '}
-                      <Link to="/privacy" className="text-[#063B9E] underline">
+                      <Link to="/privacy" className="text-[#81543C] underline">
                         Privacy Policy
                       </Link>{' '}
                       regarding how we handle inquiries.
@@ -1097,7 +1097,7 @@ export const AboutPage: React.FC = () => {
                     <button
                       type="submit"
                       data-no-glass="true"
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#063B9E] text-white hover:bg-[#052D7A] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-[#81543C] text-white hover:bg-[#6A432F] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
                       <span>Send inquiry</span>

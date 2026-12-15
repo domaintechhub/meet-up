@@ -14,17 +14,17 @@ export const SculpturalPetalHeroSvg: React.FC = () => {
     >
       <defs>
         <radialGradient id="about-hero-glow" cx="50%" cy="46%" r="58%">
-          <stop offset="0%" stopColor="#1D6BFF" stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#0842B4" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#042975" stopOpacity="1" />
+          <stop offset="0%" stopColor="#9B674B" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#6E4430" stopOpacity="0.92" />
+          <stop offset="100%" stopColor="#39251F" stopOpacity="1" />
         </radialGradient>
         <linearGradient id="about-petal-a" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.82" />
-          <stop offset="100%" stopColor="#052E82" stopOpacity="0.95" />
+          <stop offset="0%" stopColor="#A67559" stopOpacity="0.82" />
+          <stop offset="100%" stopColor="#39251F" stopOpacity="0.95" />
         </linearGradient>
         <linearGradient id="about-petal-b" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#07399A" stopOpacity="0.92" />
+          <stop offset="0%" stopColor="#E9DDC9" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#5C3829" stopOpacity="0.92" />
         </linearGradient>
       </defs>
 
@@ -57,10 +57,10 @@ export const SculpturalPetalHeroSvg: React.FC = () => {
           rx="265"
           ry="145"
           transform="rotate(-24 585 285)"
-          fill="#0B4CC9"
+          fill="#81543C"
           fillOpacity="0.58"
-          stroke="#93C5FD"
-          strokeOpacity="0.22"
+          stroke="#E9DDC9"
+          strokeOpacity="0.28"
           strokeWidth="1.5"
         />
         <ellipse
@@ -69,26 +69,26 @@ export const SculpturalPetalHeroSvg: React.FC = () => {
           rx="220"
           ry="118"
           transform="rotate(28 655 235)"
-          fill="#1A65EE"
+          fill="#9E6C50"
           fillOpacity="0.45"
-          stroke="#BFDBFE"
-          strokeOpacity="0.25"
+          stroke="#E9DDC9"
+          strokeOpacity="0.28"
           strokeWidth="1.5"
         />
         <circle
           cx="595"
           cy="258"
           r="195"
-          stroke="#FFFFFF"
-          strokeOpacity="0.14"
+          stroke="#E9DDC9"
+          strokeOpacity="0.18"
           strokeWidth="1.2"
         />
         <circle
           cx="625"
           cy="275"
           r="275"
-          stroke="#FFFFFF"
-          strokeOpacity="0.1"
+          stroke="#E9DDC9"
+          strokeOpacity="0.12"
           strokeWidth="1"
         />
       </motion.g>
@@ -117,7 +117,7 @@ export const WireframeTunnelSvg: React.FC = () => {
           cx="180"
           cy={ring.cy}
           r={ring.r}
-          stroke="#94A3B8"
+          stroke="#81543C"
           strokeOpacity={ring.opacity}
           strokeWidth="1"
         />
@@ -129,11 +129,11 @@ export const WireframeTunnelSvg: React.FC = () => {
 export const WireframeTwinGlobesSvg: React.FC = () => {
   const renderGlobe = (cy: number) => (
     <g>
-      <circle cx="180" cy={cy} r="76" stroke="#94A3B8" strokeOpacity="0.55" strokeWidth="1" />
-      <ellipse cx="180" cy={cy} rx="58" ry="76" stroke="#94A3B8" strokeOpacity="0.42" strokeWidth="1" />
-      <ellipse cx="180" cy={cy} rx="38" ry="76" stroke="#94A3B8" strokeOpacity="0.42" strokeWidth="1" />
-      <ellipse cx="180" cy={cy} rx="18" ry="76" stroke="#94A3B8" strokeOpacity="0.42" strokeWidth="1" />
-      <line x1="180" y1={cy - 76} x2="180" y2={cy + 76} stroke="#94A3B8" strokeOpacity="0.4" strokeWidth="1" />
+      <circle cx="180" cy={cy} r="76" stroke="#81543C" strokeOpacity="0.55" strokeWidth="1" />
+      <ellipse cx="180" cy={cy} rx="58" ry="76" stroke="#81543C" strokeOpacity="0.42" strokeWidth="1" />
+      <ellipse cx="180" cy={cy} rx="38" ry="76" stroke="#81543C" strokeOpacity="0.42" strokeWidth="1" />
+      <ellipse cx="180" cy={cy} rx="18" ry="76" stroke="#81543C" strokeOpacity="0.42" strokeWidth="1" />
+      <line x1="180" y1={cy - 76} x2="180" y2={cy + 76} stroke="#81543C" strokeOpacity="0.4" strokeWidth="1" />
     </g>
   );
 
@@ -175,7 +175,7 @@ export const WireframeOrbitalRingsSvg: React.FC = () => {
           cy={ring.cy}
           rx={ring.rx}
           ry={ring.ry}
-          stroke="#94A3B8"
+          stroke="#81543C"
           strokeOpacity={ring.opacity}
           strokeWidth="1"
         />

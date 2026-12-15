@@ -28,7 +28,7 @@ const POLICY_CARDS: PolicyCard[] = [
     index: '01',
     lineOne: 'Data',
     lineTwo: 'We Collect',
-    surfaceHex: '#0B1110',
+    surfaceHex: '#261814',
     stickyTopClass: 'md:top-[76px]',
     lead: 'Depending on the features you use, ThirdPlace Kenya processes six focused categories of neighborhood and meetup data.',
     topics: [
@@ -77,7 +77,7 @@ const POLICY_CARDS: PolicyCard[] = [
     index: '02',
     lineOne: 'Why We',
     lineTwo: 'Process It',
-    surfaceHex: '#1C2321',
+    surfaceHex: '#39251F',
     stickyTopClass: 'md:top-[90px]',
     lead: 'We process information only to run the directory, deliver meetup coordination, protect community safety, and satisfy applicable law.',
     topics: [
@@ -114,7 +114,7 @@ const POLICY_CARDS: PolicyCard[] = [
     index: '03',
     lineOne: 'Third-Party',
     lineTwo: 'Sharing',
-    surfaceHex: '#2E3534',
+    surfaceHex: '#4E342A',
     stickyTopClass: 'md:top-[104px]',
     lead: 'Public directory cards show only intended public fields, private contacts and messages stay restricted, and there is no sale of personal data.',
     topics: [
@@ -151,7 +151,7 @@ const POLICY_CARDS: PolicyCard[] = [
     index: '04',
     lineOne: 'Retention &',
     lineTwo: 'Your Rights',
-    surfaceHex: '#404746',
+    surfaceHex: '#664333',
     stickyTopClass: 'md:top-[118px]',
     lead: 'We retain data only as long as needed for service, safety, and legal obligations, and verify identity before acting on rights requests.',
     topics: [
@@ -188,7 +188,7 @@ const POLICY_CARDS: PolicyCard[] = [
     index: '05',
     lineOne: 'Cookies &',
     lineTwo: 'Storage',
-    surfaceHex: '#525A59',
+    surfaceHex: '#81543C',
     stickyTopClass: 'md:top-[132px]',
     lead: 'Browser storage stays strictly functional for sessions, saved UI preferences, and pending connection invites.',
     topics: [
@@ -273,16 +273,16 @@ export const PrivacyPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#F5F6F7] text-[#0B1110] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F4ECE0] text-[#39251F] -mb-10 focus:outline-none"
     >
       {/* Top Floating Architectural Header Bar */}
       <div className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 md:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
-            className="min-h-[40px] inline-flex items-center gap-2 font-mono text-mono-sm uppercase tracking-[0.08em] text-[#0B1110]/75 hover:text-[#0B1110] transition-colors"
+            className="min-h-[40px] inline-flex items-center gap-2 font-mono text-mono-sm uppercase tracking-[0.08em] text-[#39251F]/80 hover:text-[#39251F] transition-colors"
           >
-            <ShieldCheck className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+            <ShieldCheck className="w-4 h-4 text-[#777B55]" aria-hidden="true" />
             <span>Kenya Data Protection · Privacy Policy</span>
           </Link>
 
@@ -291,11 +291,11 @@ export const PrivacyPage: React.FC = () => {
               type="button"
               data-no-glass="true"
               onClick={() => jumpToSection('privacy-contact')}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#0B1110]/15 text-[#0B1110] hover:border-[#0B1110]/40 transition-colors font-label text-label-sm uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer shadow-xs"
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FAF7F2] border border-[#39251F]/20 text-[#39251F] hover:border-[#39251F]/45 transition-colors font-label text-label-sm uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer shadow-xs"
             >
               <span>Data request</span>
               <span
-                className="w-5 h-5 rounded-full bg-[#0B1110]/6 inline-flex items-center justify-center"
+                className="w-5 h-5 rounded-full bg-[#E9DDC9] inline-flex items-center justify-center text-[#39251F]"
                 aria-hidden="true"
               >
                 <Mail className="w-3 h-3" />
@@ -308,7 +308,7 @@ export const PrivacyPage: React.FC = () => {
               aria-expanded={menuOpen}
               aria-controls="privacy-sections-menu"
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B1110] text-white hover:bg-[#1C2321] transition-colors font-label text-label-sm uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer"
+              className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#39251F] text-white hover:bg-[#4E342A] transition-colors font-label text-label-sm uppercase tracking-[0.06em] whitespace-nowrap cursor-pointer"
             >
               <span>Sections</span>
               <ChevronDown
@@ -326,7 +326,7 @@ export const PrivacyPage: React.FC = () => {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.14 }}
-                className="absolute right-0 top-12 z-40 w-64 rounded-2xl bg-[#0B1110] text-white border border-white/15 shadow-2xl p-2"
+                className="absolute right-0 top-12 z-40 w-64 rounded-2xl bg-[#39251F] text-white border border-white/15 shadow-2xl p-2"
               >
                 {POLICY_CARDS.map((card) => (
                   <button
@@ -339,7 +339,7 @@ export const PrivacyPage: React.FC = () => {
                     <span>
                       {card.lineOne} {card.lineTwo}
                     </span>
-                    <span className="font-mono text-[11px] text-white/60 tabular-nums">
+                    <span className="font-mono text-[11px] text-[#E9DDC9]/75 tabular-nums">
                       {card.index}
                     </span>
                   </button>
@@ -352,7 +352,7 @@ export const PrivacyPage: React.FC = () => {
                   className="w-full min-h-[40px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 text-white/90 hover:bg-white/10 hover:text-white transition-colors font-body text-body-sm cursor-pointer"
                 >
                   <span>Privacy Contact</span>
-                  <span className="font-mono text-[11px] text-white/60 tabular-nums">06</span>
+                  <span className="font-mono text-[11px] text-[#E9DDC9]/75 tabular-nums">06</span>
                 </button>
               </motion.nav>
             )}
@@ -362,18 +362,18 @@ export const PrivacyPage: React.FC = () => {
         {/* Large Architectural Editorial Statement */}
         <header className="mt-10 md:mt-14 mb-10 md:mb-14 max-w-4xl">
           <h1
-            className="font-title font-medium tracking-[-0.03em] text-[#0B1110] text-balance"
+            className="font-title font-medium tracking-[-0.03em] text-[#39251F] text-balance"
             style={{ fontSize: 'clamp(1.85rem, 3.6vw, 3.15rem)', lineHeight: 1.1 }}
           >
             We process only what helps Kenyan neighbors connect safely, keeping private contacts hidden until you accept.
           </h1>
-          <p className="mt-4 font-body text-body-md text-[#3D4544] max-w-2xl leading-relaxed">
+          <p className="mt-4 font-body text-body-md text-[#5A3E33] max-w-2xl leading-relaxed">
             Review how account details, optional location, meetup connections, third-party processors, retention controls, and browser storage work across ThirdPlace Kenya.
           </p>
         </header>
       </div>
 
-      {/* Overlapping Stacked Progressive Slate Policy Deck */}
+      {/* Overlapping Stacked Progressive Espresso Policy Deck */}
       <section
         aria-label="Privacy policy chapters"
         className="max-w-[1320px] mx-auto px-4 sm:px-8 pb-10 md:pb-16"
@@ -392,7 +392,7 @@ export const PrivacyPage: React.FC = () => {
                   backgroundColor: card.surfaceHex,
                   zIndex: cardIdx + 1,
                 }}
-                className={`md:sticky ${card.stickyTopClass} rounded-2xl md:rounded-[28px] text-white border border-white/12 shadow-[0_-12px_36px_rgba(11,17,16,0.22)] px-6 py-8 sm:px-10 sm:py-11 md:px-12 md:py-12 min-h-[380px] md:min-h-[430px] flex flex-col justify-between scroll-mt-24`}
+                className={`md:sticky ${card.stickyTopClass} rounded-2xl md:rounded-[28px] text-white border border-[#E9DDC9]/15 shadow-[0_-12px_36px_rgba(57,37,31,0.22)] px-6 py-8 sm:px-10 sm:py-11 md:px-12 md:py-12 min-h-[380px] md:min-h-[430px] flex flex-col justify-between scroll-mt-24`}
               >
                 {/* Top Card Header: Two-Line Giant Two-Tone Typography */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -401,11 +401,11 @@ export const PrivacyPage: React.FC = () => {
                     style={{ fontSize: 'clamp(2.1rem, 4.4vw, 3.55rem)' }}
                   >
                     <span className="block font-medium text-white">{card.lineOne}</span>
-                    <span className="block font-normal text-white/70">{card.lineTwo}</span>
+                    <span className="block font-normal text-[#E9DDC9]/80">{card.lineTwo}</span>
                   </h2>
 
                   <div className="flex items-center gap-3 self-start">
-                    <span className="font-mono text-mono-sm text-white/70 tabular-nums">
+                    <span className="font-mono text-mono-sm text-[#E9DDC9]/80 tabular-nums">
                       {card.index} / 05
                     </span>
                     <button
@@ -413,7 +413,7 @@ export const PrivacyPage: React.FC = () => {
                       data-no-glass="true"
                       onClick={() => jumpToSection(card.nextTargetId)}
                       aria-label={card.nextLabel}
-                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/20 text-white/90 hover:bg-white/10 hover:text-white transition-colors font-label text-label-sm cursor-pointer"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E9DDC9]/30 text-white/95 hover:bg-white/10 hover:text-white transition-colors font-label text-label-sm cursor-pointer"
                     >
                       <span>{card.nextLabel}</span>
                       <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -422,7 +422,7 @@ export const PrivacyPage: React.FC = () => {
                 </div>
 
                 {/* Bottom Card Zone: Hairline Rule + Interactive Unboxed Topic Tabs + Content */}
-                <div className="mt-10 md:mt-14 pt-5 border-t border-white/18">
+                <div className="mt-10 md:mt-14 pt-5 border-t border-[#E9DDC9]/20">
                   <div
                     role="tablist"
                     aria-label={`${card.lineOne} ${card.lineTwo} topics`}
@@ -445,8 +445,8 @@ export const PrivacyPage: React.FC = () => {
                           }
                           className={`min-h-[36px] py-1 text-left font-label text-label-md transition-colors cursor-pointer border-b-2 ${
                             isSelected
-                              ? 'text-white border-white'
-                              : 'text-white/75 border-transparent hover:text-white hover:border-white/40'
+                              ? 'text-white border-[#E9DDC9]'
+                              : 'text-[#E9DDC9]/80 border-transparent hover:text-white hover:border-[#E9DDC9]/45'
                           }`}
                         >
                           {topic.label}
@@ -467,16 +467,16 @@ export const PrivacyPage: React.FC = () => {
                       <p className="font-body text-body-lg text-white leading-relaxed">
                         {activeTopic.summary}
                       </p>
-                      <p className="mt-3 font-body text-body-sm text-white/80 leading-relaxed">
+                      <p className="mt-3 font-body text-body-sm text-[#E9DDC9]/85 leading-relaxed">
                         {card.lead}
                       </p>
                     </motion.div>
 
-                    <ul className="lg:col-span-6 space-y-2 border-t lg:border-t-0 lg:border-l border-white/15 pt-4 lg:pt-0 lg:pl-6 font-body text-body-sm text-white/90 leading-relaxed">
+                    <ul className="lg:col-span-6 space-y-2 border-t lg:border-t-0 lg:border-l border-[#E9DDC9]/20 pt-4 lg:pt-0 lg:pl-6 font-body text-body-sm text-white/90 leading-relaxed">
                       {card.topics.map((topic) => (
                         <li
                           key={topic.id}
-                          className={topic.id === activeTopic.id ? 'text-white font-medium' : 'text-white/80'}
+                          className={topic.id === activeTopic.id ? 'text-white font-medium' : 'text-[#E9DDC9]/85'}
                         >
                           {topic.summary}
                         </li>
@@ -496,23 +496,23 @@ export const PrivacyPage: React.FC = () => {
         aria-label="Privacy contact and requests"
         className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 pb-16 md:pb-20 scroll-mt-24"
       >
-        <div className="rounded-2xl md:rounded-[28px] bg-white border border-[#0B1110]/12 p-6 sm:p-10 md:p-12 shadow-xs">
+        <div className="rounded-2xl md:rounded-[28px] bg-[#FAF7F2] border border-[#39251F]/15 p-6 sm:p-10 md:p-12 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-6 space-y-4">
-              <p className="font-mono text-mono-sm uppercase tracking-[0.08em] text-[#3D4544]">
+              <p className="font-mono text-mono-sm uppercase tracking-[0.08em] text-[#5A3E33]">
                 06 / Privacy Contact &amp; Legal Review
               </p>
               <h2
-                className="font-title font-medium tracking-[-0.03em] text-[#0B1110]"
+                className="font-title font-medium tracking-[-0.03em] text-[#39251F]"
                 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)', lineHeight: 1.1 }}
               >
                 Privacy, data-deletion, and safety requests
               </h2>
-              <p className="font-body text-body-md text-[#3D4544] leading-relaxed">
+              <p className="font-body text-body-md text-[#5A3E33] leading-relaxed">
                 Contact{' '}
                 <a
                   href="mailto:thirdplacecoffeeke@gmail.com"
-                  className="text-[#0B1110] font-semibold underline underline-offset-4 hover:text-[#1B4D26]"
+                  className="text-[#39251F] font-semibold underline underline-offset-4 hover:text-[#81543C]"
                 >
                   thirdplacecoffeeke@gmail.com
                 </a>{' '}
@@ -520,8 +520,8 @@ export const PrivacyPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="lg:col-span-6 rounded-2xl bg-[#F5F6F7] border border-[#0B1110]/10 p-5 sm:p-6 space-y-4">
-              <p className="font-label text-label-md text-[#0B1110]">
+            <div className="lg:col-span-6 rounded-2xl bg-[#E9DDC9]/45 border border-[#39251F]/12 p-5 sm:p-6 space-y-4">
+              <p className="font-label text-label-md text-[#39251F]">
                 Prepare a privacy request email
               </p>
 
@@ -536,8 +536,8 @@ export const PrivacyPage: React.FC = () => {
                       onClick={() => setSelectedRequestId(opt.id)}
                       className={`min-h-[38px] px-3.5 py-1.5 rounded-full font-label text-label-sm transition-colors cursor-pointer ${
                         isActive
-                          ? 'bg-[#0B1110] text-white'
-                          : 'bg-white border border-[#0B1110]/15 text-[#0B1110] hover:border-[#0B1110]/40'
+                          ? 'bg-[#39251F] text-white'
+                          : 'bg-[#FAF7F2] border border-[#39251F]/20 text-[#39251F] hover:border-[#39251F]/45'
                       }`}
                     >
                       {opt.label}
@@ -549,7 +549,7 @@ export const PrivacyPage: React.FC = () => {
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <a
                   href={mailtoHref}
-                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B1110] text-white hover:bg-[#1C2321] transition-colors font-label text-label-md"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#39251F] text-white hover:bg-[#4E342A] transition-colors font-label text-label-md"
                 >
                   <Mail className="w-4 h-4" aria-hidden="true" />
                   <span>Email {activeRequest.label}</span>
@@ -558,7 +558,7 @@ export const PrivacyPage: React.FC = () => {
 
                 <Link
                   to="/contact"
-                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-[#0B1110]/18 text-[#0B1110] hover:border-[#0B1110]/45 transition-colors font-label text-label-md"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FAF7F2] border border-[#39251F]/20 text-[#39251F] hover:border-[#39251F]/45 transition-colors font-label text-label-md"
                 >
                   <span>Open Contact page</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -567,21 +567,21 @@ export const PrivacyPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-[#0B1110]/12 flex flex-wrap items-center justify-between gap-4">
-            <p className="font-body text-body-sm text-[#3D4544]">
+          <div className="mt-8 pt-6 border-t border-[#39251F]/12 flex flex-wrap items-center justify-between gap-4">
+            <p className="font-body text-body-sm text-[#5A3E33]">
               ThirdPlace Kenya · Privacy &amp; Data Protection Disclosures
             </p>
             <div className="flex flex-wrap items-center gap-5 font-label text-label-md">
-              <Link to="/terms" className="text-[#0B1110] hover:text-[#1B4D26] underline underline-offset-4">
+              <Link to="/terms" className="text-[#39251F] hover:text-[#81543C] underline underline-offset-4">
                 Terms
               </Link>
-              <Link to="/safety" className="text-[#0B1110] hover:text-[#1B4D26] underline underline-offset-4">
+              <Link to="/safety" className="text-[#39251F] hover:text-[#81543C] underline underline-offset-4">
                 Safety
               </Link>
-              <Link to="/about" className="text-[#0B1110] hover:text-[#1B4D26] underline underline-offset-4">
+              <Link to="/about" className="text-[#39251F] hover:text-[#81543C] underline underline-offset-4">
                 About
               </Link>
-              <Link to="/contact" className="text-[#0B1110] hover:text-[#1B4D26] underline underline-offset-4">
+              <Link to="/contact" className="text-[#39251F] hover:text-[#81543C] underline underline-offset-4">
                 Contact
               </Link>
             </div>
