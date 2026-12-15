@@ -167,13 +167,13 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="relative h-[268px] flex items-center justify-center">
+              <div className="mobile-card-stack-animated relative h-[268px] flex items-center justify-center">
                 <motion.button
                   type="button"
                   data-no-glass="true"
                   onClick={onNavigateOpenTables}
                   style={{ y: mobileBottomLayerY }}
-                  className="absolute w-full max-w-[290px] rounded-xl bg-[#1B4D26] text-white px-4 py-3 shadow-md border border-white/20 text-left flex items-center justify-between gap-2 cursor-pointer"
+                  className="mobile-card-stack-item absolute w-full max-w-[290px] rounded-xl bg-[#1B4D26] text-white px-4 py-3 shadow-md border border-white/20 text-left flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <span className="font-mono text-[12px] leading-[16px] text-white/85 block">
@@ -188,7 +188,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
 
                 <motion.div
                   style={{ scale: mobileMidScale }}
-                  className="relative z-10 w-full max-w-[306px] rounded-xl bg-white border border-light-outline-variant px-4 py-3 shadow-lg flex items-center justify-between gap-2"
+                  className="mobile-card-stack-item relative z-10 w-full max-w-[306px] rounded-xl bg-white border border-light-outline-variant px-4 py-3 shadow-lg flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <span className="font-mono text-[12px] leading-[16px] text-light-tertiary block">
@@ -207,7 +207,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
 
                 <motion.div
                   style={{ y: mobileTopLayerY }}
-                  className="absolute z-20 w-full max-w-[290px] rounded-xl overflow-hidden border-2 border-white shadow-xl h-[76px]"
+                  className="mobile-card-stack-item absolute z-20 w-full max-w-[290px] rounded-xl overflow-hidden border-2 border-white shadow-xl h-[76px]"
                 >
                   <SafeImage
                     src={layer1ImageSrc}

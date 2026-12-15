@@ -98,6 +98,13 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   const slides: CarouselSlide[] = activeSlides.length ? activeSlides : [invitationSlide];
   const total = slides.length;
+  const safeActiveIndex = activeIndex < total ? activeIndex : 0;
+
+  useEffect(() => {
+    if (activeIndex >= total) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, total]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -128,48 +135,50 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
       setActiveIndex((prev) => (prev + 1) % total);
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(timer);
-  }, [isPaused, prefersReducedMotion, dataSaver, total, activeIndex]);
+  }, [isPaused, prefersReducedMotion, dataSaver, total, safeActiveIndex]);
 
   useEffect(() => {
-    prevActiveIndexRef.current = activeIndex;
-  }, [activeIndex]);
+    prevActiveIndexRef.current = safeActiveIndex;
+  }, [safeActiveIndex]);
 
   const handlePrev = () => {
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev - 1 + total) % total);
   };
 
   const handleNext = () => {
+    if (total <= 1) return;
     setActiveIndex((prev) => (prev + 1) % total);
   };
 
-  const getRelativeOffset = (index: number, baseActive = activeIndex): number => {
+  const getRelativeOffset = (index: number, baseActive = safeActiveIndex): number => {
     let diff = (index - baseActive + total) % total;
     const half = Math.floor(total / 2);
     if (diff > half) diff -= total;
     return diff;
   };
 
-  const activeSlide = slides[activeIndex] || slides[0];
+  const activeSlide = slides[safeActiveIndex] || slides[0];
   const isWide = viewport === 'wide';
   const isDesktop = viewport === 'desktop';
 
   return (
     <section
       aria-label="Featured neighborhood meetups"
-      className="relative w-full overflow-hidden bg-gradient-to-b from-[#2356D8] via-[#6D7AE6] via-50% to-light-surface pt-10 pb-12 md:pt-14 md:pb-16"
+      className="relative w-full overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-10 pb-12 md:pt-14 md:pb-16"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
     >
-      {/* Luminous atmospheric mesh glows matching the hero backdrop */}
+      {/* Luminous atmospheric mesh glows matching the warm Kenyan hero palette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/3 h-80 w-96 rounded-full bg-[#F7C7A3]/65 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-1/3 h-80 w-96 rounded-full bg-[#F2C39B]/45 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-1/4 h-80 w-96 rounded-full bg-[#CFA2E8]/60 blur-3xl"
+        className="pointer-events-none absolute -right-24 top-1/4 h-80 w-96 rounded-full bg-[#E5A97C]/35 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -201,7 +210,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             {/* Centered Absolute Stage Track */}
             <div className="relative w-full h-full flex items-center justify-center">
               {slides.map((slide, idx) => {
-                const rel = getRelativeOffset(idx, activeIndex);
+                const rel = getRelativeOffset(idx, safeActiveIndex);
                 const prevRel = getRelativeOffset(idx, prevActiveIndexRef.current);
                 const isWrapping = Math.abs(rel - prevRel) > 2;
 
@@ -310,8 +319,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     style={{ zIndex }}
                     className={`absolute rounded-2xl bg-white overflow-hidden flex items-stretch select-none ${
                       isActive
-                        ? 'p-2.5 shadow-[0_24px_60px_rgba(24,24,48,0.16)]'
-                        : 'p-1.5 shadow-[0_12px_30px_rgba(24,24,48,0.12)] cursor-pointer'
+                        ? 'p-2.5 shadow-[0_24px_60px_rgba(35,25,23,0.16)]'
+                        : 'p-1.5 shadow-[0_12px_30px_rgba(35,25,23,0.12)] cursor-pointer'
                     } ${opacity === 0 ? 'pointer-events-none' : ''}`}
                     onClick={() => {
                       if (!isActive) {
@@ -422,14 +431,18 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
               initial={prefersReducedMotion ? false : { opacity: 0.85, x: 12 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-              onPanEnd={(_e, info) => {
-                if (info.offset.x < -40 || info.velocity.x < -300) {
-                  handleNext();
-                } else if (info.offset.x > 40 || info.velocity.x > 300) {
-                  handlePrev();
-                }
-              }}
-              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(24,24,48,0.14)] flex flex-col gap-4 touch-pan-y select-none"
+              onPanEnd={
+                total > 1
+                  ? (_e, info) => {
+                      if (info.offset.x < -40 || info.velocity.x < -300) {
+                        handleNext();
+                      } else if (info.offset.x > 40 || info.velocity.x > 300) {
+                        handlePrev();
+                      }
+                    }
+                  : undefined
+              }
+              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(35,25,23,0.14)] flex flex-col gap-4 touch-pan-y select-none"
             >
               <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container">
                 <SafeImage
@@ -475,7 +488,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         {total > 1 && (
           <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
             {slides.map((slide, idx) => {
-              const isCurrent = idx === activeIndex;
+              const isCurrent = idx === safeActiveIndex;
               return (
                 <button
                   key={slide.id}

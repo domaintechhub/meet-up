@@ -317,10 +317,16 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 />
               </label>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">Password</span>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-password"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  Password
+                </label>
                 <div className="relative">
                   <input
+                    id="signup-password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
@@ -338,6 +344,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     data-no-glass="true"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                     className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                   >
                     {showPassword ? (
@@ -347,14 +354,18 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     )}
                   </button>
                 </div>
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-confirm-password"
+                  className="font-label text-label-md text-light-on-surface"
+                >
                   Confirm password
-                </span>
+                </label>
                 <div className="relative">
                   <input
+                    id="signup-confirm-password"
                     type={showConfirmPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     required
@@ -374,6 +385,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     aria-label={
                       showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
                     }
+                    aria-pressed={showConfirmPassword}
                     className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                   >
                     {showConfirmPassword ? (
@@ -383,7 +395,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     )}
                   </button>
                 </div>
-              </label>
+              </div>
 
               <div className="flex flex-col gap-2 pt-1">
                 <div className="min-h-[44px] flex items-center gap-2.5">

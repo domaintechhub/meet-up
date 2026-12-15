@@ -237,7 +237,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
             viewport={REVEAL_VIEWPORT}
             transition={{ duration: 0.55, delay: 0.08, ease: REVEAL_EASE }}
-            className="md:col-span-6 bg-[#2356D8] text-white rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
+            className="md:col-span-6 bg-[#1B4D26] text-white rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
           >
             <div className="flex flex-col gap-3">
               <span className="font-mono text-mono-sm text-white/95">Browse by neighborhood</span>

@@ -195,6 +195,48 @@
   .animate-marquee-right {
     animation: none;
   }
+
+  .mobile-card-stack-animated {
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0.75rem !important;
+  }
+
+  .mobile-card-stack-animated > .mobile-card-stack-item {
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .split-deck-animated {
+    height: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+    gap: 1rem !important;
+  }
+
+  .split-deck-animated > .split-deck-card-item {
+    position: static !important;
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .rhythm-fan-animated {
+    height: auto !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 1rem !important;
+  }
+
+  .rhythm-fan-animated > .rhythm-fan-card-item {
+    position: static !important;
+    transform: none !important;
+  }
 }
 
 @layer base {

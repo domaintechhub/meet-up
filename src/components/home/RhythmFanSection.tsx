@@ -109,7 +109,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
             ))}
           </div>
         ) : (
-          <div className="relative w-full h-[210px] md:h-[250px] flex items-center justify-center">
+          <div className="rhythm-fan-animated relative w-full h-[210px] md:h-[250px] flex items-center justify-center">
             {fanCards.map((card, idx) => {
               const centerOffset = idx - Math.floor(fanCards.length / 2);
               const spreadX =
@@ -390,7 +390,7 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
       }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       aria-label={`${card.placeName} ${card.schedule}`}
-      className="absolute w-[140px] sm:w-[165px] md:w-[185px] h-[180px] sm:h-[210px] rounded-2xl overflow-hidden border-2 border-white shadow-xl cursor-pointer text-left bg-light-surface-container-low"
+      className="rhythm-fan-card-item absolute w-[140px] sm:w-[165px] md:w-[185px] h-[180px] sm:h-[210px] rounded-2xl overflow-hidden border-2 border-white shadow-xl cursor-pointer text-left bg-light-surface-container-low"
     >
       <SafeImage
         src={card.imageUrl}

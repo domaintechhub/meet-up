@@ -567,6 +567,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                       data-no-glass="true"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
                       className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                     >
                       {showPassword ? (

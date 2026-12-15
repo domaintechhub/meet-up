@@ -159,7 +159,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
             </div>
           ) : (
             <>
-              <div className="relative flex-1 h-[340px] sm:h-[390px] flex items-center justify-center">
+              <div className="split-deck-animated relative flex-1 h-[340px] sm:h-[390px] flex items-center justify-center">
                 {renderedCards.map((card, idx) => {
                   const offset = (idx - activeDeckIdx + renderedCards.length) % renderedCards.length;
                   return (
@@ -255,7 +255,7 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
         zIndex,
         filter: offset >= 2 ? 'blur(0.6px)' : 'none',
       }}
-      className="absolute flex items-center justify-center pointer-events-none"
+      className="split-deck-card-item absolute flex items-center justify-center pointer-events-none"
     >
       <motion.button
         type="button"

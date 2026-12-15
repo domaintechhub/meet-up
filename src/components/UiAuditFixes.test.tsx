@@ -12,6 +12,7 @@ import { Header } from './Header';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 import { HomePage } from './HomePage';
 import { MobileHomeView } from './MobileHomeView';
+import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 import { OpenTablesPage } from './OpenTablesPage';
 import { ProtectedRoute, grantPreviewAuthSession } from './ProtectedRoute';
 import { SafeImage } from './SafeImage';
@@ -100,8 +101,8 @@ describe('UI audit regression suite', () => {
     expect(img).toHaveAttribute('src', '/assets/hero_nairobi.webp');
   });
 
-  it('omits carousel tablist when there is 1 slide and renders real photography when data is empty', () => {
-    const { container } = renderWithProviders(
+  it('omits carousel tablist when there is 1 slide and uses warm brand gradient instead of blue/purple', () => {
+    const { container, unmount } = renderWithProviders(
       <HeroShowcaseCarousel
         neighbors={[]}
         openTables={[]}
@@ -111,10 +112,96 @@ describe('UI audit regression suite', () => {
         onSelectNeighbor={vi.fn()}
       />,
     );
-    expect(screen.queryByRole('tablist', { name: /featured slides/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    const heroSection = container.querySelector('section');
+    expect(heroSection?.className).toContain('from-[#1B4D26]');
+    expect(heroSection?.className).not.toContain('#2356D8');
+    expect(heroSection?.className).not.toContain('#6D7AE6');
+    expect(container.innerHTML).not.toContain('#CFA2E8');
     const imgs = container.querySelectorAll('img');
     expect(imgs.length).toBeGreaterThanOrEqual(1);
     expect(imgs[0].getAttribute('src')).toBeTruthy();
+    unmount();
+
+    renderWithProviders(
+      <HeroShowcaseCarousel
+        neighbors={[
+          {
+            id: 'single-n-1',
+            name: 'Amina W.',
+            initials: 'AW',
+            avatarUrl: '/og-image.jpg',
+            neighborhood: 'Kilimani',
+            coords: { lat: -1.2896, lng: 36.7831 },
+            distanceLabel: 'Kilimani · 1.2 km',
+            memberSinceIso: '2026-01-01T09:00:00.000Z',
+            memberSince: 'Kilimani · Jan 2026',
+            statusLabel: 'Free today',
+            freeToday: true,
+            cardBio: 'Chai and quiet reading.',
+            fullBio: 'Chai and quiet reading.',
+            tags: ['Kenyan coffee'],
+            detailInterests: ['Kenyan coffee'],
+            topics: ['Coffee'],
+            nextTimeIso: '2026-12-13T10:00:00.000Z',
+            nextTime: 'Today · 10:00 AM',
+            defaultSpot: 'The Arbor Courtyard',
+            openTimes: [{ iso: '2026-12-13T10:00:00.000Z', slot: 'Today · 10:00 AM', duration: '45 min' }],
+            favoriteSpots: [{ name: 'The Arbor Courtyard', address: '904 James Gichuru Rd' }],
+            createdAtIso: '2026-01-01T09:00:00.000Z',
+            status: 'active',
+            isOwnPost: false,
+          },
+        ]}
+        openTables={[]}
+        onNavigateBrowse={vi.fn()}
+        onNavigateOpenTables={vi.fn()}
+        onNavigatePost={vi.fn()}
+        onSelectNeighbor={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  it('hides pagination controls in OpenTablesJournalHero when only one table exists', () => {
+    renderWithProviders(
+      <OpenTablesJournalHero
+        tables={[
+          {
+            id: 't-1',
+            placeName: 'The Arbor Courtyard',
+            title: 'Saturday Morning Filter Coffee',
+            area: 'Kilimani',
+            city: 'Nairobi',
+            category: 'Cafes & Chai',
+            schedule: 'Sat · 9:30 AM',
+            bestTime: '9:30 AM',
+            entryInfo: 'Free entry',
+            goingNum: 4,
+            goingCount: '4 going',
+            hostName: 'Amina W.',
+            whyVisit: 'Sunny garden courtyard for calm conversations.',
+            description: 'Sunny garden courtyard for calm conversations.',
+            locationAndTime: '904 James Gichuru Rd · Sat 9:30 AM',
+            highlights: ['Filter coffee', 'Quiet courtyard'],
+            imageUrl: '/og-image.jpg',
+            address: '904 James Gichuru Rd, Kilimani',
+            createdAtIso: '2026-01-01T09:00:00.000Z',
+            status: 'open',
+            isOwnTable: false,
+          },
+        ]}
+        joinedTableIds={[]}
+        onSelectPlace={vi.fn()}
+        onToggleJoinTable={vi.fn()}
+        onOpenHostModal={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/Page 1 of 1/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Previous open table page/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Next open table page/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Nairobi')).toBeInTheDocument();
   });
 
   it('mounts only desktop or mobile view via matchMedia and shows desktop sections even with empty data', () => {

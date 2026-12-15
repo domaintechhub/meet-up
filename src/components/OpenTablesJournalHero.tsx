@@ -258,7 +258,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
     return (
       <section
         aria-label="Open tables journal showcase"
-        className="relative w-full overflow-hidden bg-gradient-to-b from-[#2B3752] via-[#344260] to-[#263148] text-white py-10 md:py-14"
+        className="relative w-full overflow-hidden bg-gradient-to-b from-[#231917] via-[#3A2823] to-[#231917] text-white py-10 md:py-14"
       >
         <div
           aria-hidden="true"
@@ -322,7 +322,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   return (
     <section
       aria-label="Open tables journal showcase"
-      className="relative w-full overflow-hidden bg-gradient-to-b from-[#2B3752] via-[#344260] to-[#263148] text-white pt-8 pb-10 md:pt-11 md:pb-12"
+      className="relative w-full overflow-hidden bg-gradient-to-b from-[#231917] via-[#3A2823] to-[#231917] text-white pt-8 pb-10 md:pt-11 md:pb-12"
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
     >
@@ -344,7 +344,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           <div className="flex items-center gap-2 font-mono text-mono-sm text-white/75 tabular-nums">
             <BookOpen className="w-[15px] h-[15px]" aria-hidden="true" />
             <span>
-              Page {safeIndex + 1} of {total} · {currentPlace.city}
+              {total > 1 ? `Page ${safeIndex + 1} of ${total} · ${currentPlace.city}` : currentPlace.city}
             </span>
           </div>
         </div>
@@ -367,7 +367,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   onSelectPlace(currentPlace);
                 }
               }}
-              className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(8,12,24,0.5)] cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="w-full rounded-2xl overflow-hidden bg-[#FAF4EB] text-[#231917] shadow-[0_22px_50px_rgba(18,12,10,0.5)] cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
                 <SafeImage
@@ -427,7 +427,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             className="relative w-[540px] md:w-[680px] lg:w-[740px] h-[320px] md:h-[380px] lg:h-[410px]"
           >
             {/* Left Fanned Page Stack (Click to flip backward) */}
-            {LEFT_STACK_OFFSETS.map((layer, idx) => {
+            {total > 1 && LEFT_STACK_OFFSETS.map((layer, idx) => {
               const stackPlace = tables[((safeIndex - (idx + 1)) % total + total) % total];
               return (
                 <button
@@ -461,7 +461,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             })}
 
             {/* Right Fanned Page Stack (Click to flip forward) */}
-            {RIGHT_STACK_OFFSETS.map((layer, idx) => {
+            {total > 1 && RIGHT_STACK_OFFSETS.map((layer, idx) => {
               const stackPlace = tables[(safeIndex + idx + 1) % total];
               return (
                 <button
@@ -495,7 +495,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             })}
 
             {/* Center Open Book Spread Stage with 3D Perspective */}
-            <div className="relative z-30 w-full h-full [perspective:1800px] shadow-[0_28px_60px_rgba(8,12,24,0.55)] rounded-[16px] md:rounded-[22px]">
+            <div className="relative z-30 w-full h-full [perspective:1800px] shadow-[0_28px_60px_rgba(18,12,10,0.55)] rounded-[16px] md:rounded-[22px]">
               {/* Static Base Spread */}
               <div className="w-full h-full grid grid-cols-2 rounded-[16px] md:rounded-[22px] overflow-hidden">
                 <div className="w-full h-full overflow-hidden">
@@ -615,16 +615,18 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           onMouseLeave={() => setIsPaused(false)}
           className="mt-7 md:mt-9 flex items-center justify-center gap-3"
         >
-          <button
-            type="button"
-            onClick={handlePrev}
-            disabled={flipState !== null}
-            aria-label="Previous open table page"
-            title="Previous page"
-            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
-          >
-            <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-          </button>
+          {total > 1 && (
+            <button
+              type="button"
+              onClick={handlePrev}
+              disabled={flipState !== null}
+              aria-label="Previous open table page"
+              title="Previous page"
+              className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            >
+              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -661,16 +663,18 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             <Plus className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={flipState !== null}
-            aria-label="Next open table page"
-            title="Next page"
-            className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
-          >
-            <ChevronRight className="w-5 h-5" aria-hidden="true" />
-          </button>
+          {total > 1 && (
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={flipState !== null}
+              aria-label="Next open table page"
+              title="Next page"
+              className="w-11 h-11 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg flex items-center justify-center transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            >
+              <ChevronRight className="w-5 h-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </section>
