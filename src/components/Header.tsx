@@ -118,6 +118,8 @@ export const Header: React.FC<HeaderProps> = ({
   });
   const closeTimerRef = useRef<number | null>(null);
   const moreOpenedByHoverRef = useRef(false);
+  const activeDropdownRef = useRef<DropdownKey | null>(null);
+  activeDropdownRef.current = activeDropdown;
 
   const isHomeActive = pathname === '/';
   const isBrowseActive =
@@ -164,8 +166,8 @@ export const Header: React.FC<HeaderProps> = ({
         setIsNotifOpen(false);
         return;
       }
-      if (activeDropdown) {
-        computePanelBounds(activeDropdown);
+      if (activeDropdownRef.current) {
+        computePanelBounds(activeDropdownRef.current);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -174,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onResize);
     };
-  }, [activeDropdown]);
+  }, []);
 
   useEffect(() => {
     if (closeTimerRef.current !== null) {

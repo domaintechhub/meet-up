@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { generateStableId } from '../../lib/dataService';
 import { validateMeetupRequestInput } from '../../lib/validation';
@@ -38,24 +38,29 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
   const [helloSent, setHelloSent] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const lastTargetIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (target) {
-      const firstOpenSlot = target.openTimes?.[0];
-      const defaultSlot = firstOpenSlot?.slot || target.time;
-      const defaultIso = firstOpenSlot?.iso || target.nextTimeIso;
-      setSelectedSlotLabel(defaultSlot);
-      setSelectedSlotIso(defaultIso);
-      setProposedTime('');
-      setHelloMessage(
-        target.isFlexible
-          ? `Jambo ${target.name.split(' ')[0]}, I'd love to meet up in ${target.neighborhood} this week if you're free!`
-          : `Jambo ${target.name.split(' ')[0]}, I'd love to meet up around ${defaultSlot} if you're still free!`,
-      );
-      setHelloSent(false);
-      setErrorMessage(null);
-      setIsSending(false);
+    if (!target) {
+      lastTargetIdRef.current = null;
+      return;
     }
+    if (lastTargetIdRef.current === target.id) return;
+    lastTargetIdRef.current = target.id;
+    const firstOpenSlot = target.openTimes?.[0];
+    const defaultSlot = firstOpenSlot?.slot || target.time;
+    const defaultIso = firstOpenSlot?.iso || target.nextTimeIso;
+    setSelectedSlotLabel(defaultSlot);
+    setSelectedSlotIso(defaultIso);
+    setProposedTime('');
+    setHelloMessage(
+      target.isFlexible
+        ? `Jambo ${target.name.split(' ')[0]}, I'd love to meet up in ${target.neighborhood} this week if you're free!`
+        : `Jambo ${target.name.split(' ')[0]}, I'd love to meet up around ${defaultSlot} if you're still free!`,
+    );
+    setHelloSent(false);
+    setErrorMessage(null);
+    setIsSending(false);
   }, [target]);
 
   const effectiveSlotLabel = target?.isFlexible

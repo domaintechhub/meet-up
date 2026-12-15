@@ -46,6 +46,8 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const prefersReducedMotion = useReducedMotion();
 
   const placesSearch = usePlacesSearch({
@@ -60,11 +62,13 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       return;
     }
     const timer = window.setTimeout(() => {
-      inputRef.current?.focus();
+      if (document.activeElement !== inputRef.current) {
+        inputRef.current?.focus();
+      }
     }, 30);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -72,7 +76,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
       window.removeEventListener('keydown', onKeyDown);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const normalized = query.trim().toLowerCase();
 

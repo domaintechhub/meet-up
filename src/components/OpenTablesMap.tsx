@@ -67,6 +67,8 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const programmaticMoveRef = useRef(false);
+  const onSearchAreaRef = useRef(onSearchArea);
+  onSearchAreaRef.current = onSearchArea;
 
   const [selectedTableId, setSelectedTableId] = useState<string | null>(tables[0]?.id ?? null);
   const [selectedMapPlaceId, setSelectedMapPlaceId] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
         programmaticMoveRef.current = false;
         return;
       }
-      if (onSearchArea) {
+      if (onSearchAreaRef.current) {
         setShowSearchAreaBtn(true);
       }
     };
@@ -130,7 +132,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
       mapRef.current = null;
       layerGroupRef.current = null;
     };
-  }, [onSearchArea]);
+  }, []);
 
   useEffect(() => {
     const map = mapRef.current;

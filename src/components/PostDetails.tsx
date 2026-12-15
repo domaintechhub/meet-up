@@ -237,6 +237,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   );
   const previewUrlRef = useRef<string | undefined>(undefined);
   const hydratedUserIdRef = useRef<string | null>(userId);
+  const lastEditedNeighborIdRef = useRef<string | null>(null);
 
   const nameInputRef = useRef<HTMLInputElement>(null);
   const neighborhoodSelectRef = useRef<HTMLSelectElement>(null);
@@ -254,7 +255,12 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   const primarySlot = slots[0] ?? createEmptySlot();
 
   useEffect(() => {
-    if (!editingNeighbor) return;
+    if (!editingNeighbor) {
+      lastEditedNeighborIdRef.current = null;
+      return;
+    }
+    if (lastEditedNeighborIdRef.current === editingNeighbor.id) return;
+    lastEditedNeighborIdRef.current = editingNeighbor.id;
     setName(editingNeighbor.name);
     setNeighborhood(editingNeighbor.neighborhood);
     setBio(editingNeighbor.cardBio || editingNeighbor.fullBio || '');

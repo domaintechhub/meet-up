@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Coffee } from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { sanitizeHttpUrl } from '../lib/validation';
@@ -40,6 +40,11 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       ? src
       : sanitizeHttpUrl(src) ?? undefined;
   const showFallback = !safeSrc || errored || dataSaver;
+
+  useEffect(() => {
+    setLoaded(false);
+    setErrored(false);
+  }, [safeSrc]);
 
   return (
     <div className={wrapperClassName}>

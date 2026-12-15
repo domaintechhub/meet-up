@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -169,7 +169,11 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   );
   const canSendRequest = !person.isOwnPost && !hasBlockingRequest;
 
+  const lastPersonIdRef = useRef<string | null>(null);
+
   useEffect(() => {
+    if (lastPersonIdRef.current === person.id) return;
+    lastPersonIdRef.current = person.id;
     const slotObj = computedSlots[0];
     const slot = slotObj?.slot || computedNextTime;
     const spot = person.favoriteSpots[0]?.name || person.defaultSpot;

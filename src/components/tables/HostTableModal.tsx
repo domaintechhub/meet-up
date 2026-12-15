@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Compass, Loader2, MapPin, X } from 'lucide-react';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import {
@@ -73,13 +73,23 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
   const [lookupResults, setLookupResults] = useState<PlaceResult[]>([]);
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const wasOpenRef = useRef(false);
+  const lastInitialPlaceIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
+      wasOpenRef.current = false;
+      lastInitialPlaceIdRef.current = null;
       setLookupResults([]);
       setLookupError(null);
       return;
     }
+    const nextPlaceId = initialPlace?.id ?? null;
+    if (wasOpenRef.current && lastInitialPlaceIdRef.current === nextPlaceId) {
+      return;
+    }
+    wasOpenRef.current = true;
+    lastInitialPlaceIdRef.current = nextPlaceId;
     if (initialPlace) {
       setHostPlace(initialPlace.name);
       setHostCity(matchKenyanCity(initialPlace.city));
