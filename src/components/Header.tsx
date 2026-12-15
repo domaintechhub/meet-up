@@ -24,6 +24,30 @@ import { useRetentionData } from '../hooks/useRetention';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
 import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig';
 
+const FINE_HOVER_QUERY = '(hover: hover) and (pointer: fine)';
+
+function getInitialCanHover(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(FINE_HOVER_QUERY).matches;
+}
+
+function useCanHover(): boolean {
+  const [canHover, setCanHover] = useState<boolean>(getInitialCanHover);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(FINE_HOVER_QUERY);
+    setCanHover(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setCanHover(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return canHover;
+}
+
 interface HeaderProps {
   hideOnMobile?: boolean;
   isAdmin?: boolean;
@@ -69,6 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const pathname = location.pathname;
   const prefersReducedMotion = useReducedMotion();
+  const canHover = useCanHover();
   const { locale, toggleLocale, dataSaver } = usePreferences();
   const auth = useOptionalAuth();
   const {
@@ -184,6 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const scheduleClose = () => {
+    if (!canHover) return;
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
     }
@@ -270,7 +296,7 @@ export const Header: React.FC<HeaderProps> = ({
 
       <header
         onPointerLeave={(e) => {
-          if (e.pointerType === 'mouse') {
+          if (canHover && e.pointerType === 'mouse') {
             scheduleClose();
           }
         }}
@@ -286,7 +312,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             data-no-glass="true"
             onPointerEnter={(e) => {
-              if (e.pointerType === 'mouse') {
+              if (canHover && e.pointerType === 'mouse') {
                 closeMenuImmediate();
               }
             }}
@@ -294,7 +320,7 @@ export const Header: React.FC<HeaderProps> = ({
               closeMenuImmediate();
               onNavigateHome();
             }}
-            className="inline-flex items-center gap-1.5 lg:gap-2 min-h-[44px] md:min-h-[40px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 lg:gap-2 min-h-[44px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Coffee className="w-[19px] h-[19px] sm:w-[21px] sm:h-[21px] lg:w-6 lg:h-6 text-[#8C4A27] shrink-0" aria-hidden="true" />
             <span
@@ -313,7 +339,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-no-glass="true"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   closeMenuImmediate();
                 }
               }}
@@ -321,7 +347,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateHome();
               }}
-              className={`min-h-[40px] inline-flex items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center justify-center px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isHomeActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -364,19 +390,21 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-expanded={isOpen}
                   aria-haspopup="true"
                   onPointerEnter={(e) => {
-                    if (e.pointerType === 'mouse') {
+                    if (canHover && e.pointerType === 'mouse') {
                       openDropdownFor(item.key);
                     }
                   }}
                   onClick={() => {
                     if (isOpen) {
                       closeMenuImmediate();
-                      item.onHubNavigate();
+                      if (canHover) {
+                        item.onHubNavigate();
+                      }
                     } else {
                       openDropdownFor(item.key);
                     }
                   }}
-                  className={`min-h-[40px] inline-flex items-center justify-center gap-1 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-1 px-2 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOpen || item.isRouteActive
                       ? 'text-light-primary bg-light-surface-container'
                       : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -395,7 +423,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-no-glass="true"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   closeMenuImmediate();
                 }
               }}
@@ -403,7 +431,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateActivity();
               }}
-              className={`hidden lg:inline-flex min-h-[40px] items-center justify-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActivityActive
                   ? 'text-light-primary bg-light-surface-container'
                   : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
@@ -413,7 +441,7 @@ export const Header: React.FC<HeaderProps> = ({
               {(incomingPendingCount + unreadMessagesCount) > 0 && (
                 <span
                   aria-label={`${incomingPendingCount} pending requests and ${unreadMessagesCount} unread messages`}
-                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] leading-[18px] text-center tabular-nums"
+                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-[18px] text-center tabular-nums"
                 >
                   {incomingPendingCount + unreadMessagesCount}
                 </span>
@@ -426,7 +454,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-no-glass="true"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   closeMenuImmediate();
                 }
               }}
@@ -436,7 +464,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Quick search"
               title="Quick search (⌘K)"
-              className="min-h-[40px] w-10 inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
             </button>
@@ -453,7 +481,7 @@ export const Header: React.FC<HeaderProps> = ({
               }
               title={t('retention.notifications')}
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   cancelClose();
                 }
               }}
@@ -463,7 +491,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setIsMoreOpen(false);
                 setIsNotifOpen((prev) => !prev);
               }}
-              className={`relative min-h-[40px] w-10 inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
+              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
                 isNotifOpen || unreadNotificationsCount > 0
                   ? 'border-light-primary/40 bg-light-surface-container text-light-primary'
                   : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
@@ -471,7 +499,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-[18px] text-center tabular-nums">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-[18px] text-center tabular-nums">
                   {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
@@ -481,7 +509,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               data-no-glass="true"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   closeMenuImmediate();
                 }
               }}
@@ -491,7 +519,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
               title="Your selected plans & likes"
-              className={`min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 cartCount > 0
                   ? 'border-[#EC4899]/40 bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
                   : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
@@ -499,7 +527,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span
-                className={`min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[11px] leading-[18px] text-center tabular-nums ${
+                className={`min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[12px] leading-[18px] text-center tabular-nums ${
                   cartCount > 0
                     ? 'bg-[#EC4899] text-white'
                     : 'bg-light-surface-container text-light-on-surface-variant'
@@ -512,7 +540,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   closeMenuImmediate();
                 }
               }}
@@ -520,7 +548,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 lg:px-3.5 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 lg:px-3.5 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
@@ -537,7 +565,7 @@ export const Header: React.FC<HeaderProps> = ({
               aria-haspopup="true"
               aria-label="Open menu and preferences"
               onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') {
+                if (canHover && e.pointerType === 'mouse') {
                   openMoreMenu(true);
                 }
               }}
@@ -548,7 +576,7 @@ export const Header: React.FC<HeaderProps> = ({
                   openMoreMenu(false);
                 }
               }}
-              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isMoreOpen || isMoreRouteActive
                   ? 'border-light-primary bg-light-surface-container text-light-primary'
                   : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
@@ -559,7 +587,7 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 <Menu className="w-4 h-4 shrink-0" aria-hidden="true" />
               )}
-              <span className="hidden lg:inline">{locale === 'sw' ? 'Menyu' : 'Menu'}</span>
+              <span>{locale === 'sw' ? 'Menyu' : 'Menu'}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform duration-150 ${isMoreOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
@@ -575,6 +603,7 @@ export const Header: React.FC<HeaderProps> = ({
             panelWidth={panelWidth}
             prefersReducedMotion={Boolean(prefersReducedMotion)}
             dataSaver={dataSaver}
+            canHover={canHover}
             onCancelClose={cancelClose}
             onCloseImmediate={closeMenuImmediate}
             onHoverItem={setHoveredItemId}
@@ -583,7 +612,9 @@ export const Header: React.FC<HeaderProps> = ({
           <AnimatePresence>
             {isMoreOpen && (
               <motion.div
-                onMouseEnter={cancelClose}
+                onMouseEnter={() => {
+                  if (canHover) cancelClose();
+                }}
                 initial={
                   prefersReducedMotion
                     ? false
@@ -595,7 +626,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="hidden md:block absolute top-full right-4 lg:right-5 xl:right-page-margin pt-2.5 z-40 w-72"
               >
                 <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-2 flex flex-col gap-1">
-                  <div className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-[#5A675D]">
+                  <div className="px-3 py-1.5 font-mono text-[12px] leading-[16px] uppercase tracking-wider text-[#5A675D]">
                     {locale === 'sw' ? 'Njia za haraka & Mipangilio' : 'Shortcuts & Preferences'}
                   </div>
 
@@ -646,11 +677,11 @@ export const Header: React.FC<HeaderProps> = ({
                       </span>
                     </span>
                     {(incomingPendingCount + unreadMessagesCount) > 0 ? (
-                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-none tabular-nums shrink-0">
                         {incomingPendingCount + unreadMessagesCount} new
                       </span>
                     ) : cartCount > 0 ? (
-                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-none tabular-nums shrink-0">
+                      <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#EC4899] text-white font-mono text-[12px] leading-none tabular-nums shrink-0">
                         {cartCount}
                       </span>
                     ) : null}
@@ -684,7 +715,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <Link
                     to="/settings"
                     onClick={closeMenuImmediate}
-                    className={`w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
+                    className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors ${
                       isSettingsActive
                         ? 'bg-[#E4EFDC] text-[#1B4D26]'
                         : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
@@ -697,7 +728,7 @@ export const Header: React.FC<HeaderProps> = ({
                       </span>
                     </span>
                     {unreadNotificationsCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                      <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-none tabular-nums shrink-0">
                         {unreadNotificationsCount}
                       </span>
                     )}
@@ -706,7 +737,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => toggleLocale()}
-                    className="w-full min-h-[42px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left text-[#172119] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left text-[#172119] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-3 min-w-0">
                       <Languages className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
@@ -714,7 +745,7 @@ export const Header: React.FC<HeaderProps> = ({
                         {locale === 'en' ? 'Language' : 'Lugha'}
                       </span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-[#F3EFEA] font-mono text-[11px] font-semibold uppercase text-[#172119]">
+                    <span className="px-2 py-0.5 rounded-md bg-[#F3EFEA] font-mono text-[12px] leading-[16px] font-semibold uppercase text-[#172119]">
                       {locale === 'en' ? 'EN → SW' : 'SW → EN'}
                     </span>
                   </button>
@@ -733,7 +764,7 @@ export const Header: React.FC<HeaderProps> = ({
                         <ShieldCheck className="w-4 h-4 shrink-0 text-[#9D3D26]" aria-hidden="true" />
                         <span className="font-title text-[13px] font-semibold">Admin</span>
                       </span>
-                      <span className="font-mono text-[11px] text-[#5A675D]">Active</span>
+                      <span className="font-mono text-[12px] leading-[16px] text-[#5A675D]">Active</span>
                     </Link>
                   )}
                 </div>
@@ -746,7 +777,9 @@ export const Header: React.FC<HeaderProps> = ({
               <motion.div
                 role="dialog"
                 aria-label={t('retention.notifications')}
-                onMouseEnter={cancelClose}
+                onMouseEnter={() => {
+                  if (canHover) cancelClose();
+                }}
                 initial={
                   prefersReducedMotion ? false : { opacity: 0, y: -6, scale: 0.98 }
                 }

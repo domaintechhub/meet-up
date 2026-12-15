@@ -364,7 +364,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
                   Select a place from OpenStreetMap
                 </span>
                 {!isBackendEnabled() && (
-                  <span className="font-body text-[11px] text-light-outline">
+                  <span className="font-body text-[12px] text-light-outline">
                     © OpenStreetMap contributors
                   </span>
                 )}

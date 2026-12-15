@@ -659,13 +659,13 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                           {person.name}
                         </p>
                         {isSkipped && (
-                          <span className="font-mono text-[10px] text-[#DDC0BA]">Skipped</span>
+                          <span className="font-mono text-[12px] text-[#DDC0BA]">Skipped</span>
                         )}
                       </div>
                       <p className="font-body text-[12px] text-[#FADCD5]/75 truncate">
                         {getPersonHeadline(person)} · {person.neighborhood}
                       </p>
-                      <p className="font-mono text-[11px] text-[#FFB4A2] mt-0.5 truncate">
+                      <p className="font-mono text-[12px] text-[#FFB4A2] mt-0.5 truncate">
                         {person.nextTime}
                       </p>
                     </div>

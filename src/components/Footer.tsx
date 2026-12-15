@@ -24,14 +24,14 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         <div className="flex flex-col lg:flex-row items-center justify-between gap-5 border-b border-white/10 pb-5">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity shrink-0"
+            className="min-h-[44px] inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity shrink-0"
           >
             <Coffee className="w-6 h-6 text-[#D9824C] shrink-0" aria-hidden="true" />
             <div className="flex flex-col">
               <span className="font-headline text-[21px] leading-[24px] tracking-tight text-white">
                 ThirdPlace
               </span>
-              <span className="font-body text-[11px] leading-[14px] text-white/65">
+              <span className="font-body text-[12px] leading-[16px] text-white/65">
                 {t('footer.motto')}
               </span>
             </div>
@@ -39,36 +39,36 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-5 gap-y-2"
+            className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 gap-y-1"
           >
-            <Link to="/browse" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/browse" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.browsePeople')}
             </Link>
-            <Link to="/free-today" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/free-today" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.freeToday')}
             </Link>
-            <Link to="/tables" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/tables" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.openTables')}
             </Link>
-            <Link to="/cities" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/cities" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.cities')}
             </Link>
-            <Link to="/post" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/post" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.postDetailsShort')}
             </Link>
-            <Link to="/me" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/me" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.myActivity')}
             </Link>
-            <Link to="/login" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/login" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('footer.signIn')}
             </Link>
-            <Link to="/privacy" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Privacy</Link>
-            <Link to="/terms" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Terms</Link>
-            <Link to="/safety" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
-            <Link to="/about" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
-            <Link to="/contact" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
-            <Link to="/sitemap" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
-            <Link to="/signup" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/privacy" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Privacy</Link>
+            <Link to="/terms" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Terms</Link>
+            <Link to="/safety" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
+            <Link to="/about" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
+            <Link to="/contact" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
+            <Link to="/sitemap" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
+            <Link to="/signup" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('footer.signUp')}
             </Link>
           </nav>
@@ -88,7 +88,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
               type="button"
               aria-pressed={dataSaver}
               onClick={toggleDataSaver}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-label text-label-sm transition-colors cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-label-sm transition-colors cursor-pointer ${
                 dataSaver
                   ? 'bg-[#2E7D32] text-white border-[#2E7D32]'
                   : 'bg-white/10 text-white/90 border-white/20 hover:bg-white/15'
@@ -108,14 +108,14 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
                         onResetDemoData();
                         setConfirming(false);
                       }}
-                      className="font-label text-label-sm text-[#A3CE91] underline underline-offset-4 cursor-pointer min-h-[36px] px-2"
+                      className="font-label text-label-sm text-[#A3CE91] underline underline-offset-4 cursor-pointer min-h-[44px] inline-flex items-center px-3"
                     >
                       {t('footer.confirmReset')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirming(false)}
-                      className="font-label text-label-sm text-white/70 cursor-pointer min-h-[36px] px-2"
+                      className="font-label text-label-sm text-white/70 cursor-pointer min-h-[44px] inline-flex items-center px-3"
                     >
                       {t('footer.cancel')}
                     </button>
@@ -124,7 +124,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
                   <button
                     type="button"
                     onClick={() => setConfirming(true)}
-                    className="font-label text-label-sm text-white/70 hover:text-[#A3CE91] underline underline-offset-4 cursor-pointer min-h-[36px] px-1"
+                    className="font-label text-label-sm text-white/70 hover:text-[#A3CE91] underline underline-offset-4 cursor-pointer min-h-[44px] inline-flex items-center px-2"
                   >
                     {t('footer.resetDemo')}
                   </button>

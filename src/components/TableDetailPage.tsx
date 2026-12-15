@@ -1094,7 +1094,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                               {person.neighborhood} · {distanceLabel}
                             </span>
                             {liveFreeToday && (
-                              <span className="font-label text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#E4EFDC] text-[#1B4D26] whitespace-nowrap">
+                              <span className="font-label text-[12px] font-semibold px-2 py-0.5 rounded-full bg-[#E4EFDC] text-[#1B4D26] whitespace-nowrap">
                                 Free today
                               </span>
                             )}
@@ -1277,7 +1277,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                                     {person.name}
                                   </p>
                                   <span
-                                    className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                                    className={`font-label text-[12px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
                                       liveFreeToday
                                         ? 'bg-[#E4EFDC] text-[#1B4D26]'
                                         : 'bg-white text-light-on-surface-variant border border-light-outline-variant'
@@ -1289,7 +1289,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                                 <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                                   {person.neighborhood} · {distanceLabel}
                                 </p>
-                                <p className="font-mono text-[11px] text-[#2E7D32] truncate">
+                                <p className="font-mono text-[12px] text-[#2E7D32] truncate">
                                   {person.defaultSpot} · {liveNextTime}
                                 </p>
                               </div>
@@ -1345,7 +1345,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                               <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                                 {other.area} · {distanceLabel}
                               </p>
-                              <p className="font-mono text-[11px] text-[#2E7D32] truncate tabular-nums">
+                              <p className="font-mono text-[12px] text-[#2E7D32] truncate tabular-nums">
                                 {other.schedule} · {goingCount} going · {otherSpots} left
                               </p>
                             </div>

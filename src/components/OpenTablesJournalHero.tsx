@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Armchair, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { IMAGES } from '../assets/images';
 import { OpenTable } from '../data/neighbors';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { SafeImage } from './SafeImage';
@@ -64,15 +65,15 @@ const JournalLeftPage: React.FC<{
       {/* Top Metadata & Category Stamp */}
       <div className="relative z-[1] flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="font-mono text-[10px] md:text-[11px] uppercase tracking-wider text-light-tertiary truncate">
+          <span className="font-mono text-[12px] leading-[16px] uppercase tracking-wider text-light-tertiary truncate">
             {place.area}, {place.city}
           </span>
-          <span className="font-mono text-[10px] md:text-mono-sm text-[#6E5A54] tabular-nums">
+          <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-[#6E5A54] tabular-nums">
             {place.schedule}
           </span>
         </div>
 
-        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md border border-[#DDC0BA] bg-white/80 font-mono text-[10px] text-[#56423D] shrink-0">
+        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md border border-[#DDC0BA] bg-white/80 font-mono text-[12px] leading-[16px] text-[#56423D] shrink-0">
           {place.category}
         </span>
       </div>
@@ -85,7 +86,7 @@ const JournalLeftPage: React.FC<{
         <p className="font-title text-[12px] md:text-[14px] font-semibold text-light-primary line-clamp-1">
           {place.title}
         </p>
-        <p className="font-body text-[11px] leading-[16px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
+        <p className="font-body text-[12px] leading-[18px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
           {place.whyVisit}
         </p>
       </div>
@@ -93,10 +94,10 @@ const JournalLeftPage: React.FC<{
       {/* Bottom Scrapbook Card Note */}
       <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-body text-[11px] md:text-[12px] text-[#56423D] truncate">
+          <p className="font-body text-[12px] leading-[16px] text-[#56423D] truncate">
             Hosted by <span className="font-semibold text-[#231917]">{place.hostName}</span>
           </p>
-          <p className="font-mono text-[10px] md:text-[11px] text-[#755F59] truncate">
+          <p className="font-mono text-[12px] leading-[16px] text-[#755F59] truncate">
             {place.entryInfo}
           </p>
         </div>
@@ -146,20 +147,20 @@ const JournalRightPage: React.FC<{
 
       {/* Subtle corner photo stamp */}
       <div className="absolute top-3 right-3 md:top-4 md:right-4 z-[2] bg-black/45 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
-        <span className="font-mono text-[10px] md:text-[11px] tracking-wide">{place.category}</span>
+        <span className="font-mono text-[12px] leading-[16px] tracking-wide">{place.category}</span>
       </div>
 
       {/* Bottom Scrim Overlay */}
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 md:p-6 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-[2] flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] md:text-mono-sm text-white/90 tabular-nums">
+          <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-white/90 tabular-nums">
             {displayGoing} going
           </span>
-          <span className="font-body text-[11px] md:text-[12px] text-white/80 truncate hidden sm:inline">
+          <span className="font-body text-[12px] leading-[16px] text-white/85 truncate hidden sm:inline">
             {place.bestTime}
           </span>
         </div>
-        <p className="font-body text-[11px] md:text-[13px] text-white/90 line-clamp-2 hidden sm:block">
+        <p className="font-body text-[12px] leading-[17px] md:text-[13px] text-white/90 line-clamp-2 hidden sm:block">
           {place.highlights.slice(0, 3).join(' · ')}
         </p>
       </div>
@@ -244,7 +245,52 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [safeIndex, total, flipState, prefersReducedMotion]);
 
-  if (total === 0) return null;
+  if (total === 0) {
+    return (
+      <section
+        aria-label="Open tables journal showcase"
+        className="relative w-full overflow-hidden bg-gradient-to-b from-[#2B3752] via-[#344260] to-[#263148] text-white py-10 md:py-14"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.08)_0%,transparent_70%)]"
+        />
+        <div className="relative z-10 max-w-[1280px] mx-auto px-gutter-md md:px-page-margin grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-7 flex flex-col items-start gap-3">
+            <h1
+              className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] font-medium text-white tracking-tight"
+              data-design-text-token="display-lg"
+            >
+              Open Tables
+            </h1>
+            <p className="font-body text-body-lg text-white/90 max-w-xl text-pretty">
+              Explore welcoming cafes, forest walks, book tables, and neighborhood hangouts across Kenya—or share a table of your own.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenHostModal}
+              className="mt-1 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-lg cursor-pointer transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Share a place or table</span>
+            </button>
+          </div>
+          <div className="md:col-span-5">
+            <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl bg-black/25">
+              <SafeImage
+                src={IMAGES.kenyaBaoCoffeeTable}
+                alt="Kenyan community cafe table with coffee and Bao board"
+                width={640}
+                height={400}
+                eager
+                className="w-full h-full object-cover"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   const currentPlace = tables[safeIndex];
   const isCurrentJoined = joinedTableIds.includes(currentPlace.id);
@@ -325,20 +371,20 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute top-3 right-3 bg-black/55 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
-                  <span className="font-mono text-[10px] tracking-wide">{currentPlace.category}</span>
+                  <span className="font-mono text-[12px] leading-[16px] tracking-wide">{currentPlace.category}</span>
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-white/95 tabular-nums">
+                  <span className="font-mono text-[12px] leading-[16px] text-white/95 tabular-nums">
                     {currentPlace.goingNum} going
                   </span>
-                  <span className="font-mono text-[11px] text-white/85 truncate">
+                  <span className="font-mono text-[12px] leading-[16px] text-white/85 truncate">
                     {currentPlace.bestTime}
                   </span>
                 </div>
               </div>
 
               <div className="p-4 flex flex-col gap-2">
-                <span className="font-mono text-[11px] text-light-tertiary truncate">
+                <span className="font-mono text-[12px] leading-[16px] text-light-tertiary truncate">
                   {currentPlace.area}, {currentPlace.city} · {currentPlace.schedule}
                 </span>
                 <h2 className="font-headline text-[22px] leading-[27px] font-medium text-[#231917] text-balance">

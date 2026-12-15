@@ -225,7 +225,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
                 <div className="absolute top-3 left-3 bg-white/95 text-[#231917] px-2.5 py-1 rounded-full">
-                  <span className="font-mono text-[11px] font-medium">{spotlightNeighbor.statusLabel}</span>
+                  <span className="font-mono text-[12px] leading-[16px] font-medium">{spotlightNeighbor.statusLabel}</span>
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
@@ -293,7 +293,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                     </span>
                     {fmt.tag && (
                       <span
-                        className={`px-2 py-0.5 rounded-full font-mono text-[10px] ${
+                        className={`px-2 py-0.5 rounded-full font-mono text-[12px] leading-[16px] ${
                           isSelected ? 'bg-white text-light-primary' : 'bg-light-surface-container text-light-primary'
                         }`}
                       >

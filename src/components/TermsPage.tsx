@@ -287,14 +287,14 @@ export const TermsPage: React.FC = () => {
                     >
                       {renderChapterIcon(chapter.icon)}
                     </span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-80 tabular-nums">
+                    <span className="font-mono text-[12px] uppercase tracking-[0.08em] opacity-80 tabular-nums">
                       {chapter.index}
                     </span>
                   </div>
 
                   {/* Bottom-aligned headline and concise summary */}
                   <div className="mt-12 space-y-2.5">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.08em] opacity-80">
+                    <p className="font-mono text-[12px] uppercase tracking-[0.08em] opacity-80">
                       {chapter.title}
                     </p>
                     <h2 className="font-title text-title-lg font-semibold leading-snug tracking-tight">
@@ -331,7 +331,7 @@ export const TermsPage: React.FC = () => {
                   {renderChapterIcon(activeChapter.icon)}
                 </span>
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#5A3E33]">
+                  <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[#5A3E33]">
                     Chapter {activeChapter.index} of 05
                   </p>
                   <h2 className="font-title text-headline-sm text-[#39251F]">

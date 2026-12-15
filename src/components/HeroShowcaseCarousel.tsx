@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
+import { IMAGES } from '../assets/images';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import type { Neighbor, OpenTable } from '../data/neighbors';
 import { SafeImage } from './SafeImage';
@@ -88,7 +89,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     quote: 'Be the first neighbor. Share when you are free for coffee, walks, or conversation.',
     author: 'ThirdPlace',
     neighborhood: 'Nairobi · Mombasa · Kisumu',
-    spotLabel: 'Your first chair',
+    spotLabel: 'Sunlit courtyard coffee table',
+    imageUrl: IMAGES.heroNairobiThirdplace,
     initials: 'TP',
     ctaLabel: 'Be the first',
     onAction: onNavigatePost,
@@ -469,33 +471,35 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         )}
 
-        {/* Pagination Dots (44x44px hit areas) */}
-        <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
-          {slides.map((slide, idx) => {
-            const isCurrent = idx === activeIndex;
-            return (
-              <button
-                key={slide.id}
-                type="button"
-                data-no-glass="true"
-                role="tab"
-                aria-selected={isCurrent}
-                aria-label={`Show slide ${idx + 1}: ${slide.author}`}
-                onClick={() => setActiveIndex(idx)}
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`block h-2 rounded-full transition-all duration-200 ${
-                    isCurrent
-                      ? 'w-7 bg-[#231917]'
-                      : 'w-2 bg-[#231917]/35 hover:bg-[#231917]/55'
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </div>
+        {/* Pagination Dots (44x44px hit areas) — hidden when only 1 slide */}
+        {total > 1 && (
+          <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
+            {slides.map((slide, idx) => {
+              const isCurrent = idx === activeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  data-no-glass="true"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  aria-label={`Show slide ${idx + 1}: ${slide.author}`}
+                  onClick={() => setActiveIndex(idx)}
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-2 rounded-full transition-all duration-200 ${
+                      isCurrent
+                        ? 'w-7 bg-[#231917]'
+                        : 'w-2 bg-[#231917]/35 hover:bg-[#231917]/55'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Single Clear Primary Above-Fold CTA */}
         <div className="mt-4 flex items-center justify-center">

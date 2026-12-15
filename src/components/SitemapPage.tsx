@@ -169,7 +169,7 @@ export const SitemapPage: React.FC = () => {
                             <span className="font-title text-title-sm text-light-primary">
                               {item.label}
                             </span>
-                            <span className="font-mono text-[11px] text-light-tertiary">{item.to}</span>
+                            <span className="font-mono text-[12px] text-light-tertiary">{item.to}</span>
                           </div>
                           <span className="font-body text-body-sm text-light-on-surface-variant">
                             {item.description}
@@ -206,7 +206,7 @@ export const SitemapPage: React.FC = () => {
                             <span className="font-title text-title-sm text-light-primary">
                               {item.label}
                             </span>
-                            <span className="font-mono text-[11px] text-light-tertiary">{item.to}</span>
+                            <span className="font-mono text-[12px] text-light-tertiary">{item.to}</span>
                           </div>
                           <span className="font-body text-body-sm text-light-on-surface-variant">
                             {item.description}
@@ -245,7 +245,7 @@ export const SitemapPage: React.FC = () => {
                     <span className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
                       {guide.subtitle}
                     </span>
-                    <span className="mt-auto pt-1 font-mono text-[11px] text-light-tertiary">
+                    <span className="mt-auto pt-1 font-mono text-[12px] text-light-tertiary">
                       /activities/{guide.slug}
                     </span>
                   </Link>
@@ -279,7 +279,7 @@ export const SitemapPage: React.FC = () => {
                       <span className="font-title text-title-sm text-light-primary">
                         {city.menuLabel}
                       </span>
-                      <span className="font-mono text-[11px] text-light-tertiary shrink-0">
+                      <span className="font-mono text-[12px] text-light-tertiary shrink-0">
                         /cities/{city.slug}
                       </span>
                     </div>

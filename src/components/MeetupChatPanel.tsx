@@ -96,7 +96,7 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
           <MessageSquare className="w-4 h-4 text-light-primary shrink-0" aria-hidden="true" />
           <span>Messages ({messages.length})</span>
           {unreadCount > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] tabular-nums">
               {unreadCount} new
             </span>
           )}
@@ -149,7 +149,7 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-[10px] text-light-outline">
+                    <div className="flex items-center gap-2 font-mono text-[12px] text-light-outline">
                       <span>
                         {new Date(msg.createdAtIso).toLocaleTimeString('en-KE', {
                           hour: '2-digit',

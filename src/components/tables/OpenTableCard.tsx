@@ -152,7 +152,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               </p>
             )}
             {(trustSummary.metCount > 0 || showRating) && (
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] pt-0.5">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[12px] pt-0.5">
                 {trustSummary.metCount > 0 && (
                   <span className="inline-flex items-center gap-1 text-light-tertiary">
                     <Users className="w-3.5 h-3.5" aria-hidden="true" />

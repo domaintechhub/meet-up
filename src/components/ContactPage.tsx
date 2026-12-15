@@ -263,7 +263,7 @@ export const ContactPage: React.FC = () => {
                 {MARQUEE_ITEMS.map((item) => (
                   <span
                     key={`${dup}-${item}`}
-                    className="inline-flex items-center gap-6 font-mono text-[11px] tracking-[0.14em] text-[#4C503B] whitespace-nowrap"
+                    className="inline-flex items-center gap-6 font-mono text-[12px] tracking-[0.14em] text-[#4C503B] whitespace-nowrap"
                   >
                     <span>{item}</span>
                     <ArrowRight className="w-3 h-3 text-[#777B55]" aria-hidden="true" />
@@ -463,7 +463,7 @@ export const ContactPage: React.FC = () => {
                       type="button"
                       data-no-glass="true"
                       onClick={() => setStepIdx(idx)}
-                      className={`min-h-[36px] px-3 py-1 rounded-full font-mono text-[11px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`min-h-[44px] px-3.5 py-1.5 rounded-full font-mono text-[12px] transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         selected
                           ? 'bg-[#3C4128] text-white'
                           : 'bg-[#DDE1CF] text-[#2B2E1E] hover:bg-[#C9D0B5]'
@@ -736,7 +736,7 @@ export const ContactPage: React.FC = () => {
               </p>
 
               <div className="space-y-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C8CCB0]">
+                <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#C8CCB0]">
                   Contact us
                 </p>
                 <a
@@ -802,7 +802,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-name"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
+                      className="block font-mono text-[12px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       First &amp; Last Name *
                     </label>
@@ -820,7 +820,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-email"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
+                      className="block font-mono text-[12px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Account Email *
                     </label>
@@ -838,7 +838,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-topic"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
+                      className="block font-mono text-[12px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Topic
                     </label>
@@ -858,7 +858,7 @@ export const ContactPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="contact-details"
-                      className="block font-mono text-[11px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
+                      className="block font-mono text-[12px] uppercase tracking-[0.12em] text-[#C8CCB0] mb-1"
                     >
                       Relevant page &amp; what happened *
                     </label>

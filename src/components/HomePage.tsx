@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
 import type { Coordinates } from '../types';
@@ -29,6 +29,30 @@ interface HomePageProps {
   onRegisterRecreatedTables?: (tables: OpenTable[]) => void;
 }
 
+const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
+
+function getInitialIsDesktop(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+}
+
+export function useIsDesktopViewport(): boolean {
+  const [isDesktop, setIsDesktop] = useState<boolean>(getInitialIsDesktop);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    setIsDesktop(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isDesktop;
+}
+
 export const HomePage: React.FC<HomePageProps> = ({
   neighbors,
   openTables,
@@ -50,9 +74,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   onToggleFavoriteTable,
   onRegisterRecreatedTables,
 }) => {
+  const isDesktop = useIsDesktopViewport();
+
   return (
     <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
-      {/* Full-Bleed Interactive Hero Showcase across all devices (matching reference video) */}
+      {/* Full-Bleed Interactive Hero Showcase across all devices */}
       <HeroShowcaseCarousel
         neighbors={neighbors}
         openTables={openTables}
@@ -78,18 +104,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         onRegisterRecreatedTables={onRegisterRecreatedTables}
       />
 
-      {/* Tailored Mobile Experience (< 768px) */}
-      <MobileHomeView
-        neighbors={neighbors}
-        openTables={openTables}
-        onNavigateBrowse={onNavigateBrowse}
-        onNavigateOpenTables={onNavigateOpenTables}
-        onNavigatePost={onNavigatePost}
-        onSelectNeighbor={onSelectNeighbor}
-      />
-
-      {/* Desktop & Tablet Scroll Showcase Sections (>= 768px) */}
-      <div className="hidden md:flex md:flex-col">
+      {/* Mount only the active viewport tree to avoid duplicate sections & DOM bloat */}
+      {isDesktop ? (
         <HomeShowcaseSections
           neighbors={neighbors}
           openTables={openTables}
@@ -101,7 +117,16 @@ export const HomePage: React.FC<HomePageProps> = ({
           onNavigatePost={onNavigatePost}
           onSelectNeighbor={onSelectNeighbor}
         />
-      </div>
+      ) : (
+        <MobileHomeView
+          neighbors={neighbors}
+          openTables={openTables}
+          onNavigateBrowse={onNavigateBrowse}
+          onNavigateOpenTables={onNavigateOpenTables}
+          onNavigatePost={onNavigatePost}
+          onSelectNeighbor={onSelectNeighbor}
+        />
+      )}
     </main>
   );
 };

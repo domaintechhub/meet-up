@@ -974,14 +974,14 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                         <span className="font-mono text-mono-sm font-semibold text-light-primary">
                           {inv.code}
                         </span>
-                        <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant tabular-nums">
+                        <span className="font-mono text-[12px] px-2 py-0.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant tabular-nums">
                           {inv.usesCount} / {inv.maxUses} used
                         </span>
                       </div>
                       <p className="font-body text-body-sm text-light-on-surface">
                         {inv.tableTitle ? `Open table: ${inv.tableTitle}` : 'Community invite'}
                       </p>
-                      <p className="font-mono text-[11px] text-light-on-surface-variant truncate">
+                      <p className="font-mono text-[12px] text-light-on-surface-variant truncate">
                         {url}
                       </p>
                     </div>
@@ -1189,7 +1189,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                               <span className="font-label text-label-sm text-light-primary">
                                 {saved.category}
                               </span>
-                              <span className="font-body text-[11px] text-light-outline">
+                              <span className="font-body text-[12px] text-light-outline">
                                 {saved.attribution}
                               </span>
                             </div>

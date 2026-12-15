@@ -120,9 +120,9 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
         </div>
 
         {(trustSummary.metCount > 0 || showRating || isConnector) && (
-          <div className="flex flex-wrap items-center gap-2 text-light-on-surface-variant font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 text-light-on-surface-variant font-mono text-[12px]">
             {isConnector && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E4EFDC] text-[#1B4D26] font-label text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E4EFDC] text-[#1B4D26] font-label text-[12px] font-semibold">
                 <Award className="w-3 h-3" aria-hidden="true" />
                 <span>Connector</span>
               </span>

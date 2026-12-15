@@ -862,9 +862,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
                 <Compass className="w-9 h-9 text-light-outline" aria-hidden="true" />
                 <div className="flex flex-col gap-1 max-w-md">
-                  <h3 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
                     No places match those filters
-                  </h3>
+                  </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
                     Try clearing a filter, search the real map below, or share a Kenyan spot of your own.
                   </p>

@@ -2,6 +2,26 @@ import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 
+export const PREVIEW_AUTH_SESSION_KEY = 'tp_preview_auth_started';
+
+export function hasPreviewAuthSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(PREVIEW_AUTH_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function grantPreviewAuthSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(PREVIEW_AUTH_SESSION_KEY, '1');
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
+
 interface ProtectedRouteProps {
   children: React.ReactNode;
 }
@@ -9,12 +29,12 @@ interface ProtectedRouteProps {
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const location = useLocation();
   const [checking, setChecking] = useState(Boolean(supabase));
-  const [hasSession, setHasSession] = useState(false);
+  const [hasSession, setHasSession] = useState(() => (supabase ? false : hasPreviewAuthSession()));
 
   useEffect(() => {
     if (!supabase) {
       setChecking(false);
-      setHasSession(false);
+      setHasSession(hasPreviewAuthSession());
       return;
     }
 
@@ -47,10 +67,6 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     };
   }, []);
 
-  if (!supabase) {
-    return <>{children}</>;
-  }
-
   if (checking) {
     return (
       <main
@@ -66,11 +82,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   }
 
   if (!hasSession) {
+    const requestedPath = `${location.pathname}${location.search}`;
     return (
       <Navigate
         to="/login"
         replace
-        state={{ from: `${location.pathname}${location.search}` }}
+        state={{ from: requestedPath }}
       />
     );
   }

@@ -133,7 +133,7 @@ export const MeetupFollowupCard: React.FC<MeetupFollowupCardProps> = ({
             Post-meetup check-in: Did you meet?
           </p>
           {existingFollowup && (
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-light-tertiary">
+            <span className="inline-flex items-center gap-1 font-mono text-[12px] text-light-tertiary">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{existingFollowup.didMeet ? 'Met' : 'Not yet'}</span>
             </span>
@@ -222,7 +222,7 @@ export const MeetupFollowupCard: React.FC<MeetupFollowupCardProps> = ({
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] text-light-outline">
+            <span className="font-mono text-[12px] text-light-outline">
               {comment.trim().length}/400
             </span>
             <div className="flex items-center gap-2">

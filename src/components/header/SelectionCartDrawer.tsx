@@ -240,7 +240,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                               <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                                 {table.title} · {table.schedule}
                               </p>
-                              <p className="font-mono text-[11px] text-light-tertiary truncate">
+                              <p className="font-mono text-[12px] text-light-tertiary truncate">
                                 {formatKesFee(table.entryFeeKes, locale)}
                               </p>
                             </div>
@@ -349,7 +349,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                               <p className="font-body text-body-sm text-light-on-surface-variant truncate">
                                 {table.area}, {table.city} · {table.schedule}
                               </p>
-                              <p className="font-mono text-[11px] text-light-tertiary truncate">
+                              <p className="font-mono text-[12px] text-light-tertiary truncate">
                                 {formatKesFee(table.entryFeeKes, locale)}
                               </p>
                             </div>
@@ -459,7 +459,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                                   {req.personName}
                                 </p>
                                 <span
-                                  className={`px-2 py-0.5 rounded-full font-label text-[10px] capitalize shrink-0 ${
+                                  className={`px-2 py-0.5 rounded-full font-label text-[12px] capitalize shrink-0 ${
                                     req.status === 'accepted'
                                       ? 'bg-light-surface-container text-light-primary'
                                       : 'bg-light-surface-container-low text-light-on-surface-variant'

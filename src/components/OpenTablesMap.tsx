@@ -177,7 +177,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
 
       const icon = L.divIcon({
         className: 'thirdplace-osm-pin',
-        html: `<div style="display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;box-shadow:0 2px 10px rgba(34,27,25,0.16);border:2px dashed ${
+        html: `<div style="display:flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 9px;border-radius:9999px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;box-shadow:0 2px 10px rgba(34,27,25,0.16);border:2px dashed ${
           isSelected ? '#B84314' : '#006763'
         };background:#FFFCF9;color:${isSelected ? '#B84314' : '#221B19'};white-space:nowrap;">${escapeHtml(place.name.slice(0, 18))}</div>`,
         iconSize: [96, 30],
@@ -307,9 +307,9 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
               </div>
 
               <div>
-                <h3 className="font-headline text-headline-md text-light-on-surface">
+                <h2 className="font-headline text-headline-md text-light-on-surface">
                   {selectedMapPlace.name}
-                </h3>
+                </h2>
                 <p className="font-mono text-mono-sm text-light-on-surface-variant mt-1">
                   {selectedMapPlace.area}, {selectedMapPlace.city}
                   {typeof selectedMapPlace.distanceKm === 'number'
@@ -335,7 +335,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
                 </a>
               )}
 
-              <p className="font-body text-[11px] text-light-outline">
+              <p className="font-body text-[12px] text-light-outline">
                 {selectedMapPlace.attribution}
               </p>
             </div>
@@ -421,9 +421,9 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
               </div>
 
               <div>
-                <h3 className="font-headline text-headline-md text-light-on-surface">
+                <h2 className="font-headline text-headline-md text-light-on-surface">
                   {selectedTable.placeName}
-                </h3>
+                </h2>
                 <p className="font-title text-title-md text-light-primary mt-0.5">
                   {selectedTable.title}
                 </p>

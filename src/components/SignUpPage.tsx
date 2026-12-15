@@ -13,6 +13,7 @@ import { getRequiredSiteUrl } from '../lib/appMode';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
+import { grantPreviewAuthSession } from './ProtectedRoute';
 
 interface SignUpPageProps {
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
@@ -21,11 +22,14 @@ interface SignUpPageProps {
 export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const returnTo = (() => {
-    const from = (location.state as { from?: string } | null)?.from;
+    const from =
+      (location.state as { from?: string } | null)?.from ??
+      searchParams.get('next') ??
+      searchParams.get('from');
     return from && from.startsWith('/') && !from.startsWith('//') ? from : null;
   })();
-  const [searchParams] = useSearchParams();
   const queryInvite = normalizeInviteCode(searchParams.get('invite') || '');
   const activeInviteCode = queryInvite || getPendingInviteCode() || '';
 
@@ -239,7 +243,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
 
                 <div className="flex flex-wrap gap-2.5">
                   <Link
-                    to="/post"
+                    to={returnTo ?? '/post'}
+                    onClick={() => grantPreviewAuthSession()}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container font-label text-label-lg"
                   >
                     Post your details
@@ -259,15 +264,15 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     </p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
                       To test cloud auth, set{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         VITE_SUPABASE_URL
                       </code>{' '}
                       and{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         VITE_SUPABASE_ANON_KEY
                       </code>{' '}
                       and run{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         supabase/schema.sql
                       </code>
                       .{' '}

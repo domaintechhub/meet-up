@@ -304,7 +304,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
 
                 <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
                   <p className="font-title text-title-md text-white truncate">{item.title}</p>
-                  <p className="font-mono text-[11px] text-white/85 truncate">{item.subtitle}</p>
+                  <p className="font-mono text-[12px] text-white/85 truncate">{item.subtitle}</p>
                 </div>
               </div>
             ) : item.variant === 'photo' && item.imageUrl ? (
@@ -321,7 +321,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
                 />
                 <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
                   <p className="font-title text-title-md text-white truncate">{item.title}</p>
-                  <p className="font-mono text-[11px] text-white/85 truncate">{item.subtitle}</p>
+                  <p className="font-mono text-[12px] text-white/85 truncate">{item.subtitle}</p>
                 </div>
               </div>
             ) : (
@@ -334,7 +334,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
                       : 'bg-light-surface-container text-light-on-surface'
                 }`}
               >
-                <span className="font-mono text-[11px] tracking-wide">{item.badge}</span>
+                <span className="font-mono text-[12px] tracking-wide">{item.badge}</span>
                 <div className="flex flex-col gap-1">
                   <span className="font-headline text-[30px] leading-[34px] font-medium tracking-tight">
                     {item.title}

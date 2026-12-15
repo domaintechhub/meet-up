@@ -11,6 +11,7 @@ interface MegaMenuPanelProps {
   panelWidth: number;
   prefersReducedMotion: boolean;
   dataSaver: boolean;
+  canHover?: boolean;
   onCancelClose: () => void;
   onCloseImmediate: () => void;
   onHoverItem: (id: string) => void;
@@ -24,6 +25,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
   panelWidth,
   prefersReducedMotion,
   dataSaver,
+  canHover = true,
   onCancelClose,
   onCloseImmediate,
   onHoverItem,
@@ -34,7 +36,9 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
     <AnimatePresence>
       {activeDropdown && activeConfig && (
         <motion.div
-          onMouseEnter={onCancelClose}
+          onMouseEnter={() => {
+            if (canHover) onCancelClose();
+          }}
           initial={
             prefersReducedMotion
               ? false
@@ -67,7 +71,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                 {activeConfig.columns.map((col, colIdx) => (
                   <div key={colIdx} className="flex flex-col gap-1 min-w-0">
                     {col.heading && (
-                      <span className="font-mono text-[11px] text-[#4D594F] px-2.5 pb-1">
+                      <span className="font-mono text-[12px] leading-[16px] text-[#4D594F] px-2.5 pb-1">
                         {col.heading}
                       </span>
                     )}
@@ -78,13 +82,15 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                           <button
                             key={item.id}
                             type="button"
-                            onMouseEnter={() => onHoverItem(item.id)}
+                            onMouseEnter={() => {
+                              if (canHover) onHoverItem(item.id);
+                            }}
                             onFocus={() => onHoverItem(item.id)}
                             onClick={() => {
                               onCloseImmediate();
                               item.action();
                             }}
-                            className={`w-full min-h-[40px] flex items-center text-left px-2.5 py-2 rounded-lg font-title text-[13px] lg:text-[14px] leading-[18px] lg:leading-[20px] transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`w-full min-h-[44px] flex items-center text-left px-2.5 py-2 rounded-lg font-title text-[13px] lg:text-[14px] leading-[18px] lg:leading-[20px] transition-colors cursor-pointer whitespace-nowrap ${
                               isItemActive
                                 ? 'bg-[#E4EFDC] text-[#1B4D26]'
                                 : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
@@ -106,7 +112,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     onCloseImmediate();
                     activeConfig.onCta();
                   }}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-label text-[13px] text-[#1B4D26] hover:bg-[#E4EFDC] transition-colors cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-label text-[13px] text-[#1B4D26] hover:bg-[#E4EFDC] transition-colors cursor-pointer"
                 >
                   <span>{activeConfig.ctaLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -150,7 +156,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     <p className="font-title text-[13px] leading-[17px] font-semibold truncate">
                       {activePreviewItem.previewTitle}
                     </p>
-                    <p className="font-mono text-[10px] text-white/90 truncate">
+                    <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">
                       {activePreviewItem.previewMeta}
                     </p>
                   </div>

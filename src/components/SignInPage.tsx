@@ -16,6 +16,7 @@ import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import { clearUserSessionStorage } from '../lib/storageKeys';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
+import { grantPreviewAuthSession } from './ProtectedRoute';
 
 interface SignInPageProps {
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
@@ -187,7 +188,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
 
       onNotify?.('Signed in to ThirdPlace.', 'success');
       const state = location.state as SignInLocationState | null;
-      const fromPath = state?.from;
+      const searchParams = new URLSearchParams(location.search);
+      const fromPath = state?.from ?? searchParams.get('next') ?? searchParams.get('from');
       const safeTarget =
         fromPath && fromPath.startsWith('/') && !fromPath.startsWith('//')
           ? fromPath
@@ -401,13 +403,24 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
 
                 <div className="flex flex-wrap gap-2.5">
                   <Link
-                    to="/post"
+                    to={
+                      (() => {
+                        const searchParams = new URLSearchParams(location.search);
+                        const candidate =
+                          initialState?.from ?? searchParams.get('next') ?? searchParams.get('from');
+                        return candidate && candidate.startsWith('/') && !candidate.startsWith('//')
+                          ? candidate
+                          : '/post';
+                      })()
+                    }
+                    onClick={() => grantPreviewAuthSession()}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container font-label text-label-lg"
                   >
                     Post your details
                   </Link>
                   <Link
                     to="/me"
+                    onClick={() => grantPreviewAuthSession()}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-lg"
                   >
                     My activity
@@ -421,15 +434,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     </p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
                       To test cloud auth, set{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         VITE_SUPABASE_URL
                       </code>{' '}
                       and{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         VITE_SUPABASE_ANON_KEY
                       </code>{' '}
                       and run{' '}
-                      <code className="font-mono text-[11px] bg-light-surface-container px-1.5 py-0.5 rounded">
+                      <code className="font-mono text-[12px] bg-light-surface-container px-1.5 py-0.5 rounded">
                         supabase/schema.sql
                       </code>
                       .{' '}

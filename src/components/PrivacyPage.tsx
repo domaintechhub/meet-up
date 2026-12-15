@@ -339,7 +339,7 @@ export const PrivacyPage: React.FC = () => {
                     <span>
                       {card.lineOne} {card.lineTwo}
                     </span>
-                    <span className="font-mono text-[11px] text-[#E9DDC9]/75 tabular-nums">
+                    <span className="font-mono text-[12px] text-[#E9DDC9]/75 tabular-nums">
                       {card.index}
                     </span>
                   </button>
@@ -352,7 +352,7 @@ export const PrivacyPage: React.FC = () => {
                   className="w-full min-h-[40px] px-3 py-2 rounded-xl text-left flex items-center justify-between gap-2 text-white/90 hover:bg-white/10 hover:text-white transition-colors font-body text-body-sm cursor-pointer"
                 >
                   <span>Privacy Contact</span>
-                  <span className="font-mono text-[11px] text-[#E9DDC9]/75 tabular-nums">06</span>
+                  <span className="font-mono text-[12px] text-[#E9DDC9]/75 tabular-nums">06</span>
                 </button>
               </motion.nav>
             )}

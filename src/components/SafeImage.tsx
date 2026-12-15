@@ -34,9 +34,11 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
 
-  const safeSrc = src?.startsWith('data:image/') || src?.startsWith('blob:')
-    ? src
-    : sanitizeHttpUrl(src) ?? undefined;
+  const isRootRelativeAsset = Boolean(src && /^\/(?!\/)[^\s\\<>]+$/.test(src));
+  const safeSrc =
+    src?.startsWith('data:image/') || src?.startsWith('blob:') || isRootRelativeAsset
+      ? src
+      : sanitizeHttpUrl(src) ?? undefined;
   const showFallback = !safeSrc || errored || dataSaver;
 
   return (
@@ -61,7 +63,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
             </span>
           )}
           {dataSaver && src && !fallbackInitials && !fallbackLabel && (
-            <span className="font-mono text-[11px] text-light-on-surface-variant">
+            <span className="font-mono text-[12px] leading-[16px] text-light-on-surface-variant">
               Data saver
             </span>
           )}

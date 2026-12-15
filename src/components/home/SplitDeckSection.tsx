@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { MotionValue, motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
+import { IMAGES } from '../../assets/images';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
 import { DECK_CARD_ACCENTS } from './showcaseData';
@@ -30,7 +31,6 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
   });
   const splitSmooth = useSpring(splitRawProgress, { stiffness: 95, damping: 24, mass: 0.35 });
   const splitCopyY = useTransform(splitSmooth, [0, 1], [36, -24]);
-  const splitWordX = useTransform(splitSmooth, [0, 1], [70, -70]);
   const splitDeckSpread = useTransform(splitSmooth, [0, 0.5, 1], [-1, 0, 1]);
 
   const renderedCards = neighbors.slice(0, 4).map((person, idx) => {
@@ -44,7 +44,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
         (person.cardBio || '').trim().slice(0, 72) ||
         name,
       place: (person.defaultSpot || person.neighborhood || '').trim() || 'Neighborhood',
-      imageUrl: person.avatarUrl || '',
+      imageUrl: person.avatarUrl || IMAGES.heroNairobiThirdplace,
       neighborId: person.id,
       accent: DECK_CARD_ACCENTS[idx % DECK_CARD_ACCENTS.length],
     };
@@ -93,12 +93,21 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
         </motion.div>
 
         <div className="lg:col-span-7 flex items-center gap-3 md:gap-5">
-          <div className="relative flex-1 h-[340px] sm:h-[390px] flex items-center justify-center">
-            {neighbors.length === 0 ? (
-              <div className="w-full max-w-md rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-8 text-center">
+          {neighbors.length === 0 ? (
+            <div className="w-full rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch shadow-xs">
+              <div className="sm:col-span-5 min-h-[210px] bg-light-surface-container">
+                <SafeImage
+                  src={IMAGES.heroNairobiThirdplace}
+                  alt="Neighbors enjoying coffee and unhurried conversation at a sunlit Nairobi courtyard"
+                  width={560}
+                  height={420}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="sm:col-span-7 p-6 md:p-8 flex flex-col justify-center items-start text-left">
                 <p className="font-title text-title-lg text-light-on-surface">No real neighbors yet</p>
-                <p className="mt-2 font-body text-body-md text-light-on-surface-variant">
-                  Be the first neighbor: share when you're free for coffee, walks, or conversation.
+                <p className="mt-2 font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Be the first neighbor: share when you&apos;re free for coffee, walks, or conversation.
                 </p>
                 <button
                   type="button"
@@ -108,61 +117,98 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
                   <span className="font-label text-label-lg">Be the first</span>
                 </button>
               </div>
-            ) : (
-              renderedCards.map((card, idx) => {
-                const offset = (idx - activeDeckIdx + renderedCards.length) % renderedCards.length;
+            </div>
+          ) : prefersReducedMotion ? (
+            <div
+              data-testid="split-deck-static-grid"
+              className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
+              {renderedCards.map((card) => {
+                const target = neighbors.find((n) => n.id === card.neighborId);
                 return (
-                  <ParallaxDeckCard
+                  <button
                     key={card.id}
-                    card={card}
-                    offset={offset}
-                    totalCards={renderedCards.length}
-                    splitDeckSpread={splitDeckSpread}
-                    prefersReducedMotion={prefersReducedMotion}
+                    type="button"
+                    data-no-glass="true"
                     onClick={() => {
-                      if (offset === 0) {
-                        const target = neighbors.find((n) => n.id === card.neighborId);
-                        if (target) onSelectNeighbor(target);
-                      } else {
-                        setActiveDeckIdx(idx);
-                      }
+                      if (target) onSelectNeighbor(target);
                     }}
-                  />
+                    className="relative w-full h-[240px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-sm bg-light-surface-container"
+                  >
+                    <SafeImage
+                      src={card.imageUrl}
+                      alt={card.title}
+                      width={480}
+                      height={480}
+                      className="w-full h-full object-cover object-top"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+                      <span className="font-mono text-[12px] leading-[16px] text-white/90 block">
+                        {card.handle}
+                      </span>
+                      <span className="font-title text-title-md text-white block truncate">
+                        {card.title}
+                      </span>
+                      <span className="font-body text-body-sm text-white/90 block truncate">
+                        {card.place}
+                      </span>
+                    </div>
+                  </button>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          ) : (
+            <>
+              <div className="relative flex-1 h-[340px] sm:h-[390px] flex items-center justify-center">
+                {renderedCards.map((card, idx) => {
+                  const offset = (idx - activeDeckIdx + renderedCards.length) % renderedCards.length;
+                  return (
+                    <ParallaxDeckCard
+                      key={card.id}
+                      card={card}
+                      offset={offset}
+                      totalCards={renderedCards.length}
+                      splitDeckSpread={splitDeckSpread}
+                      onClick={() => {
+                        if (offset === 0) {
+                          const target = neighbors.find((n) => n.id === card.neighborId);
+                          if (target) onSelectNeighbor(target);
+                        } else {
+                          setActiveDeckIdx(idx);
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </div>
 
-          {neighbors.length > 0 && (
-          <div className="flex flex-col gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveDeckIdx((prev) => (prev - 1 + renderedCards.length) % renderedCards.length)}
-              aria-label="Previous featured card"
-              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
-            >
-              <ChevronUp className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveDeckIdx((prev) => (prev + 1) % renderedCards.length)}
-              aria-label="Next featured card"
-              className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
-            >
-              <ChevronDown className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </div>
+              <div className="flex flex-col gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveDeckIdx((prev) => (prev - 1 + renderedCards.length) % renderedCards.length)}
+                  aria-label="Previous featured card"
+                  className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
+                >
+                  <ChevronUp className="w-5 h-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveDeckIdx((prev) => (prev + 1) % renderedCards.length)}
+                  aria-label="Next featured card"
+                  className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-light-on-surface flex items-center justify-center shadow-sm cursor-pointer transition-colors"
+                >
+                  <ChevronDown className="w-5 h-5" aria-hidden="true" />
+                </button>
+              </div>
+            </>
           )}
         </div>
       </div>
 
-      <div className="border-t border-light-outline-variant/60 pt-4 overflow-hidden">
-        <motion.p
-          style={prefersReducedMotion ? undefined : { x: splitWordX }}
-          className="font-headline text-[54px] sm:text-[78px] md:text-[106px] leading-[0.95] tracking-tight text-light-on-surface select-none whitespace-nowrap"
-        >
+      <div className="border-t border-light-outline-variant/60 pt-4">
+        <p className="font-headline text-[clamp(2.5rem,7.2vw,6.25rem)] leading-[0.98] tracking-tight text-light-on-surface select-none">
           gather nearby.
-        </motion.p>
+        </p>
       </div>
     </section>
   );
@@ -183,7 +229,6 @@ interface ParallaxDeckCardProps {
   offset: number;
   totalCards: number;
   splitDeckSpread: MotionValue<number>;
-  prefersReducedMotion: boolean;
   onClick: () => void;
 }
 
@@ -192,7 +237,6 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
   offset,
   totalCards,
   splitDeckSpread,
-  prefersReducedMotion,
   onClick,
 }) => {
   const isFront = offset === 0;
@@ -206,11 +250,11 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
 
   return (
     <motion.div
-      style={
-        prefersReducedMotion
-          ? { zIndex }
-          : { y: scrollYParallax, zIndex, filter: offset >= 2 ? 'blur(0.6px)' : 'none' }
-      }
+      style={{
+        y: scrollYParallax,
+        zIndex,
+        filter: offset >= 2 ? 'blur(0.6px)' : 'none',
+      }}
       className="absolute flex items-center justify-center pointer-events-none"
     >
       <motion.button
@@ -230,15 +274,15 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
       >
         <SafeImage
           src={card.imageUrl}
-          alt=""
+          alt={card.title}
           width={480}
           height={560}
           className="w-full h-full object-cover object-top"
         />
         <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
-          <span className="font-mono text-[11px] text-white/90 block">{card.handle}</span>
-          <span className="font-title text-title-md text-white block">{card.title}</span>
-          <span className="font-body text-body-sm text-white/90 block">{card.place}</span>
+          <span className="font-mono text-[12px] leading-[16px] text-white/95 block">{card.handle}</span>
+          <span className="font-title text-title-md text-white block truncate">{card.title}</span>
+          <span className="font-body text-body-sm text-white/90 block truncate">{card.place}</span>
         </div>
       </motion.button>
     </motion.div>

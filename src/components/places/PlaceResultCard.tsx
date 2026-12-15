@@ -229,7 +229,7 @@ export const PlaceResultCard: React.FC<PlaceResultCardProps> = ({
             )}
           </div>
 
-          <span className="font-body text-[11px] text-light-outline">{place.attribution}</span>
+          <span className="font-body text-[12px] text-light-outline">{place.attribution}</span>
         </div>
 
         {isReporting && (

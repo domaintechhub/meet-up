@@ -200,7 +200,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <span className="block font-title text-label-lg text-light-on-surface truncate">
                       {locale === 'sw' ? 'Tafuta' : 'Quick Search'}
                     </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       {locale === 'sw' ? 'Watu na meza' : 'People & places'}
                     </span>
                   </span>
@@ -221,7 +221,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <span className="block font-title text-label-lg truncate">
                       {t('nav.postCard')}
                     </span>
-                    <span className="block font-body text-[11px] text-white/80 truncate">
+                    <span className="block font-body text-[12px] text-white/80 truncate">
                       {locale === 'sw' ? 'Shiriki muda wako' : 'Share free hours'}
                     </span>
                   </span>
@@ -245,12 +245,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                         {t('nav.myActivity')}
                       </span>
                       {(incomingPendingCount + unreadMessagesCount) > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[10px] leading-none tabular-nums shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-none tabular-nums shrink-0">
                           {incomingPendingCount + unreadMessagesCount}
                         </span>
                       )}
                     </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       {locale === 'sw' ? 'Maombi & zilizohifadhiwa' : 'Requests & saved'}
                     </span>
                   </span>
@@ -272,7 +272,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <span className="block font-title text-label-lg text-light-on-surface truncate">
                       {t('browse.freeToday')}
                     </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       {locale === 'sw' ? 'Wanaopatikana leo' : 'Available right now'}
                     </span>
                   </span>
@@ -294,7 +294,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <span className="block font-title text-label-lg text-light-on-surface truncate">
                       {t('nav.cities')}
                     </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       Nairobi · Mombasa · Kisumu
                     </span>
                   </span>
@@ -316,7 +316,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <span className="block font-title text-label-lg text-light-on-surface truncate">
                       {t('nav.settings')}
                     </span>
-                    <span className="block font-body text-[11px] text-light-on-surface-variant truncate">
+                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       {locale === 'sw' ? 'Muda wa utulivu & mitaa unayofuata' : 'Digest cadence, quiet hours & follows'}
                     </span>
                   </span>
@@ -333,7 +333,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                     <span>Admin</span>
                   </span>
-                  <span className="font-mono text-[11px] text-light-on-surface-variant">
+                  <span className="font-mono text-[12px] text-light-on-surface-variant">
                     Active
                   </span>
                 </button>
@@ -374,7 +374,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 <span className="relative inline-flex">
                   <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
                   {item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[10px] leading-[16px] text-center tabular-nums">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[12px] leading-[18px] text-center tabular-nums">
                       {item.badge}
                     </span>
                   )}
@@ -385,7 +385,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     />
                   )}
                 </span>
-                <span className="font-label text-[11px] leading-[14px] tracking-tight whitespace-nowrap">
+                <span className="font-label text-[12px] leading-[16px] tracking-tight whitespace-nowrap">
                   {item.label}
                 </span>
               </button>

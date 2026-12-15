@@ -282,7 +282,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
           </div>
 
           <div className="flex flex-col gap-2.5">
-            <h3 className="font-mono text-[11px] uppercase tracking-wider text-light-outline inline-flex items-center gap-1.5">
+            <h3 className="font-mono text-[12px] uppercase tracking-wider text-light-outline inline-flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
               <span>Neighborhoods ({followedNeighborhoods.length})</span>
             </h3>
@@ -332,7 +332,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
           </div>
 
           <div className="flex flex-col gap-2.5 pt-2 border-t border-light-outline-variant">
-            <h3 className="font-mono text-[11px] uppercase tracking-wider text-light-outline inline-flex items-center gap-1.5">
+            <h3 className="font-mono text-[12px] uppercase tracking-wider text-light-outline inline-flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-light-tertiary" aria-hidden="true" />
               <span>Hosts &amp; neighbors ({followedHosts.length})</span>
             </h3>
@@ -383,7 +383,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
               {t('retention.notifications')}
             </h2>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] tabular-nums">
+              <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] tabular-nums">
                 {unreadCount} unread
               </span>
             )}

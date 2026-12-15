@@ -195,7 +195,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                       <p className="font-title text-title-sm text-light-on-surface truncate">
                         {person.name}
                       </p>
-                      <p className="font-mono text-[11px] text-light-tertiary truncate">
+                      <p className="font-mono text-[12px] text-light-tertiary truncate">
                         {person.neighborhood}
                         {distKm !== undefined ? ` · ${formatDistanceKm(distKm, person.neighborhood)}` : ''}
                       </p>

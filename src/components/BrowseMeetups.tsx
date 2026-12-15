@@ -411,7 +411,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             syncIssue ? (
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
-                  <h2 className="font-headline text-title-lg text-light-on-surface">Having trouble loading data</h2>
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">Having trouble loading data</h1>
                   <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
                     We couldn&apos;t reach ThirdPlace right now. Please retry.
                   </p>
@@ -429,6 +429,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             ) : syncLoading ? (
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">Browse neighbors</h1>
                   <p className="font-body text-body-md text-light-on-surface-variant">Loading neighbors…</p>
                 </div>
               </section>
@@ -436,7 +437,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
                   <p className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide">Neighborhood directory</p>
-                  <h2 className="font-headline text-title-lg text-light-on-surface">No real neighbors yet</h2>
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">No real neighbors yet</h1>
                   <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
                     Be the first neighbor. Share when you are free for coffee, walks, or conversation.
                   </p>

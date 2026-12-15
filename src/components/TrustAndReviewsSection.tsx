@@ -99,7 +99,7 @@ export const TrustAndReviewsSection: React.FC<TrustAndReviewsSectionProps> = ({
                   <span className="font-label text-label-sm text-light-on-surface">
                     {rev.authorName || 'Neighbor'}
                   </span>
-                  <span className="font-mono text-[11px] text-light-outline">
+                  <span className="font-mono text-[12px] text-light-outline">
                     {new Date(rev.createdAtIso).toLocaleDateString('en-KE')}
                   </span>
                 </div>
