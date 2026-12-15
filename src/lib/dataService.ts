@@ -479,7 +479,7 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     detail_interests: neighbor.detailInterests,
     topics: neighbor.topics,
     next_time: neighbor.nextTime,
-    next_time_iso: neighbor.nextTimeIso,
+    next_time_iso: nextTimeIso,
     default_spot: neighbor.defaultSpot,
     open_times: neighbor.openTimes,
     availability: neighbor.availability ?? {

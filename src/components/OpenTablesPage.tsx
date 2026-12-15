@@ -1,9 +1,9 @@
-import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Compass, List, Map as MapIcon } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
-import type { GeolocationStatus } from '../hooks/useGeolocation';
+import type { GeolocationStatus, RequestLocationOptions } from '../hooks/useGeolocation';
 import { usePlacesSearch } from '../hooks/usePlacesSearch';
 import { isSameLocalDay, isThisWeekendLocalDay, isWithinNextDays } from '../lib/dates';
 import {
@@ -15,13 +15,18 @@ import {
   roundCoordsTo001,
   setStoredPreferredArea,
 } from '../lib/geo';
-import { isBackendEnabled } from '../lib/dataService';
+import {
+  isRecreatedNearbyTableId,
+  mergeTablesWithNearbyRecreated,
+  recreateNearbyOpenTables,
+} from '../lib/nearbyOpenPlaces';
 import {
   hasOfficialContactInfo,
   KidsFilterOption,
   matchesKidsFilter,
   TierFilterOption,
 } from '../lib/placeInfo';
+import { isWithinKenyaBounds } from '../lib/placesSearch';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import type { Coordinates, SavedPlaceRecord } from '../types';
@@ -50,6 +55,7 @@ const PlaceResultList = lazy(() =>
 );
 
 const TABLES_PAGE_SIZE = 12;
+const AUTO_GEO_SESSION_KEY = 'tp_tables_auto_geo_prompted';
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -59,13 +65,14 @@ interface OpenTablesPageProps {
   savedPlaces?: SavedPlaceRecord[];
   userCoords?: Coordinates | null;
   geoStatus?: GeolocationStatus;
-  onRequestLocation?: () => void;
+  onRequestLocation?: (options?: RequestLocationOptions) => void;
   externalHostPlace?: PlaceResult | null;
   onClearExternalHostPlace?: () => void;
   onToggleJoinTable: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleWaitlistTable: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
   onAddTable: (table: OpenTable) => Promise<boolean> | boolean | void;
+  onRegisterRecreatedTables?: (tables: OpenTable[]) => void;
   onToggleSavePlace?: (place: PlaceResult) => Promise<boolean> | boolean | void;
   onReportPlace?: (input: PlaceReportInput) => Promise<boolean> | boolean | void;
   onRequireHostAuth?: (place: PlaceResult) => boolean;
@@ -86,6 +93,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   onToggleWaitlistTable,
   onToggleFavoriteTable,
   onAddTable,
+  onRegisterRecreatedTables,
   onToggleSavePlace,
   onReportPlace,
   onRequireHostAuth,
@@ -101,6 +109,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const [preferredArea, setPreferredArea] = useState<string | null>(() => getStoredPreferredArea());
   const [showElsewhere, setShowElsewhere] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const lastAutoSearchKeyRef = useRef<string | null>(null);
   const { dataSaver } = usePreferences();
   const t = useT();
 
@@ -143,6 +152,29 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     }
     return nearMeRequested || hasReferenceLocation ? 10 : null;
   }, [rawRadius, nearMeRequested, hasReferenceLocation]);
+
+  // Automatically detect browser location once per session on Open Tables when supported
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !('geolocation' in navigator) ||
+      geoStatus !== 'idle' ||
+      preferredArea ||
+      dataSaver ||
+      !onRequestLocation
+    ) {
+      return;
+    }
+    try {
+      if (window.sessionStorage.getItem(AUTO_GEO_SESSION_KEY) === '1') {
+        return;
+      }
+      window.sessionStorage.setItem(AUTO_GEO_SESSION_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    onRequestLocation({ silent: true });
+  }, [geoStatus, preferredArea, dataSaver, onRequestLocation]);
 
   useEffect(() => {
     if (externalHostPlace) {
@@ -205,11 +237,86 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     setPreferredArea(area);
     setStoredPreferredArea(area);
     setShowElsewhere(false);
+    lastAutoSearchKeyRef.current = null;
   };
+
+  const placesSearch = usePlacesSearch({
+    localTables: tables,
+    allTables: tables,
+  });
+
+  // Automatically trigger live nearby lookup whenever a user is near a location or sets an area
+  useEffect(() => {
+    if (nearMeRequested && (geoStatus === 'denied' || geoStatus === 'unsupported')) {
+      placesSearch.markPermissionDenied();
+      setDataSaverNearPrompt(false);
+      return;
+    }
+
+    if (!referenceCoords) return;
+
+    if (!isWithinKenyaBounds(referenceCoords)) {
+      setDataSaverNearPrompt(false);
+      return;
+    }
+
+    const activeRadius = radiusKm ?? 10;
+
+    if (dataSaver) {
+      setDataSaverNearPrompt(true);
+      return;
+    }
+
+    const searchKey = `${referenceCoords.lat.toFixed(2)},${referenceCoords.lng.toFixed(2)}:${activeRadius}:${selectedCategory}`;
+    if (lastAutoSearchKeyRef.current === searchKey) {
+      return;
+    }
+    lastAutoSearchKeyRef.current = searchKey;
+    setDataSaverNearPrompt(false);
+
+    placesSearch.searchNear(referenceCoords, {
+      radiusKm: activeRadius,
+      categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
+      areaLabel: preferredArea || 'your area',
+      requirePrivacyConsent: false,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    nearMeRequested,
+    geoStatus,
+    referenceCoords,
+    dataSaver,
+    radiusKm,
+    selectedCategory,
+    preferredArea,
+  ]);
+
+  // Recreate real OpenTable cards from nearby map results so they appear directly in the grid
+  const baseNonRecreatedTables = useMemo(
+    () => tables.filter((t) => !isRecreatedNearbyTableId(t.id)),
+    [tables],
+  );
+  const recreatedFromSearch = useMemo(() => {
+    if (placesSearch.searchMode !== 'near' || placesSearch.results.length === 0) {
+      return [] as OpenTable[];
+    }
+    return recreateNearbyOpenTables(placesSearch.results, baseNonRecreatedTables, referenceCoords);
+  }, [placesSearch.searchMode, placesSearch.results, baseNonRecreatedTables, referenceCoords]);
+
+  useEffect(() => {
+    if (recreatedFromSearch.length > 0 && onRegisterRecreatedTables) {
+      onRegisterRecreatedTables(recreatedFromSearch);
+    }
+  }, [onRegisterRecreatedTables, recreatedFromSearch]);
+
+  const effectiveTables = useMemo(
+    () => mergeTablesWithNearbyRecreated(tables, recreatedFromSearch),
+    [tables, recreatedFromSearch],
+  );
 
   const baseFilteredTables = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return tables.filter((item) => {
+    return effectiveTables.filter((item) => {
       const searchable = [
         item.title,
         item.placeName,
@@ -249,7 +356,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
 
       return matchesQuery && matchesCity && matchesCategory && matchesDate;
     });
-  }, [tables, searchQuery, selectedCity, selectedCategory, selectedDate]);
+  }, [effectiveTables, searchQuery, selectedCity, selectedCategory, selectedDate]);
 
   const filterCounts = useMemo<FilterBarCounts>(() => {
     const kidsForCounting = baseFilteredTables.filter(
@@ -286,7 +393,13 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     };
   }, [baseFilteredTables, selectedKids, selectedTier, onlyOfficialContact]);
 
-  const { filteredTables, isGroupedByDistance, nearYouTables, elsewhereTables } = useMemo(() => {
+  const {
+    filteredTables,
+    isGroupedByDistance,
+    nearYouTables,
+    elsewhereTables,
+    distanceByTableId,
+  } = useMemo(() => {
     const matched = baseFilteredTables.filter((item) => {
       const matchesKids = matchesKidsFilter(item, selectedKids);
       const matchesTier = selectedTier === 'all' || item.priceTier === selectedTier;
@@ -294,14 +407,17 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       return matchesKids && matchesTier && matchesContact;
     });
     const deduped = dedupeTableCardsForDisplay(matched);
+    const distances = new Map<string, number>();
 
-    if (referenceCoords && (nearMeRequested || radiusKm !== null)) {
+    if (referenceCoords) {
       const withDistance = deduped
         .map((tbl) => {
           const coords = getPlaceCoords(tbl.city, tbl.area, tbl.coords);
+          const km = haversineKm(referenceCoords, coords);
+          distances.set(tbl.id, km);
           return {
             table: tbl,
-            distanceKm: haversineKm(referenceCoords, coords),
+            distanceKm: km,
           };
         })
         .sort((a, b) => a.distanceKm - b.distanceKm);
@@ -315,6 +431,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
         isGroupedByDistance: true,
         nearYouTables: nearYou,
         elsewhereTables: elsewhere,
+        distanceByTableId: distances,
       };
     }
 
@@ -323,6 +440,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       isGroupedByDistance: false,
       nearYouTables: deduped,
       elsewhereTables: [] as OpenTable[],
+      distanceByTableId: distances,
     };
   }, [
     baseFilteredTables,
@@ -330,48 +448,8 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     selectedTier,
     onlyOfficialContact,
     referenceCoords,
-    nearMeRequested,
     radiusKm,
   ]);
-
-  const placesSearch = usePlacesSearch({
-    localTables: filteredTables,
-    allTables: tables,
-  });
-
-  // Trigger B: Near me geolocation status & auto-search when <5 local tables within selected radius
-  useEffect(() => {
-    if (!nearMeRequested) return;
-    if (geoStatus === 'denied' || geoStatus === 'unsupported') {
-      placesSearch.markPermissionDenied();
-      setDataSaverNearPrompt(false);
-      return;
-    }
-    if (geoStatus === 'granted' && safeUserCoords) {
-      const activeRadius = radiusKm ?? 10;
-      const nearbyLocalCount = filteredTables.filter((tbl) => {
-        const c = getPlaceCoords(tbl.city, tbl.area, tbl.coords);
-        return haversineKm(safeUserCoords, c) <= activeRadius;
-      }).length;
-
-      if (nearbyLocalCount < 5) {
-        if (dataSaver && !isBackendEnabled()) {
-          setDataSaverNearPrompt(true);
-        } else if (dataSaver) {
-          setDataSaverNearPrompt(true);
-        } else {
-          setDataSaverNearPrompt(false);
-          placesSearch.searchNear(safeUserCoords, {
-            radiusKm: activeRadius,
-            categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-            areaLabel: 'your area',
-            requirePrivacyConsent: true,
-          });
-        }
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nearMeRequested, geoStatus, safeUserCoords, dataSaver, radiusKm]);
 
   const hasFilters =
     Boolean(searchQuery.trim()) ||
@@ -413,6 +491,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     [filteredTables, pageStart],
   );
 
+  const closestFallbackTables = useMemo(
+    () => (isGroupedByDistance && nearYouTables.length === 0 ? elsewhereTables.slice(0, 6) : []),
+    [isGroupedByDistance, nearYouTables.length, elsewhereTables],
+  );
+
   const handlePageChange = (nextPage: number) => {
     setCurrentPage(nextPage);
     document.getElementById('open-tables-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -425,6 +508,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     setFocusedMapPlace(null);
     setShowElsewhere(false);
     setCurrentPage(1);
+    lastAutoSearchKeyRef.current = null;
     placesSearch.reset();
   };
 
@@ -448,12 +532,14 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     if (nearMeRequested) {
       setNearMeRequested(false);
       setDataSaverNearPrompt(false);
+      lastAutoSearchKeyRef.current = null;
       placesSearch.reset();
       return;
     }
     setNearMeRequested(true);
+    lastAutoSearchKeyRef.current = null;
     if (!userCoords && onRequestLocation) {
-      onRequestLocation();
+      onRequestLocation({ silent: false });
     }
   };
 
@@ -477,12 +563,23 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
 
   const trimmedQuery = searchQuery.trim();
   const shouldShowMapPrompt = trimmedQuery.length >= 3 && filteredTables.length < 3;
+  const shouldHideDuplicateNearPlaceCards =
+    placesSearch.searchMode === 'near' &&
+    placesSearch.state === 'success' &&
+    recreatedFromSearch.length > 0;
+  const shouldHideSilentAutoNearErrors =
+    placesSearch.searchMode === 'near' &&
+    !nearMeRequested &&
+    (placesSearch.state === 'error' ||
+      placesSearch.state === 'rateLimited' ||
+      placesSearch.state === 'empty' ||
+      placesSearch.state === 'filtered-out');
 
   return (
     <>
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
         <OpenTablesJournalHero
-          tables={tables}
+          tables={effectiveTables}
           joinedTableIds={joinedTableIds}
           onSelectPlace={handleOpenPlace}
           onToggleJoinTable={onToggleJoinTable}
@@ -500,7 +597,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               selectedTier={selectedTier}
               onlyOfficialContact={onlyOfficialContact}
               filterCounts={filterCounts}
-              nearMeActive={nearMeRequested}
+              nearMeActive={nearMeRequested || Boolean(safeUserCoords)}
               geoStatus={geoStatus}
               radiusKm={radiusKm}
               preferredArea={preferredArea}
@@ -614,9 +711,18 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 <div className="flex flex-col gap-8">
                   <div className="flex flex-col gap-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="font-title text-title-lg text-light-on-surface">
-                        Near you {radiusKm !== null ? `(within ${radiusKm} km)` : ''}
-                      </h2>
+                      <div className="flex flex-col gap-0.5">
+                        <h2 className="font-title text-title-lg text-light-on-surface">
+                          Near you {radiusKm !== null ? `(within ${radiusKm} km)` : ''}
+                        </h2>
+                        {shouldHideDuplicateNearPlaceCards && (
+                          <p className="font-body text-body-sm text-light-on-surface-variant">
+                            Includes {recreatedFromSearch.length} recreated open{' '}
+                            {recreatedFromSearch.length === 1 ? 'place' : 'places'} near{' '}
+                            {preferredArea || 'your location'} · {placesSearch.attribution}
+                          </p>
+                        )}
+                      </div>
                       <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                         {nearYouTables.length} {nearYouTables.length === 1 ? 'place' : 'places'}
                       </span>
@@ -629,6 +735,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                             <OpenTableCard
                               key={place.id}
                               place={place}
+                              distanceKm={distanceByTableId.get(place.id) ?? null}
                               isJoined={joinedTableIds.includes(place.id)}
                               isWaitlisted={waitlistTableIds.includes(place.id)}
                               isFavorite={favoriteTableIds.includes(place.id)}
@@ -648,17 +755,41 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                         />
                       </>
                     ) : (
-                      <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
-                        <p className="font-body text-body-md text-light-on-surface-variant">
-                          No places match within {radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your chosen area.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => updateFilterParams({ radius: null })}
-                          className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container cursor-pointer"
-                        >
-                          Show any distance
-                        </button>
+                      <div className="flex flex-col gap-5">
+                        <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+                          <p className="font-body text-body-md text-light-on-surface-variant">
+                            No places listed within {radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your chosen area.
+                            {closestFallbackTables.length > 0
+                              ? ' Showing the closest recommended places below.'
+                              : ''}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => updateFilterParams({ radius: null })}
+                            className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container cursor-pointer"
+                          >
+                            Show any distance
+                          </button>
+                        </div>
+
+                        {closestFallbackTables.length > 0 && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                            {closestFallbackTables.map((place) => (
+                              <OpenTableCard
+                                key={place.id}
+                                place={place}
+                                distanceKm={distanceByTableId.get(place.id) ?? null}
+                                isJoined={joinedTableIds.includes(place.id)}
+                                isWaitlisted={waitlistTableIds.includes(place.id)}
+                                isFavorite={favoriteTableIds.includes(place.id)}
+                                onOpenPlace={handleOpenPlace}
+                                onToggleJoinTable={onToggleJoinTable}
+                                onToggleWaitlistTable={onToggleWaitlistTable}
+                                onToggleFavoriteTable={onToggleFavoriteTable}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -685,6 +816,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                             <OpenTableCard
                               key={place.id}
                               place={place}
+                              distanceKm={distanceByTableId.get(place.id) ?? null}
                               isJoined={joinedTableIds.includes(place.id)}
                               isWaitlisted={waitlistTableIds.includes(place.id)}
                               isFavorite={favoriteTableIds.includes(place.id)}
@@ -706,6 +838,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       <OpenTableCard
                         key={place.id}
                         place={place}
+                        distanceKm={distanceByTableId.get(place.id) ?? null}
                         isJoined={joinedTableIds.includes(place.id)}
                         isWaitlisted={waitlistTableIds.includes(place.id)}
                         isFavorite={favoriteTableIds.includes(place.id)}
@@ -748,7 +881,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               </div>
             )}
 
-            {dataSaverNearPrompt && safeUserCoords && (
+            {dataSaverNearPrompt && referenceCoords && (
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <p className="font-body text-body-md text-light-on-surface">
                   {t('places.dataSaverTapHint')}
@@ -757,11 +890,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   type="button"
                   onClick={() => {
                     setDataSaverNearPrompt(false);
-                    placesSearch.searchNear(safeUserCoords, {
+                    placesSearch.searchNear(referenceCoords, {
                       radiusKm: radiusKm ?? 10,
                       categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-                      areaLabel: 'your area',
-                      requirePrivacyConsent: true,
+                      areaLabel: preferredArea || 'your area',
+                      requirePrivacyConsent: false,
                     });
                   }}
                   className="min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer shrink-0"
@@ -779,42 +912,44 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                 />
               )}
 
-              <PlaceResultList
-                state={placesSearch.state}
-                results={placesSearch.results}
-                areaLabel={placesSearch.areaLabel}
-                attribution={placesSearch.attribution}
-                errorKind={placesSearch.errorKind}
-                errorMessage={placesSearch.errorMessage}
-                pendingPrivacyNotice={placesSearch.pendingPrivacyNotice}
-                savedPlaces={savedPlaces}
-                heading={nearMeRequested ? t('places.nearYouHeading') : undefined}
-                onConfirmPrivacy={placesSearch.confirmPrivacyAndSearch}
-                onSelectCityFallback={(cityLabel, coords, freeText) => {
-                  if (freeText) {
-                    placesSearch.searchText(freeText, {
-                      near: coords,
-                      radiusKm: 20,
-                      categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-                      areaLabel: cityLabel,
-                    });
-                  } else {
-                    placesSearch.searchNear(coords, {
-                      radiusKm: 15,
-                      categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
-                      areaLabel: cityLabel,
-                    });
-                  }
-                }}
-                onWidenArea={placesSearch.widenSearch}
-                onSearchAllKenya={placesSearch.searchAllKenya}
-                onHostCustomPlace={handleHostCustom}
-                onRetry={placesSearch.retry}
-                onViewOnMap={handleViewOnMap}
-                onToggleSavePlace={(place) => onToggleSavePlace?.(place)}
-                onHostAtPlace={handleHostAtPlace}
-                onReportPlace={onReportPlace ?? (() => false)}
-              />
+              {!shouldHideDuplicateNearPlaceCards && !shouldHideSilentAutoNearErrors && (
+                <PlaceResultList
+                  state={placesSearch.state}
+                  results={placesSearch.results}
+                  areaLabel={placesSearch.areaLabel}
+                  attribution={placesSearch.attribution}
+                  errorKind={placesSearch.errorKind}
+                  errorMessage={placesSearch.errorMessage}
+                  pendingPrivacyNotice={placesSearch.pendingPrivacyNotice}
+                  savedPlaces={savedPlaces}
+                  heading={nearMeRequested ? t('places.nearYouHeading') : undefined}
+                  onConfirmPrivacy={placesSearch.confirmPrivacyAndSearch}
+                  onSelectCityFallback={(cityLabel, coords, freeText) => {
+                    if (freeText) {
+                      placesSearch.searchText(freeText, {
+                        near: coords,
+                        radiusKm: 20,
+                        categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
+                        areaLabel: cityLabel,
+                      });
+                    } else {
+                      placesSearch.searchNear(coords, {
+                        radiusKm: 15,
+                        categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
+                        areaLabel: cityLabel,
+                      });
+                    }
+                  }}
+                  onWidenArea={placesSearch.widenSearch}
+                  onSearchAllKenya={placesSearch.searchAllKenya}
+                  onHostCustomPlace={handleHostCustom}
+                  onRetry={placesSearch.retry}
+                  onViewOnMap={handleViewOnMap}
+                  onToggleSavePlace={(place) => onToggleSavePlace?.(place)}
+                  onHostAtPlace={handleHostAtPlace}
+                  onReportPlace={onReportPlace ?? (() => false)}
+                />
+              )}
             </Suspense>
           </section>
         </div>

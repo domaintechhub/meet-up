@@ -1,6 +1,5 @@
 import {
   buildPlacesCacheKey,
-  clearPlacesMemoryCache,
   getCachedPlacesResponse,
   setCachedPlacesResponse,
 } from './cache';

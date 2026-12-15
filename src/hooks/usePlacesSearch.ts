@@ -43,6 +43,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
   const { localTables, allTables, providerOverride } = options;
 
   const [state, setState] = useState<PlacesSearchState>('idle');
+  const [searchMode, setSearchMode] = useState<'idle' | 'near' | 'text'>('idle');
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [totalBeforeFilter, setTotalBeforeFilter] = useState(0);
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors');
@@ -92,6 +93,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
       setPendingPrivacyRequest(null);
       setErrorKind(null);
       setErrorMessage(null);
+      setSearchMode(params.query ? 'text' : 'near');
       setState('loading');
       lastParamsRef.current = params;
 
@@ -287,6 +289,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
     cancelInFlight();
     requestIdRef.current++;
     setState('idle');
+    setSearchMode('idle');
     setResults([]);
     setTotalBeforeFilter(0);
     setErrorKind(null);
@@ -296,6 +299,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
 
   return {
     state,
+    searchMode,
     results,
     totalBeforeFilter,
     attribution,

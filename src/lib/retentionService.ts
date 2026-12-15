@@ -1,10 +1,17 @@
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { isDemoMode } from './appMode';
-import { getStoredPreferredArea } from './geo';
+import {
+  getNeighborhoodCoords,
+  getPlaceCoords,
+  getStoredPreferredArea,
+  haversineKm,
+  resolveReferenceCoords,
+} from './geo';
 import { STORAGE_KEYS } from './storageKeys';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
 import type {
   AppNotification,
+  Coordinates,
   DigestFrequency,
   FollowTargetType,
   NotificationKind,
@@ -690,15 +697,28 @@ export interface PersonalizedFeedResult {
   matchedNeighbors: Neighbor[];
   matchedTables: OpenTable[];
   usingFollows: boolean;
+  usingLocation: boolean;
   followedAreas: string[];
   followedHosts: string[];
   preferredArea: string;
+  neighborDistances: Record<string, number>;
+  tableDistances: Record<string, number>;
+}
+
+function proximityBonus(distanceKm: number): number {
+  if (distanceKm <= 2) return 120;
+  if (distanceKm <= 5) return 95;
+  if (distanceKm <= 10) return 75;
+  if (distanceKm <= 25) return 50;
+  if (distanceKm <= 50) return 25;
+  return Math.max(0, 15 - distanceKm / 40);
 }
 
 export function buildPersonalizedFeed(params: {
   neighbors: Neighbor[];
   openTables: OpenTable[];
   follows: UserFollow[];
+  userCoords?: Coordinates | null;
   preferredArea?: string;
   blockedIds?: string[];
   maxNeighbors?: number;
@@ -717,11 +737,29 @@ export function buildPersonalizedFeed(params: {
   const preferredArea = (params.preferredArea ?? getStoredPreferredArea() ?? '').trim();
   const prefLower = preferredArea.toLowerCase();
   const usingFollows = areaLower.length > 0 || hostLower.length > 0;
+  const referenceCoords = resolveReferenceCoords(params.userCoords, preferredArea || null);
+  const usingLocation = Boolean(params.userCoords || referenceCoords);
 
   const activeNeighbors = params.neighbors.filter(
     (n) => n.status === 'active' && !blockedSet.has(n.id),
   );
   const activeTables = params.openTables.filter((t) => t.status !== 'cancelled');
+
+  const neighborDistances: Record<string, number> = {};
+  if (referenceCoords) {
+    for (const n of activeNeighbors) {
+      const target = n.coords || getNeighborhoodCoords(n.neighborhood);
+      neighborDistances[n.id] = haversineKm(referenceCoords, target);
+    }
+  }
+
+  const tableDistances: Record<string, number> = {};
+  if (referenceCoords) {
+    for (const t of activeTables) {
+      const target = getPlaceCoords(t.city, t.area, t.coords);
+      tableDistances[t.id] = haversineKm(referenceCoords, target);
+    }
+  }
 
   const scoreNeighbor = (n: Neighbor): number => {
     const nb = n.neighborhood.toLowerCase();
@@ -731,6 +769,9 @@ export function buildPersonalizedFeed(params: {
     if (hostLower.some((h) => name === h)) score += 90;
     if (prefLower && (nb === prefLower || nb.includes(prefLower))) score += 45;
     if (n.freeToday) score += 20;
+    if (referenceCoords && neighborDistances[n.id] !== undefined) {
+      score += proximityBonus(neighborDistances[n.id]);
+    }
     return score;
   };
 
@@ -743,23 +784,43 @@ export function buildPersonalizedFeed(params: {
     if (hostLower.some((h) => host === h)) score += 90;
     if (prefLower && (area.includes(prefLower) || city.includes(prefLower))) score += 45;
     if (t.status === 'open') score += 15;
+    if (referenceCoords && tableDistances[t.id] !== undefined) {
+      score += proximityBonus(tableDistances[t.id]);
+    }
     return score;
   };
 
   const matchedNeighbors = [...activeNeighbors]
-    .sort((a, b) => scoreNeighbor(b) - scoreNeighbor(a))
+    .sort((a, b) => {
+      const diff = scoreNeighbor(b) - scoreNeighbor(a);
+      if (Math.abs(diff) > 0.01) return diff;
+      if (referenceCoords) {
+        return (neighborDistances[a.id] ?? 9999) - (neighborDistances[b.id] ?? 9999);
+      }
+      return 0;
+    })
     .slice(0, params.maxNeighbors ?? 4);
 
   const matchedTables = [...activeTables]
-    .sort((a, b) => scoreTable(b) - scoreTable(a))
+    .sort((a, b) => {
+      const diff = scoreTable(b) - scoreTable(a);
+      if (Math.abs(diff) > 0.01) return diff;
+      if (referenceCoords) {
+        return (tableDistances[a.id] ?? 9999) - (tableDistances[b.id] ?? 9999);
+      }
+      return 0;
+    })
     .slice(0, params.maxTables ?? 3);
 
   return {
     matchedNeighbors,
     matchedTables,
     usingFollows,
+    usingLocation,
     followedAreas,
     followedHosts,
     preferredArea,
+    neighborDistances,
+    tableDistances,
   };
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
   Route,
@@ -10,7 +10,7 @@ import {
 } from 'react-router-dom';
 import { ArrowLeft, UserSearch } from 'lucide-react';
 import { checkIsAdmin } from './admin/api/auth';
-import { resetCircuitBreaker, shouldRehydrateOnAuthChange, supabaseResilient } from './lib/supabaseResilient';
+import { resetCircuitBreaker, shouldRehydrateOnAuthChange } from './lib/supabaseResilient';
 import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -34,10 +34,28 @@ import {
   getPendingInviteCode,
   redeemInviteCode,
 } from './lib/invitesService';
+import {
+  isRecreatedNearbyTableId,
+  mergeTablesWithNearbyRecreated,
+} from './lib/nearbyOpenPlaces';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
+
+const RECREATED_TABLES_STORAGE_KEY = 'tp_recreated_nearby_tables';
+
+function readStoredRecreatedTables(): OpenTable[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.sessionStorage.getItem(RECREATED_TABLES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as OpenTable[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 const AdminRoutes = lazy(() => import('./admin/AdminRoutes'));
 const ActivityPage = lazy(() =>
@@ -244,6 +262,9 @@ export default function App() {
 
   const [neighbors, setNeighbors] = useState<Neighbor[]>(() => dataService.getNeighbors());
   const [openTables, setOpenTables] = useState<OpenTable[]>(() => dataService.getOpenTables());
+  const [recreatedTables, setRecreatedTables] = useState<OpenTable[]>(() =>
+    readStoredRecreatedTables(),
+  );
   const [joinedTableIds, setJoinedTableIds] = useState<string[]>(() =>
     dataService.getJoinedTableIds(),
   );
@@ -268,7 +289,7 @@ export default function App() {
   const [savedPlaces, setSavedPlaces] = useState<SavedPlaceRecord[]>(() =>
     dataService.getSavedPlaces(),
   );
-  const [reports, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
+  const [, setReports] = useState<SafetyReport[]>(() => dataService.getReports());
   const [externalHostPlace, setExternalHostPlace] = useState<PlaceResult | null>(null);
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -281,7 +302,7 @@ export default function App() {
   const [adminCheckIssue, setAdminCheckIssue] = useState(false);
   const [syncIssue, setSyncIssue] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
-  const [syncReady, setSyncReady] = useState(false);
+  const [, setSyncReady] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const unreadMessagesCount = useUnreadMessagesCount(user?.id);
 
@@ -1057,6 +1078,48 @@ export default function App() {
     [addToast, requireAuth],
   );
 
+  const registerRecreatedTables = useCallback((incoming: OpenTable[]) => {
+    if (incoming.length === 0) return;
+    setRecreatedTables((prev) => {
+      const nextMap = new Map<string, OpenTable>();
+      for (const item of prev) nextMap.set(item.id, item);
+      let changed = false;
+      for (const item of incoming) {
+        if (!nextMap.has(item.id)) {
+          nextMap.set(item.id, item);
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      const merged = Array.from(nextMap.values()).slice(-60);
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.setItem(RECREATED_TABLES_STORAGE_KEY, JSON.stringify(merged));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      return merged;
+    });
+  }, []);
+
+  const allCombinedOpenTables = useMemo(
+    () => mergeTablesWithNearbyRecreated(openTables, recreatedTables),
+    [openTables, recreatedTables],
+  );
+
+  const ensureRecreatedTablePersistedIfNeeded = useCallback(
+    async (tableId: string) => {
+      if (!dataService.isBackendEnabled() || !isRecreatedNearbyTableId(tableId)) return;
+      if (openTables.some((t) => t.id === tableId)) return;
+      const recreated = recreatedTables.find((t) => t.id === tableId);
+      if (!recreated) return;
+      const persisted = await dataService.createOpenTable(recreated);
+      setOpenTables(persisted);
+    },
+    [openTables, recreatedTables],
+  );
+
   const handleToggleJoinTable = useCallback(
     async (tableId: string): Promise<boolean> => {
       if (
@@ -1068,7 +1131,8 @@ export default function App() {
         return false;
       }
       try {
-        const table = openTables.find((t) => t.id === tableId);
+        const table = allCombinedOpenTables.find((t) => t.id === tableId);
+        await ensureRecreatedTablePersistedIfNeeded(tableId);
         const { ids, joined, waitlisted } = await dataService.toggleJoinTable(tableId);
         setJoinedTableIds(ids);
         setWaitlistTableIds(dataService.getWaitlistTableIds());
@@ -1094,7 +1158,7 @@ export default function App() {
         return false;
       }
     },
-    [addToast, openTables, requireAuth],
+    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, requireAuth],
   );
 
   const handleToggleWaitlistTable = useCallback(
@@ -1108,7 +1172,8 @@ export default function App() {
         return false;
       }
       try {
-        const table = openTables.find((t) => t.id === tableId);
+        const table = allCombinedOpenTables.find((t) => t.id === tableId);
+        await ensureRecreatedTablePersistedIfNeeded(tableId);
         const { ids, waitlisted } = await dataService.toggleWaitlistTable(tableId);
         setWaitlistTableIds(ids);
         if (table) {
@@ -1128,7 +1193,7 @@ export default function App() {
         return false;
       }
     },
-    [addToast, openTables, requireAuth],
+    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, requireAuth],
   );
 
   const handleToggleFavoritePerson = useCallback(
@@ -1176,7 +1241,10 @@ export default function App() {
         return false;
       }
       try {
-        const table = openTables.find((t) => t.id === tableId);
+        const table = allCombinedOpenTables.find((t) => t.id === tableId);
+        if (!favoriteTableIds.includes(tableId)) {
+          await ensureRecreatedTablePersistedIfNeeded(tableId);
+        }
         const { ids, isFavorite } = await dataService.toggleFavoriteTable(tableId);
         setFavoriteTableIds(ids);
         if (table) {
@@ -1196,7 +1264,7 @@ export default function App() {
         return false;
       }
     },
-    [addToast, openTables, requireAuth],
+    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, favoriteTableIds, requireAuth],
   );
 
   const handleBlockPerson = useCallback(
@@ -1648,7 +1716,10 @@ export default function App() {
   const visibleNeighbors = neighbors.filter(
     (n) => n.status === 'active' && !blockedIds.includes(n.id),
   );
-  const visibleOpenTables = openTables.filter((t) => t.status !== 'cancelled');
+  const visibleOpenTables = useMemo(
+    () => allCombinedOpenTables.filter((t) => t.status !== 'cancelled'),
+    [allCombinedOpenTables],
+  );
   const selectedJoinedTables = visibleOpenTables.filter((table) =>
     joinedTableIds.includes(table.id),
   );
@@ -1764,13 +1835,23 @@ export default function App() {
             <HomePage
               neighbors={visibleNeighbors}
               openTables={visibleOpenTables}
+              userCoords={userCoords}
+              geoStatus={geoStatus}
+              joinedTableIds={joinedTableIds}
+              waitlistTableIds={waitlistTableIds}
+              favoriteTableIds={favoriteTableIds}
               syncIssue={syncIssue}
               syncLoading={syncLoading}
               onRetrySync={retrySync}
+              onRequestLocation={() => requestLocation({ silent: false })}
               onNavigateBrowse={navigateBrowse}
               onNavigateOpenTables={navigateOpenTables}
               onNavigatePost={navigateMyDetails}
               onSelectNeighbor={handleSelectNeighbor}
+              onToggleJoinTable={handleToggleJoinTable}
+              onToggleWaitlistTable={handleToggleWaitlistTable}
+              onToggleFavoriteTable={handleToggleFavoriteTable}
+              onRegisterRecreatedTables={registerRecreatedTables}
             />
           }
         />
@@ -1839,6 +1920,7 @@ export default function App() {
               onToggleWaitlistTable={handleToggleWaitlistTable}
               onToggleFavoriteTable={handleToggleFavoriteTable}
               onAddTable={handleAddTable}
+              onRegisterRecreatedTables={registerRecreatedTables}
               onToggleSavePlace={handleToggleSavePlace}
               onReportPlace={handleReportPlace}
               onRequireHostAuth={handleRequireHostAuth}
@@ -1884,7 +1966,7 @@ export default function App() {
               <MyActivityPage
                 requests={sentRequests}
                 incomingRequests={incomingRequests}
-                tables={openTables}
+                tables={allCombinedOpenTables}
                 joinedTableIds={joinedTableIds}
                 neighbors={neighbors}
                 favoritePersonIds={favoritePersonIds}

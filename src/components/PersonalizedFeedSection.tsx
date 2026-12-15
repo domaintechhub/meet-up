@@ -1,41 +1,123 @@
-import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, BellRing, Calendar, MapPin, Sparkles, Users } from 'lucide-react';
-import { useT } from '../contexts/AppPreferencesContext';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, BellRing, LocateFixed, Sparkles, Users } from 'lucide-react';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { useOptionalAuth } from '../contexts/AuthContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
+import type { GeolocationStatus } from '../hooks/useGeolocation';
+import { usePlacesSearch } from '../hooks/usePlacesSearch';
 import { useRetentionData } from '../hooks/useRetention';
+import { formatDistanceKm, haversineKm, resolveReferenceCoords } from '../lib/geo';
+import { mergeTablesWithNearbyRecreated, recreateNearbyOpenTables } from '../lib/nearbyOpenPlaces';
+import { isWithinKenyaBounds } from '../lib/placesSearch';
 import { buildPersonalizedFeed } from '../lib/retentionService';
+import { dedupeTableCardsForDisplay } from '../lib/tableImages';
+import type { Coordinates } from '../types';
 import { SafeImage } from './SafeImage';
+import { OpenTableCard } from './tables/OpenTableCard';
 
 interface PersonalizedFeedSectionProps {
   neighbors: Neighbor[];
   openTables: OpenTable[];
+  userCoords?: Coordinates | null;
+  geoStatus?: GeolocationStatus;
+  joinedTableIds?: string[];
+  waitlistTableIds?: string[];
+  favoriteTableIds?: string[];
+  onRequestLocation?: () => void;
   onSelectNeighbor: (person: Neighbor) => void;
+  onToggleJoinTable?: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleWaitlistTable?: (tableId: string) => Promise<boolean> | boolean | void;
+  onToggleFavoriteTable?: (tableId: string) => Promise<boolean> | boolean | void;
+  onRegisterRecreatedTables?: (tables: OpenTable[]) => void;
 }
 
 export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = ({
   neighbors,
   openTables,
+  userCoords = null,
+  geoStatus = 'idle',
+  joinedTableIds = [],
+  waitlistTableIds = [],
+  favoriteTableIds = [],
+  onRequestLocation,
   onSelectNeighbor,
+  onToggleJoinTable,
+  onToggleWaitlistTable,
+  onToggleFavoriteTable,
+  onRegisterRecreatedTables,
 }) => {
   const t = useT();
+  const navigate = useNavigate();
   const auth = useOptionalAuth();
+  const { dataSaver } = usePreferences();
   const { follows } = useRetentionData(auth?.user?.id);
+
+  const referenceCoords = useMemo(
+    () => resolveReferenceCoords(userCoords, null),
+    [userCoords],
+  );
+
+  const placesSearch = usePlacesSearch({
+    localTables: openTables,
+    allTables: openTables,
+  });
+  const lastSearchedCoordsRef = useRef<Coordinates | null>(null);
+
+  useEffect(() => {
+    if (!referenceCoords || dataSaver || !isWithinKenyaBounds(referenceCoords)) return;
+    if (
+      lastSearchedCoordsRef.current &&
+      haversineKm(lastSearchedCoordsRef.current, referenceCoords) < 0.8
+    ) {
+      return;
+    }
+
+    lastSearchedCoordsRef.current = referenceCoords;
+    placesSearch.searchNear(referenceCoords, {
+      radiusKm: 10,
+      limit: 8,
+      areaLabel: 'your area',
+      requirePrivacyConsent: false,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [referenceCoords, dataSaver]);
+
+  const recreatedNearby = useMemo(
+    () => recreateNearbyOpenTables(placesSearch.results, openTables, referenceCoords),
+    [placesSearch.results, openTables, referenceCoords],
+  );
+
+  useEffect(() => {
+    if (recreatedNearby.length > 0 && onRegisterRecreatedTables) {
+      onRegisterRecreatedTables(recreatedNearby);
+    }
+  }, [onRegisterRecreatedTables, recreatedNearby]);
+
+  const mergedTables = useMemo(
+    () => mergeTablesWithNearbyRecreated(openTables, recreatedNearby),
+    [openTables, recreatedNearby],
+  );
 
   const feed = useMemo(
     () =>
       buildPersonalizedFeed({
         neighbors,
-        openTables,
+        openTables: mergedTables,
         follows,
+        userCoords,
         maxNeighbors: 3,
-        maxTables: 2,
+        maxTables: 3,
       }),
-    [follows, neighbors, openTables],
+    [follows, neighbors, mergedTables, userCoords],
   );
 
-  if (feed.matchedNeighbors.length === 0 && feed.matchedTables.length === 0) {
+  const displayTables = useMemo(
+    () => dedupeTableCardsForDisplay(feed.matchedTables),
+    [feed.matchedTables],
+  );
+
+  if (feed.matchedNeighbors.length === 0 && displayTables.length === 0) {
     return null;
   }
 
@@ -50,11 +132,13 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
             <span className="inline-flex items-center gap-1.5 font-mono text-mono-sm text-light-tertiary">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
-                {feed.usingFollows
-                  ? `Following ${[...feed.followedAreas, ...feed.followedHosts].slice(0, 3).join(' · ')}`
-                  : feed.preferredArea
-                    ? `Near ${feed.preferredArea}`
-                    : 'This week across Kenya'}
+                {userCoords
+                  ? 'Closest to your current location'
+                  : feed.usingFollows
+                    ? `Following ${[...feed.followedAreas, ...feed.followedHosts].slice(0, 3).join(' · ')}`
+                    : feed.preferredArea
+                      ? `Near ${feed.preferredArea}`
+                      : 'This week across Kenya'}
               </span>
             </span>
             <h2 className="font-headline text-headline-sm sm:text-headline-md text-light-on-surface">
@@ -64,19 +148,32 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
             </h2>
           </div>
 
-          <Link
-            to="/settings"
-            className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-primary transition-colors"
-          >
-            <BellRing className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t('retention.manageFollows')}</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {onRequestLocation && !userCoords && (
+              <button
+                type="button"
+                onClick={onRequestLocation}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-primary transition-colors cursor-pointer"
+              >
+                <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{geoStatus === 'loading' ? t('browse.locating') : 'Find places near me'}</span>
+              </button>
+            )}
+            <Link
+              to="/settings"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-primary transition-colors"
+            >
+              <BellRing className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('retention.manageFollows')}</span>
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {feed.matchedNeighbors.length > 0 && (
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {feed.matchedNeighbors.map((person) => (
+        {feed.matchedNeighbors.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {feed.matchedNeighbors.map((person) => {
+              const distKm = feed.neighborDistances[person.id];
+              return (
                 <button
                   key={person.id}
                   type="button"
@@ -100,6 +197,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                       </p>
                       <p className="font-mono text-[11px] text-light-tertiary truncate">
                         {person.neighborhood}
+                        {distKm !== undefined ? ` · ${formatDistanceKm(distKm, person.neighborhood)}` : ''}
                       </p>
                     </div>
                   </div>
@@ -111,41 +209,45 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                     <span>{person.nextTime}</span>
                   </span>
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
+        )}
 
-          {feed.matchedTables.length > 0 && (
-            <div className="lg:col-span-5 flex flex-col gap-3">
-              {feed.matchedTables.map((table) => (
-                <Link
+        {displayTables.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-title text-title-sm text-light-on-surface">
+                {userCoords || feed.preferredArea
+                  ? 'Nearest open places near you'
+                  : 'Recommended open places'}
+              </p>
+              <Link
+                to="/tables"
+                className="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline underline-offset-4"
+              >
+                <span>See all nearby places</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+              {displayTables.map((table) => (
+                <OpenTableCard
                   key={table.id}
-                  to={`/tables/${table.id}`}
-                  className="rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary p-3.5 flex items-center justify-between gap-3 transition-colors"
-                >
-                  <div className="min-w-0 flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-light-tertiary">
-                      <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
-                      <span>
-                        {table.area}, {table.city}
-                      </span>
-                    </span>
-                    <p className="font-title text-title-sm text-light-on-surface truncate">
-                      {table.placeName}
-                    </p>
-                    <span className="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant truncate">
-                      <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>
-                        {table.schedule} · Host: {table.hostName}
-                      </span>
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-light-primary shrink-0" aria-hidden="true" />
-                </Link>
+                  place={table}
+                  distanceKm={feed.tableDistances[table.id] ?? null}
+                  isJoined={joinedTableIds.includes(table.id)}
+                  isWaitlisted={waitlistTableIds.includes(table.id)}
+                  isFavorite={favoriteTableIds.includes(table.id)}
+                  onOpenPlace={(tbl) => navigate(`/tables/${tbl.id}`)}
+                  onToggleJoinTable={(id) => onToggleJoinTable?.(id)}
+                  onToggleWaitlistTable={(id) => onToggleWaitlistTable?.(id)}
+                  onToggleFavoriteTable={(id) => onToggleFavoriteTable?.(id)}
+                />
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </section>
   );

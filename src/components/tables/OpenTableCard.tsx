@@ -4,6 +4,7 @@ import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { OpenTable } from '../../data/neighbors';
 import { useTrustSummary } from '../../hooks/useFollowupData';
 import { shouldShowAverageRating } from '../../lib/followupService';
+import { formatDistanceKm } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
 import {
   formatContactMethodShort,
@@ -14,6 +15,7 @@ import { SafeImage } from '../SafeImage';
 
 interface OpenTableCardProps {
   place: OpenTable;
+  distanceKm?: number | null;
   isJoined: boolean;
   isWaitlisted: boolean;
   isFavorite: boolean;
@@ -25,6 +27,7 @@ interface OpenTableCardProps {
 
 export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   place,
+  distanceKm = null,
   isJoined,
   isWaitlisted,
   isFavorite,
@@ -47,6 +50,10 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   const kidsLabel = formatKidsAllowedShort(place.kidsAllowed);
   const contactLabel = formatContactMethodShort(place.contactMethod, place.contactDetail);
   const visitorMetaParts = [kidsLabel, contactLabel].filter((v): v is string => Boolean(v));
+  const distanceLabel =
+    distanceKm !== null && distanceKm !== undefined && Number.isFinite(distanceKm)
+      ? formatDistanceKm(distanceKm, place.city)
+      : null;
 
   return (
     <article className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden flex flex-col justify-between hover:border-light-outline transition-colors duration-state-change">
@@ -90,6 +97,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-label text-label-md text-light-tertiary" data-design-text-token="label-md">
               {place.area}, {place.city}
+              {distanceLabel ? ` · ${distanceLabel}` : ''}
             </span>
             <span
               className={`font-mono text-mono-sm px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
