@@ -67,6 +67,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             <Link to="/safety" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
             <Link to="/about" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
             <Link to="/contact" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
+            <Link to="/sitemap" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
             <Link to="/signup" className="font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('footer.signUp')}
             </Link>

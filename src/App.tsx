@@ -96,6 +96,7 @@ const TermsPage = lazy(() => import('./components/TermsPage').then((m) => ({ def
 const SafetyPage = lazy(() => import('./components/SafetyPage').then((m) => ({ default: m.SafetyPage })));
 const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./components/ContactPage').then((m) => ({ default: m.ContactPage })));
+const SitemapPage = lazy(() => import('./components/SitemapPage').then((m) => ({ default: m.SitemapPage })));
 
 const SettingsPage = lazy(() =>
   import('./components/SettingsPage').then((m) => ({ default: m.SettingsPage })),
@@ -804,6 +805,9 @@ export default function App() {
     } else if (pathname === '/contact') {
       title = 'Contact + Support · ThirdPlace Kenya';
       description = 'Contact + support + safety + privacy + data-deletion + content corrections for ThirdPlace Kenya.';
+    } else if (pathname === '/sitemap') {
+      title = 'Sitemap · ThirdPlace Kenya';
+      description = 'Full site index of ThirdPlace Kenya meetup guides, neighborhood chapters, open tables, and policy pages.';
     } else if (pathname.startsWith('/admin')) {
       title = 'Admin Dashboard · ThirdPlace Kenya';
       description = 'Moderation and directory operations console for ThirdPlace Kenya.';
@@ -2077,6 +2081,7 @@ export default function App() {
         <Route path="/safety" element={<SafetyPage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/sitemap" element={<SitemapPage />} />
         {import.meta.env.DEV && <Route path="/setup" element={<DevSetupRequiredScreen />} />}
         <Route path="/login" element={<SignInPage onNotify={addToast} />} />
         <Route path="/signin" element={<SignInPage onNotify={addToast} />} />

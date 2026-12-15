@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isKnownRoute } from '../middleware';
+import { ACTIVITY_GUIDES, CITY_GUIDES } from './data/menuPages';
 
 const repoFile = (relative: string) =>
   readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
@@ -78,7 +79,15 @@ describe('SEO and security discovery files', () => {
     expect(robots).not.toMatch(/https:\/\/thirdplacecoffee\.online/);
 
     expect(sitemap).toContain('https://www.thirdplacecoffee.online/');
+    expect(sitemap).toContain('https://www.thirdplacecoffee.online/sitemap');
     expect(sitemap).not.toMatch(/<loc>https:\/\/thirdplacecoffee\.online/);
+
+    for (const activity of ACTIVITY_GUIDES) {
+      expect(sitemap).toContain(`https://www.thirdplacecoffee.online/activities/${activity.slug}`);
+    }
+    for (const city of CITY_GUIDES) {
+      expect(sitemap).toContain(`https://www.thirdplacecoffee.online/cities/${city.slug}`);
+    }
   });
 
   it('ships a valid RFC 9116 security.txt', () => {

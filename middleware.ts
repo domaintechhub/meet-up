@@ -7,6 +7,7 @@ const KNOWN_EXACT_ROUTES = new Set([
   '/me',
   '/settings',
   '/cities',
+  '/sitemap',
   '/login',
   '/signin',
   '/signup',
