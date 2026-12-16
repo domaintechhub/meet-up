@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
@@ -94,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
   const pathname = location.pathname;
   const prefersReducedMotion = useReducedMotion();
   const canHover = useCanHover();
-  const { locale, toggleLocale, dataSaver } = usePreferences();
+  const { locale, toggleLocale, dataSaver, toggleDataSaver } = usePreferences();
   const auth = useOptionalAuth();
   const {
     notifications,
@@ -308,7 +309,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-4 md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-center md:justify-between gap-2 md:gap-2.5 lg:gap-4 xl:gap-6"
+          className="relative max-w-[1280px] mx-auto px-4 md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-between gap-2 md:gap-2.5 lg:gap-4 xl:gap-6"
         >
           <button
             type="button"
@@ -331,6 +332,22 @@ export const Header: React.FC<HeaderProps> = ({
             >
               ThirdPlace
             </span>
+          </button>
+
+          <button
+            type="button"
+            data-no-glass="true"
+            onClick={() => toggleDataSaver()}
+            aria-pressed={dataSaver}
+            aria-label={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
+            className={`md:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[12px] leading-[16px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              dataSaver
+                ? 'border-light-primary bg-[#E4EFDC] text-[#1B4D26]'
+                : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+            }`}
+          >
+            <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}</span>
           </button>
 
           <nav
@@ -452,6 +469,25 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           <div className="hidden md:flex items-center gap-1.5 lg:gap-2 shrink-0">
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={() => toggleDataSaver()}
+              aria-pressed={dataSaver}
+              aria-label={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
+              title={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
+              className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                dataSaver
+                  ? 'border-light-primary bg-[#E4EFDC] text-[#1B4D26]'
+                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+              }`}
+            >
+              <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hidden lg:inline">
+                {dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
+              </span>
+            </button>
+
             <button
               type="button"
               data-no-glass="true"
@@ -749,6 +785,33 @@ export const Header: React.FC<HeaderProps> = ({
                     </span>
                     <span className="px-2 py-0.5 rounded-md bg-[#F3EFEA] font-mono text-[12px] leading-[16px] font-semibold uppercase text-[#172119]">
                       {locale === 'en' ? 'EN → SW' : 'SW → EN'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={dataSaver}
+                    onClick={() => toggleDataSaver()}
+                    className={`w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                      dataSaver
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <WifiOff className="w-4 h-4 shrink-0 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {t('footer.dataSaver')}
+                      </span>
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md font-mono text-[12px] leading-[16px] font-semibold uppercase ${
+                        dataSaver
+                          ? 'bg-[#16361D] text-white'
+                          : 'bg-[#F3EFEA] text-[#172119]'
+                      }`}
+                    >
+                      {dataSaver ? 'On' : 'Off'}
                     </span>
                   </button>
 

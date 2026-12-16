@@ -285,9 +285,15 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
               </div>
             ) : (
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">Name</span>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-name"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  Name
+                </label>
                 <input
+                  id="signup-name"
                   type="text"
                   autoComplete="name"
                   required
@@ -299,11 +305,17 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   placeholder="Your name here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
-              </label>
+              </div>
 
-              <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-email"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  E-mail
+                </label>
                 <input
+                  id="signup-email"
                   type="email"
                   autoComplete="email"
                   required
@@ -315,7 +327,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   placeholder="Your e-mail here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
-              </label>
+              </div>
 
               <div className="flex flex-col gap-1">
                 <label
@@ -337,15 +349,16 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                       if (errorMessage) setErrorMessage(null);
                     }}
                     placeholder="Your password here"
-                    className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                    className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                   />
                   <button
                     type="button"
                     data-no-glass="true"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-controls="signup-password"
                     aria-pressed={showPassword}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -376,7 +389,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                       if (errorMessage) setErrorMessage(null);
                     }}
                     placeholder="Confirm password here"
-                    className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                    className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                   />
                   <button
                     type="button"
@@ -385,8 +398,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     aria-label={
                       showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'
                     }
+                    aria-controls="signup-confirm-password"
                     aria-pressed={showConfirmPassword}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-4 h-4" aria-hidden="true" />

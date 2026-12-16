@@ -1,6 +1,8 @@
 import { IMAGES } from '../assets/images';
 import { relativeOffsetIso } from '../lib/dates';
 import type {
+  AvailabilityDuration,
+  AvailabilitySlotItem,
   ContactMethodType,
   Coordinates,
   FamilyFriendlyStatus,
@@ -41,8 +43,276 @@ export const KENYA_NEIGHBORHOODS = [
   'Milimani, Kisumu',
 ];
 
+function relativeAvailabilitySlot(
+  daysFromToday: number,
+  hour: number,
+  minute: number,
+  duration: AvailabilityDuration,
+): AvailabilitySlotItem {
+  const iso = relativeOffsetIso(daysFromToday, hour, minute);
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    dayKey: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    dayPart: 'exact',
+    timeSlot: `${pad(hour)}:${pad(minute)}`,
+    duration,
+    iso,
+  };
+}
+
+const SEED_NEIGHBOR_LIST: Neighbor[] = [
+  {
+    id: 'seed-neighbor-amina',
+    name: 'Amina Wanjiru',
+    initials: 'AW',
+    avatarUrl: IMAGES.neighborAmina,
+    neighborhood: 'Kilimani',
+    coords: { lat: -1.2896, lng: 36.7831 },
+    distanceLabel: 'Kilimani · 1.2 km',
+    memberSinceIso: '2025-11-05T09:00:00.000Z',
+    memberSince: 'Kilimani · Nov 2025',
+    status: 'active',
+    statusLabel: 'Free today',
+    freeToday: true,
+    cardBio:
+      'Product designer who enjoys quiet morning pour-overs at The Arbor and sketching in small notebooks.',
+    fullBio:
+      'I work remotely from Kilimani most mornings and love taking a 45-minute coffee or masala chai break in sunlit courtyards. Always happy to chat about East African fiction, design systems, or local cycling routes.',
+    tags: ['Kenyan AA coffee', 'Sketching', 'Quiet reading'],
+    detailInterests: ['Kenyan AA pour-over', 'Urban sketching', 'East African fiction'],
+    topics: ['Coffee', 'Reading', 'Art'],
+    nextTimeIso: relativeOffsetIso(0, 10, 30),
+    nextTime: 'Today · 10:30 AM',
+    defaultSpot: 'The Arbor Courtyard, Kilimani',
+    openTimes: [
+      { iso: relativeOffsetIso(0, 10, 30), slot: 'Today · 10:30 AM', duration: '30 min' },
+      { iso: relativeOffsetIso(2, 16, 0), slot: 'In 2 days · 4:00 PM', duration: '1 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [
+        relativeAvailabilitySlot(0, 10, 30, '30 min'),
+        relativeAvailabilitySlot(2, 16, 0, '1 hr'),
+      ],
+    },
+    favoriteSpots: [
+      { name: 'The Arbor Courtyard', address: '904 James Gichuru Rd, Kilimani' },
+      { name: 'Artcaffe Kilimani', address: 'Yaya Centre, Argwings Kodhek Rd' },
+    ],
+    createdAtIso: '2025-11-05T09:00:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+  {
+    id: 'seed-neighbor-kamau',
+    name: 'Kamau Njoroge',
+    initials: 'KN',
+    avatarUrl: IMAGES.neighborKamau,
+    neighborhood: 'Westlands',
+    coords: { lat: -1.2647, lng: 36.8019 },
+    distanceLabel: 'Westlands · 2.4 km',
+    memberSinceIso: '2025-10-18T11:00:00.000Z',
+    memberSince: 'Westlands · Oct 2025',
+    status: 'active',
+    statusLabel: 'Free today',
+    freeToday: true,
+    cardBio:
+      'Software engineer keen on evening Bao boards at K1 Courtyard and Saturday morning Karura walks.',
+    fullBio:
+      'Looking to meet neighbors around Westlands and Parklands for brisk morning forest loops or unhurried evening Bao games over ginger tea. Happy to welcome newcomers to Nairobi.',
+    tags: ['Karura walks', 'Bao games', 'Ginger tea'],
+    detailInterests: ['Karura Forest trails', 'Traditional Bao', 'Local startups'],
+    topics: ['Walks', 'Board Games', 'Cowork'],
+    nextTimeIso: relativeOffsetIso(0, 17, 30),
+    nextTime: 'Today · 5:30 PM',
+    defaultSpot: 'K1 Klub House Courtyard, Parklands',
+    openTimes: [
+      { iso: relativeOffsetIso(0, 17, 30), slot: 'Today · 5:30 PM', duration: '1 hr' },
+      { iso: relativeOffsetIso(3, 8, 30), slot: 'This weekend · 8:30 AM', duration: '2 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [
+        relativeAvailabilitySlot(0, 17, 30, '1 hr'),
+        relativeAvailabilitySlot(3, 8, 30, '2 hr'),
+      ],
+    },
+    favoriteSpots: [
+      { name: 'K1 Courtyard', address: 'Ojijo Rd, Parklands' },
+      { name: 'Karura River Cafe', address: 'Limuru Rd Gate, Karura' },
+    ],
+    createdAtIso: '2025-10-18T11:00:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+  {
+    id: 'seed-neighbor-wanjiku',
+    name: 'Wanjiku Mwangi',
+    initials: 'WM',
+    avatarUrl: IMAGES.neighborWanjiku,
+    neighborhood: 'Karen',
+    coords: { lat: -1.3192, lng: 36.7073 },
+    distanceLabel: 'Karen · 6.8 km',
+    memberSinceIso: '2025-12-01T08:30:00.000Z',
+    memberSince: 'Karen · Dec 2025',
+    status: 'active',
+    statusLabel: 'Free this week',
+    freeToday: false,
+    cardBio:
+      'Horticulturist and book club host sharing weekend iced hibiscus tea and indie bookshop visits.',
+    fullBio:
+      'I spend weekends exploring Karen bookshops and quiet garden cafes. Let us trade book recommendations, talk native Kenyan trees, or co-read for an hour in the sun.',
+    tags: ['Bookshops', 'Spiced chai', 'Gardening'],
+    detailInterests: ['Kenyan literature', 'Indigenous trees', 'Garden cafes'],
+    topics: ['Reading', 'Coffee', 'Walks'],
+    nextTimeIso: relativeOffsetIso(1, 14, 0),
+    nextTime: 'Tomorrow · 2:00 PM',
+    defaultSpot: 'Karen Bookshop Garden Cafe',
+    openTimes: [
+      { iso: relativeOffsetIso(1, 14, 0), slot: 'Tomorrow · 2:00 PM', duration: '1 hr' },
+      { iso: relativeOffsetIso(4, 10, 0), slot: 'This week · 10:00 AM', duration: '1 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [
+        relativeAvailabilitySlot(1, 14, 0, '1 hr'),
+        relativeAvailabilitySlot(4, 10, 0, '1 hr'),
+      ],
+    },
+    favoriteSpots: [
+      { name: 'Karen Bookshop Garden', address: 'Karen Rd, Nairobi' },
+      { name: 'Oloolua Nature Trail', address: 'Oloolua Ridge, Karen' },
+    ],
+    createdAtIso: '2025-12-01T08:30:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+  {
+    id: 'seed-neighbor-otieno',
+    name: 'Otieno Ochieng',
+    initials: 'OO',
+    avatarUrl: IMAGES.neighborOtieno,
+    neighborhood: 'Milimani, Kisumu',
+    coords: { lat: -0.1022, lng: 34.7567 },
+    distanceLabel: 'Milimani, Kisumu',
+    memberSinceIso: '2025-11-12T10:00:00.000Z',
+    memberSince: 'Kisumu · Nov 2025',
+    status: 'active',
+    statusLabel: 'Free today',
+    freeToday: true,
+    cardBio:
+      'Documentary photographer down for golden-hour lakeside chai at Dunga Hill and photo walks.',
+    fullBio:
+      'Based in Milimani, Kisumu. Most evenings around 5 PM I grab a quiet lakeside table to edit photos and enjoy the Victoria breeze. Drop a hello if you enjoy photography or slow walks.',
+    tags: ['Lake Victoria breeze', 'Photography', 'Chai'],
+    detailInterests: ['Street & lake photography', 'Kisumu heritage', 'Acoustic music'],
+    topics: ['Walks', 'Art', 'Coffee'],
+    nextTimeIso: relativeOffsetIso(0, 17, 0),
+    nextTime: 'Today · 5:00 PM',
+    defaultSpot: 'Dunga Hill Camp Lakeside, Kisumu',
+    openTimes: [
+      { iso: relativeOffsetIso(0, 17, 0), slot: 'Today · 5:00 PM', duration: '1 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [relativeAvailabilitySlot(0, 17, 0, '1 hr')],
+    },
+    favoriteSpots: [{ name: 'Dunga Hill Camp', address: 'Dunga Beach Rd, Kisumu' }],
+    createdAtIso: '2025-11-12T10:00:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+  {
+    id: 'seed-neighbor-kiprop',
+    name: 'Kiprop Cheruiyot',
+    initials: 'KC',
+    avatarUrl: IMAGES.neighborKiprop,
+    neighborhood: 'Lavington',
+    coords: { lat: -1.2793, lng: 36.7689 },
+    distanceLabel: 'Lavington · 3.1 km',
+    memberSinceIso: '2025-11-22T09:00:00.000Z',
+    memberSince: 'Lavington · Nov 2025',
+    status: 'active',
+    statusLabel: 'Free this week',
+    freeToday: false,
+    cardBio:
+      'Distance runner and acoustic coworking regular meeting for mid-morning espresso in Lavington.',
+    fullBio:
+      'After morning runs around Arboretum or Lavington lanes, I usually co-work at quiet neighborhood cafes. Happy to share running tips, Rift Valley trail routes, or focused 50-minute coworking blocks.',
+    tags: ['Morning runs', 'Coworking', 'Espresso'],
+    detailInterests: ['Trail running', 'Quiet coworking', 'Cycling'],
+    topics: ['Cowork', 'Coffee', 'Walks'],
+    nextTimeIso: relativeOffsetIso(1, 9, 30),
+    nextTime: 'Tomorrow · 9:30 AM',
+    defaultSpot: 'Lavington Green Coffee Patio',
+    openTimes: [
+      { iso: relativeOffsetIso(1, 9, 30), slot: 'Tomorrow · 9:30 AM', duration: '30 min' },
+      { iso: relativeOffsetIso(3, 9, 30), slot: 'Later this week · 9:30 AM', duration: '1 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [
+        relativeAvailabilitySlot(1, 9, 30, '30 min'),
+        relativeAvailabilitySlot(3, 9, 30, '1 hr'),
+      ],
+    },
+    favoriteSpots: [{ name: 'Nairobi Arboretum', address: 'State House Rd, Nairobi' }],
+    createdAtIso: '2025-11-22T09:00:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+  {
+    id: 'seed-neighbor-zawadi',
+    name: 'Zawadi Hassan',
+    initials: 'ZH',
+    avatarUrl: IMAGES.neighborZawadi,
+    neighborhood: 'Nyali, Mombasa',
+    coords: { lat: -4.0419, lng: 39.7131 },
+    distanceLabel: 'Nyali, Mombasa',
+    memberSinceIso: '2025-12-03T12:00:00.000Z',
+    memberSince: 'Mombasa · Dec 2025',
+    status: 'active',
+    statusLabel: 'Free this week',
+    freeToday: false,
+    cardBio:
+      'Coastal architect always up for spiced kahawa tungu in Old Town or breezy Nyali boardwalk strolls.',
+    fullBio:
+      'Living in Nyali and sketching Swahili coral-stone doorways around Old Town on weekends. Reach out for slow afternoon kahawa, coastal history chats, or chess by the breeze.',
+    tags: ['Kahawa tungu', 'Old Town walks', 'Chess'],
+    detailInterests: ['Swahili architecture', 'Coastal walks', 'Board games'],
+    topics: ['Coffee', 'Walks', 'Board Games'],
+    nextTimeIso: relativeOffsetIso(2, 16, 30),
+    nextTime: 'In 2 days · 4:30 PM',
+    defaultSpot: 'Old Town Waterfront Kahawa, Mombasa',
+    openTimes: [
+      { iso: relativeOffsetIso(2, 16, 30), slot: 'In 2 days · 4:30 PM', duration: '1 hr' },
+    ],
+    availability: {
+      mode: 'slots',
+      recurrence: 'weekly',
+      timezone: 'Africa/Nairobi',
+      slots: [relativeAvailabilitySlot(2, 16, 30, '1 hr')],
+    },
+    favoriteSpots: [{ name: 'Fort Jesus Waterfront', address: 'Nkrumah Rd, Old Town, Mombasa' }],
+    createdAtIso: '2025-12-03T12:00:00.000Z',
+    isOwnPost: false,
+    isSample: true,
+  },
+];
+
 export function getSeedNeighbors(): Neighbor[] {
-  return [];
+  return SEED_NEIGHBOR_LIST.map((n) => ({ ...n }));
 }
 
 export const getInitialNeighbors = getSeedNeighbors;

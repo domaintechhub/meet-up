@@ -230,6 +230,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   }, [isPaused, prefersReducedMotion, dataSaver, total, flipState, safeIndex]);
 
   useEffect(() => {
+    if (total <= 1) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (

@@ -37,7 +37,9 @@ describe('SignUpPage password accessibility', () => {
     const togglePasswordBtn = screen.getByRole('button', { name: 'Show password' });
     const toggleConfirmBtn = screen.getByRole('button', { name: 'Show confirm password' });
     expect(togglePasswordBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(togglePasswordBtn).toHaveAttribute('aria-controls', 'signup-password');
     expect(toggleConfirmBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(toggleConfirmBtn).toHaveAttribute('aria-controls', 'signup-confirm-password');
 
     fireEvent.click(togglePasswordBtn);
     expect(passwordInput).toHaveAttribute('type', 'text');

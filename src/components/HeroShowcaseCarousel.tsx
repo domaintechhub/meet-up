@@ -85,14 +85,14 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   const invitationSlide: CarouselSlide = {
     id: 'invitation',
-    headline: 'No real neighbors yet',
-    quote: 'Be the first neighbor. Share when you are free for coffee, walks, or conversation.',
-    author: 'ThirdPlace',
+    headline: 'Share a neighborhood table',
+    quote: 'Start the conversation nearby. Post when you are free for coffee, walks, or a quiet table.',
+    author: 'ThirdPlace Kenya',
     neighborhood: 'Nairobi · Mombasa · Kisumu',
     spotLabel: 'Sunlit courtyard coffee table',
     imageUrl: IMAGES.heroNairobiThirdplace,
     initials: 'TP',
-    ctaLabel: 'Be the first',
+    ctaLabel: 'Share free hours',
     onAction: onNavigatePost,
   };
 
@@ -204,9 +204,59 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </h1>
         </div>
 
-        {/* Desktop & Tablet: Expanding Accordion Stage */}
-        {viewport !== 'mobile' ? (
-          <div className="relative w-full h-[346px] lg:h-[386px] flex items-center justify-center">
+        {/* Static single-feature hero when <= 1 slide (no carousel track, swipe, or tablist) */}
+        {total <= 1 ? (
+          <article
+            data-testid="hero-static-feature"
+            className="w-full max-w-[860px] rounded-2xl bg-white p-2.5 shadow-[0_24px_60px_rgba(35,25,23,0.16)] grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-0 items-stretch"
+          >
+            <div className="md:col-span-6 order-2 md:order-1 flex flex-col justify-between p-4 lg:p-6 xl:p-7 text-left gap-4">
+              <h2 className="font-headline text-[24px] leading-[30px] lg:text-[28px] lg:leading-[34px] font-medium text-[#231917] text-balance">
+                {activeSlide.headline}
+              </h2>
+
+              <div className="flex flex-col gap-3">
+                <p className="font-body text-body-md text-[#56423D] text-pretty">
+                  &ldquo;{activeSlide.quote}&rdquo;
+                </p>
+                <div className="flex flex-col gap-2">
+                  <p className="font-body text-body-sm text-[#755F59] truncate">
+                    {activeSlide.author} · {activeSlide.neighborhood}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={activeSlide.onAction}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 -ml-3 font-label text-label-md text-light-primary hover:text-light-primary-container transition-colors duration-state-change w-fit whitespace-nowrap cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full"
+                  >
+                    <span>{activeSlide.ctaLabel}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="md:col-span-6 order-1 md:order-2 aspect-[16/10] md:aspect-auto md:min-h-[320px] rounded-xl overflow-hidden relative bg-light-surface-container">
+              <SafeImage
+                src={activeSlide.imageUrl}
+                alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
+                width={860}
+                height={640}
+                eager
+                fallbackInitials={activeSlide.initials}
+                className="w-full h-full object-cover object-top"
+              />
+              <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none">
+                <span className="font-label text-label-md text-white tracking-tight">
+                  {activeSlide.spotLabel}
+                </span>
+              </div>
+            </div>
+          </article>
+        ) : viewport !== 'mobile' ? (
+          <div
+            data-testid="hero-carousel-stage"
+            className="relative w-full h-[346px] lg:h-[386px] flex items-center justify-center"
+          >
             {/* Centered Absolute Stage Track */}
             <div className="relative w-full h-full flex items-center justify-center">
               {slides.map((slide, idx) => {

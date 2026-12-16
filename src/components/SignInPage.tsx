@@ -80,6 +80,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmRecovery, setShowConfirmRecovery] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResendingConfirmation, setIsResendingConfirmation] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -504,9 +505,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
 
             {mode === 'signin' && (
               <form onSubmit={handleSignInSubmit} noValidate className="flex flex-col gap-5">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="signin-email"
+                    className="font-label text-label-md text-light-on-surface"
+                  >
+                    E-mail
+                  </label>
                   <input
+                    id="signin-email"
                     type="email"
                     autoComplete="email"
                     required
@@ -521,7 +528,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     placeholder="Your e-mail here"
                     className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                   />
-                </label>
+                </div>
 
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2">
@@ -560,15 +567,16 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                         }
                       }}
                       placeholder="Your password here"
-                      className="w-full min-h-[44px] pl-0 pr-11 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                      className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                     />
                     <button
                       type="button"
                       data-no-glass="true"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-controls="signin-password"
                       aria-pressed={showPassword}
-                      className="absolute right-0 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -650,9 +658,15 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                   set a new password.
                 </p>
 
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">E-mail</span>
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="forgot-email"
+                    className="font-label text-label-md text-light-on-surface"
+                  >
+                    E-mail
+                  </label>
                   <input
+                    id="forgot-email"
                     type="email"
                     autoComplete="email"
                     required
@@ -664,7 +678,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     placeholder="Your e-mail here"
                     className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                   />
-                </label>
+                </div>
 
                 <div className="pt-2 flex flex-col items-center gap-3">
                   <button
@@ -704,43 +718,89 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
 
             {mode === 'recovery' && (
               <form onSubmit={handleUpdatePasswordSubmit} noValidate className="flex flex-col gap-5">
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="recovery-new-password"
+                    className="font-label text-label-md text-light-on-surface"
+                  >
                     New password
-                  </span>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required
-                    minLength={10}
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    placeholder="At least 10 characters"
-                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
-                  />
-                </label>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="recovery-new-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={10}
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      placeholder="At least 10 characters"
+                      className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                    />
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide new password' : 'Show new password'}
+                      aria-controls="recovery-new-password"
+                      aria-pressed={showPassword}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
 
-                <label className="flex flex-col gap-1">
-                  <span className="font-label text-label-md text-light-on-surface">
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="recovery-confirm-password"
+                    className="font-label text-label-md text-light-on-surface"
+                  >
                     Confirm new password
-                  </span>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    required
-                    minLength={10}
-                    value={confirmNewPassword}
-                    onChange={(e) => {
-                      setConfirmNewPassword(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    placeholder="Confirm new password"
-                    className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
-                  />
-                </label>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="recovery-confirm-password"
+                      type={showConfirmRecovery ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      required
+                      minLength={10}
+                      value={confirmNewPassword}
+                      onChange={(e) => {
+                        setConfirmNewPassword(e.target.value);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      placeholder="Confirm new password"
+                      className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                    />
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setShowConfirmRecovery((prev) => !prev)}
+                      aria-label={
+                        showConfirmRecovery
+                          ? 'Hide confirm new password'
+                          : 'Show confirm new password'
+                      }
+                      aria-controls="recovery-confirm-password"
+                      aria-pressed={showConfirmRecovery}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center rounded-md text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
+                    >
+                      {showConfirmRecovery ? (
+                        <EyeOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                </div>
 
                 <div className="pt-2 flex flex-col items-center gap-3">
                   <button

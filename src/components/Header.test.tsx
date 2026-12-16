@@ -63,4 +63,16 @@ describe('Header', () => {
     expect(screen.getByText('ThirdPlace')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Home' })).toBeVisible();
   });
+
+  it('exposes a visible Data saver toggle button in the header', () => {
+    renderHeader();
+    const toggles = screen.getAllByRole('button', { name: /Data saver/i });
+    expect(toggles.length).toBeGreaterThanOrEqual(1);
+    expect(toggles[0]).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggles[0]);
+    expect(screen.getAllByRole('button', { name: /Data saver/i })[0]).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
 });

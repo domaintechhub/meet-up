@@ -11,11 +11,14 @@ import { Footer } from './Footer';
 import { Header } from './Header';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
 import { HomePage } from './HomePage';
+import { MobileBottomNav } from './MobileBottomNav';
 import { MobileHomeView } from './MobileHomeView';
 import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 import { OpenTablesPage } from './OpenTablesPage';
 import { ProtectedRoute, grantPreviewAuthSession } from './ProtectedRoute';
 import { SafeImage } from './SafeImage';
+import { SettingsPage } from './SettingsPage';
+import { getSeedNeighbors } from '../data/neighbors';
 import { RhythmFanSection } from './home/RhythmFanSection';
 import { SplitDeckSection } from './home/SplitDeckSection';
 
@@ -113,6 +116,8 @@ describe('UI audit regression suite', () => {
       />,
     );
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hero-static-feature')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-carousel-stage')).not.toBeInTheDocument();
     const heroSection = container.querySelector('section');
     expect(heroSection?.className).toContain('from-[#1B4D26]');
     expect(heroSection?.className).not.toContain('#2356D8');
@@ -162,6 +167,8 @@ describe('UI audit regression suite', () => {
     );
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hero-static-feature')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-carousel-stage')).not.toBeInTheDocument();
   });
 
   it('hides pagination controls in OpenTablesJournalHero when only one table exists', () => {
@@ -443,5 +450,32 @@ describe('UI audit regression suite', () => {
     footerLinks.forEach((link) => {
       expect(link.className).toContain('min-h-[44px]');
     });
+  });
+
+  it('seeds Kenyan example neighbors and exposes visible Data saver toggles across Settings and Mobile menu', () => {
+    const seeded = getSeedNeighbors();
+    expect(seeded.length).toBeGreaterThanOrEqual(6);
+    expect(seeded.every((n) => n.isSample && n.avatarUrl)).toBe(true);
+
+    const { unmount } = renderWithProviders(<SettingsPage />);
+    const settingsSwitch = screen.getByRole('switch', { name: /Data saver/i });
+    expect(settingsSwitch).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(settingsSwitch);
+    expect(settingsSwitch).toHaveAttribute('aria-checked', 'true');
+    unmount();
+
+    const noop = vi.fn();
+    renderWithProviders(
+      <MobileBottomNav
+        onOpenCart={noop}
+        onOpenSearch={noop}
+        onPostDetails={noop}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Menu/i }));
+    const mobileToggle = screen.getByRole('button', { name: /Data saver/i });
+    expect(mobileToggle).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(mobileToggle);
+    expect(mobileToggle).toHaveAttribute('aria-pressed', 'false');
   });
 });
