@@ -75,6 +75,31 @@ jobs:
           SUPABASE_ANON_KEY="${ANON_KEY:-$SUPABASE_ANON_KEY}" \
           SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SUPABASE_SERVICE_ROLE_KEY}" \
           npm run test:db
+      - name: Verify guarded demo seed against disposable Supabase
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          export SUPABASE_URL="${API_URL:-http://127.0.0.1:54321}"
+          export SUPABASE_SERVICE_ROLE_KEY="${SERVICE_ROLE_KEY:-$SUPABASE_SERVICE_ROLE_KEY}"
+          export ALLOW_DEMO_SEED=1
+          export DEMO_ENV=ci
+          npm run seed:demo --silent
+          npm run seed:demo --silent
+          psql "${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}" -v ON_ERROR_STOP=1 -c "
+          DO \$\$
+          DECLARE
+            n INTEGER;
+            t INTEGER;
+            u INTEGER;
+          BEGIN
+            SELECT count(*) INTO n FROM public.neighbors WHERE id LIKE 'demo-neighbor-%';
+            SELECT count(*) INTO t FROM public.open_tables WHERE id LIKE 'demo-table-%';
+            SELECT count(*) INTO u FROM auth.users WHERE email LIKE 'demo-neighbor-%@example.com' AND email_confirmed_at IS NOT NULL;
+            IF n <> 8 OR t <> 8 OR u <> 8 THEN
+              RAISE EXCEPTION 'demo seed counts mismatch: neighbors=%, tables=%, users=%', n, t, u;
+            END IF;
+          END
+          \$\$;"
       - name: Stop Supabase
         if: always()
         run: supabase stop
