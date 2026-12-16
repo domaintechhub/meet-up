@@ -346,7 +346,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-4 md:px-4 lg:px-5 xl:px-page-margin h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2 lg:gap-4 xl:gap-6"
+          className="relative max-w-[1280px] mx-auto px-3 sm:px-4 lg:px-5 xl:px-6 h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2 lg:gap-3 xl:gap-4"
         >
           <button
             type="button"
@@ -360,11 +360,11 @@ export const Header: React.FC<HeaderProps> = ({
               closeMenuImmediate();
               onNavigateHome();
             }}
-            className="inline-flex items-center gap-1 lg:gap-2 min-h-[44px] text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-sm whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 lg:gap-1.5 min-h-[44px] px-2.5 lg:px-3 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-xs text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Coffee className="w-[18px] h-[18px] lg:w-6 lg:h-6 text-[#8C4A27] shrink-0" aria-hidden="true" />
+            <Coffee className="w-[17px] h-[17px] lg:w-5 lg:h-5 xl:w-6 xl:h-6 text-[#8C4A27] shrink-0" aria-hidden="true" />
             <span
-              className="font-headline text-[17px] leading-[22px] lg:text-[23px] lg:leading-[28px] xl:text-headline-md tracking-tight whitespace-nowrap"
+              className="font-headline text-[16px] leading-[20px] lg:text-[19px] lg:leading-[24px] xl:text-[23px] xl:leading-[28px] tracking-tight whitespace-nowrap"
               data-design-text-token="headline-md"
             >
               ThirdPlace
@@ -377,10 +377,10 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => toggleDataSaver()}
             aria-pressed={dataSaver}
             aria-label={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
-            className={`md:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[12px] leading-[16px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`md:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-[12px] leading-[16px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
               dataSaver
                 ? 'border-light-primary bg-[#E4EFDC] text-[#1B4D26]'
-                : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
             }`}
           >
             <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -389,7 +389,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <nav
             aria-label="Primary"
-            className="hidden md:flex flex-1 items-center justify-center min-w-0 gap-0.5 lg:gap-1 xl:gap-1.5"
+            className="hidden md:flex items-center justify-center shrink-0 p-0.5 rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-xs gap-0.5 xl:gap-1"
           >
             <button
               type="button"
@@ -403,10 +403,10 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateHome();
               }}
-              className={`min-h-[44px] inline-flex items-center justify-center px-1.5 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center justify-center px-1.5 lg:px-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isHomeActive
-                  ? 'text-light-primary bg-light-surface-container'
-                  : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
+                  ? 'text-light-primary bg-light-surface-container font-semibold'
+                  : 'text-light-on-surface hover:text-light-primary hover:bg-light-surface-container/60'
               }`}
             >
               <span>{t('nav.home')}</span>
@@ -464,10 +464,10 @@ export const Header: React.FC<HeaderProps> = ({
                       openDropdownFor(item.key);
                     }
                   }}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-1 px-1.5 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-0.5 xl:gap-1 px-1.5 lg:px-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOpen || item.isRouteActive
-                      ? 'text-light-primary bg-light-surface-container'
-                      : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
+                      ? 'text-light-primary bg-light-surface-container font-semibold'
+                      : 'text-light-on-surface hover:text-light-primary hover:bg-light-surface-container/60'
                   }`}
                 >
                   <span>{item.label}</span>
@@ -491,10 +491,10 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateActivity();
               }}
-              className={`hidden lg:inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActivityActive
-                  ? 'text-light-primary bg-light-surface-container'
-                  : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-low'
+                  ? 'text-light-primary bg-light-surface-container font-semibold'
+                  : 'text-light-on-surface hover:text-light-primary hover:bg-light-surface-container/60'
               }`}
             >
               <span>{t('nav.myActivity')}</span>
@@ -509,7 +509,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          <div className="hidden md:flex items-center gap-1 lg:gap-2 shrink-0">
+          <div className="hidden md:flex items-center gap-1 xl:gap-1.5 shrink-0">
             <button
               type="button"
               data-no-glass="true"
@@ -517,14 +517,16 @@ export const Header: React.FC<HeaderProps> = ({
               aria-pressed={dataSaver}
               aria-label={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
               title={dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
-              className={`hidden lg:inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`hidden lg:inline-flex min-h-[44px] min-w-[44px] items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
                 dataSaver
                   ? 'border-light-primary bg-[#E4EFDC] text-[#1B4D26]'
-                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}</span>
+              <span className="hidden xl:inline">
+                {dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
+              </span>
             </button>
 
             <button
@@ -541,7 +543,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Quick search"
               title="Quick search (⌘K)"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 shadow-xs"
             >
               <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
             </button>
@@ -570,10 +572,10 @@ export const Header: React.FC<HeaderProps> = ({
                 setIsMoreOpen(false);
                 setIsNotifOpen((prev) => !prev);
               }}
-              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 ${
+              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 shadow-xs ${
                 isNotifOpen || unreadNotificationsCount > 0
                   ? 'border-light-primary/40 bg-light-surface-container text-light-primary'
-                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
@@ -598,15 +600,15 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
               title="Your selected plans & likes"
-              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center lg:gap-1.5 px-2 lg:px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
                 cartCount > 0
                   ? 'border-[#EC4899]/40 bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
-                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span
-                className={`absolute -top-1 -right-1 lg:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[12px] leading-[18px] text-center tabular-nums ${
+                className={`absolute -top-1 -right-1 xl:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[12px] leading-[18px] text-center tabular-nums ${
                   cartCount > 0
                     ? 'bg-[#EC4899] text-white'
                     : 'bg-light-surface-container text-light-on-surface-variant'
@@ -627,7 +629,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 lg:px-3.5 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 lg:px-3 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
@@ -657,10 +659,10 @@ export const Header: React.FC<HeaderProps> = ({
                   openMoreMenu(false);
                 }
               }}
-              className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center justify-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
                 isMoreOpen || isMoreRouteActive
                   ? 'border-light-primary bg-light-surface-container text-light-primary'
-                  : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
+                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               {isMoreOpen ? (

@@ -140,4 +140,20 @@ describe('Header', () => {
     expect(notifBtn).toHaveAttribute('aria-controls', 'header-notifications-menu');
     expect(document.getElementById('header-notifications-menu')).toBeInTheDocument();
   });
+
+  it('gives the brand button and primary nav capsule opaque light surfaces so words stay legible on dark backgrounds', () => {
+    renderHeader();
+    const brandBtn = screen.getByRole('button', { name: /ThirdPlace/i });
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+
+    expect(brandBtn.className).toContain('bg-light-surface-container-low/95');
+    expect(brandBtn.className).toContain('text-light-on-surface');
+    expect(nav.className).toContain('bg-light-surface-container-low/95');
+    expect(nav.className).toContain('rounded-full');
+
+    const homeBtn = screen.getByRole('button', { name: 'Home' });
+    const peopleBtn = screen.getByRole('button', { name: /^People$/i });
+    expect(peopleBtn.className).toContain('text-light-on-surface');
+    expect(homeBtn).toBeVisible();
+  });
 });
