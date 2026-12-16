@@ -36,6 +36,9 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
     <AnimatePresence>
       {activeDropdown && activeConfig && (
         <motion.div
+          id="header-mega-menu"
+          role="region"
+          aria-label={`${activeConfig.ctaLabel} submenu`}
           onMouseEnter={() => {
             if (canHover) onCancelClose();
           }}

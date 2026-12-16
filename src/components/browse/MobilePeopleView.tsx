@@ -544,7 +544,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                     type="button"
                     data-no-glass="true"
                     onClick={handleResetSkipped}
-                    className="min-h-[40px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/25 font-label text-label-sm cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/25 font-label text-label-sm cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Reset ({skippedIds.length})</span>
@@ -557,7 +557,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                     setIsSwitcherOpen(false);
                     onOpenPostModal();
                   }}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Post card</span>
@@ -567,7 +567,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                   data-no-glass="true"
                   onClick={() => setIsSwitcherOpen(false)}
                   aria-label="Close neighbors list"
-                  className="w-10 h-10 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-5 h-5" aria-hidden="true" />
                 </button>
@@ -580,7 +580,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                 type="button"
                 data-no-glass="true"
                 onClick={onToggleFreeToday}
-                className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
                   freeTodayOnly
                     ? 'bg-light-tertiary text-light-on-tertiary border-light-tertiary'
                     : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
@@ -593,7 +593,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                 type="button"
                 data-no-glass="true"
                 onClick={() => onChangeNeighborhood('all')}
-                className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
                   selectedNeighborhood === 'all'
                     ? 'bg-[#FFF8F6] text-[#231917] border-[#FFF8F6]'
                     : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
@@ -607,7 +607,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                   type="button"
                   data-no-glass="true"
                   onClick={() => onChangeNeighborhood(hood)}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
+                  className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
                     selectedNeighborhood === hood
                       ? 'bg-[#FFF8F6] text-[#231917] border-[#FFF8F6]'
                       : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
@@ -703,7 +703,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                 data-no-glass="true"
                 onClick={() => setIsShareOpen(false)}
                 aria-label="Close share sheet"
-                className="w-10 h-10 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>

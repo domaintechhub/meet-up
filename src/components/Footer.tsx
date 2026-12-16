@@ -39,36 +39,36 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center justify-center gap-x-2 sm:gap-x-3 gap-y-1"
+            className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2 gap-y-1.5"
           >
-            <Link to="/browse" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/browse" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.browsePeople')}
             </Link>
-            <Link to="/free-today" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/free-today" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.freeToday')}
             </Link>
-            <Link to="/tables" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/tables" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.openTables')}
             </Link>
-            <Link to="/cities" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/cities" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.cities')}
             </Link>
-            <Link to="/post" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/post" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.postDetailsShort')}
             </Link>
-            <Link to="/me" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/me" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('nav.myActivity')}
             </Link>
-            <Link to="/login" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/login" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('footer.signIn')}
             </Link>
-            <Link to="/privacy" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Privacy</Link>
-            <Link to="/terms" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Terms</Link>
-            <Link to="/safety" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
-            <Link to="/about" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
-            <Link to="/contact" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
-            <Link to="/sitemap" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
-            <Link to="/signup" className="min-h-[44px] px-2 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
+            <Link to="/privacy" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Privacy</Link>
+            <Link to="/terms" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Terms</Link>
+            <Link to="/safety" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
+            <Link to="/about" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
+            <Link to="/contact" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
+            <Link to="/sitemap" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
+            <Link to="/signup" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
               {t('footer.signUp')}
             </Link>
           </nav>

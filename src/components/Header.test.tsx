@@ -11,7 +11,7 @@ afterEach(() => {
   Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
 });
 
-function renderHeader() {
+function renderHeader(overrides: Partial<React.ComponentProps<typeof Header>> = {}) {
   const noop = vi.fn();
   return render(
     <MemoryRouter>
@@ -30,10 +30,28 @@ function renderHeader() {
           onNavigateMyDetails={noop}
           onNavigateActivity={noop}
           onClickPostYourDetails={noop}
+          {...overrides}
         />
       </AppPreferencesProvider>
     </MemoryRouter>,
   );
+}
+
+function mockFineHover(matches: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('hover: hover') ? matches : false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
 }
 
 describe('Header', () => {
@@ -74,5 +92,52 @@ describe('Header', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('wires aria-controls, Escape focus restoration, outside pointerdown dismiss, and touch toggle behavior', () => {
+    mockFineHover(true);
+    const onNavigateBrowse = vi.fn();
+    renderHeader({ onNavigateBrowse });
+
+    const peopleBtn = screen.getByRole('button', { name: /^People$/i });
+    expect(peopleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(peopleBtn).not.toHaveAttribute('aria-controls');
+
+    // Touch tap opens menu cleanly
+    fireEvent.pointerDown(peopleBtn, { pointerType: 'touch' });
+    fireEvent.click(peopleBtn);
+    expect(peopleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(peopleBtn).toHaveAttribute('aria-controls', 'header-mega-menu');
+    expect(document.getElementById('header-mega-menu')).toBeInTheDocument();
+
+    // Second touch tap toggles closed instead of navigating on hybrid devices
+    fireEvent.pointerDown(peopleBtn, { pointerType: 'touch' });
+    fireEvent.click(peopleBtn);
+    expect(peopleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(onNavigateBrowse).not.toHaveBeenCalled();
+
+    // Open with mouse and dismiss with Escape -> restores focus
+    fireEvent.pointerDown(peopleBtn, { pointerType: 'mouse' });
+    fireEvent.click(peopleBtn);
+    expect(peopleBtn).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(peopleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(peopleBtn);
+
+    // Open Menu dropdown & Notifications dropdown and dismiss via outside pointerdown
+    const moreBtn = screen.getByRole('button', { name: /Open menu and preferences/i });
+    fireEvent.click(moreBtn);
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(moreBtn).toHaveAttribute('aria-controls', 'header-more-menu');
+    expect(document.getElementById('header-more-menu')).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(moreBtn).toHaveAttribute('aria-expanded', 'false');
+
+    const notifBtn = screen.getByRole('button', { name: /Notifications/i });
+    fireEvent.click(notifBtn);
+    expect(notifBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(notifBtn).toHaveAttribute('aria-controls', 'header-notifications-menu');
+    expect(document.getElementById('header-notifications-menu')).toBeInTheDocument();
   });
 });

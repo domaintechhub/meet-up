@@ -341,7 +341,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                       key={guide.slug}
                       type="button"
                       onClick={() => void toggleFollowTarget('neighborhood', guide.neighborhood)}
-                      className="min-h-[36px] px-3 py-1 rounded-full border border-light-outline-variant bg-white hover:border-light-primary font-label text-label-sm text-light-on-surface cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-2 rounded-full border border-light-outline-variant bg-white hover:border-light-primary font-label text-label-sm text-light-on-surface cursor-pointer"
                     >
                       + {guide.neighborhood}
                     </button>

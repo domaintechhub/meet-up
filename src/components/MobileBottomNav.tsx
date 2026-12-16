@@ -179,7 +179,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   data-no-glass="true"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close mobile menu"
-                  className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center cursor-pointer shrink-0"
+                  className="w-11 h-11 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>

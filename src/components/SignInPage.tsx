@@ -464,7 +464,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/"
-                    className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-md bg-light-tertiary text-light-on-tertiary font-label text-label-md"
+                    className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary font-label text-label-md"
                   >
                     Continue to site
                   </Link>
@@ -472,7 +472,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     type="button"
                     data-no-glass="true"
                     onClick={() => void handleSignOut()}
-                    className="min-h-[40px] inline-flex items-center px-4 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer"
+                    className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer"
                   >
                     Switch account
                   </button>
