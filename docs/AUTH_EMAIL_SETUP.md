@@ -25,6 +25,10 @@ Production origin: `https://thirdplacecoffee.online`. Keep `SITE_URL`,
 ## Supabase Auth — Email
 - [ ] **Email confirmation required** (Sign up > Require email confirmation ON).
       How to verify: new signup cannot post/request; confirmation email received; after confirming, can proceed.
+      Staging only: `npm run staging:auth` (see `docs/STAGING.md`) sets
+      `mailer_autoconfirm=true` and raises send/verify rate limits for the
+      staging project. Never run it against production; production keeps
+      confirmation required.
 - [ ] **Custom SMTP = Resend** (Supabase > Authentication > SMTP Settings):
   - Host/port: Resend SMTP settings (`smtp.resend.com`, port 465 or 587)
   - Username/password: per Resend instructions (placeholder `<RESEND_SMTP_USERNAME>`, `<RESEND_SMTP_PASSWORD>`; **not** printed)

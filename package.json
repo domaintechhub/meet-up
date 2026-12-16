@@ -13,6 +13,8 @@
     "test:watch": "vitest",
     "test:db": "node scripts/test-db.mjs",
     "seed:pilot": "node scripts/seed-pilot.mjs",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "staging:auth": "node scripts/configure-staging-auth.mjs",
     "coverage": "vitest run --coverage",
     "check:i18n": "node --experimental-strip-types scripts/check-i18n.ts"
   },
