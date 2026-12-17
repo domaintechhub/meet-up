@@ -188,10 +188,10 @@ export const SafetyPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#F2EAE1] text-[#39251F] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F2EAE1] text-[#39251F] focus:outline-none"
     >
       {/* Top Floating Pill Navigation Bar matching the editorial template */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 md:pt-8 pb-5">
+      <section className="max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 md:pt-8 pb-5">
         <div className="bg-[#FAF7F2]/95 rounded-full border border-[#39251F]/15 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-3 shadow-xs">
           <Link
             to="/"
@@ -314,7 +314,7 @@ export const SafetyPage: React.FC = () => {
                   />
                 )}
 
-                <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 py-6 md:py-8 grid grid-cols-1 lg:grid-cols-12 items-start lg:items-center gap-5">
+                <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-8 grid grid-cols-1 lg:grid-cols-12 items-start lg:items-center gap-5">
                   <div className="lg:col-span-7">
                     <button
                       type="button"
@@ -371,7 +371,7 @@ export const SafetyPage: React.FC = () => {
                   transition={{ duration: 0.16 }}
                   className="bg-[#FAF7F2] border-t border-[#39251F]/15"
                 >
-                  <div className="max-w-[1320px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     <div className="lg:col-span-8">
                       <ul className="space-y-2.5 list-disc pl-5 font-body text-body-md text-[#39251F]">
                         {band.details.map((detail) => (
@@ -399,7 +399,7 @@ export const SafetyPage: React.FC = () => {
       </section>
 
       {/* Bottom 4-Column Numbered Editorial Strip with Burgundy Pill Morph Hover */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-8 py-14 md:py-20">
+      <section className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-14 md:py-20">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
           {SAFETY_PILLARS.map((pillar) => {
             const isHovered = hoveredPillarId === pillar.id;

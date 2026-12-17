@@ -463,7 +463,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
 
         <div
           id="directory-filters"
-          className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-gutter-lg md:gap-gutter-xl scroll-mt-16"
+          className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-gutter-lg md:gap-gutter-xl scroll-mt-16"
         >
           <section className="flex flex-col gap-gutter-lg">
             <BrowseFilterBar

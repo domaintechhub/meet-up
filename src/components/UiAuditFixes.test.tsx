@@ -21,6 +21,14 @@ import { SettingsPage } from './SettingsPage';
 import { getSeedNeighbors } from '../data/neighbors';
 import { RhythmFanSection } from './home/RhythmFanSection';
 import { SplitDeckSection } from './home/SplitDeckSection';
+import { CitiesPage } from './CitiesPage';
+import { SignInPage } from './SignInPage';
+import { AboutPage } from './AboutPage';
+import { PrivacyPage } from './PrivacyPage';
+import { TermsPage } from './TermsPage';
+import { SafetyPage } from './SafetyPage';
+import { ContactPage } from './ContactPage';
+import { SitemapPage } from './SitemapPage';
 
 vi.mock('./OpenTablesMap', () => ({
   OpenTablesMap: () => <div data-testid="mock-open-tables-map" />,
@@ -477,5 +485,72 @@ describe('UI audit regression suite', () => {
     expect(mobileToggle).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(mobileToggle);
     expect(mobileToggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps mobile footer menus stationary and unifies 1280px page container bounds', () => {
+    const noop = vi.fn();
+
+    const { container: footerContainer, unmount: unmountFooter } = renderWithProviders(
+      <Footer onResetDemoData={noop} />,
+    );
+    const footerEl = footerContainer.querySelector('footer');
+    expect(footerEl?.className).toContain('mt-auto');
+    expect(footerEl?.className).toContain('pb-[calc(4.75rem+env(safe-area-inset-bottom))]');
+    const footerInner = footerEl?.firstElementChild;
+    expect(footerInner?.className).toContain('max-w-[1280px]');
+    expect(footerInner?.className).toContain('px-4 md:px-page-margin');
+    const footerNav = screen.getByRole('navigation', { name: /Footer navigation/i });
+    expect(footerNav.className).toContain('grid-cols-2');
+    expect(footerNav.className).toContain('sm:grid-cols-4');
+    expect(footerNav.className).toContain('lg:grid-cols-7');
+    unmountFooter();
+
+    const { unmount: unmountNav } = renderWithProviders(
+      <MobileBottomNav
+        onOpenCart={noop}
+        onOpenSearch={noop}
+        onPostDetails={noop}
+      />,
+      ['/tables'],
+    );
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile navigation/i });
+    const tabBar = mobileNav.firstElementChild;
+    expect(tabBar?.className).toContain('grid-cols-5');
+    expect(tabBar?.className).toContain('max-w-[1280px]');
+    const tabButtons = tabBar ? Array.from(tabBar.querySelectorAll('button')) : [];
+    expect(tabButtons).toHaveLength(5);
+    tabButtons.forEach((btn) => {
+      expect(btn.className).toContain('min-w-0');
+      expect(btn.className).toContain('w-full');
+    });
+    unmountNav();
+
+    const pages: Array<{ name: string; element: React.ReactElement }> = [
+      { name: 'CitiesPage', element: <CitiesPage neighbors={[]} tables={[]} /> },
+      { name: 'SettingsPage', element: <SettingsPage /> },
+      { name: 'SignInPage', element: <SignInPage /> },
+      { name: 'AboutPage', element: <AboutPage /> },
+      { name: 'PrivacyPage', element: <PrivacyPage /> },
+      { name: 'TermsPage', element: <TermsPage /> },
+      { name: 'SafetyPage', element: <SafetyPage /> },
+      { name: 'ContactPage', element: <ContactPage /> },
+      { name: 'SitemapPage', element: <SitemapPage /> },
+    ];
+
+    for (const page of pages) {
+      const { container, unmount } = renderWithProviders(page.element);
+      const mainEl = container.querySelector('main');
+      expect(mainEl, `${page.name} should render <main>`).not.toBeNull();
+      expect(mainEl?.className, `${page.name} should not use -mb-10`).not.toContain('-mb-10');
+      expect(
+        container.innerHTML,
+        `${page.name} should align to shared max-w-[1280px] container`,
+      ).toContain('max-w-[1280px]');
+      expect(
+        container.innerHTML,
+        `${page.name} should share px-4 md:px-page-margin gutters`,
+      ).toContain('px-4 md:px-page-margin');
+      unmount();
+    }
   });
 });

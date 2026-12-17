@@ -16,60 +16,74 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
 
   return (
     <footer
-      className={`border-t border-[#222B23] bg-[#141A15] text-white mt-10 pb-20 md:pb-0 ${
+      className={`mt-auto w-full shrink-0 border-t border-[#222B23] bg-[#141A15] text-white pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 ${
         hideOnMobile ? 'hidden md:block' : ''
       }`}
     >
-      <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin py-7 flex flex-col gap-5">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-5 border-b border-white/10 pb-5">
-          <Link
-            to="/"
-            className="min-h-[44px] inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity shrink-0"
-          >
-            <Coffee className="w-6 h-6 text-[#D9824C] shrink-0" aria-hidden="true" />
-            <div className="flex flex-col">
-              <span className="font-headline text-[21px] leading-[24px] tracking-tight text-white">
-                ThirdPlace
-              </span>
-              <span className="font-body text-[12px] leading-[16px] text-white/65">
-                {t('footer.motto')}
-              </span>
-            </div>
-          </Link>
+      <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-7 flex flex-col gap-6">
+        <div className="flex flex-col gap-5 border-b border-white/10 pb-5">
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              to="/"
+              className="min-h-[44px] inline-flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity shrink-0"
+            >
+              <Coffee className="w-6 h-6 text-[#D9824C] shrink-0" aria-hidden="true" />
+              <div className="flex flex-col">
+                <span className="font-headline text-[21px] leading-[24px] tracking-tight text-white">
+                  ThirdPlace
+                </span>
+                <span className="font-body text-[12px] leading-[16px] text-white/65">
+                  {t('footer.motto')}
+                </span>
+              </div>
+            </Link>
+          </div>
 
           <nav
             aria-label="Footer navigation"
-            className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2 gap-y-1.5"
+            className="w-full grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5"
           >
-            <Link to="/browse" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.browsePeople')}
+            <Link to="/browse" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.browsePeople')}</span>
             </Link>
-            <Link to="/free-today" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.freeToday')}
+            <Link to="/free-today" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.freeToday')}</span>
             </Link>
-            <Link to="/tables" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.openTables')}
+            <Link to="/tables" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.openTables')}</span>
             </Link>
-            <Link to="/cities" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.cities')}
+            <Link to="/cities" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.cities')}</span>
             </Link>
-            <Link to="/post" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.postDetailsShort')}
+            <Link to="/post" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.postDetailsShort')}</span>
             </Link>
-            <Link to="/me" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('nav.myActivity')}
+            <Link to="/me" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('nav.myActivity')}</span>
             </Link>
-            <Link to="/login" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('footer.signIn')}
+            <Link to="/login" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('footer.signIn')}</span>
             </Link>
-            <Link to="/privacy" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Privacy</Link>
-            <Link to="/terms" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Terms</Link>
-            <Link to="/safety" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Safety</Link>
-            <Link to="/about" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">About</Link>
-            <Link to="/contact" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Contact</Link>
-            <Link to="/sitemap" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">Sitemap</Link>
-            <Link to="/signup" className="min-h-[44px] px-3 py-2.5 inline-flex items-center font-label text-label-md text-white/85 hover:text-[#A3CE91] transition-colors whitespace-nowrap">
-              {t('footer.signUp')}
+            <Link to="/privacy" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">Privacy</span>
+            </Link>
+            <Link to="/terms" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">Terms</span>
+            </Link>
+            <Link to="/safety" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">Safety</span>
+            </Link>
+            <Link to="/about" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">About</span>
+            </Link>
+            <Link to="/contact" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">Contact</span>
+            </Link>
+            <Link to="/sitemap" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">Sitemap</span>
+            </Link>
+            <Link to="/signup" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+              <span className="truncate">{t('footer.signUp')}</span>
             </Link>
           </nav>
         </div>

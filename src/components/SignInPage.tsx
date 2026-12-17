@@ -321,7 +321,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-page-margin py-6 md:py-12 flex flex-col justify-center gap-4 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col justify-center gap-4 focus:outline-none"
     >
       <div>
         <Link

@@ -170,7 +170,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
         </div>
 
         {feed.matchedNeighbors.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {feed.matchedNeighbors.map((person) => {
               const distKm = feed.neighborDistances[person.id];
               return (
@@ -230,7 +230,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {displayTables.map((table) => (
                 <OpenTableCard
                   key={table.id}

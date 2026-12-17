@@ -110,8 +110,9 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[780px] mx-auto px-4 md:px-page-margin py-8 md:py-14 flex flex-col gap-6 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 focus:outline-none"
     >
+      <div className="w-full max-w-[780px] mx-auto flex flex-col gap-6">
       <div>
         <Link
           to="/"
@@ -298,6 +299,7 @@ export const InvitePage: React.FC<InvitePageProps> = ({ tables, onNotify }) => {
           </div>
         </section>
       )}
+      </div>
     </main>
   );
 };

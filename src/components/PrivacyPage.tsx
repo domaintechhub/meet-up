@@ -273,10 +273,10 @@ export const PrivacyPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#F4ECE0] text-[#39251F] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F4ECE0] text-[#39251F] focus:outline-none"
     >
       {/* Top Floating Architectural Header Bar */}
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 md:pt-8">
+      <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 md:pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
@@ -376,7 +376,7 @@ export const PrivacyPage: React.FC = () => {
       {/* Overlapping Stacked Progressive Espresso Policy Deck */}
       <section
         aria-label="Privacy policy chapters"
-        className="max-w-[1320px] mx-auto px-4 sm:px-8 pb-10 md:pb-16"
+        className="max-w-[1280px] mx-auto px-4 md:px-page-margin pb-10 md:pb-16"
       >
         <div className="space-y-6 md:space-y-12">
           {POLICY_CARDS.map((card, cardIdx) => {
@@ -494,7 +494,7 @@ export const PrivacyPage: React.FC = () => {
       <section
         id="privacy-contact"
         aria-label="Privacy contact and requests"
-        className="max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 pb-16 md:pb-20 scroll-mt-24"
+        className="max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-16 md:pb-20 scroll-mt-24"
       >
         <div className="rounded-2xl md:rounded-[28px] bg-[#FAF7F2] border border-[#39251F]/15 p-6 sm:p-10 md:p-12 shadow-xs">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

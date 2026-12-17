@@ -142,7 +142,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-6 md:gap-10 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-6 md:gap-10 focus:outline-none"
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
@@ -316,7 +316,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
         </div>
 
         {localNeighbors.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {localNeighbors.map((person) => (
               <NeighborCard
                 key={person.id}
@@ -378,7 +378,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {localTables.map((place) => (
               <OpenTableCard
                 key={place.id}

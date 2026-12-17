@@ -221,7 +221,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-gutter-lg focus:outline-none"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1 max-w-2xl">
@@ -381,7 +381,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {sortedIncoming.map((req) => {
                 const isBusy = busyRequestId === req.id;
                 return (
@@ -527,7 +527,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {requests.map((req) => (
                 <article
                   key={req.id}
@@ -672,7 +672,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {joinedTables.map((table) => (
                 <article
                   key={table.id}
@@ -755,7 +755,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {ownPosts.map((post) => {
                 const isPaused = post.status === 'paused';
                 const isBusy = busyPostId === post.id;
@@ -961,7 +961,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
               {invites.map((inv) => {
                 const url = buildInviteUrl(inv.code);
                 return (
@@ -1077,7 +1077,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                   <h2 className="font-title text-title-md text-light-on-surface">
                     Saved neighbors ({savedPeople.length})
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
                     {savedPeople.map((person) => (
                       <article
                         key={person.id}
@@ -1123,7 +1123,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                   <h2 className="font-title text-title-md text-light-on-surface">
                     Saved open tables ({savedTables.length})
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
                     {savedTables.map((table) => (
                       <article
                         key={table.id}
@@ -1160,7 +1160,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
                   <h2 className="font-title text-title-md text-light-on-surface">
                     {t('places.savedPlacesTitle')} ({savedPlaces.length})
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
                     {savedPlaces.map((saved) => {
                       const asPlaceResult: PlaceResult = {
                         id: saved.placeId,

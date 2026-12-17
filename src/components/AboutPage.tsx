@@ -327,11 +327,11 @@ export const AboutPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#FAF7F2] text-[#39251F] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#FAF7F2] text-[#39251F] focus:outline-none"
     >
       {/* 1. Opening Typographic Hero + Sculptural Walnut Canvas */}
       <section className="bg-[#FAF7F2] pt-10 md:pt-16">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10 pb-8 md:pb-12">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin pb-8 md:pb-12">
           <p className="font-mono text-mono-sm text-[#81543C] tracking-wide mb-3">
             About ThirdPlace Kenya
           </p>
@@ -365,7 +365,7 @@ export const AboutPage: React.FC = () => {
         {/* Sculptural Walnut Feature Banner */}
         <div className="relative w-full min-h-[340px] md:min-h-[440px] overflow-hidden bg-[#39251F] text-white">
           <SculpturalPetalHeroSvg />
-          <div className="relative z-10 max-w-[1240px] mx-auto px-5 md:px-10 h-full min-h-[340px] md:min-h-[440px] py-10 md:py-12 flex flex-col justify-between">
+          <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin h-full min-h-[340px] md:min-h-[440px] py-10 md:py-12 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-4">
               <span className="font-title text-title-md text-white/90">ThirdPlace Kenya</span>
               <span className="font-mono text-mono-sm text-white/80">
@@ -403,7 +403,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 2. Bold Walnut Manifesto Statement Band */}
       <section className="bg-[#6F4631] text-white border-t border-[#E9DDC9]/20">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10 py-14 md:py-24">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-14 md:py-24">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 flex flex-col gap-4">
               <p className="font-body text-body-md text-[#E9DDC9] max-w-[240px]">
@@ -451,7 +451,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 3. Interactive Horizontal Showcase Carousel (How People Connect · 01 / 04) */}
       <section id="about-highlights" className="bg-[#FAF7F2] py-14 md:py-20 border-b border-[#E9DDC9]">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin">
           <div className="grid grid-cols-1 md:grid-cols-12 items-end gap-6 pb-8 border-b border-[#E9DDC9]">
             <div className="md:col-span-6">
               <h2
@@ -562,7 +562,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 4. Alternating Geometric Wireframe Pillars */}
       <section id="about-pillars" className="bg-[#FAF7F2]">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin">
           {PILLARS.map((pillar, idx) => {
             const isExpanded = expandedPillar === pillar.id;
             return (
@@ -637,7 +637,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 5. Interactive "How It Works" Horizontal Step Timeline */}
       <section className="bg-[#6F4631] text-white py-16 md:py-24">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin">
           <div className="flex items-center justify-between gap-4">
             <h2
               className="font-title font-normal tracking-[-0.025em] text-white"
@@ -742,7 +742,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 6. Circular Photo Cluster & Transparent Community Commitment */}
       <section className="bg-[#FAF7F2] py-16 md:py-24 border-b border-[#E9DDC9]">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5 flex flex-col items-center lg:items-start gap-5">
             <div className="relative w-full max-w-[320px] h-[300px]">
               {/* Top-left large circular spot */}
@@ -862,7 +862,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 7. Interactive Stacked Rhythm & Cities Typographic Band */}
       <section className="bg-[#6F4631] text-white py-16 md:py-24 border-b border-[#E9DDC9]/20">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-24">
             <h2 className="font-title text-headline-sm text-white font-medium">
               Spaces built for your rhythm
@@ -910,7 +910,7 @@ export const AboutPage: React.FC = () => {
 
       {/* 8. Split Brand & Interactive Inquiry Form Band */}
       <section className="bg-gradient-to-br from-[#39251F] via-[#59382B] to-[#81543C] text-white py-16 md:py-24">
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6 flex flex-col gap-6">
             <h2
               className="font-title font-normal tracking-[-0.03em] text-white text-balance"

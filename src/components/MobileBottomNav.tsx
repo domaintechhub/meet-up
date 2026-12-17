@@ -161,7 +161,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0, y: 24 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 mx-2 mb-2 rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_-12px_40px_rgba(0,0,0,0.18)] p-4 flex flex-col gap-3.5 max-h-[75dvh] overflow-y-auto"
+              className="relative z-10 mx-4 mb-2 rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_-12px_40px_rgba(0,0,0,0.18)] p-4 flex flex-col gap-3.5 max-h-[75dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between gap-2 px-1">
                 <div>
@@ -339,7 +339,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateFromMenu('/settings')}
-                  className={`col-span-2 min-h-[52px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
+                  className={`col-span-2 min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
                     pathname.startsWith('/settings')
                       ? 'border-light-primary bg-light-primary/10'
                       : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
@@ -383,7 +383,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-5 h-14 max-w-lg mx-auto px-1">
+        <div className="grid grid-cols-5 h-14 w-full max-w-[1280px] mx-auto px-2">
           {bottomTabs.map((item) => {
             const Icon = item.Icon;
             return (
@@ -393,7 +393,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 onClick={item.onClick}
                 aria-current={item.active && item.id !== 'menu' ? 'page' : undefined}
                 aria-expanded={item.id === 'menu' ? menuOpen : undefined}
-                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-xl mx-0.5 my-0.5 transition-colors duration-state-change cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-light-primary ${
+                className={`relative min-w-0 w-full flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-xl px-1 my-0.5 transition-colors duration-state-change cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-light-primary ${
                   item.active
                     ? 'text-light-primary'
                     : item.id === 'bag' && item.badge > 0
@@ -407,21 +407,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-light-primary"
                   />
                 )}
-                <span className="relative inline-flex">
+                <span className="relative inline-flex shrink-0">
                   <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
                   {item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[12px] leading-[18px] text-center tabular-nums">
+                    <span className="pointer-events-none absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[12px] leading-[18px] text-center tabular-nums">
                       {item.badge}
                     </span>
                   )}
                   {'hasDot' in item && item.hasDot && (
                     <span
                       aria-hidden="true"
-                      className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-light-primary"
+                      className="pointer-events-none absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-light-primary"
                     />
                   )}
                 </span>
-                <span className="font-label text-[12px] leading-[16px] tracking-tight whitespace-nowrap">
+                <span className="font-label text-[12px] leading-[16px] tracking-tight whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
               </button>

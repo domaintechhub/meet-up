@@ -346,7 +346,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-3 sm:px-4 lg:px-5 xl:px-6 h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2 lg:gap-3 xl:gap-4"
+          className="relative max-w-[1280px] mx-auto px-4 md:px-page-margin h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2 lg:gap-3 xl:gap-4"
         >
           <button
             type="button"

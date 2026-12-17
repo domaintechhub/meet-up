@@ -39,6 +39,7 @@ import {
   mergeTablesWithNearbyRecreated,
 } from './lib/nearbyOpenPlaces';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
+import { installGlobalTactileFeedback } from './lib/tactileFeedback';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
@@ -624,91 +625,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.matches) return;
-
-    const activeTimers = new WeakMap<HTMLElement, number>();
-    let cleanupListeners: (() => void) | null = null;
-
-    const attachListeners = () => {
-      const updateGlassCoords = (btn: HTMLButtonElement, clientX: number, clientY: number) => {
-        const rect = btn.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-        const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-        btn.style.setProperty('--glass-x', `${xPct.toFixed(1)}%`);
-        btn.style.setProperty('--glass-y', `${yPct.toFixed(1)}%`);
-      };
-
-      const triggerGlassFlash = (btn: HTMLButtonElement) => {
-        const prevTimer = activeTimers.get(btn);
-        if (prevTimer) window.clearTimeout(prevTimer);
-        btn.setAttribute('data-glass-active', 'true');
-        const timer = window.setTimeout(() => {
-          btn.removeAttribute('data-glass-active');
-          activeTimers.delete(btn);
-        }, 340);
-        activeTimers.set(btn, timer);
-      };
-
-      const onPointerMove = (e: PointerEvent) => {
-        const target = e.target as HTMLElement | null;
-        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-        if (btn && !btn.disabled) {
-          updateGlassCoords(btn, e.clientX, e.clientY);
-        }
-      };
-
-      const onPointerDown = (e: PointerEvent) => {
-        const target = e.target as HTMLElement | null;
-        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-        if (btn && !btn.disabled) {
-          updateGlassCoords(btn, e.clientX, e.clientY);
-          triggerGlassFlash(btn);
-        }
-      };
-
-      const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        const target = e.target as HTMLElement | null;
-        const btn = target?.closest('button:not([data-no-glass="true"])') as HTMLButtonElement | null;
-        if (btn && !btn.disabled) {
-          btn.style.setProperty('--glass-x', '50%');
-          btn.style.setProperty('--glass-y', '70%');
-          triggerGlassFlash(btn);
-        }
-      };
-
-      document.addEventListener('pointermove', onPointerMove, { passive: true });
-      document.addEventListener('pointerdown', onPointerDown, { passive: true });
-      document.addEventListener('keydown', onKeyDown);
-
-      return () => {
-        document.removeEventListener('pointermove', onPointerMove);
-        document.removeEventListener('pointerdown', onPointerDown);
-        document.removeEventListener('keydown', onKeyDown);
-      };
-    };
-
-    cleanupListeners = attachListeners();
-
-    const handleMotionChange = (event: MediaQueryListEvent) => {
-      if (event.matches && cleanupListeners) {
-        cleanupListeners();
-        cleanupListeners = null;
-      } else if (!event.matches && !cleanupListeners) {
-        cleanupListeners = attachListeners();
-      }
-    };
-
-    mq.addEventListener('change', handleMotionChange);
-
-    return () => {
-      mq.removeEventListener('change', handleMotionChange);
-      if (cleanupListeners) {
-        cleanupListeners();
-      }
-    };
+    return installGlobalTactileFeedback();
   }, []);
 
   useEffect(() => {
@@ -1771,7 +1688,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
+    <div className="min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-light-primary focus:text-light-on-primary focus:shadow-lg font-label text-label-lg"
@@ -1837,7 +1754,7 @@ export default function App() {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 flex items-center justify-center p-8 font-body text-body-md text-light-on-surface-variant"
+            className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-10 flex items-center justify-center font-body text-body-md text-light-on-surface-variant"
           >
             Loading page...
           </main>

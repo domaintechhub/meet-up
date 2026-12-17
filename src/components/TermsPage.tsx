@@ -158,7 +158,7 @@ export const TermsPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="relative flex-1 w-full bg-[#EFE7D8] text-[#39251F] -mb-10 overflow-x-clip focus:outline-none"
+      className="relative flex-1 w-full bg-[#EFE7D8] text-[#39251F] overflow-x-clip focus:outline-none"
     >
       {/* Subtle Topographic Contour Background SVG */}
       <svg
@@ -181,7 +181,7 @@ export const TermsPage: React.FC = () => {
       </svg>
 
       {/* Architectural Frame Corner Registration Ticks */}
-      <div className="relative z-10 max-w-[1320px] mx-auto px-4 sm:px-8 pt-6 md:pt-8 pb-16 md:pb-20">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
@@ -313,7 +313,7 @@ export const TermsPage: React.FC = () => {
         {/* Active Clause Deep Reader + Complete Terms Reference */}
         <section
           aria-label="Selected terms chapter details"
-          className="mt-12 md:mt-16 max-w-4xl mx-auto"
+          className="mt-12 md:mt-16 w-full"
         >
           <motion.div
             key={activeChapter.id}
@@ -404,7 +404,7 @@ export const TermsPage: React.FC = () => {
         {/* Full Readable Clauses Index + Legal Review Notice */}
         <section
           aria-label="Full terms overview and legal notice"
-          className="mt-10 max-w-4xl mx-auto space-y-6"
+          className="mt-10 w-full space-y-6"
         >
           <div className="rounded-xl bg-[#FAF7F2]/90 border border-[#39251F]/15 p-6 sm:p-8 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -185,7 +185,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
       />
 
-      <div className="relative z-10 max-w-[1440px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin flex flex-col items-center">
         {/* Centered Kicker + Headline */}
         <div className="flex flex-col items-center text-center gap-2.5 max-w-2xl mb-8 md:mb-10">
           <p

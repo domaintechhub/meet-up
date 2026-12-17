@@ -474,7 +474,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
       </section>
 
       {/* Main Overlapping Content Card */}
-      <div className="relative z-20 max-w-[1280px] mx-auto px-4 md:px-page-margin -mt-8 sm:-mt-12 pb-6">
+      <div className="relative z-20 max-w-[1280px] mx-auto px-4 md:px-page-margin -mt-8 sm:-mt-12 pb-12 md:pb-16">
         <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl shadow-[0_14px_44px_rgba(20,26,21,0.08)] p-5 sm:p-7 lg:p-8 flex flex-col gap-6">
           {activeHold && !isJoined && (
             <div

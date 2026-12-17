@@ -220,10 +220,10 @@ export const ContactPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full bg-[#F3F1E8] text-[#2B2E1E] -mb-10 focus:outline-none"
+      className="flex-1 w-full bg-[#F3F1E8] text-[#2B2E1E] focus:outline-none"
     >
       {/* 1. Opening Typographic Hero + Marquee + Architectural Workbench Card */}
-      <section id="contact-overview" className="max-w-[1200px] mx-auto px-5 md:px-10 pt-10 md:pt-14 pb-12">
+      <section id="contact-overview" className="max-w-[1280px] mx-auto px-4 md:px-page-margin pt-10 md:pt-14 pb-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8">
             <h1
@@ -277,7 +277,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 2. Editorial Intro + Floating Speech Prompt + Kinetic Statement */}
-      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#3C4128]/14">
+      <section className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-14 md:py-20 border-t border-[#3C4128]/14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-2">
             <span className="font-mono text-mono-sm text-[#5E6342]">( Support )</span>
@@ -347,7 +347,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 3. Expandable Numbered Accordion Rows (01..06 with Badge Pop-In) */}
-      <section id="contact-topics" className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
+      <section id="contact-topics" className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 md:py-16">
         <div className="mb-8 flex items-end justify-between gap-4">
           <h2 className="font-title text-headline-md text-[#2B2E1E] font-medium">
             Support topics &amp; guidelines
@@ -427,7 +427,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 4. Interactive Step-by-Step Support Process with Progress Bar */}
-      <section id="contact-steps" className="max-w-[1200px] mx-auto px-5 md:px-10 py-14 md:py-20 border-t border-[#3C4128]/14">
+      <section id="contact-steps" className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-14 md:py-20 border-t border-[#3C4128]/14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-10">
           <div className="lg:col-span-3">
             <span className="font-mono text-mono-sm text-[#5E6342]">( How It Works )</span>
@@ -536,7 +536,7 @@ export const ContactPage: React.FC = () => {
       {/* 5. Alternating Tinted Channel & Policy Showcase Bands */}
       <section className="space-y-6 pb-14">
         <div className="bg-[#E9DDC9] border-y border-[#39251F]/12">
-          <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3">
               <span className="font-mono text-mono-sm text-[#5E6342]">Safety + emergencies</span>
               <h2 className="font-title text-headline-md text-[#39251F] font-medium">
@@ -571,7 +571,7 @@ export const ContactPage: React.FC = () => {
         </div>
 
         <div className="bg-[#DDE1CF] border-y border-[#3C4128]/14">
-          <div className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 md:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-5 flex flex-col gap-3">
               <span className="font-mono text-mono-sm text-[#3C4128]">Legal + privacy</span>
               <h2 className="font-title text-headline-md text-[#2B2E1E] font-medium">
@@ -615,7 +615,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 6. Three Square Tinted Support Channel Cards */}
-      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-12 md:py-16">
+      <section className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-12 md:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mb-10">
           <div className="lg:col-span-3">
             <span className="font-mono text-mono-sm text-[#5E6342]">( Channels )</span>
@@ -706,8 +706,8 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* 7. Dark Botanical Olive Rounded CTA & Interactive Support Form Band */}
-      <section id="contact-form-section" className="px-3 sm:px-6 pt-4 pb-10">
-        <div className="max-w-[1240px] mx-auto rounded-3xl bg-[#313624] text-white p-7 sm:p-12 md:p-16">
+      <section id="contact-form-section" className="max-w-[1280px] mx-auto px-4 md:px-page-margin pt-4 pb-10">
+        <div className="rounded-3xl bg-[#313624] text-white p-7 sm:p-12 md:p-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7">
               <h2
@@ -897,7 +897,7 @@ export const ContactPage: React.FC = () => {
       </section>
 
       {/* Clean Light Bottom Policy Bar */}
-      <section className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 pb-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-t border-[#3C4128]/14">
+      <section className="max-w-[1280px] mx-auto px-4 md:px-page-margin py-8 pb-12 md:pb-16 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 border-t border-[#3C4128]/14">
         <div className="space-y-1">
           <p className="font-title text-title-md text-[#2B2E1E]">ThirdPlace Kenya</p>
           <p className="font-body text-body-sm text-[#4C503B]">

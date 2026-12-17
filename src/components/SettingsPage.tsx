@@ -95,7 +95,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1080px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-8 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-8 focus:outline-none"
     >
       <header className="flex flex-col gap-1.5 max-w-2xl">
         <p className="font-mono text-mono-sm text-light-tertiary">Preferences &amp; Alerts</p>

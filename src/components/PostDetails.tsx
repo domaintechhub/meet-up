@@ -869,7 +869,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-5 md:py-10 flex flex-col gap-gutter-lg focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-gutter-lg focus:outline-none"
     >
       {/* Back Link & Page Title */}
       <div className="flex flex-col gap-gutter-md">

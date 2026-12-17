@@ -27,7 +27,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-10 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-10 focus:outline-none"
     >
       <section className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="flex flex-col gap-2 max-w-2xl">
@@ -60,7 +60,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
         {filteredGuides.map((guide) => {
           const hoodNeighborsCount = neighbors.filter(
             (n) => n.neighborhood.toLowerCase() === guide.neighborhood.toLowerCase(),

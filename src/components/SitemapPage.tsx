@@ -81,7 +81,7 @@ export const SitemapPage: React.FC = () => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-8 md:py-12 flex flex-col gap-8 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-8 focus:outline-none"
     >
       <header className="flex flex-col gap-5 border-b border-light-outline-variant pb-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -234,7 +234,7 @@ export const SitemapPage: React.FC = () => {
                   {filteredActivities.length}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
                 {filteredActivities.map((guide) => (
                   <Link
                     key={guide.slug}
@@ -268,7 +268,7 @@ export const SitemapPage: React.FC = () => {
                   {filteredCities.length}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
                 {filteredCities.map((city) => (
                   <Link
                     key={city.slug}

@@ -116,7 +116,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin py-6 md:py-10 flex flex-col gap-10 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-10 focus:outline-none"
     >
       <section className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
         <div className="flex flex-col gap-2.5 max-w-2xl">
@@ -186,7 +186,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
         </div>
 
         {freeTodayNeighbors.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {freeTodayNeighbors.map((person) => (
               <NeighborCard
                 key={person.id}
@@ -257,7 +257,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
               Neighbors who are open to spontaneous plans today or later this week.
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {flexibleNeighbors.map((person) => (
               <NeighborCard
                 key={person.id}
@@ -292,7 +292,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
           <h2 className="font-headline text-headline-md text-light-on-surface">
             Open tables meeting today ({todayTables.length})
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {todayTables.map((place) => (
               <OpenTableCard
                 key={place.id}

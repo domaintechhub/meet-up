@@ -89,7 +89,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
     : 'Sunlit Kenyan café courtyard';
 
   return (
-    <div className="flex flex-col w-full overflow-x-clip pb-8">
+    <div className="flex flex-col w-full overflow-x-clip pb-10">
       <div className="px-4 flex flex-col gap-9 pt-7">
         {/* 3-Layer Card Stack (static non-overlapping stack under reduced-motion / data-saver) */}
         <section ref={explodeRef} className="flex flex-col gap-5">
@@ -384,7 +384,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {MOBILE_FORMATS.map((fmt) => {
               const Icon = fmt.Icon;
               return (
@@ -500,7 +500,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {KENYA_NEIGHBORHOODS.map((hood) => {
               const citySlug = getCitySlugByNeighborhood(hood);
               return (
