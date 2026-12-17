@@ -515,6 +515,15 @@ describe('UI audit regression suite', () => {
     expect(mobileNav.className).toContain('fixed');
     expect(mobileNav.className).toContain('rounded-full');
     expect(mobileNav.className).toContain('bottom-[max(0.75rem,env(safe-area-inset-bottom))]');
+    expect(mobileNav).toHaveAttribute('data-scrolled', 'false');
+    expect(mobileNav.className).toContain('bg-white/68');
+
+    Object.defineProperty(window, 'scrollY', { value: 64, writable: true, configurable: true });
+    fireEvent.scroll(window);
+    expect(mobileNav).toHaveAttribute('data-scrolled', 'true');
+    expect(mobileNav.className).toContain('bg-white/46');
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+
     const tabBar = mobileNav.firstElementChild;
     expect(tabBar?.className).toContain('grid-cols-5');
     expect(tabBar?.className).toContain('max-w-[1280px]');

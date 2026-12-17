@@ -43,11 +43,23 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const { locale } = usePreferences();
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hasScrolled, setHasScrolled] = useState(false);
 
   const pathname = location.pathname;
+  const isDarkSurface = pathname === '/browse';
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const updateScroll = () => {
+      setHasScrolled(window.scrollY > 12);
+    };
+    updateScroll();
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    return () => window.removeEventListener('scroll', updateScroll);
   }, [pathname]);
 
   useEffect(() => {
@@ -345,7 +357,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-[440px] z-[45] rounded-full bg-[#161817]/84 backdrop-blur-2xl backdrop-saturate-150 border border-white/20 shadow-[0_14px_38px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(255,255,255,0.06)] p-1 [transform:translate3d(0,0,0)]"
+        data-scrolled={hasScrolled ? 'true' : 'false'}
+        className={`md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-[440px] z-[45] rounded-full border p-1 [transform:translate3d(0,0,0)] transition-[background-color,backdrop-filter,border-color,box-shadow] duration-200 ${
+          isDarkSurface
+            ? hasScrolled
+              ? 'bg-[#161817]/36 backdrop-blur-[4px] backdrop-saturate-150 border-white/22 shadow-[0_12px_32px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(255,255,255,0.08)]'
+              : 'bg-[#161817]/58 backdrop-blur-[10px] backdrop-saturate-150 border-white/22 shadow-[0_14px_38px_rgba(0,0,0,0.34),inset_0_1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(255,255,255,0.08)]'
+            : hasScrolled
+              ? 'bg-white/46 backdrop-blur-[3px] backdrop-saturate-150 border-white/75 shadow-[0_10px_28px_rgba(20,26,21,0.12),inset_0_1px_0_rgba(255,255,255,0.88),inset_0_-1px_0_rgba(20,26,21,0.08)]'
+              : 'bg-white/68 backdrop-blur-[10px] backdrop-saturate-150 border-white/80 shadow-[0_12px_32px_rgba(20,26,21,0.14),inset_0_1px_0_rgba(255,255,255,0.92),inset_0_-1px_0_rgba(20,26,21,0.08)]'
+        }`}
       >
         <div className="grid grid-cols-5 items-center h-[56px] w-full max-w-[1280px] mx-auto gap-0.5">
           {bottomTabs.map((item) => {
@@ -359,8 +380,16 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 onClick={item.onClick}
                 aria-current={item.active && !isMenuItem ? 'page' : undefined}
                 aria-expanded={isMenuItem ? menuOpen : undefined}
-                className={`relative min-w-0 w-full h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#25D366] active:opacity-80 ${
-                  item.active ? 'text-white' : 'text-white/88 hover:text-white'
+                className={`relative min-w-0 w-full h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] active:opacity-80 ${
+                  isDarkSurface
+                    ? `focus-visible:outline-[#25D366] ${
+                        item.active ? 'text-white' : 'text-white/90 hover:text-white'
+                      }`
+                    : `focus-visible:outline-light-primary ${
+                        item.active
+                          ? 'text-[#1B4D26]'
+                          : 'text-[#172119]/85 hover:text-[#172119]'
+                      }`
                 }`}
               >
                 {item.active && (
@@ -368,16 +397,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     layoutId={prefersReducedMotion ? undefined : 'mobile-nav-active-pill'}
                     transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     aria-hidden="true"
-                    className="absolute inset-0 rounded-full bg-black/52 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                    className={`absolute inset-0 rounded-full ${
+                      isDarkSurface
+                        ? 'bg-black/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+                        : 'bg-[#1B4D26]/12 border border-[#1B4D26]/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
+                    }`}
                   />
                 )}
                 <span className="relative z-10 inline-flex items-center justify-center shrink-0">
                   {isMenuItem ? (
                     <span
                       className={`w-[22px] h-[22px] rounded-full inline-flex items-center justify-center border transition-colors ${
-                        item.active
-                          ? 'bg-[#256433] border-white/30 text-white'
-                          : 'bg-[#1D3526]/95 border-white/20 text-white/95'
+                        isDarkSurface
+                          ? item.active
+                            ? 'bg-[#256433] border-white/30 text-white'
+                            : 'bg-[#1D3526]/90 border-white/25 text-white'
+                          : item.active
+                            ? 'bg-[#1B4D26] border-[#1B4D26] text-white'
+                            : 'bg-[#172119]/10 border-[#172119]/20 text-[#172119]'
                       }`}
                     >
                       <Icon className="w-[13px] h-[13px]" strokeWidth={2.2} aria-hidden="true" />
@@ -385,9 +422,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   ) : (
                     <Icon
                       className={`w-[21px] h-[21px] transition-all ${
-                        item.active ? 'fill-white/25 text-white' : 'text-white/90'
+                        isDarkSurface
+                          ? item.active
+                            ? 'fill-white/25 text-white'
+                            : 'text-white/90'
+                          : item.active
+                            ? 'fill-[#1B4D26]/18 text-[#1B4D26]'
+                            : 'text-[#172119]/85'
                       }`}
-                      strokeWidth={item.active ? 2.2 : 1.85}
+                      strokeWidth={item.active ? 2.25 : 1.9}
                       aria-hidden="true"
                     />
                   )}
@@ -399,13 +442,21 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   {'hasDot' in item && item.hasDot && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#25D366] ring-2 ring-[#161817]"
+                      className={`pointer-events-none absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#25D366] ring-2 ${
+                        isDarkSurface ? 'ring-[#161817]' : 'ring-white/85'
+                      }`}
                     />
                   )}
                 </span>
                 <span
                   className={`relative z-10 font-label text-[11px] leading-[14px] tracking-tight whitespace-nowrap truncate max-w-full ${
-                    item.active ? 'font-semibold text-white' : 'font-medium text-white/85'
+                    isDarkSurface
+                      ? item.active
+                        ? 'font-semibold text-white'
+                        : 'font-medium text-white/90'
+                      : item.active
+                        ? 'font-semibold text-[#1B4D26]'
+                        : 'font-medium text-[#172119]/90'
                   }`}
                 >
                   {item.label}
