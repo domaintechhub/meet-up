@@ -1,27 +1,32 @@
 {
-  "name": "ThirdPlace Kenya",
+  "id": "/",
+  "name": "Third Place Coffee",
   "short_name": "ThirdPlace",
   "description": "A warm Kenyan directory where neighbors share when they are free for coffee, forest trails, Bao tables, and unhurried conversation.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "theme_color": "#2e7d32",
-  "background_color": "#ffffff",
+  "theme_color": "#1B4D26",
+  "background_color": "#F7F6F2",
   "orientation": "any",
   "icons": [
     {
-      "src": "/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/og-image.jpg",
-      "sizes": "1200x630",
-      "type": "image/jpeg"
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

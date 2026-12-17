@@ -19,6 +19,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ToastContainer, ToastItem } from './components/Toast';
 import { Neighbor, OpenTable } from './data/neighbors';
@@ -2031,6 +2032,7 @@ export default function App() {
       )}
     </div>
 
+    <OfflineIndicator />
     <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     <AuthGateModal />
 

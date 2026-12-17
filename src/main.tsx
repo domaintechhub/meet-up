@@ -21,3 +21,11 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </BrowserRouter>,
 );
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Ignore registration errors in restricted or private environments.
+    });
+  });
+}

@@ -23,6 +23,7 @@ import { useOptionalAuth } from '../contexts/AuthContext';
 import { useRetentionData } from '../hooks/useRetention';
 import { MegaMenuPanel } from './header/MegaMenuPanel';
 import { buildMenuConfig, DropdownKey, getPanelWidth } from './header/menuConfig';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const FINE_HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 
@@ -797,6 +798,8 @@ export const Header: React.FC<HeaderProps> = ({
                       {locale === 'en' ? 'EN → SW' : 'SW → EN'}
                     </span>
                   </button>
+
+                  <PWAInstallButton variant="dropdown" onAfterAction={closeMenuImmediate} />
 
                   {isAdmin && (
                     <Link

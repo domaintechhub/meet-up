@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface MobileBottomNavProps {
   cartCount?: number;
@@ -334,6 +335,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   </span>
                 </button>
               </div>
+
+              <PWAInstallButton variant="mobile-tile" onAfterAction={() => setMenuOpen(false)} />
 
               {isAdmin && (
                 <button
