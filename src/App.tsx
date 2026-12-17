@@ -1688,6 +1688,7 @@ export default function App() {
   }
 
   return (
+    <>
     <div className="min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
       <a
         href="#main-content"
@@ -2028,82 +2029,83 @@ export default function App() {
       {!isAdminRoute && (
         <Footer hideOnMobile={isMobilePeopleScreen} />
       )}
-
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
-      <AuthGateModal />
-
-      {!isAdminRoute && (
-        <>
-          {(isCartOpen || hasOpenedCart) && (
-            <Suspense fallback={null}>
-              <SelectionCartDrawer
-                isOpen={isCartOpen}
-                onClose={() => setIsCartOpen(false)}
-                joinedTables={selectedJoinedTables}
-                waitlistTables={selectedWaitlistTables}
-                favoriteTables={selectedFavoriteTables}
-                favoriteNeighbors={selectedFavoriteNeighbors}
-                activeRequests={activeRequests}
-                onOpenTable={navigateTableDetail}
-                onOpenPerson={(personId) => navigate(`/people/${personId}`)}
-                onRemoveFavoriteTable={handleToggleFavoriteTable}
-                onRemoveFavoritePerson={handleToggleFavoritePerson}
-                onLeaveJoinedTable={handleToggleJoinTable}
-                onLeaveWaitlistTable={handleToggleWaitlistTable}
-                onCancelRequest={handleCancelRequest}
-                onClearAll={handleClearCart}
-                onNavigateOpenTables={navigateOpenTables}
-                onNavigateBrowse={() => navigateBrowse('all')}
-                onNavigateActivity={navigateActivity}
-              />
-            </Suspense>
-          )}
-
-          {(isSearchOpen || hasOpenedSearch) && (
-            <Suspense fallback={null}>
-              <QuickSearchModal
-                isOpen={isSearchOpen}
-                onClose={() => setIsSearchOpen(false)}
-                neighbors={visibleNeighbors}
-                openTables={visibleOpenTables}
-                savedPlaces={savedPlaces}
-                onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
-                onSelectTable={navigateTableDetail}
-                onSelectCity={navigateCityDetail}
-                onToggleSavePlace={handleToggleSavePlace}
-                onHostAtPlace={handleHostAtPlaceFromElsewhere}
-                onReportPlace={handleReportPlace}
-                onBrowseTopic={(topic, q, freeToday) => {
-                  const params = new URLSearchParams();
-                  if (topic) params.set('topic', topic);
-                  if (q) params.set('q', q);
-                  if (freeToday) params.set('free', '1');
-                  const qs = params.toString();
-                  navigate(qs ? `/browse?${qs}` : '/browse');
-                }}
-              />
-            </Suspense>
-          )}
-
-          <MobileBottomNav
-            cartCount={cartCount}
-            incomingPendingCount={incomingPendingCount}
-            unreadMessagesCount={unreadMessagesCount}
-            isAdmin={effectiveIsAdmin}
-            onOpenCart={() => {
-              setIsSearchOpen(false);
-              setHasOpenedCart(true);
-              setIsCartOpen(true);
-            }}
-            onOpenSearch={() => {
-              setIsCartOpen(false);
-              setHasOpenedSearch(true);
-              setIsSearchOpen(true);
-            }}
-            onPostDetails={handleClickPostYourDetails}
-          />
-        </>
-      )}
     </div>
+
+    <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    <AuthGateModal />
+
+    {!isAdminRoute && (
+      <>
+        {(isCartOpen || hasOpenedCart) && (
+          <Suspense fallback={null}>
+            <SelectionCartDrawer
+              isOpen={isCartOpen}
+              onClose={() => setIsCartOpen(false)}
+              joinedTables={selectedJoinedTables}
+              waitlistTables={selectedWaitlistTables}
+              favoriteTables={selectedFavoriteTables}
+              favoriteNeighbors={selectedFavoriteNeighbors}
+              activeRequests={activeRequests}
+              onOpenTable={navigateTableDetail}
+              onOpenPerson={(personId) => navigate(`/people/${personId}`)}
+              onRemoveFavoriteTable={handleToggleFavoriteTable}
+              onRemoveFavoritePerson={handleToggleFavoritePerson}
+              onLeaveJoinedTable={handleToggleJoinTable}
+              onLeaveWaitlistTable={handleToggleWaitlistTable}
+              onCancelRequest={handleCancelRequest}
+              onClearAll={handleClearCart}
+              onNavigateOpenTables={navigateOpenTables}
+              onNavigateBrowse={() => navigateBrowse('all')}
+              onNavigateActivity={navigateActivity}
+            />
+          </Suspense>
+        )}
+
+        {(isSearchOpen || hasOpenedSearch) && (
+          <Suspense fallback={null}>
+            <QuickSearchModal
+              isOpen={isSearchOpen}
+              onClose={() => setIsSearchOpen(false)}
+              neighbors={visibleNeighbors}
+              openTables={visibleOpenTables}
+              savedPlaces={savedPlaces}
+              onSelectNeighbor={(personId) => navigate(`/people/${personId}`)}
+              onSelectTable={navigateTableDetail}
+              onSelectCity={navigateCityDetail}
+              onToggleSavePlace={handleToggleSavePlace}
+              onHostAtPlace={handleHostAtPlaceFromElsewhere}
+              onReportPlace={handleReportPlace}
+              onBrowseTopic={(topic, q, freeToday) => {
+                const params = new URLSearchParams();
+                if (topic) params.set('topic', topic);
+                if (q) params.set('q', q);
+                if (freeToday) params.set('free', '1');
+                const qs = params.toString();
+                navigate(qs ? `/browse?${qs}` : '/browse');
+              }}
+            />
+          </Suspense>
+        )}
+
+        <MobileBottomNav
+          cartCount={cartCount}
+          incomingPendingCount={incomingPendingCount}
+          unreadMessagesCount={unreadMessagesCount}
+          isAdmin={effectiveIsAdmin}
+          onOpenCart={() => {
+            setIsSearchOpen(false);
+            setHasOpenedCart(true);
+            setIsCartOpen(true);
+          }}
+          onOpenSearch={() => {
+            setIsCartOpen(false);
+            setHasOpenedSearch(true);
+            setIsSearchOpen(true);
+          }}
+          onPostDetails={handleClickPostYourDetails}
+        />
+      </>
+    )}
+    </>
   );
 }

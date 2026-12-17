@@ -19,7 +19,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="fixed bottom-16 md:bottom-5 right-4 left-4 sm:left-auto sm:w-full sm:max-w-sm z-50 flex flex-col gap-2 pointer-events-none"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-5 right-4 left-4 sm:left-auto sm:w-full sm:max-w-sm z-50 flex flex-col gap-2 pointer-events-none"
     >
       {toasts.map((toast) => (
         <div

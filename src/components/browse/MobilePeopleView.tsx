@@ -403,7 +403,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   const headerAvatarPerson = nextPerson ?? currentPerson ?? neighbors[0] ?? null;
 
   return (
-    <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 bg-[#231917] text-[#FFF8F6] flex flex-col overflow-hidden select-none">
+    <div className="md:hidden fixed inset-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 bg-[#231917] text-[#FFF8F6] flex flex-col overflow-hidden select-none">
       {/* Top Bar */}
       <header className="min-h-14 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-3 shrink-0 bg-[#231917]">
         <button

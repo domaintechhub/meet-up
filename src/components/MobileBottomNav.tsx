@@ -141,7 +141,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       <AnimatePresence>
         {menuOpen && (
-          <div className="md:hidden fixed inset-x-0 top-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex flex-col justify-end">
+          <div className="md:hidden fixed inset-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex flex-col justify-end">
             <motion.div
               initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -149,18 +149,18 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               transition={{ duration: 0.18 }}
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
-              className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
+              className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
             />
 
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-label="Mobile menu"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 24 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 20, scale: 0.98 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 mx-4 mb-2 rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_-12px_40px_rgba(0,0,0,0.18)] p-4 flex flex-col gap-3.5 max-h-[75dvh] overflow-y-auto"
+              className="relative z-10 mx-auto w-[calc(100%-1.5rem)] max-w-[440px] rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_18px_48px_rgba(0,0,0,0.28)] p-4 flex flex-col gap-3.5 max-h-[72dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between gap-2 px-1">
                 <div>
@@ -345,47 +345,69 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-[440px] z-[45] rounded-full bg-[#161817]/84 backdrop-blur-2xl backdrop-saturate-150 border border-white/20 shadow-[0_14px_38px_rgba(0,0,0,0.36),inset_0_1px_0_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(255,255,255,0.06)] p-1 [transform:translate3d(0,0,0)]"
       >
-        <div className="grid grid-cols-5 h-14 w-full max-w-[1280px] mx-auto px-2">
+        <div className="grid grid-cols-5 items-center h-[56px] w-full max-w-[1280px] mx-auto gap-0.5">
           {bottomTabs.map((item) => {
             const Icon = item.Icon;
+            const isMenuItem = item.id === 'menu';
             return (
               <button
                 key={item.id}
                 type="button"
+                data-no-glass="true"
                 onClick={item.onClick}
-                aria-current={item.active && item.id !== 'menu' ? 'page' : undefined}
-                aria-expanded={item.id === 'menu' ? menuOpen : undefined}
-                className={`relative min-w-0 w-full flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-xl px-1 my-0.5 transition-colors duration-state-change cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-light-primary ${
-                  item.active
-                    ? 'text-light-primary'
-                    : item.id === 'bag' && item.badge > 0
-                      ? 'text-[#BE185D]'
-                      : 'text-light-on-surface-variant hover:text-light-on-surface'
+                aria-current={item.active && !isMenuItem ? 'page' : undefined}
+                aria-expanded={isMenuItem ? menuOpen : undefined}
+                className={`relative min-w-0 w-full h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-full px-1 transition-colors duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#25D366] active:opacity-80 ${
+                  item.active ? 'text-white' : 'text-white/88 hover:text-white'
                 }`}
               >
                 {item.active && (
-                  <span
+                  <motion.span
+                    layoutId={prefersReducedMotion ? undefined : 'mobile-nav-active-pill'}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                     aria-hidden="true"
-                    className="absolute top-0 left-1/2 -translate-x-1/2 w-7 h-0.5 rounded-full bg-light-primary"
+                    className="absolute inset-0 rounded-full bg-black/52 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                   />
                 )}
-                <span className="relative inline-flex shrink-0">
-                  <Icon className="w-[19px] h-[19px]" aria-hidden="true" />
+                <span className="relative z-10 inline-flex items-center justify-center shrink-0">
+                  {isMenuItem ? (
+                    <span
+                      className={`w-[22px] h-[22px] rounded-full inline-flex items-center justify-center border transition-colors ${
+                        item.active
+                          ? 'bg-[#256433] border-white/30 text-white'
+                          : 'bg-[#1D3526]/95 border-white/20 text-white/95'
+                      }`}
+                    >
+                      <Icon className="w-[13px] h-[13px]" strokeWidth={2.2} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <Icon
+                      className={`w-[21px] h-[21px] transition-all ${
+                        item.active ? 'fill-white/25 text-white' : 'text-white/90'
+                      }`}
+                      strokeWidth={item.active ? 2.2 : 1.85}
+                      aria-hidden="true"
+                    />
+                  )}
                   {item.badge > 0 && (
-                    <span className="pointer-events-none absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EC4899] text-white font-mono text-[12px] leading-[18px] text-center tabular-nums">
-                      {item.badge}
+                    <span className="pointer-events-none absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#25D366] text-[#052E16] font-sans font-bold text-[11px] leading-[17px] text-center tabular-nums shadow-xs">
+                      {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}
                   {'hasDot' in item && item.hasDot && (
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-light-primary"
+                      className="pointer-events-none absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#25D366] ring-2 ring-[#161817]"
                     />
                   )}
                 </span>
-                <span className="font-label text-[12px] leading-[16px] tracking-tight whitespace-nowrap truncate max-w-full">
+                <span
+                  className={`relative z-10 font-label text-[11px] leading-[14px] tracking-tight whitespace-nowrap truncate max-w-full ${
+                    item.active ? 'font-semibold text-white' : 'font-medium text-white/85'
+                  }`}
+                >
                   {item.label}
                 </span>
               </button>

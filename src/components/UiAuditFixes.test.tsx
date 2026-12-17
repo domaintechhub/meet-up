@@ -512,6 +512,9 @@ describe('UI audit regression suite', () => {
       ['/tables'],
     );
     const mobileNav = screen.getByRole('navigation', { name: /Mobile navigation/i });
+    expect(mobileNav.className).toContain('fixed');
+    expect(mobileNav.className).toContain('rounded-full');
+    expect(mobileNav.className).toContain('bottom-[max(0.75rem,env(safe-area-inset-bottom))]');
     const tabBar = mobileNav.firstElementChild;
     expect(tabBar?.className).toContain('grid-cols-5');
     expect(tabBar?.className).toContain('max-w-[1280px]');
@@ -520,6 +523,7 @@ describe('UI audit regression suite', () => {
     tabButtons.forEach((btn) => {
       expect(btn.className).toContain('min-w-0');
       expect(btn.className).toContain('w-full');
+      expect(btn).toHaveAttribute('data-no-glass', 'true');
     });
     unmountNav();
 
