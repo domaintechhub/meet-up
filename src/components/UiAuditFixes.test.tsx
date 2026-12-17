@@ -460,19 +460,20 @@ describe('UI audit regression suite', () => {
     });
   });
 
-  it('seeds Kenyan example neighbors and exposes visible Data saver toggles across Settings and Mobile menu', () => {
+  it('seeds Kenyan example neighbors and hides Data saver toggle buttons across Settings, Footer, and Mobile menu', () => {
     const seeded = getSeedNeighbors();
     expect(seeded.length).toBeGreaterThanOrEqual(6);
     expect(seeded.every((n) => n.isSample && n.avatarUrl)).toBe(true);
 
     const { unmount } = renderWithProviders(<SettingsPage />);
-    const settingsSwitch = screen.getByRole('switch', { name: /Data saver/i });
-    expect(settingsSwitch).toHaveAttribute('aria-checked', 'false');
-    fireEvent.click(settingsSwitch);
-    expect(settingsSwitch).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('switch', { name: /Data saver/i })).not.toBeInTheDocument();
     unmount();
 
     const noop = vi.fn();
+    const { unmount: unmountFooter } = renderWithProviders(<Footer onResetDemoData={noop} />);
+    expect(screen.queryByRole('button', { name: /Data saver/i })).not.toBeInTheDocument();
+    unmountFooter();
+
     renderWithProviders(
       <MobileBottomNav
         onOpenCart={noop}
@@ -481,10 +482,7 @@ describe('UI audit regression suite', () => {
       />,
     );
     fireEvent.click(screen.getByRole('button', { name: /Menu/i }));
-    const mobileToggle = screen.getByRole('button', { name: /Data saver/i });
-    expect(mobileToggle).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(mobileToggle);
-    expect(mobileToggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: /Data saver/i })).not.toBeInTheDocument();
   });
 
   it('keeps mobile footer menus stationary and unifies 1280px page container bounds', () => {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Coffee, WifiOff } from 'lucide-react';
-import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { Coffee } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { isDemoMode } from '../lib/appMode';
 
 interface FooterProps {
@@ -11,7 +11,6 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDemoData }) => {
   const [confirming, setConfirming] = useState(false);
-  const { dataSaver, toggleDataSaver } = usePreferences();
   const t = useT();
 
   return (
@@ -97,20 +96,6 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             <p className="font-mono text-mono-sm text-white/65" data-design-text-token="mono-sm">
               {t('footer.cities')}
             </p>
-
-            <button
-              type="button"
-              aria-pressed={dataSaver}
-              onClick={toggleDataSaver}
-              className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border font-label text-label-sm transition-colors cursor-pointer ${
-                dataSaver
-                  ? 'bg-[#2E7D32] text-white border-[#2E7D32]'
-                  : 'bg-white/10 text-white/90 border-white/20 hover:bg-white/15'
-              }`}
-            >
-              <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}</span>
-            </button>
 
             {isDemoMode && onResetDemoData && (
               <div className="flex items-center gap-2">

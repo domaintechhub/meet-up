@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   Users,
-  WifiOff,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
@@ -41,7 +40,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
-  const { locale, dataSaver, toggleDataSaver } = usePreferences();
+  const { locale } = usePreferences();
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -303,43 +302,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
                 <button
                   type="button"
-                  aria-pressed={dataSaver}
-                  onClick={() => toggleDataSaver()}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    dataSaver
-                      ? 'border-light-primary bg-[#E4EFDC]'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
-                >
-                  <span
-                    className={`w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 ${
-                      dataSaver
-                        ? 'bg-[#16361D] text-white'
-                        : 'bg-light-surface-container text-light-primary'
-                    }`}
-                  >
-                    <WifiOff className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {dataSaver ? t('footer.dataSaverOn') : t('footer.dataSaver')}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {dataSaver
-                        ? locale === 'sw'
-                          ? 'Imewashwa · bando chache'
-                          : 'On · lighter pages'
-                        : locale === 'sw'
-                          ? 'Gusa kuokoa bando'
-                          : 'Tap to save mobile data'}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => navigateFromMenu('/settings')}
-                  className={`col-span-2 min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
+                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
                     pathname.startsWith('/settings')
                       ? 'border-light-primary bg-light-primary/10'
                       : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'

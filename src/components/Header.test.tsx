@@ -82,16 +82,13 @@ describe('Header', () => {
     expect(screen.getByRole('button', { name: 'Home' })).toBeVisible();
   });
 
-  it('exposes a visible Data saver toggle button in the header', () => {
+  it('does not render Data saver toggle buttons in the header or menu', () => {
     renderHeader();
-    const toggles = screen.getAllByRole('button', { name: /Data saver/i });
-    expect(toggles.length).toBeGreaterThanOrEqual(1);
-    expect(toggles[0]).toHaveAttribute('aria-pressed', 'false');
-    fireEvent.click(toggles[0]);
-    expect(screen.getAllByRole('button', { name: /Data saver/i })[0]).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.queryByRole('button', { name: /Data saver/i })).not.toBeInTheDocument();
+
+    const moreBtn = screen.getByRole('button', { name: /Open menu and preferences/i });
+    fireEvent.click(moreBtn);
+    expect(screen.queryByRole('button', { name: /Data saver/i })).not.toBeInTheDocument();
   });
 
   it('wires aria-controls, Escape focus restoration, outside pointerdown dismiss, and touch toggle behavior', () => {

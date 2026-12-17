@@ -20,14 +20,14 @@ export const AppPreferencesProvider: React.FC<{ children: React.ReactNode }> = (
   // presenting a partial language switch. `translate('sw', ...)` remains tested
   // for future completion, but app preferences cannot select it.
   const [locale, setLocaleState] = useState<Locale>('en');
-  const [dataSaver, setDataSaverState] = useState<boolean>(() => dataService.getDataSaver());
+  const [dataSaver, setDataSaverState] = useState<boolean>(false);
 
   const setLocale = useCallback((_next: Locale) => {
     setLocaleState(dataService.saveLocale('en'));
   }, []);
 
-  const setDataSaver = useCallback((next: boolean) => {
-    setDataSaverState(dataService.saveDataSaver(next));
+  const setDataSaver = useCallback((_next: boolean) => {
+    setDataSaverState(dataService.saveDataSaver(false));
   }, []);
 
   const toggleLocale = useCallback(() => {
@@ -35,13 +35,13 @@ export const AppPreferencesProvider: React.FC<{ children: React.ReactNode }> = (
   }, []);
 
   const toggleDataSaver = useCallback(() => {
-    setDataSaverState((prev) => dataService.saveDataSaver(!prev));
+    setDataSaverState(dataService.saveDataSaver(false));
   }, []);
 
   const resetPreferences = useCallback((persist = true) => {
     const defaults = dataService.resetPreferences(persist);
     setLocaleState(defaults.locale);
-    setDataSaverState(defaults.dataSaver);
+    setDataSaverState(false);
   }, []);
 
   return (
