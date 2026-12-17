@@ -91,25 +91,62 @@ const EXCLUDED_LODGING_ONLY = new Set([
   'chalet',
 ]);
 
-function buildCorsHeaders(req: Request): Record<string, string> {
-  const requestOrigin = req.headers.get('origin') || '';
-  const configuredRaw = Deno.env.get('ADMIN_ALLOWED_ORIGIN') || '';
-  const allowedList = configuredRaw
+function isOriginAllowedForPlaces(requestOrigin: string): boolean {
+  if (!requestOrigin) return false;
+  const explicitPlacesOrigins = (Deno.env.get('PLACES_ALLOWED_ORIGIN') || '')
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean);
-
-  let allowOrigin = '';
-  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
-  if (allowedList.length > 0) {
-    if (allowedList.includes(requestOrigin)) allowOrigin = requestOrigin;
-  } else if (siteUrl) {
-    try {
-      if (new URL(siteUrl).origin === requestOrigin) allowOrigin = requestOrigin;
-    } catch { /* invalid SITE_URL */ }
-  } else if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(requestOrigin)) {
-    allowOrigin = requestOrigin;
+  if (explicitPlacesOrigins.length > 0) {
+    return explicitPlacesOrigins.includes(requestOrigin);
   }
+
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(requestOrigin);
+  } catch {
+    return false;
+  }
+
+  const adminAllowed = (Deno.env.get('ADMIN_ALLOWED_ORIGIN') || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (adminAllowed.includes(requestOrigin)) return true;
+
+  const siteUrl = (Deno.env.get('SITE_URL') || '').replace(/\/+$/, '');
+  if (siteUrl) {
+    try {
+      const siteOrigin = new URL(siteUrl);
+      const reqHost = parsedOrigin.hostname.replace(/^www\./i, '');
+      const siteHost = siteOrigin.hostname.replace(/^www\./i, '');
+      if (parsedOrigin.protocol === siteOrigin.protocol && reqHost === siteHost) {
+        return true;
+      }
+    } catch { /* invalid SITE_URL */ }
+  }
+
+  // Allow localhost, private LAN dev IPs (mobile testing), Vercel previews, and AI Studio run.app previews
+  if (
+    /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/i.test(
+      requestOrigin,
+    )
+  ) {
+    return true;
+  }
+  if (
+    parsedOrigin.protocol === 'https:' &&
+    (parsedOrigin.hostname.endsWith('.vercel.app') || parsedOrigin.hostname.endsWith('.run.app'))
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const requestOrigin = req.headers.get('origin') || '';
+  const allowOrigin = isOriginAllowedForPlaces(requestOrigin) ? requestOrigin : '';
 
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',

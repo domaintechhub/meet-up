@@ -21,6 +21,58 @@ function createAbortError(): PlacesSearchError {
   return new PlacesSearchError('ABORTED', 'Search was cancelled.');
 }
 
+const FRIENDLY_PROVIDER_ERROR =
+  'Map search is temporarily unavailable. Please try again in a moment.';
+
+async function extractEdgeFunctionError(error: unknown): Promise<{
+  status?: number;
+  code?: string;
+  message: string;
+}> {
+  const errObj = (error && typeof error === 'object' ? error : {}) as {
+    message?: string;
+    context?: unknown;
+  };
+  let status: number | undefined;
+  let code: string | undefined;
+  let message = typeof errObj.message === 'string' ? errObj.message : '';
+
+  const ctx = errObj.context as
+    | { status?: number; clone?: () => Response; json?: () => Promise<unknown> }
+    | undefined;
+  if (ctx && typeof ctx === 'object') {
+    if (typeof ctx.status === 'number') {
+      status = ctx.status;
+    }
+    try {
+      const target = typeof ctx.clone === 'function' ? ctx.clone() : ctx;
+      if (typeof target.json === 'function') {
+        const parsed = (await target.json()) as { error?: unknown; code?: unknown } | null;
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.code === 'string') code = parsed.code;
+          if (typeof parsed.error === 'string' && parsed.error.trim()) {
+            message = parsed.error.trim();
+          }
+        }
+      }
+    } catch {
+      // Ignore non-JSON error body
+    }
+  }
+
+  const normalized = message.toLowerCase();
+  if (
+    !message ||
+    normalized.includes('failed to send a request to the edge function') ||
+    normalized.includes('relay error invoking the edge function') ||
+    normalized.includes('edge function returned a non-2xx status code')
+  ) {
+    message = FRIENDLY_PROVIDER_ERROR;
+  }
+
+  return { status, code, message };
+}
+
 async function fetchWithEdgeFunction(
   source: PlaceSource,
   params: {
@@ -56,11 +108,15 @@ async function fetchWithEdgeFunction(
   }
 
   if (error) {
-    const msg = error.message || 'Map search request failed.';
-    if (msg.includes('429') || msg.toLowerCase().includes('rate limit')) {
+    const parsed = await extractEdgeFunctionError(error);
+    if (
+      parsed.status === 429 ||
+      parsed.code === 'RATE_LIMITED' ||
+      parsed.message.toLowerCase().includes('rate limit')
+    ) {
       throw new PlacesSearchError('RATE_LIMITED', 'You have reached the hourly map search limit.');
     }
-    throw new PlacesSearchError('PROVIDER_ERROR', msg);
+    throw new PlacesSearchError('PROVIDER_ERROR', parsed.message);
   }
 
   const payload = (data || {}) as {
@@ -227,6 +283,11 @@ async function fetchOsmDemoPhoton(params: {
   return { rawCount: features.length, results };
 }
 
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+] as const;
+
 async function fetchOsmDemoOverpass(params: {
   near: Coordinates;
   radiusKm: number;
@@ -234,18 +295,45 @@ async function fetchOsmDemoOverpass(params: {
   signal?: AbortSignal;
 }): Promise<{ rawCount: number; results: PlaceResult[] }> {
   const ql = buildDemoOverpassQuery(params.near, params.radiusKm, params.categories);
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-    body: `data=${encodeURIComponent(ql)}`,
-    signal: params.signal,
-  });
+  const body = `data=${encodeURIComponent(ql)}`;
 
-  if (res.status === 429) {
-    throw new PlacesSearchError('RATE_LIMITED', 'Map search limit reached. Please wait a moment.');
+  let res: Response | null = null;
+  let lastError: unknown = null;
+  let sawRateLimit = false;
+
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const candidate = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body,
+        signal: params.signal,
+      });
+      if (candidate.ok) {
+        res = candidate;
+        break;
+      }
+      if (candidate.status === 429) {
+        sawRateLimit = true;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw createAbortError();
+      }
+      lastError = err;
+    }
   }
-  if (!res.ok) {
-    throw new PlacesSearchError('PROVIDER_ERROR', 'OpenStreetMap Overpass is temporarily unavailable.');
+
+  if (!res) {
+    if (sawRateLimit) {
+      throw new PlacesSearchError('RATE_LIMITED', 'Map search limit reached. Please wait a moment.');
+    }
+    throw new PlacesSearchError(
+      'PROVIDER_ERROR',
+      lastError instanceof Error && lastError.message
+        ? lastError.message
+        : 'OpenStreetMap Overpass is temporarily unavailable.',
+    );
   }
 
   const data = (await res.json()) as { elements?: Array<Record<string, unknown>> };
@@ -309,44 +397,33 @@ function sanitizeTextFallback(val: unknown): string {
   return typeof val === 'string' ? val.trim() : '';
 }
 
-export const osmPlacesProvider: PlacesProvider = {
-  source: 'osm',
-  attribution: OSM_ATTRIBUTION,
-  async search(params) {
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      throw new PlacesSearchError('OFFLINE', 'You appear to be offline. Connect to search the map.');
+async function searchDirectOsm(params: {
+  query?: string;
+  near?: Coordinates;
+  radiusKm: number;
+  categories: PlaceCategory[];
+  limit: number;
+  signal?: AbortSignal;
+}): Promise<PlacesSearchResponse> {
+  try {
+    if (params.query) {
+      const res = await fetchOsmDemoPhoton({
+        query: params.query,
+        near: params.near,
+        limit: params.limit,
+        signal: params.signal,
+      });
+      return {
+        results: res.results,
+        totalBeforeFilter: res.rawCount,
+        provider: 'osm',
+        attribution: OSM_ATTRIBUTION,
+        cached: false,
+      };
     }
 
-    if (isSupabaseConfigured && supabase) {
-      return fetchWithEdgeFunction('osm', params);
-    }
-
-    // Demo mode (no Supabase): only hit OpenStreetMap when explicitly triggered by user
-    if (!params.explicitUserTrigger) {
-      throw new PlacesSearchError(
-        'INVALID_INPUT',
-        'Tap "Search the map" to look up places on OpenStreetMap.',
-      );
-    }
-
-    try {
-      if (params.query) {
-        const res = await fetchOsmDemoPhoton({
-          query: params.query,
-          near: params.near,
-          limit: params.limit,
-          signal: params.signal,
-        });
-        return {
-          results: res.results,
-          totalBeforeFilter: res.rawCount,
-          provider: 'osm',
-          attribution: OSM_ATTRIBUTION,
-          cached: false,
-        };
-      }
-
-      if (params.near) {
+    if (params.near) {
+      try {
         const res = await fetchOsmDemoOverpass({
           near: params.near,
           radiusKm: params.radiusKm,
@@ -360,25 +437,101 @@ export const osmPlacesProvider: PlacesProvider = {
           attribution: OSM_ATTRIBUTION,
           cached: false,
         };
+      } catch (overpassErr) {
+        if (
+          overpassErr instanceof PlacesSearchError &&
+          overpassErr.code === 'ABORTED'
+        ) {
+          throw overpassErr;
+        }
+        // Fallback to Photon nearby lookup if Overpass mirrors are busy or blocked
+        const fallbackQuery =
+          params.categories.length === 1
+            ? params.categories[0] === 'Parks & Trails'
+              ? 'park'
+              : params.categories[0] === 'Markets & Music'
+                ? 'market'
+                : params.categories[0] === 'Lakeside & Coast'
+                  ? 'beach'
+                  : params.categories[0] === 'Culture & Heritage'
+                    ? 'museum'
+                    : 'cafe'
+            : 'cafe';
+        const photonFallback = await fetchOsmDemoPhoton({
+          query: fallbackQuery,
+          near: params.near,
+          limit: Math.max(params.limit, 12),
+          signal: params.signal,
+        });
+        const withinRadius = photonFallback.results.filter(
+          (p) => typeof p.distanceKm !== 'number' || p.distanceKm <= params.radiusKm,
+        );
+        return {
+          results: withinRadius,
+          totalBeforeFilter: photonFallback.rawCount,
+          provider: 'osm',
+          attribution: OSM_ATTRIBUTION,
+          cached: false,
+        };
       }
+    }
 
-      return {
-        results: [],
-        totalBeforeFilter: 0,
-        provider: 'osm',
-        attribution: OSM_ATTRIBUTION,
-        cached: false,
-      };
-    } catch (err) {
-      if (err instanceof PlacesSearchError) throw err;
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw createAbortError();
+    return {
+      results: [],
+      totalBeforeFilter: 0,
+      provider: 'osm',
+      attribution: OSM_ATTRIBUTION,
+      cached: false,
+    };
+  } catch (err) {
+    if (err instanceof PlacesSearchError) throw err;
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw createAbortError();
+    }
+    throw new PlacesSearchError(
+      'PROVIDER_ERROR',
+      FRIENDLY_PROVIDER_ERROR,
+    );
+  }
+}
+
+export const osmPlacesProvider: PlacesProvider = {
+  source: 'osm',
+  attribution: OSM_ATTRIBUTION,
+  async search(params) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new PlacesSearchError('OFFLINE', 'You appear to be offline. Connect to search the map.');
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        return await fetchWithEdgeFunction('osm', params);
+      } catch (err) {
+        if (
+          err instanceof PlacesSearchError &&
+          err.code === 'PROVIDER_ERROR' &&
+          params.explicitUserTrigger
+        ) {
+          if (import.meta.env.DEV) {
+            console.warn(
+              '[ThirdPlace] places-search Edge Function unavailable, falling back to direct OpenStreetMap search.',
+            );
+          }
+          return searchDirectOsm(params);
+        }
+        throw err;
       }
+    }
+
+    // Demo mode (no Supabase): only hit OpenStreetMap when explicitly triggered by user
+    if (!params.explicitUserTrigger) {
       throw new PlacesSearchError(
-        'PROVIDER_ERROR',
-        err instanceof Error ? err.message : 'Unable to reach OpenStreetMap right now.',
+        'INVALID_INPUT',
+        'Tap "Search the map" to look up places on OpenStreetMap.',
       );
     }
+
+    return searchDirectOsm(params);
   },
 };
 
