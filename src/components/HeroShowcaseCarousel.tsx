@@ -534,7 +534,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         )}
 
-        {/* Pagination Dots (44x44px hit areas) — hidden when only 1 slide */}
+        {/* Pagination Dots (44x44px hit areas), hidden when only 1 slide */}
         {total > 1 && (
           <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
             {slides.map((slide, idx) => {

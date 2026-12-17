@@ -274,7 +274,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
               Open Tables
             </h1>
             <p className="font-body text-body-lg text-white/90 max-w-xl text-pretty">
-              Explore welcoming cafes, forest walks, book tables, and neighborhood hangouts across Kenya—or share a table of your own.
+              Explore welcoming cafes, forest walks, book tables, and neighborhood hangouts across Kenya, or share a table of your own.
             </p>
             <button
               type="button"

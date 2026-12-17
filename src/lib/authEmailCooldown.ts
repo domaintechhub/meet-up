@@ -37,7 +37,7 @@ export function isEmailRateLimitError(message: string | null | undefined): boole
 export function formatAuthEmailError(message: string): string {
   if (!isEmailRateLimitError(message)) return message;
   return (
-    'Email sending is temporarily rate-limited. Check your inbox and spam folder first — ' +
+    'Email sending is temporarily rate-limited. Check your inbox and spam folder first; ' +
     'the message may already have arrived. Supabase only allows a few auth emails per hour; ' +
     'wait about an hour before requesting another, and avoid clicking resend repeatedly.'
   );
