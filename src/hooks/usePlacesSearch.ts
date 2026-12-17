@@ -50,6 +50,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
   const [areaLabel, setAreaLabel] = useState('Kenya');
   const [errorKind, setErrorKind] = useState<PlacesErrorKind | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [searchedRadiusKm, setSearchedRadiusKm] = useState<number | null>(null);
   const [pendingPrivacyRequest, setPendingPrivacyRequest] =
     useState<PendingNearRequest | null>(null);
 
@@ -115,6 +116,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
         setResults(res.results);
         setTotalBeforeFilter(res.totalBeforeFilter);
         setAttribution(res.attribution);
+        setSearchedRadiusKm(params.radiusKm ?? null);
 
         if (res.results.length > 0) {
           setState('success');
@@ -292,6 +294,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
     setSearchMode('idle');
     setResults([]);
     setTotalBeforeFilter(0);
+    setSearchedRadiusKm(null);
     setErrorKind(null);
     setErrorMessage(null);
     setPendingPrivacyRequest(null);
@@ -304,6 +307,7 @@ export function usePlacesSearch(options: UsePlacesSearchOptions = {}) {
     totalBeforeFilter,
     attribution,
     areaLabel,
+    searchedRadiusKm,
     errorKind,
     errorMessage,
     pendingPrivacyNotice: Boolean(pendingPrivacyRequest),

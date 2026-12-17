@@ -201,13 +201,14 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
   const copy = buildCategoryCopy(place, city);
   const cleanWebsite = sanitizeHttpUrl(place.website);
   const contactMethod =
-    cleanWebsite && place.phone
+    cleanWebsite
       ? 'Website + Phone'
-      : cleanWebsite
-        ? 'Website + Phone'
-        : place.phone
-          ? 'In-person / Phone (WhatsApp common)'
-          : 'In-person / no official contact; verify';
+      : place.phone
+        ? 'In-person / Phone (WhatsApp common)'
+        : 'In-person / no official contact; verify';
+  const bestTime = place.openingHours
+    ? `${slotMeta.bestTime} (Hours: ${place.openingHours})`
+    : slotMeta.bestTime;
 
   return {
     id: buildRecreatedOpenTableId(place),
@@ -229,7 +230,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     description: copy.description,
     whyVisit: copy.whyVisit,
     highlights: copy.highlights,
-    bestTime: slotMeta.bestTime,
+    bestTime,
     entryInfo: copy.entryInfo,
     hostName: 'Local Open Table',
     createdAtIso: new Date().toISOString(),
@@ -253,17 +254,25 @@ function normalizedNameKey(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function hasMatchingPlaceName(a: string, b: string): boolean {
+  const keyA = normalizedNameKey(a);
+  const keyB = normalizedNameKey(b);
+  if (!keyA || !keyB) return false;
+  if (keyA === keyB) return true;
+  if (Math.min(keyA.length, keyB.length) < 6) return false;
+  return keyA.includes(keyB) || keyB.includes(keyA);
+}
+
 function isSamePlaceAsTable(place: PlaceResult, table: OpenTable): boolean {
   if (table.placeSource === place.source && table.placeSourceId === place.id) {
     return true;
   }
-  const tableKey = normalizedNameKey(table.placeName);
-  const placeKey = normalizedNameKey(place.name);
-  if (tableKey && placeKey && (tableKey === placeKey || tableKey.includes(placeKey) || placeKey.includes(tableKey))) {
+  const tableCoords = getPlaceCoords(table.city, table.area, table.coords);
+  const distKm = haversineKm(place.coords, tableCoords);
+  if (distKm <= DUPLICATE_PLACE_DISTANCE_KM) {
     return true;
   }
-  const tableCoords = getPlaceCoords(table.city, table.area, table.coords);
-  return haversineKm(place.coords, tableCoords) <= DUPLICATE_PLACE_DISTANCE_KM;
+  return distKm <= 2 && hasMatchingPlaceName(table.placeName, place.name);
 }
 
 export function recreateNearbyOpenTables(
@@ -281,11 +290,11 @@ export function recreateNearbyOpenTables(
     const recreated = recreateOpenPlaceFromPlaceResult(place);
     if (seenIds.has(recreated.id)) continue;
     if (
-      created.some(
-        (other) =>
-          normalizedNameKey(other.placeName) === normalizedNameKey(recreated.placeName) ||
-          (other.coords && haversineKm(other.coords, place.coords) <= DUPLICATE_PLACE_DISTANCE_KM),
-      )
+      created.some((other) => {
+        const distKm = other.coords ? haversineKm(other.coords, place.coords) : Infinity;
+        if (distKm <= DUPLICATE_PLACE_DISTANCE_KM) return true;
+        return distKm <= 2 && hasMatchingPlaceName(other.placeName, recreated.placeName);
+      })
     ) {
       continue;
     }
@@ -325,11 +334,10 @@ export function mergeTablesWithNearbyRecreated(
       ) {
         return true;
       }
-      const n1 = normalizedNameKey(existing.placeName);
-      const n2 = normalizedNameKey(recreated.placeName);
-      if (n1 && n2 && n1 === n2) return true;
       const existingCoords = getPlaceCoords(existing.city, existing.area, existing.coords);
-      return haversineKm(recreatedCoords, existingCoords) <= DUPLICATE_PLACE_DISTANCE_KM;
+      const distKm = haversineKm(recreatedCoords, existingCoords);
+      if (distKm <= DUPLICATE_PLACE_DISTANCE_KM) return true;
+      return distKm <= 2 && hasMatchingPlaceName(existing.placeName, recreated.placeName);
     });
 
     if (!alreadyExists) {

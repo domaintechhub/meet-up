@@ -196,11 +196,80 @@ function buildDemoOverpassQuery(
   return `[out:json][timeout:12];(${clauses.join('')});out center tags 35;`;
 }
 
+const OVERPASS_TIMEOUT_MS = 5500;
+const NOMINATIM_TIMEOUT_MS = 5000;
+const PHOTON_TIMEOUT_MS = 4500;
+
+function createTimeoutSignal(
+  userSignal?: AbortSignal,
+  timeoutMs = OVERPASS_TIMEOUT_MS,
+): { signal: AbortSignal; didTimeout: () => boolean; cleanup: () => void } {
+  const controller = new AbortController();
+  let timedOut = false;
+
+  const onUserAbort = () => {
+    controller.abort();
+  };
+
+  if (userSignal) {
+    if (userSignal.aborted) {
+      controller.abort();
+    } else {
+      userSignal.addEventListener('abort', onUserAbort, { once: true });
+    }
+  }
+
+  const timer = globalThis.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  return {
+    signal: controller.signal,
+    didTimeout: () => timedOut && !(userSignal?.aborted ?? false),
+    cleanup: () => {
+      globalThis.clearTimeout(timer);
+      if (userSignal) {
+        userSignal.removeEventListener('abort', onUserAbort);
+      }
+    },
+  };
+}
+
+function mapBroadPlaceCategory(
+  tags: Record<string, string | undefined>,
+  allowBroadHangouts: boolean,
+): PlaceCategory | null {
+  const strict = mapTagsToPlaceCategory(tags);
+  if (strict) return strict;
+  if (!allowBroadHangouts) return null;
+
+  const amenity = (tags.amenity || '').toLowerCase().trim();
+  const shop = (tags.shop || '').toLowerCase().trim();
+  const tourism = (tags.tourism || '').toLowerCase().trim();
+
+  if (
+    amenity === 'restaurant' ||
+    amenity === 'bakery' ||
+    amenity === 'ice_cream' ||
+    amenity === 'food_court' ||
+    shop === 'bakery' ||
+    shop === 'pastry'
+  ) {
+    return 'Cafes & Chai';
+  }
+  if (tourism === 'attraction' || tourism === 'viewpoint') {
+    return 'Culture & Heritage';
+  }
+  return null;
+}
+
 async function fetchOsmDemoPhoton(params: {
   query: string;
   near?: Coordinates;
   limit: number;
   signal?: AbortSignal;
+  allowBroadHangouts?: boolean;
 }): Promise<{ rawCount: number; results: PlaceResult[] }> {
   const url = new URL('https://photon.komoot.io/api/');
   url.searchParams.set('q', params.query);
@@ -212,7 +281,19 @@ async function fetchOsmDemoPhoton(params: {
     url.searchParams.set('lon', params.near.lng.toFixed(3));
   }
 
-  const res = await fetch(url.toString(), { signal: params.signal });
+  const reqTimeout = createTimeoutSignal(params.signal, PHOTON_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), { signal: reqTimeout.signal });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError' && !reqTimeout.didTimeout()) {
+      throw createAbortError();
+    }
+    throw new PlacesSearchError('PROVIDER_ERROR', FRIENDLY_PROVIDER_ERROR);
+  } finally {
+    reqTimeout.cleanup();
+  }
+
   if (res.status === 429) {
     throw new PlacesSearchError('RATE_LIMITED', 'Map provider is busy right now. Try again shortly.');
   }
@@ -242,8 +323,9 @@ async function fetchOsmDemoPhoton(params: {
 
     const osmKey = sanitizeTextFallback(props.osm_key).toLowerCase();
     const osmValue = sanitizeTextFallback(props.osm_value).toLowerCase();
-    const mappedCategory = mapTagsToPlaceCategory(
+    const mappedCategory = mapBroadPlaceCategory(
       osmKey && osmValue ? { [osmKey]: osmValue } : {},
+      Boolean(params.allowBroadHangouts),
     );
     if (!mappedCategory) continue;
 
@@ -283,10 +365,7 @@ async function fetchOsmDemoPhoton(params: {
   return { rawCount: features.length, results };
 }
 
-const OVERPASS_ENDPOINTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-] as const;
+const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter'] as const;
 
 async function fetchOsmDemoOverpass(params: {
   near: Coordinates;
@@ -302,12 +381,13 @@ async function fetchOsmDemoOverpass(params: {
   let sawRateLimit = false;
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
+    const reqTimeout = createTimeoutSignal(params.signal, OVERPASS_TIMEOUT_MS);
     try {
       const candidate = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
         body,
-        signal: params.signal,
+        signal: reqTimeout.signal,
       });
       if (candidate.ok) {
         res = candidate;
@@ -317,10 +397,12 @@ async function fetchOsmDemoOverpass(params: {
         sawRateLimit = true;
       }
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
+      if (err instanceof Error && err.name === 'AbortError' && !reqTimeout.didTimeout()) {
         throw createAbortError();
       }
       lastError = err;
+    } finally {
+      reqTimeout.cleanup();
     }
   }
 
@@ -397,6 +479,289 @@ function sanitizeTextFallback(val: unknown): string {
   return typeof val === 'string' ? val.trim() : '';
 }
 
+function buildNominatimQueriesForCategories(
+  categories: PlaceCategory[],
+): { primary: string[]; broad: string[] } {
+  if (categories.length === 0) {
+    return {
+      primary: ['cafe', 'park'],
+      broad: ['restaurant', 'marketplace', 'museum'],
+    };
+  }
+  const primary: string[] = [];
+  const broad: string[] = [];
+  if (categories.includes('Cafes & Chai')) {
+    primary.push('cafe');
+    broad.push('bakery', 'restaurant');
+  }
+  if (categories.includes('Parks & Trails')) {
+    primary.push('park');
+    broad.push('garden');
+  }
+  if (categories.includes('Markets & Music')) {
+    primary.push('marketplace');
+    broad.push('community centre');
+  }
+  if (categories.includes('Lakeside & Coast')) {
+    primary.push('beach');
+  }
+  if (categories.includes('Culture & Heritage')) {
+    primary.push('museum');
+    broad.push('library', 'attraction');
+  }
+  return { primary, broad };
+}
+
+function inferCityFromNominatimAddr(address: Record<string, unknown> | undefined): string {
+  if (!address) return 'Kenya';
+  const raw =
+    address.city || address.town || address.county || address.state_district || address.state;
+  const cleaned = sanitizePlaceText(raw, 60);
+  if (!cleaned) return 'Kenya';
+  return cleaned.replace(/\s+County$/i, '');
+}
+
+function inferAreaFromNominatimAddr(
+  address: Record<string, unknown> | undefined,
+  city: string,
+): string {
+  if (!address) return city;
+  const raw =
+    address.suburb ||
+    address.neighbourhood ||
+    address.quarter ||
+    address.village ||
+    address.road;
+  return sanitizePlaceText(raw, 80) || city;
+}
+
+async function queryNominatimViewbox(params: {
+  term: string;
+  near: Coordinates;
+  radiusKm: number;
+  limit: number;
+  categories: PlaceCategory[];
+  allowBroadHangouts: boolean;
+  signal?: AbortSignal;
+}): Promise<{ rawCount: number; results: PlaceResult[] }> {
+  const deltaLat = params.radiusKm / 111;
+  const deltaLng =
+    params.radiusKm / (111 * Math.max(0.2, Math.cos((params.near.lat * Math.PI) / 180)));
+  const viewbox = [
+    (params.near.lng - deltaLng).toFixed(4),
+    (params.near.lat + deltaLat).toFixed(4),
+    (params.near.lng + deltaLng).toFixed(4),
+    (params.near.lat - deltaLat).toFixed(4),
+  ].join(',');
+
+  const url = new URL('https://nominatim.openstreetmap.org/search');
+  url.searchParams.set('q', params.term);
+  url.searchParams.set('format', 'jsonv2');
+  url.searchParams.set('countrycodes', 'ke');
+  url.searchParams.set('addressdetails', '1');
+  url.searchParams.set('extratags', '1');
+  url.searchParams.set('accept-language', 'en');
+  url.searchParams.set('viewbox', viewbox);
+  url.searchParams.set('bounded', '1');
+  url.searchParams.set('limit', String(Math.min(20, Math.max(params.limit, 12))));
+
+  const reqTimeout = createTimeoutSignal(params.signal, NOMINATIM_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(url.toString(), {
+      headers: { Accept: 'application/json' },
+      signal: reqTimeout.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError' && !reqTimeout.didTimeout()) {
+      throw createAbortError();
+    }
+    throw new PlacesSearchError('PROVIDER_ERROR', FRIENDLY_PROVIDER_ERROR);
+  } finally {
+    reqTimeout.cleanup();
+  }
+
+  if (res.status === 429) {
+    throw new PlacesSearchError('RATE_LIMITED', 'Map search limit reached. Please wait a moment.');
+  }
+  if (!res.ok) {
+    throw new PlacesSearchError('PROVIDER_ERROR', FRIENDLY_PROVIDER_ERROR);
+  }
+
+  const rows = (await res.json()) as Array<Record<string, unknown>>;
+  if (!Array.isArray(rows)) return { rawCount: 0, results: [] };
+
+  const results: PlaceResult[] = [];
+  for (const row of rows) {
+    const lat = Number(row.lat);
+    const lng = Number(row.lon);
+    if (!isWithinKenyaBounds({ lat, lng })) continue;
+
+    const distanceKm = Number(haversineKm(params.near, { lat, lng }).toFixed(2));
+    if (distanceKm > params.radiusKm * 1.15) continue;
+
+    const extratags =
+      row.extratags && typeof row.extratags === 'object'
+        ? (row.extratags as Record<string, string | undefined>)
+        : {};
+    const categoryKey = sanitizeTextFallback(row.category).toLowerCase();
+    const typeVal = sanitizeTextFallback(row.type).toLowerCase();
+    const mergedTags: Record<string, string | undefined> = {
+      ...extratags,
+      ...(categoryKey && typeVal ? { [categoryKey]: typeVal } : {}),
+    };
+
+    const mappedCategory = mapBroadPlaceCategory(mergedTags, params.allowBroadHangouts);
+    if (!mappedCategory) continue;
+    if (params.categories.length > 0 && !params.categories.includes(mappedCategory)) continue;
+
+    const name = sanitizePlaceText(
+      row.name || (row.display_name ? String(row.display_name).split(',')[0] : ''),
+      120,
+    );
+    if (!name) continue;
+
+    const addrObj =
+      row.address && typeof row.address === 'object'
+        ? (row.address as Record<string, unknown>)
+        : undefined;
+    const city = inferCityFromNominatimAddr(addrObj);
+    const area = inferAreaFromNominatimAddr(addrObj, city);
+    const displayAddr = sanitizePlaceText(row.display_name, 180) || `${area}, ${city}`;
+    const osmType = sanitizePlaceText(row.osm_type, 20) || 'node';
+    const osmId = sanitizePlaceText(String(row.osm_id ?? row.place_id ?? ''), 60);
+    if (!osmId) continue;
+
+    results.push({
+      id: `osm:${osmType}:${osmId}`,
+      source: 'osm',
+      name,
+      category: mappedCategory,
+      address: displayAddr,
+      city,
+      area,
+      coords: { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) },
+      distanceKm,
+      website:
+        sanitizeHttpUrl(extratags.website || extratags['contact:website'] || extratags.url) ??
+        undefined,
+      phone: sanitizePlaceText(extratags.phone || extratags['contact:phone'], 40) || undefined,
+      openingHours: sanitizePlaceText(extratags.opening_hours, 120) || undefined,
+      attribution: OSM_ATTRIBUTION,
+    });
+  }
+
+  return { rawCount: rows.length, results };
+}
+
+async function fetchOsmNominatimNearby(params: {
+  near: Coordinates;
+  radiusKm: number;
+  categories: PlaceCategory[];
+  limit: number;
+  signal?: AbortSignal;
+}): Promise<{ rawCount: number; results: PlaceResult[] }> {
+  const { primary, broad } = buildNominatimQueriesForCategories(params.categories);
+  const collected: PlaceResult[] = [];
+  let rawTotal = 0;
+
+  for (const term of primary) {
+    const batch = await queryNominatimViewbox({
+      term,
+      near: params.near,
+      radiusKm: params.radiusKm,
+      limit: params.limit,
+      categories: params.categories,
+      allowBroadHangouts: false,
+      signal: params.signal,
+    });
+    rawTotal += batch.rawCount;
+    collected.push(...batch.results);
+    if (collected.length >= params.limit) break;
+  }
+
+  if (collected.length < 3) {
+    for (const term of broad) {
+      const batch = await queryNominatimViewbox({
+        term,
+        near: params.near,
+        radiusKm: params.radiusKm,
+        limit: params.limit,
+        categories: params.categories,
+        allowBroadHangouts: true,
+        signal: params.signal,
+      });
+      rawTotal += batch.rawCount;
+      collected.push(...batch.results);
+      if (collected.length >= params.limit) break;
+    }
+  }
+
+  return { rawCount: rawTotal, results: collected };
+}
+
+async function fetchOsmPhotonAreaFallback(params: {
+  near: Coordinates;
+  radiusKm: number;
+  categories: PlaceCategory[];
+  limit: number;
+  signal?: AbortSignal;
+}): Promise<{ rawCount: number; results: PlaceResult[] }> {
+  let areaHint = '';
+  const revTimeout = createTimeoutSignal(params.signal, 3500);
+  try {
+    const revUrl = new URL('https://photon.komoot.io/reverse');
+    revUrl.searchParams.set('lat', params.near.lat.toFixed(3));
+    revUrl.searchParams.set('lon', params.near.lng.toFixed(3));
+    const revRes = await fetch(revUrl.toString(), { signal: revTimeout.signal });
+    if (revRes.ok) {
+      const revJson = (await revRes.json()) as {
+        features?: Array<{ properties?: Record<string, unknown> }>;
+      };
+      const props = revJson.features?.[0]?.properties;
+      if (props) {
+        areaHint = sanitizePlaceText(
+          props.city || props.county || props.district || props.state,
+          40,
+        );
+      }
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError' && !revTimeout.didTimeout()) {
+      throw createAbortError();
+    }
+  } finally {
+    revTimeout.cleanup();
+  }
+
+  const baseKeyword =
+    params.categories.length === 1
+      ? params.categories[0] === 'Parks & Trails'
+        ? 'park'
+        : params.categories[0] === 'Markets & Music'
+          ? 'market'
+          : params.categories[0] === 'Lakeside & Coast'
+            ? 'beach'
+            : params.categories[0] === 'Culture & Heritage'
+              ? 'museum'
+              : 'cafe'
+      : 'cafe';
+
+  const query = areaHint ? `${baseKeyword} ${areaHint}` : baseKeyword;
+  const photonRes = await fetchOsmDemoPhoton({
+    query,
+    near: params.near,
+    limit: Math.max(params.limit, 12),
+    signal: params.signal,
+    allowBroadHangouts: true,
+  });
+
+  const withinRadius = photonRes.results.filter(
+    (p) => typeof p.distanceKm !== 'number' || p.distanceKm <= params.radiusKm * 1.15,
+  );
+  return { rawCount: photonRes.rawCount, results: withinRadius };
+}
+
 async function searchDirectOsm(params: {
   query?: string;
   near?: Coordinates;
@@ -412,6 +777,7 @@ async function searchDirectOsm(params: {
         near: params.near,
         limit: params.limit,
         signal: params.signal,
+        allowBroadHangouts: true,
       });
       return {
         results: res.results,
@@ -423,56 +789,81 @@ async function searchDirectOsm(params: {
     }
 
     if (params.near) {
+      let lastNonAbortErr: unknown = null;
+
+      // 1. Try Overpass with strict 5.5s timeout
       try {
-        const res = await fetchOsmDemoOverpass({
+        const overpassRes = await fetchOsmDemoOverpass({
           near: params.near,
           radiusKm: params.radiusKm,
           categories: params.categories,
           signal: params.signal,
         });
-        return {
-          results: res.results,
-          totalBeforeFilter: res.rawCount,
-          provider: 'osm',
-          attribution: OSM_ATTRIBUTION,
-          cached: false,
-        };
+        if (overpassRes.results.length > 0) {
+          return {
+            results: overpassRes.results,
+            totalBeforeFilter: overpassRes.rawCount,
+            provider: 'osm',
+            attribution: OSM_ATTRIBUTION,
+            cached: false,
+          };
+        }
       } catch (overpassErr) {
-        if (
-          overpassErr instanceof PlacesSearchError &&
-          overpassErr.code === 'ABORTED'
-        ) {
+        if (overpassErr instanceof PlacesSearchError && overpassErr.code === 'ABORTED') {
           throw overpassErr;
         }
-        // Fallback to Photon nearby lookup if Overpass mirrors are busy or blocked
-        const fallbackQuery =
-          params.categories.length === 1
-            ? params.categories[0] === 'Parks & Trails'
-              ? 'park'
-              : params.categories[0] === 'Markets & Music'
-                ? 'market'
-                : params.categories[0] === 'Lakeside & Coast'
-                  ? 'beach'
-                  : params.categories[0] === 'Culture & Heritage'
-                    ? 'museum'
-                    : 'cafe'
-            : 'cafe';
-        const photonFallback = await fetchOsmDemoPhoton({
-          query: fallbackQuery,
+        lastNonAbortErr = overpassErr;
+      }
+
+      // 2. Fast Nominatim bounded viewbox lookup (~250ms, full CORS support)
+      try {
+        const nominatimRes = await fetchOsmNominatimNearby({
           near: params.near,
-          limit: Math.max(params.limit, 12),
+          radiusKm: params.radiusKm,
+          categories: params.categories,
+          limit: params.limit,
           signal: params.signal,
         });
-        const withinRadius = photonFallback.results.filter(
-          (p) => typeof p.distanceKm !== 'number' || p.distanceKm <= params.radiusKm,
-        );
+        if (nominatimRes.results.length > 0) {
+          return {
+            results: nominatimRes.results,
+            totalBeforeFilter: nominatimRes.rawCount,
+            provider: 'osm',
+            attribution: OSM_ATTRIBUTION,
+            cached: false,
+          };
+        }
+      } catch (nomErr) {
+        if (nomErr instanceof PlacesSearchError && nomErr.code === 'ABORTED') {
+          throw nomErr;
+        }
+        lastNonAbortErr = nomErr;
+      }
+
+      // 3. Photon reverse-geocode + local area fallback
+      try {
+        const photonRes = await fetchOsmPhotonAreaFallback({
+          near: params.near,
+          radiusKm: params.radiusKm,
+          categories: params.categories,
+          limit: params.limit,
+          signal: params.signal,
+        });
         return {
-          results: withinRadius,
-          totalBeforeFilter: photonFallback.rawCount,
+          results: photonRes.results,
+          totalBeforeFilter: photonRes.rawCount,
           provider: 'osm',
           attribution: OSM_ATTRIBUTION,
           cached: false,
         };
+      } catch (photonErr) {
+        if (photonErr instanceof PlacesSearchError && photonErr.code === 'ABORTED') {
+          throw photonErr;
+        }
+        if (lastNonAbortErr instanceof PlacesSearchError) {
+          throw lastNonAbortErr;
+        }
+        throw photonErr;
       }
     }
 
@@ -488,10 +879,7 @@ async function searchDirectOsm(params: {
     if (err instanceof Error && err.name === 'AbortError') {
       throw createAbortError();
     }
-    throw new PlacesSearchError(
-      'PROVIDER_ERROR',
-      FRIENDLY_PROVIDER_ERROR,
-    );
+    throw new PlacesSearchError('PROVIDER_ERROR', FRIENDLY_PROVIDER_ERROR);
   }
 }
 

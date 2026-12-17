@@ -43,12 +43,17 @@ import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
 
-const RECREATED_TABLES_STORAGE_KEY = 'tp_recreated_nearby_tables';
+import { STORAGE_KEYS } from './lib/storageKeys';
+
+const LEGACY_RECREATED_TABLES_STORAGE_KEY = 'tp_recreated_nearby_tables';
 
 function readStoredRecreatedTables(): OpenTable[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = window.sessionStorage.getItem(RECREATED_TABLES_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEYS.recreatedTables) ??
+      window.sessionStorage.getItem(STORAGE_KEYS.recreatedTables) ??
+      window.sessionStorage.getItem(LEGACY_RECREATED_TABLES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as OpenTable[]) : [];
@@ -1097,8 +1102,14 @@ export default function App() {
       if (!changed) return prev;
       const merged = Array.from(nextMap.values()).slice(-60);
       if (typeof window !== 'undefined') {
+        const serialized = JSON.stringify(merged);
         try {
-          window.sessionStorage.setItem(RECREATED_TABLES_STORAGE_KEY, JSON.stringify(merged));
+          window.localStorage.setItem(STORAGE_KEYS.recreatedTables, serialized);
+        } catch {
+          // ignore storage quota errors
+        }
+        try {
+          window.sessionStorage.setItem(STORAGE_KEYS.recreatedTables, serialized);
         } catch {
           // ignore storage quota errors
         }

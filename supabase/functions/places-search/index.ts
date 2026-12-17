@@ -223,7 +223,10 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
   return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function mapOsmTagsToCategory(tags: Record<string, string | undefined>): PlaceCategory | null {
+function mapOsmTagsToCategory(
+  tags: Record<string, string | undefined>,
+  allowBroadHangouts = false,
+): PlaceCategory | null {
   const amenity = (tags.amenity || '').toLowerCase();
   const leisure = (tags.leisure || '').toLowerCase();
   const tourism = (tags.tourism || '').toLowerCase();
@@ -297,6 +300,22 @@ function mapOsmTagsToCategory(tags: Record<string, string | undefined>): PlaceCa
 
   if (isLodging) {
     return null;
+  }
+
+  if (allowBroadHangouts) {
+    if (
+      amenity === 'restaurant' ||
+      amenity === 'bakery' ||
+      amenity === 'ice_cream' ||
+      amenity === 'food_court' ||
+      shop === 'bakery' ||
+      shop === 'pastry'
+    ) {
+      return 'Cafes & Chai';
+    }
+    if (tourism === 'attraction' || tourism === 'viewpoint') {
+      return 'Culture & Heritage';
+    }
   }
 
   return null;
@@ -388,6 +407,8 @@ async function searchOsmNominatim(params: {
   limit: number;
   userAgent: string;
   referer: string;
+  bounded?: boolean;
+  allowBroadHangouts?: boolean;
 }): Promise<{ rawCount: number; places: PlaceResult[] }> {
   const url = new URL('https://nominatim.openstreetmap.org/search');
   url.searchParams.set('q', params.query);
@@ -403,9 +424,11 @@ async function searchOsmNominatim(params: {
     const deltaLng = params.radiusKm / (111 * Math.max(0.2, Math.cos((params.near.lat * Math.PI) / 180)));
     url.searchParams.set(
       'viewbox',
-      `${(params.near.lng - deltaLng).toFixed(3)},${(params.near.lat + deltaLat).toFixed(3)},${(params.near.lng + deltaLng).toFixed(3)},${(params.near.lat - deltaLat).toFixed(3)}`,
+      `${(params.near.lng - deltaLng).toFixed(4)},${(params.near.lat + deltaLat).toFixed(4)},${(params.near.lng + deltaLng).toFixed(4)},${(params.near.lat - deltaLat).toFixed(4)}`,
     );
-    if (params.radiusKm <= 50) {
+    if (params.bounded) {
+      url.searchParams.set('bounded', '1');
+    } else if (params.radiusKm <= 50) {
       url.searchParams.set('bounded', '0');
     }
   }
@@ -416,6 +439,7 @@ async function searchOsmNominatim(params: {
       Referer: params.referer,
       Accept: 'application/json',
     },
+    signal: AbortSignal.timeout(5500),
   });
 
   if (!res.ok) {
@@ -431,6 +455,11 @@ async function searchOsmNominatim(params: {
     const lng = Number(row.lon);
     if (!isWithinKenya(lat, lng)) continue;
 
+    const distanceKm = params.near ? Number(haversineKm(params.near, { lat, lng }).toFixed(2)) : undefined;
+    if (params.bounded && typeof distanceKm === 'number' && distanceKm > params.radiusKm * 1.15) {
+      continue;
+    }
+
     const extratags =
       row.extratags && typeof row.extratags === 'object'
         ? (row.extratags as Record<string, string | undefined>)
@@ -445,7 +474,7 @@ async function searchOsmNominatim(params: {
     const name = sanitizeText(row.name || (row.display_name ? String(row.display_name).split(',')[0] : ''), 120);
     if (!name) continue;
 
-    const mappedCategory = mapOsmTagsToCategory(mergedTags);
+    const mappedCategory = mapOsmTagsToCategory(mergedTags, Boolean(params.allowBroadHangouts));
     if (!mappedCategory) continue;
 
     const addrObj =
@@ -468,7 +497,7 @@ async function searchOsmNominatim(params: {
       city,
       area,
       coords: { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)) },
-      distanceKm: params.near ? Number(haversineKm(params.near, { lat, lng }).toFixed(2)) : undefined,
+      distanceKm,
       website: sanitizeHttpUrl(extratags.website || extratags['contact:website'] || extratags.url),
       phone: sanitizeText(extratags.phone || extratags['contact:phone'], 40) || undefined,
       openingHours: sanitizeText(extratags.opening_hours, 120) || undefined,
@@ -528,6 +557,7 @@ async function searchOsmOverpass(params: {
       'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
     },
     body: `data=${encodeURIComponent(overpassQl)}`,
+    signal: AbortSignal.timeout(6000),
   });
 
   if (!res.ok) {
@@ -761,20 +791,61 @@ Deno.serve(async (req: Request) => {
           limit,
           userAgent,
           referer,
+          allowBroadHangouts: true,
         });
         rawCount = res.rawCount;
         places = res.places;
       } else if (near) {
-        const res = await searchOsmOverpass({
-          near,
-          radiusKm,
-          categories,
-          limit,
-          userAgent,
-          referer,
-        });
-        rawCount = res.rawCount;
-        places = res.places;
+        try {
+          const res = await searchOsmOverpass({
+            near,
+            radiusKm,
+            categories,
+            limit,
+            userAgent,
+            referer,
+          });
+          rawCount = res.rawCount;
+          places = res.places;
+        } catch {
+          // Overpass can be slow or blocked; fall back to bounded Nominatim viewbox search
+        }
+
+        if (places.length === 0) {
+          const fallbackTerms =
+            categories.length === 0
+              ? ['cafe', 'park', 'restaurant']
+              : categories.includes('Parks & Trails')
+                ? ['park', 'garden']
+                : categories.includes('Markets & Music')
+                  ? ['marketplace', 'community centre']
+                  : categories.includes('Lakeside & Coast')
+                    ? ['beach']
+                    : categories.includes('Culture & Heritage')
+                      ? ['museum', 'attraction']
+                      : ['cafe', 'bakery', 'restaurant'];
+          const seenIds = new Set<string>();
+          for (const term of fallbackTerms) {
+            const nomRes = await searchOsmNominatim({
+              query: term,
+              near,
+              radiusKm,
+              limit,
+              userAgent,
+              referer,
+              bounded: true,
+              allowBroadHangouts: true,
+            });
+            rawCount += nomRes.rawCount;
+            for (const p of nomRes.places) {
+              if (!seenIds.has(p.id)) {
+                seenIds.add(p.id);
+                places.push(p);
+              }
+            }
+            if (places.length >= limit) break;
+          }
+        }
       }
     } else {
       // Server-side placeholder guard if switched before configuring secret keys

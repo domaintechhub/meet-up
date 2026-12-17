@@ -30,6 +30,7 @@ export const STORAGE_KEYS = {
   notifications: 'thirdplace_notifications_v1',
   notificationPrefs: 'thirdplace_notification_prefs_v1',
   follows: 'thirdplace_follows_v1',
+  recreatedTables: 'thirdplace_recreated_nearby_tables_v1',
 } as const;
 
 export const STORAGE_KEY_PREFIXES = {

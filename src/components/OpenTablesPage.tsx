@@ -56,6 +56,7 @@ const PlaceResultList = lazy(() =>
 
 const TABLES_PAGE_SIZE = 12;
 const AUTO_GEO_SESSION_KEY = 'tp_tables_auto_geo_prompted';
+const AUTO_EXPAND_RADIUS_STEPS = [2, 5, 10, 25, 50] as const;
 
 interface OpenTablesPageProps {
   tables: OpenTable[];
@@ -109,7 +110,13 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const [preferredArea, setPreferredArea] = useState<string | null>(() => getStoredPreferredArea());
   const [showElsewhere, setShowElsewhere] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [autoExpandedNotice, setAutoExpandedNotice] = useState<string | null>(null);
   const lastAutoSearchKeyRef = useRef<string | null>(null);
+  const autoExpandStateRef = useRef<{
+    contextKey: string;
+    initialRadius: number | null;
+    maxTriedRadius: number;
+  }>({ contextKey: '', initialRadius: null, maxTriedRadius: 0 });
   const { dataSaver } = usePreferences();
   const t = useT();
 
@@ -237,7 +244,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     setPreferredArea(area);
     setStoredPreferredArea(area);
     setShowElsewhere(false);
+    setAutoExpandedNotice(null);
     lastAutoSearchKeyRef.current = null;
+    autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
   };
 
   const placesSearch = usePlacesSearch({
@@ -260,7 +269,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       return;
     }
 
-    const activeRadius = radiusKm ?? 10;
+    const activeRadius = radiusKm ?? 50;
 
     if (dataSaver) {
       setDataSaverNearPrompt(true);
@@ -451,6 +460,70 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     radiusKm,
   ]);
 
+  // Automatically expand the search radius step-by-step (2 -> 5 -> 10 -> 25 -> 50 km)
+  // when live nearby search finds no places within the current radius.
+  useEffect(() => {
+    if (!referenceCoords || !isWithinKenyaBounds(referenceCoords) || dataSaver) return;
+    if (placesSearch.searchMode !== 'near') return;
+    if (
+      placesSearch.state === 'idle' ||
+      placesSearch.state === 'loading' ||
+      placesSearch.state === 'denied' ||
+      placesSearch.state === 'error' ||
+      placesSearch.state === 'rateLimited'
+    ) {
+      return;
+    }
+
+    const currentRadius = radiusKm ?? 50;
+    if (placesSearch.searchedRadiusKm !== currentRadius) {
+      return;
+    }
+
+    const contextKey = `${referenceCoords.lat.toFixed(2)},${referenceCoords.lng.toFixed(2)}:${selectedCategory}`;
+    if (autoExpandStateRef.current.contextKey !== contextKey) {
+      autoExpandStateRef.current = {
+        contextKey,
+        initialRadius: null,
+        maxTriedRadius: currentRadius,
+      };
+    }
+
+    const noLivePlacesInRadius =
+      placesSearch.state === 'empty' ||
+      placesSearch.state === 'filtered-out' ||
+      (placesSearch.state === 'success' && nearYouTables.length === 0);
+
+    if (!noLivePlacesInRadius || currentRadius >= 50) return;
+
+    const nextRadius = AUTO_EXPAND_RADIUS_STEPS.find(
+      (step) => step > currentRadius && step > autoExpandStateRef.current.maxTriedRadius,
+    );
+    if (!nextRadius) return;
+
+    const initialRadius = autoExpandStateRef.current.initialRadius ?? currentRadius;
+    autoExpandStateRef.current = {
+      contextKey,
+      initialRadius,
+      maxTriedRadius: nextRadius,
+    };
+
+    setAutoExpandedNotice(
+      `No places found within ${initialRadius} km. Expanded search radius automatically to ${nextRadius} km.`,
+    );
+    updateFilterParams({ radius: nextRadius });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    referenceCoords,
+    dataSaver,
+    selectedCategory,
+    radiusKm,
+    placesSearch.searchMode,
+    placesSearch.state,
+    placesSearch.searchedRadiusKm,
+    nearYouTables.length,
+  ]);
+
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     selectedCity !== 'all' ||
@@ -507,8 +580,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     setDataSaverNearPrompt(false);
     setFocusedMapPlace(null);
     setShowElsewhere(false);
+    setAutoExpandedNotice(null);
     setCurrentPage(1);
     lastAutoSearchKeyRef.current = null;
+    autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
     placesSearch.reset();
   };
 
@@ -532,12 +607,16 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     if (nearMeRequested) {
       setNearMeRequested(false);
       setDataSaverNearPrompt(false);
+      setAutoExpandedNotice(null);
       lastAutoSearchKeyRef.current = null;
+      autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
       placesSearch.reset();
       return;
     }
     setNearMeRequested(true);
+    setAutoExpandedNotice(null);
     lastAutoSearchKeyRef.current = null;
+    autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
     if (!userCoords && onRequestLocation) {
       onRequestLocation({ silent: false });
     }
@@ -602,7 +681,17 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               radiusKm={radiusKm}
               preferredArea={preferredArea}
               onToggleNearMe={onRequestLocation ? handleToggleNearMe : undefined}
-              onChangeRadius={(nextRadius) => updateFilterParams({ radius: nextRadius })}
+              onChangeRadius={(nextRadius) => {
+                setAutoExpandedNotice(null);
+                if (referenceCoords) {
+                  autoExpandStateRef.current = {
+                    contextKey: `${referenceCoords.lat.toFixed(2)},${referenceCoords.lng.toFixed(2)}:${selectedCategory}`,
+                    initialRadius: null,
+                    maxTriedRadius: nextRadius ?? 50,
+                  };
+                }
+                updateFilterParams({ radius: nextRadius });
+              }}
               onChangePreferredArea={handleChangePreferredArea}
               onChangeSearch={(q) => updateFilterParams({ q })}
               onSubmitSearch={() => {
@@ -715,6 +804,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                         <h2 className="font-title text-title-lg text-light-on-surface">
                           Near you {radiusKm !== null ? `(within ${radiusKm} km)` : ''}
                         </h2>
+                        {autoExpandedNotice && (
+                          <p role="status" className="font-body text-body-sm text-light-primary">
+                            {autoExpandedNotice}
+                          </p>
+                        )}
                         {shouldHideDuplicateNearPlaceCards && (
                           <p className="font-body text-body-sm text-light-on-surface-variant">
                             Includes {recreatedFromSearch.length} recreated open{' '}
@@ -758,10 +852,13 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       <div className="flex flex-col gap-5">
                         <div className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
                           <p className="font-body text-body-md text-light-on-surface-variant">
-                            No places listed within {radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your chosen area.
-                            {closestFallbackTables.length > 0
-                              ? ' Showing the closest recommended places below.'
-                              : ''}
+                            {placesSearch.state === 'loading'
+                              ? `Searching for open places within ${radiusKm ?? 50} km of your area...`
+                              : `No places listed within ${radiusKm ?? MAX_EXACT_DISTANCE_KM} km of your chosen area.${
+                                  closestFallbackTables.length > 0
+                                    ? ' Showing the closest recommended places below.'
+                                    : ''
+                                }`}
                           </p>
                           <button
                             type="button"
@@ -858,7 +955,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   />
                 </div>
               )
-            ) : (
+            ) : placesSearch.state === 'loading' ? null : (
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
                 <Compass className="w-9 h-9 text-light-outline" aria-hidden="true" />
                 <div className="flex flex-col gap-1 max-w-md">
@@ -891,7 +988,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   onClick={() => {
                     setDataSaverNearPrompt(false);
                     placesSearch.searchNear(referenceCoords, {
-                      radiusKm: radiusKm ?? 10,
+                      radiusKm: radiusKm ?? 50,
                       categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
                       areaLabel: preferredArea || 'your area',
                       requirePrivacyConsent: false,

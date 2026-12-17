@@ -225,4 +225,81 @@ describe('Phase H real map search UI', () => {
       );
     });
   });
+
+  it('automatically expands the search radius when no places exist within 10 km and recreates cards from wider results', async () => {
+    const eldoretPlace: PlaceResult = {
+      id: 'osm:node:905',
+      source: 'osm',
+      name: 'Rift Valley Roasters',
+      category: 'Cafes & Chai',
+      address: 'Eldoret-Kisumu Road, Eldoret',
+      city: 'Eldoret',
+      area: 'Pioneer',
+      coords: { lat: 0.414, lng: 35.27 },
+      distanceKm: 11.1,
+      openingHours: '07:30-20:00',
+      attribution: OSM_ATTRIBUTION,
+    };
+
+    const searchSpy = vi
+      .spyOn(placesSearchModule, 'searchPlaces')
+      .mockImplementation(async (params) => {
+        if ((params.radiusKm ?? 10) <= 10) {
+          return {
+            results: [],
+            totalBeforeFilter: 0,
+            provider: 'osm',
+            attribution: OSM_ATTRIBUTION,
+            cached: false,
+          };
+        }
+        return {
+          results: [eldoretPlace],
+          totalBeforeFilter: 1,
+          provider: 'osm',
+          attribution: OSM_ATTRIBUTION,
+          cached: false,
+        };
+      });
+
+    const onRegisterRecreatedTables = vi.fn();
+
+    renderWithProviders(
+      <OpenTablesPage
+        tables={OPEN_TABLES}
+        joinedTableIds={[]}
+        waitlistTableIds={[]}
+        favoriteTableIds={[]}
+        userCoords={{ lat: 0.514, lng: 35.27 }}
+        geoStatus="granted"
+        onToggleJoinTable={() => true}
+        onToggleWaitlistTable={() => true}
+        onToggleFavoriteTable={() => true}
+        onAddTable={() => true}
+        onRegisterRecreatedTables={onRegisterRecreatedTables}
+      />,
+      '/tables',
+    );
+
+    expect(
+      await screen.findByText(/No places found within 10 km\. Expanded search radius automatically to 25 km\./i),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(searchSpy.mock.calls.map((c) => c[0].radiusKm)).toEqual([10, 25]);
+    });
+    expect(await screen.findByText('Rift Valley Roasters')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(onRegisterRecreatedTables).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: expect.stringMatching(/^nearby-/),
+            placeName: 'Rift Valley Roasters',
+            city: 'Eldoret',
+          }),
+        ]),
+      );
+    });
+  });
 });
+
