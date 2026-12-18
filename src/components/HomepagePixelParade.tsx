@@ -491,6 +491,8 @@ export const HomepagePixelParade: React.FC = () => {
       facing: 1 | -1,
       alpha: number,
       sipPhase: number,
+      isSpeaking: boolean,
+      convoPhase: number,
     ) => {
       if (!sheetReady || alpha <= 0.01) return;
       const rect = SPRITE_FRAMES[key][0];
@@ -500,6 +502,13 @@ export const HomepagePixelParade: React.FC = () => {
       const torsoDrawH = Math.round(fullHeight * 0.56);
       const seatTopY = Math.round(fullHeight * 0.25);
       const sipLift = Math.round((Math.sin(sipPhase) * 0.5 + 0.5) * 2);
+      const leanX = isSpeaking ? 1.5 : 0;
+      const bodyBob = isSpeaking
+        ? Math.round(Math.sin(convoPhase * 7.5) * 0.9)
+        : Math.sin(convoPhase * 3.2) > 0.72
+          ? 1
+          : 0;
+      const gestureLift = isSpeaking ? Math.round(Math.sin(convoPhase * 5.8) * 1.6) : 0;
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -523,28 +532,101 @@ export const HomepagePixelParade: React.FC = () => {
         ctx.fillRect(Math.round(drawW * 0.16), -3, 6, 3);
       }
 
-      // Upper torso + head lowered cleanly onto the café chair seat
+      // Upper torso + head lowered cleanly onto the café chair seat with conversational lean/nod
       ctx.drawImage(
         spriteSheet,
         rect.x,
         rect.y,
         rect.w,
         torsoSrcH,
-        -Math.round(drawW / 2),
-        -(seatTopY + torsoDrawH) + 3,
+        -Math.round(drawW / 2) + Math.round(leanX),
+        -(seatTopY + torsoDrawH) + 3 + bodyBob,
         drawW,
         torsoDrawH,
       );
 
-      // Cup of warm tea held forward toward the table
-      const cupX = Math.round(drawW * 0.28);
-      const cupY = -(seatTopY + Math.round(torsoDrawH * 0.28)) - sipLift;
+      // Expressive hand/arm + cup of warm tea held forward toward the table
+      const cupX = Math.round(drawW * 0.28) + Math.round(leanX);
+      const cupY = -(seatTopY + Math.round(torsoDrawH * 0.28)) - sipLift - gestureLift;
       ctx.fillStyle = key === 'man' ? '#1E293B' : '#8D5524';
       ctx.fillRect(cupX - 4, cupY + 2, 5, 2);
       ctx.fillStyle = '#F7F6F2';
       ctx.fillRect(cupX, cupY, 5, 4);
       ctx.fillStyle = '#C67D30';
       ctx.fillRect(cupX + 1, cupY, 3, 1);
+
+      ctx.restore();
+    };
+
+    const drawConversationBubble = (
+      speakerX: number,
+      headTopY: number,
+      facing: 1 | -1,
+      alpha: number,
+      turnProgress: number,
+      turnIndex: number,
+      timeSec: number,
+    ) => {
+      if (alpha <= 0.05) return;
+      const edgeFade =
+        turnProgress < 0.14
+          ? clamp(turnProgress / 0.14, 0, 1)
+          : turnProgress > 0.86
+            ? clamp((1 - turnProgress) / 0.14, 0, 1)
+            : 1;
+      const finalAlpha = alpha * edgeFade;
+      if (finalAlpha <= 0.02) return;
+
+      const bubbleW = 24;
+      const bubbleH = 13;
+      const bobY = Math.round(Math.sin(timeSec * 4) * 1);
+      const bx = Math.round(speakerX + facing * 6 - bubbleW / 2);
+      const by = Math.max(3, Math.round(headTopY - bubbleH - 7 + bobY));
+
+      ctx.save();
+      ctx.globalAlpha = finalAlpha;
+      ctx.imageSmoothingEnabled = false;
+
+      // Pixel outline + crisp cream speech bubble body
+      ctx.fillStyle = '#172119';
+      ctx.fillRect(bx + 1, by, bubbleW - 2, bubbleH);
+      ctx.fillRect(bx, by + 1, bubbleW, bubbleH - 2);
+
+      ctx.fillStyle = '#FFFDF8';
+      ctx.fillRect(bx + 1, by + 1, bubbleW - 2, bubbleH - 2);
+
+      // Tail pointing toward the active speaker
+      const tailX = Math.round(speakerX + facing * 2);
+      ctx.fillStyle = '#172119';
+      ctx.fillRect(tailX - 2, by + bubbleH, 4, 2);
+      ctx.fillRect(tailX - 1, by + bubbleH + 2, 2, 2);
+      ctx.fillStyle = '#FFFDF8';
+      ctx.fillRect(tailX - 1, by + bubbleH - 1, 2, 2);
+
+      // Animated conversation beats inside the bubble
+      const beat = turnIndex % 3;
+      if (beat === 1) {
+        // Warm heart + friendly chatter dots
+        ctx.fillStyle = '#C2410C';
+        const hx = bx + 5;
+        const hy = by + 4;
+        ctx.fillRect(hx, hy, 2, 2);
+        ctx.fillRect(hx + 3, hy, 2, 2);
+        ctx.fillRect(hx, hy + 1, 5, 2);
+        ctx.fillRect(hx + 1, hy + 3, 3, 1);
+        ctx.fillRect(hx + 2, hy + 4, 1, 1);
+
+        ctx.fillStyle = '#1B4D26';
+        ctx.fillRect(bx + 13, by + 6, 6, 1);
+        ctx.fillRect(bx + 13, by + 8, 4, 1);
+      } else {
+        // Bouncing 3-dot conversation cadence
+        ctx.fillStyle = '#1B4D26';
+        for (let i = 0; i < 3; i += 1) {
+          const dotJump = Math.sin(timeSec * 8 - i * 1.1) > 0.35 ? -1 : 0;
+          ctx.fillRect(bx + 6 + i * 5, by + 6 + dotJump, 2, 2);
+        }
+      }
 
       ctx.restore();
     };
@@ -898,23 +980,46 @@ export const HomepagePixelParade: React.FC = () => {
         drawShadow(womanState.x - seatPullIn, groundY, 12, coupleAlpha);
 
         if (sitFactor >= 0.5) {
+          const turnDuration = 1.5;
+          const turnIndex = Math.floor(timeSec / turnDuration);
+          const turnProgress = (timeSec % turnDuration) / turnDuration;
+          const activeSpeaker: 'man' | 'woman' = turnIndex % 2 === 0 ? 'man' : 'woman';
+          const manSeatedX = manState.x + seatPullIn;
+          const womanSeatedX = womanState.x - seatPullIn;
+
           drawSeatedTeaCharacter(
             'man',
-            manState.x + seatPullIn,
+            manSeatedX,
             groundY,
             manH,
             1,
             coupleAlpha,
             timeSec * 2.2,
+            activeSpeaker === 'man',
+            timeSec,
           );
           drawSeatedTeaCharacter(
             'woman',
-            womanState.x - seatPullIn,
+            womanSeatedX,
             groundY,
             womanH,
             -1,
             coupleAlpha,
             timeSec * 2.2 + 1.4,
+            activeSpeaker === 'woman',
+            timeSec + 0.8,
+          );
+
+          const speakerH = activeSpeaker === 'man' ? manH : womanH;
+          const speakerHeadTopY = groundY - Math.round(speakerH * 0.81) + 3;
+          drawConversationBubble(
+            activeSpeaker === 'man' ? manSeatedX : womanSeatedX,
+            speakerHeadTopY,
+            activeSpeaker === 'man' ? 1 : -1,
+            coupleAlpha * sitFactor,
+            turnProgress,
+            turnIndex,
+            timeSec,
           );
         } else {
           drawSpriteFrame(
