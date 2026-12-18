@@ -11,6 +11,8 @@ import {
 } from '../lib/invitesService';
 import { getRequiredSiteUrl } from '../lib/appMode';
 import { maxAdultBirthDate, validateAdultBirthDate } from '../lib/ageCheck';
+import { checkPasswordBreached } from '../lib/passwordBreach';
+import { PASSWORD_POLICY_HINT, validatePasswordPolicy } from '../lib/passwordPolicy';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
@@ -80,8 +82,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       setErrorMessage(ageCheck.error ?? 'You must be 18 or older to create an account.');
       return;
     }
-    if (password.length < 10) {
-      setErrorMessage('Password must be at least 10 characters.');
+    const passwordError = validatePasswordPolicy(password);
+    if (passwordError) {
+      setErrorMessage(passwordError);
       return;
     }
     if (password !== confirmPassword) {
@@ -100,6 +103,14 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
+      const breach = await checkPasswordBreached(password);
+      if (breach.status === 'breached') {
+        setErrorMessage(
+          'This password has appeared in a known data breach. Please choose a different password.',
+        );
+        return;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: trimmedEmail,
         password,
@@ -401,6 +412,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     )}
                   </button>
                 </div>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  {PASSWORD_POLICY_HINT}
+                </p>
               </div>
 
               <div className="flex flex-col gap-1">
