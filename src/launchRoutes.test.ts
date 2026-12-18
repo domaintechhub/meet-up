@@ -45,6 +45,15 @@ describe('SPA routing', () => {
   });
 });
 
+describe('profile management', () => {
+  it('exposes a protected /profile page with edit and delete controls out of search indexes', () => {
+    expect(app).toContain('path="/profile"');
+    expect(app).toContain('ProfilePage');
+    expect(vercel.headers.map((block) => block.source)).toContain('/profile');
+    expect(repoFile('public/robots.txt')).toContain('Disallow: /profile');
+  });
+});
+
 describe('password recovery', () => {
   it('exposes forgot-password and reset-password routes', () => {
     expect(app).toContain('path="/forgot-password"');

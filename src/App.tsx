@@ -39,6 +39,7 @@ import {
   isRecreatedNearbyTableId,
   mergeTablesWithNearbyRecreated,
 } from './lib/nearbyOpenPlaces';
+import { getProfileInitials } from './lib/profile';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import { installGlobalTactileFeedback } from './lib/tactileFeedback';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
@@ -99,6 +100,9 @@ const PostDetails = lazy(() =>
   import('./components/PostDetails').then((m) => ({ default: m.PostDetails })),
 );
 const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const ProfilePage = lazy(() =>
+  import('./components/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
 const TermsPage = lazy(() => import('./components/TermsPage').then((m) => ({ default: m.TermsPage })));
 const SafetyPage = lazy(() => import('./components/SafetyPage').then((m) => ({ default: m.SafetyPage })));
 const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -710,6 +714,9 @@ export default function App() {
     } else if (pathname === '/me') {
       title = 'My Activity · ThirdPlace Kenya';
       description = 'View meetup requests sent, open tables joined, and neighbor cards you posted.';
+    } else if (pathname === '/profile') {
+      title = 'My Profile · ThirdPlace Kenya';
+      description = 'Update your account name, edit your public neighbor card, or delete it.';
     } else if (pathname === '/settings') {
       title = 'Notification Settings · ThirdPlace Kenya';
       description = 'Manage email digest cadence, quiet hours, notifications, and followed neighborhoods or hosts.';
@@ -1361,6 +1368,37 @@ export default function App() {
     [addToast, requireAuth],
   );
 
+  const handleRenameOwnPosts = useCallback(
+    async (name: string): Promise<boolean> => {
+      const trimmed = name.trim();
+      if (!trimmed) return false;
+      if (!requireAuth({ actionLabel: 'update your profile' })) {
+        return false;
+      }
+      const ownPosts = neighbors.filter((n) => n.isOwnPost);
+      if (ownPosts.length === 0) return true;
+      try {
+        let nextNeighbors = neighbors;
+        const initials = getProfileInitials(trimmed);
+        for (const post of ownPosts) {
+          nextNeighbors = await dataService.updateNeighbor(post.id, {
+            name: trimmed,
+            initials,
+          });
+        }
+        setNeighbors(nextNeighbors);
+        return true;
+      } catch (err) {
+        addToast(
+          err instanceof Error ? err.message : 'Could not update your public profile card.',
+          'error',
+        );
+        return false;
+      }
+    },
+    [addToast, neighbors, requireAuth],
+  );
+
   const handleTogglePauseOwnPost = useCallback(
     async (person: Neighbor): Promise<boolean> => {
       const nextStatus = person.status === 'paused' ? 'active' : 'paused';
@@ -1759,6 +1797,7 @@ export default function App() {
           onNavigateCityDetail={navigateCityDetail}
           onNavigateMyDetails={navigateMyDetails}
           onNavigateActivity={navigateActivity}
+          onNavigateProfile={() => navigate('/profile')}
           onClickPostYourDetails={handleClickPostYourDetails}
         />
       )}
@@ -1928,6 +1967,20 @@ export default function App() {
                 onToggleFavoriteTable={handleToggleFavoriteTable}
                 onToggleSavePlace={handleToggleSavePlace}
                 onHostAtPlace={handleHostAtPlaceFromElsewhere}
+                onNotify={addToast}
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage
+                neighbors={neighbors}
+                onRenameOwnPosts={handleRenameOwnPosts}
+                onTogglePauseOwnPost={handleTogglePauseOwnPost}
+                onDeleteOwnPost={handleDeleteOwnPost}
                 onNotify={addToast}
               />
             </ProtectedRoute>
