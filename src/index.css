@@ -192,9 +192,157 @@
   }
 }
 
+@keyframes jungle-wind-leaf {
+  0%, 100% {
+    transform: rotate(-1.2deg) skewX(0deg);
+  }
+  24% {
+    transform: rotate(3.8deg) skewX(-2deg);
+  }
+  42% {
+    transform: rotate(2.1deg) skewX(-0.8deg);
+  }
+  65% {
+    transform: rotate(4.9deg) skewX(-2.6deg);
+  }
+  84% {
+    transform: rotate(1.1deg) skewX(-0.4deg);
+  }
+}
+
+@keyframes jungle-wind-leaf-alt {
+  0%, 100% {
+    transform: rotate(0.8deg) skewX(0deg);
+  }
+  28% {
+    transform: rotate(4.4deg) skewX(-2.2deg);
+  }
+  52% {
+    transform: rotate(1.5deg) skewX(-0.6deg);
+  }
+  74% {
+    transform: rotate(3.6deg) skewX(-1.8deg);
+  }
+}
+
+@keyframes jungle-wind-vine {
+  0%, 100% {
+    transform: rotate(-1.5deg);
+  }
+  30% {
+    transform: rotate(4.2deg);
+  }
+  55% {
+    transform: rotate(1.8deg);
+  }
+  78% {
+    transform: rotate(5.1deg);
+  }
+}
+
+@keyframes jungle-wind-grass {
+  0%, 100% {
+    transform: skewX(-2deg) scaleY(1);
+  }
+  25% {
+    transform: skewX(-9deg) scaleY(0.98);
+  }
+  48% {
+    transform: skewX(-4deg) scaleY(1);
+  }
+  72% {
+    transform: skewX(-11deg) scaleY(0.97);
+  }
+}
+
+@keyframes jungle-mist-drift {
+  0%, 100% {
+    transform: translate3d(-2%, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(3%, -2%, 0) scale(1.04);
+    opacity: 0.72;
+  }
+}
+
+@keyframes jungle-canopy-breathe {
+  0%, 100% {
+    transform: translate3d(-0.6%, 0, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(0.6%, -0.4%, 0) scale(1.035);
+  }
+}
+
+@keyframes jungle-breeze-leaf {
+  0% {
+    transform: translate3d(-8vw, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  55% {
+    transform: translate3d(42vw, 18px, 0) rotate(135deg);
+    opacity: 0.65;
+  }
+  85% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(96vw, 34px, 0) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+.animate-jungle-leaf {
+  animation: jungle-wind-leaf 5.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+.animate-jungle-leaf-alt {
+  animation: jungle-wind-leaf-alt 6.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  will-change: transform;
+}
+
+.animate-jungle-vine {
+  animation: jungle-wind-vine 6.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.animate-jungle-grass {
+  animation: jungle-wind-grass 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
+.animate-jungle-mist {
+  animation: jungle-mist-drift 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-jungle-canopy {
+  animation: jungle-canopy-breathe 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-jungle-breeze-leaf {
+  animation: jungle-breeze-leaf 11s linear infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
-  .animate-marquee-right {
+  .animate-marquee-right,
+  .animate-jungle-leaf,
+  .animate-jungle-leaf-alt,
+  .animate-jungle-vine,
+  .animate-jungle-grass,
+  .animate-jungle-mist,
+  .animate-jungle-canopy,
+  .animate-jungle-breeze-leaf {
     animation: none;
   }
 

@@ -52,14 +52,25 @@ describe('HomepagePixelParade', () => {
       fillRect: vi.fn(),
       fillText: vi.fn(),
       beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      arc: vi.fn(),
       ellipse: vi.fn(),
       fill: vi.fn(),
+      stroke: vi.fn(),
       save: vi.fn(),
       restore: vi.fn(),
       translate: vi.fn(),
       scale: vi.fn(),
+      rotate: vi.fn(),
       drawImage: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
       fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
       globalAlpha: 1,
       font: '',
     };
@@ -116,7 +127,7 @@ describe('HomepagePixelParade', () => {
     expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
   });
 
-  it('schedules seated tea at 30-45%, Santa at 45-60%, staggered animals at 60-86%, and ground sleep at 95-100%', () => {
+  it('schedules seated tea at 30-45%, Santa at 45-60%, staggered animals at 60-86%, tree-sleeping leopard and safari couple at 95-100%', () => {
     expect(PARADE_PHASES).toEqual({
       walkEnd: 0.16,
       standHoldEnd: 0.3,
@@ -128,10 +139,77 @@ describe('HomepagePixelParade', () => {
       animalsEnd: 0.86,
       settleStart: 0.86,
       sleepStart: 0.95,
+      safariStart: 0.95,
+      safariStop: 0.98,
     });
 
+    expect(ANIMAL_CUES[0].key).toBe('leopard');
+    expect(ANIMAL_CUES[0].sleepLocation).toBe('tree');
+    expect(ANIMAL_CUES.slice(1).every((cue) => cue.sleepLocation === 'ground')).toBe(true);
     expect(ANIMAL_CUES[0].enterStart).toBe(0.6);
     expect(ANIMAL_CUES.every((cue) => cue.enterStart >= 0.6 && cue.enterEnd <= 0.86)).toBe(true);
     expect(new Set(ANIMAL_CUES.map((cue) => cue.enterStart)).size).toBe(ANIMAL_CUES.length);
+  });
+
+  it('renders the tree-sleeping leopard and stopped safari vehicle cleanly at 99% scroll', () => {
+    mockMatchMedia(false);
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      value: 2000,
+    });
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      value: 800,
+    });
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      value: 1188,
+    });
+
+    const fakeCtx = {
+      imageSmoothingEnabled: true,
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      quadraticCurveTo: vi.fn(),
+      closePath: vi.fn(),
+      arc: vi.fn(),
+      ellipse: vi.fn(),
+      fill: vi.fn(),
+      stroke: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      rotate: vi.fn(),
+      drawImage: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      lineCap: 'butt',
+      globalAlpha: 1,
+      font: '',
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      fakeCtx as unknown as CanvasRenderingContext2D,
+    );
+
+    render(<HomepagePixelParade />);
+    expect(rafQueue.length).toBeGreaterThan(0);
+    rafQueue[0](performance.now() + 16);
+
+    expect(fakeCtx.fillText).toHaveBeenCalledWith('◡', expect.any(Number), expect.any(Number));
+    expect(fakeCtx.createLinearGradient).toHaveBeenCalled();
   });
 });

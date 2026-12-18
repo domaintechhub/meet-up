@@ -107,6 +107,7 @@ interface AnimalCue {
   desktopHeight: number;
   mobileHeight: number;
   sleepPhase: number;
+  sleepLocation: 'tree' | 'ground';
 }
 
 export const PARADE_PHASES = {
@@ -120,6 +121,8 @@ export const PARADE_PHASES = {
   animalsEnd: 0.86,
   settleStart: 0.86,
   sleepStart: 0.95,
+  safariStart: 0.95,
+  safariStop: 0.98,
 } as const;
 
 export const ANIMAL_CUES: AnimalCue[] = [
@@ -128,55 +131,60 @@ export const ANIMAL_CUES: AnimalCue[] = [
     enterStart: 0.6,
     enterEnd: 0.72,
     fromSide: 'left',
-    targetRatio: 0.16,
+    targetRatio: 0.13,
     targetFacing: 1,
-    desktopHeight: 34,
-    mobileHeight: 27,
+    desktopHeight: 33,
+    mobileHeight: 25,
     sleepPhase: 0.2,
+    sleepLocation: 'tree',
   },
   {
     key: 'lion',
     enterStart: 0.64,
     enterEnd: 0.76,
     fromSide: 'right',
-    targetRatio: 0.84,
+    targetRatio: 0.71,
     targetFacing: -1,
-    desktopHeight: 42,
-    mobileHeight: 33,
+    desktopHeight: 40,
+    mobileHeight: 30,
     sleepPhase: 1.4,
+    sleepLocation: 'ground',
   },
   {
     key: 'rhino',
     enterStart: 0.68,
     enterEnd: 0.8,
     fromSide: 'left',
-    targetRatio: 0.34,
+    targetRatio: 0.28,
     targetFacing: 1,
-    desktopHeight: 38,
-    mobileHeight: 30,
+    desktopHeight: 37,
+    mobileHeight: 28,
     sleepPhase: 2.5,
+    sleepLocation: 'ground',
   },
   {
     key: 'buffalo',
     enterStart: 0.72,
     enterEnd: 0.83,
     fromSide: 'right',
-    targetRatio: 0.67,
+    targetRatio: 0.57,
     targetFacing: -1,
-    desktopHeight: 38,
-    mobileHeight: 30,
+    desktopHeight: 37,
+    mobileHeight: 28,
     sleepPhase: 3.7,
+    sleepLocation: 'ground',
   },
   {
     key: 'elephant',
     enterStart: 0.76,
     enterEnd: 0.86,
     fromSide: 'left',
-    targetRatio: 0.5,
+    targetRatio: 0.43,
     targetFacing: 1,
-    desktopHeight: 48,
-    mobileHeight: 38,
+    desktopHeight: 46,
+    mobileHeight: 34,
     sleepPhase: 4.9,
+    sleepLocation: 'ground',
   },
 ];
 
@@ -409,6 +417,11 @@ export const HomepagePixelParade: React.FC = () => {
       frameIndex: 0,
       frameTimer: 0,
     };
+    const safariState = {
+      x: 2000,
+      vx: 0,
+      wheelAngle: 0,
+    };
     const animalStates: Record<AnimalCue['key'], CharacterRuntime> = {
       leopard: { x: -80, y: 0, vx: 0, facing: 1, frameIndex: 0, frameTimer: 0 },
       lion: { x: 2000, y: 0, vx: 0, facing: -1, frameIndex: 0, frameTimer: 0 },
@@ -421,10 +434,10 @@ export const HomepagePixelParade: React.FC = () => {
     let particles: Particle[] = [];
 
     let width = window.innerWidth;
-    let height = canvas.clientHeight || 104;
+    let height = canvas.clientHeight || 112;
     const resize = () => {
       width = window.innerWidth;
-      height = canvas.clientHeight || (width < 768 ? 124 : 96);
+      height = canvas.clientHeight || (width < 768 ? 136 : 112);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -447,6 +460,7 @@ export const HomepagePixelParade: React.FC = () => {
     let santaSnowTimer = 0;
     let zzzTimer = 0;
     let fireflyTimer = 0;
+    let safariDustTimer = 0;
 
     const drawSpriteFrame = (
       key: SpriteKey,
@@ -653,22 +667,309 @@ export const HomepagePixelParade: React.FC = () => {
       if (opacity <= 0.02) return;
       ctx.save();
       ctx.globalAlpha = opacity;
-      const step = width < 640 ? 44 : 56;
+
+      // Soft misty rainforest ground glow
+      const mistGrad = ctx.createLinearGradient(0, groundY - 26, 0, groundY + 6);
+      mistGrad.addColorStop(0, 'rgba(163, 206, 145, 0)');
+      mistGrad.addColorStop(0.65, 'rgba(46, 125, 50, 0.16)');
+      mistGrad.addColorStop(1, 'rgba(16, 48, 24, 0.34)');
+      ctx.fillStyle = mistGrad;
+      ctx.fillRect(0, groundY - 26, width, 32);
+
+      // Traveling wind gusts blowing naturally left-to-right across fern & grass clusters
+      const step = width < 640 ? 34 : 42;
       const count = Math.ceil(width / step) + 1;
       for (let i = 0; i < count; i += 1) {
-        const bx = i * step + ((i % 2) * 10 - 5);
-        const sway = Math.round(Math.sin(timeSec * 1.4 + i * 0.9) * 1.5);
-        const bladeH = 10 + (i % 3) * 4;
-        ctx.fillStyle = i % 2 === 0 ? '#1B4D26' : '#256433';
-        ctx.fillRect(bx, groundY - bladeH, 2, bladeH);
-        ctx.fillRect(bx + 4 + sway, groundY - (bladeH - 3), 2, bladeH - 3);
-        ctx.fillRect(bx - 4 + sway, groundY - (bladeH - 5), 2, bladeH - 5);
+        const bx = i * step + ((i % 2) * 8 - 4);
+        const gustWave =
+          Math.sin(timeSec * 1.45 - bx * 0.015) * 0.55 +
+          Math.sin(timeSec * 2.7 - bx * 0.028) * 0.25 +
+          0.45;
+        const bend = 2.5 + gustWave * 5.2;
+        const bladeH = 11 + (i % 3) * 4;
+
+        // Curved botanical grass blades
+        ctx.strokeStyle = i % 2 === 0 ? '#1B4D26' : '#256433';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, groundY);
+        ctx.quadraticCurveTo(bx + bend * 0.35, groundY - bladeH * 0.55, bx + bend, groundY - bladeH);
+        ctx.stroke();
+
+        ctx.strokeStyle = i % 3 === 0 ? '#3E8845' : '#2E7D32';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx + 5, groundY);
+        ctx.quadraticCurveTo(
+          bx + 5 + bend * 0.4,
+          groundY - (bladeH - 3) * 0.55,
+          bx + 5 + bend * 1.15,
+          groundY - (bladeH - 3),
+        );
+        ctx.stroke();
+
+        // Lush fern mini-frond every third cluster
         if (i % 3 === 0) {
-          ctx.fillStyle = '#3B7A46';
-          ctx.fillRect(bx + 8, groundY - 6, 3, 6);
-          ctx.fillRect(bx + 11 + sway, groundY - 9, 2, 9);
+          ctx.strokeStyle = '#569F4E';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(bx - 5, groundY);
+          ctx.quadraticCurveTo(
+            bx - 5 + bend * 0.45,
+            groundY - 7,
+            bx - 5 + bend * 1.25,
+            groundY - 12,
+          );
+          ctx.stroke();
         }
       }
+      ctx.restore();
+    };
+
+    const drawLeopardTree = (
+      treeX: number,
+      groundYPos: number,
+      branchYPos: number,
+      opacity: number,
+      isMobileView: boolean,
+      timeSec: number,
+    ) => {
+      if (opacity <= 0.02) return;
+      const gustShift = Math.sin(timeSec * 1.4 - 0.5) * 2.2 + Math.sin(timeSec * 2.6) * 0.8;
+      const trunkX = Math.round(treeX - (isMobileView ? 12 : 16));
+      const trunkW = isMobileView ? 7 : 9;
+      const trunkTopY = Math.round(branchYPos - (isMobileView ? 4 : 6));
+      const canopyY = Math.round(branchYPos - (isMobileView ? 14 : 21));
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.imageSmoothingEnabled = false;
+
+      // Roots & shaded mossy trunk
+      ctx.fillStyle = '#3B2516';
+      ctx.fillRect(trunkX - 3, Math.round(groundYPos - 3), trunkW + 6, 4);
+      ctx.fillRect(trunkX, trunkTopY, trunkW, Math.round(groundYPos - trunkTopY));
+      ctx.fillStyle = '#563923';
+      ctx.fillRect(trunkX + 2, trunkTopY + 2, Math.max(2, Math.floor(trunkW * 0.45)), Math.round(groundYPos - trunkTopY - 3));
+
+      // Sturdy horizontal leopard-resting branch extending right across treeX
+      const branchLen = isMobileView ? 38 : 50;
+      ctx.fillStyle = '#3B2516';
+      ctx.fillRect(trunkX + 2, Math.round(branchYPos), branchLen, isMobileView ? 5 : 6);
+      ctx.fillStyle = '#5C3E27';
+      ctx.fillRect(trunkX + 3, Math.round(branchYPos), branchLen - 4, 2);
+      // Fork branch rising into canopy
+      ctx.fillStyle = '#3B2516';
+      ctx.fillRect(trunkX + Math.round(branchLen * 0.35), canopyY + 4, 4, Math.round(branchYPos - canopyY - 3));
+
+      // Wind-swaying layered rainforest canopy above the resting branch
+      const canopySway = Math.round(gustShift);
+      const canopyCenterX = Math.round(treeX + (isMobileView ? 2 : 4) + canopySway);
+      const clusters = [
+        { dx: -20, dy: 2, rx: isMobileView ? 16 : 22, ry: isMobileView ? 8 : 11, color: '#163D1F' },
+        { dx: 12, dy: 3, rx: isMobileView ? 18 : 24, ry: isMobileView ? 8 : 11, color: '#1A4B25' },
+        { dx: -4, dy: -5, rx: isMobileView ? 22 : 30, ry: isMobileView ? 9 : 13, color: '#256433' },
+        { dx: 6, dy: -8, rx: isMobileView ? 15 : 20, ry: isMobileView ? 6 : 9, color: '#468C45' },
+        { dx: -12, dy: -7, rx: isMobileView ? 12 : 16, ry: isMobileView ? 5 : 8, color: '#6BB054' },
+      ];
+      for (const c of clusters) {
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.ellipse(canopyCenterX + c.dx, canopyY + c.dy, c.rx, c.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Hanging vine swaying softly from outer tip of the branch
+      const vineX = Math.round(trunkX + branchLen - 3);
+      const vineSwing = Math.round(Math.sin(timeSec * 1.9) * 2.5);
+      ctx.strokeStyle = '#3D8242';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(vineX, Math.round(branchYPos + 4));
+      ctx.quadraticCurveTo(vineX + vineSwing * 0.5, Math.round(branchYPos + 12), vineX + vineSwing, Math.round(branchYPos + 18));
+      ctx.stroke();
+
+      ctx.restore();
+    };
+
+    const drawSafariJeep = (
+      centerX: number,
+      groundYPos: number,
+      alpha: number,
+      wheelAngle: number,
+      isStopped: boolean,
+      isMobileView: boolean,
+      timeSec: number,
+    ) => {
+      if (alpha <= 0.02) return;
+      const scale = isMobileView ? 1.15 : 1.45;
+      const jeepW = Math.round(54 * scale);
+      const jeepH = Math.round(28 * scale);
+      const bounceY = isStopped
+        ? Math.sin(timeSec * 2.4) * 0.35
+        : Math.sin(wheelAngle * 2) * 0.9;
+      const bodyLeft = Math.round(centerX - jeepW / 2);
+      const bodyBottom = Math.round(groundYPos - 5 * scale + bounceY);
+      const wheelR = Math.round(6 * scale);
+      const frontWheelX = Math.round(centerX - 15 * scale);
+      const rearWheelX = Math.round(centerX + 14 * scale);
+      const wheelY = Math.round(groundYPos - wheelR);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = false;
+
+      // Soft warm headlight beam shining left toward the sleeping animals when stopped
+      if (isStopped) {
+        const beamGrad = ctx.createLinearGradient(bodyLeft, bodyBottom - 8 * scale, bodyLeft - 68 * scale, bodyBottom + 4);
+        beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0.32)');
+        beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(bodyLeft + 1, bodyBottom - Math.round(9 * scale));
+        ctx.lineTo(bodyLeft - Math.round(68 * scale), groundYPos);
+        ctx.lineTo(bodyLeft - Math.round(68 * scale), bodyBottom - Math.round(16 * scale));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Open-top passengers inside cabin (young man in dark blazer + young lady in red dress facing left)
+      if (sheetReady) {
+        const cabinBaseY = bodyBottom - Math.round(10 * scale);
+        const passengerH = Math.round(24 * scale);
+        const lookPhase = isStopped ? Math.sin(timeSec * 1.9) : 0;
+        const binocRaised = isStopped && Math.sin(timeSec * 1.4) > -0.15;
+
+        const drawPassenger = (
+          key: 'man' | 'woman',
+          pxX: number,
+          leanOffset: number,
+          hasBinoculars: boolean,
+        ) => {
+          const rect = SPRITE_FRAMES[key][0];
+          const headTorsoSrcH = Math.round(rect.h * 0.44);
+          const aspect = rect.w / rect.h;
+          const drawW = Math.round(passengerH * aspect);
+          const drawH = Math.round(passengerH * 0.44);
+          const bob = isStopped ? Math.round(lookPhase * 0.8) : 0;
+
+          ctx.save();
+          ctx.translate(Math.round(pxX), Math.round(cabinBaseY + bob));
+          ctx.scale(-1, 1); // Face left toward the animals!
+          ctx.drawImage(
+            spriteSheet,
+            rect.x,
+            rect.y,
+            rect.w,
+            headTorsoSrcH,
+            -Math.round(drawW / 2) + leanOffset,
+            -drawH + 2,
+            drawW,
+            drawH,
+          );
+          if (hasBinoculars) {
+            // Tiny pixel binoculars held up toward the animals & tree
+            ctx.fillStyle = '#1E293B';
+            ctx.fillRect(Math.round(drawW * 0.14), -Math.round(drawH * 0.62), 5, 3);
+            ctx.fillStyle = '#93C5FD';
+            ctx.fillRect(Math.round(drawW * 0.14) + 4, -Math.round(drawH * 0.62), 1, 2);
+          }
+          ctx.restore();
+        };
+
+        // Lady in front/middle seat, Young Man beside/behind her looking out together
+        drawPassenger('woman', centerX - 3 * scale, isStopped ? 1 : 0, false);
+        drawPassenger('man', centerX + 9 * scale, isStopped ? 1 : 0, binocRaised);
+      }
+
+      // Safari roll-cage & cream canvas roof canopy above passengers
+      ctx.fillStyle = '#262D20';
+      ctx.fillRect(bodyLeft + Math.round(13 * scale), bodyBottom - Math.round(23 * scale), Math.round(2 * scale), Math.round(14 * scale)); // front windshield post
+      ctx.fillRect(bodyLeft + Math.round(29 * scale), bodyBottom - Math.round(23 * scale), Math.round(2 * scale), Math.round(14 * scale));
+      ctx.fillRect(bodyLeft + Math.round(44 * scale), bodyBottom - Math.round(23 * scale), Math.round(2 * scale), Math.round(14 * scale));
+      // Canvas safari top
+      ctx.fillStyle = '#DFD6B5';
+      ctx.fillRect(bodyLeft + Math.round(12 * scale), bodyBottom - Math.round(25 * scale), Math.round(36 * scale), Math.round(3 * scale));
+      ctx.fillStyle = '#B8AF8B';
+      ctx.fillRect(bodyLeft + Math.round(12 * scale), bodyBottom - Math.round(23 * scale), Math.round(36 * scale), Math.round(1 * scale));
+
+      // Main safari Land Cruiser chassis (facing left)
+      // Hood (front left)
+      ctx.fillStyle = '#6B7A47';
+      ctx.fillRect(bodyLeft + Math.round(2 * scale), bodyBottom - Math.round(11 * scale), Math.round(14 * scale), Math.round(9 * scale));
+      // Lower door & rear cargo tub (leaving open window cutout above)
+      ctx.fillRect(bodyLeft + Math.round(14 * scale), bodyBottom - Math.round(10 * scale), Math.round(34 * scale), Math.round(8 * scale));
+      // Highlight stripe & dark chassis underbody
+      ctx.fillStyle = '#85965C';
+      ctx.fillRect(bodyLeft + Math.round(3 * scale), bodyBottom - Math.round(11 * scale), Math.round(12 * scale), Math.round(2 * scale));
+      ctx.fillRect(bodyLeft + Math.round(15 * scale), bodyBottom - Math.round(10 * scale), Math.round(32 * scale), Math.round(2 * scale));
+      ctx.fillStyle = '#2B3324';
+      ctx.fillRect(bodyLeft, bodyBottom - Math.round(3 * scale), jeepW - Math.round(2 * scale), Math.round(3 * scale));
+
+      // Front bull-bar & glowing amber/cream headlight
+      ctx.fillStyle = '#1E241A';
+      ctx.fillRect(bodyLeft - Math.round(2 * scale), bodyBottom - Math.round(10 * scale), Math.round(3 * scale), Math.round(9 * scale));
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(bodyLeft, bodyBottom - Math.round(9 * scale), Math.round(3 * scale), Math.round(3 * scale));
+
+      // Rear-mounted spare tire (right side)
+      ctx.fillStyle = '#181C18';
+      ctx.fillRect(bodyLeft + Math.round(48 * scale), bodyBottom - Math.round(14 * scale), Math.round(4 * scale), Math.round(10 * scale));
+
+      // Spinning knobby safari wheels
+      const drawWheel = (wx: number) => {
+        ctx.fillStyle = '#141816';
+        ctx.beginPath();
+        ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#9CA3AF';
+        ctx.beginPath();
+        ctx.arc(wx, wheelY, Math.max(2, Math.round(wheelR * 0.48)), 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spoke rotation indicator
+        ctx.strokeStyle = '#374151';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(wx + Math.cos(wheelAngle) * wheelR * 0.45, wheelY + Math.sin(wheelAngle) * wheelR * 0.45);
+        ctx.lineTo(wx - Math.cos(wheelAngle) * wheelR * 0.45, wheelY - Math.sin(wheelAngle) * wheelR * 0.45);
+        ctx.stroke();
+      };
+      drawWheel(frontWheelX);
+      drawWheel(rearWheelX);
+
+      // Admiring heart / wildlife-watch bubble above the stopped safari couple
+      if (isStopped) {
+        const bx = Math.round(centerX - 10);
+        const by = Math.max(3, Math.round(bodyBottom - jeepH - 13 + Math.sin(timeSec * 3.2) * 1.2));
+        ctx.fillStyle = '#172119';
+        ctx.fillRect(bx + 1, by, 18, 11);
+        ctx.fillRect(bx, by + 1, 20, 9);
+        ctx.fillStyle = '#FFFDF8';
+        ctx.fillRect(bx + 1, by + 1, 18, 9);
+        // Little pointer toward the couple looking left
+        ctx.fillStyle = '#172119';
+        ctx.fillRect(bx + 6, by + 11, 3, 2);
+
+        const showHeart = Math.floor(timeSec / 2.2) % 2 === 0;
+        if (showHeart) {
+          ctx.fillStyle = '#C2410C';
+          ctx.fillRect(bx + 7, by + 3, 2, 2);
+          ctx.fillRect(bx + 11, by + 3, 2, 2);
+          ctx.fillRect(bx + 7, by + 4, 6, 2);
+          ctx.fillRect(bx + 8, by + 6, 4, 1);
+          ctx.fillRect(bx + 9, by + 7, 2, 1);
+        } else {
+          // Little camera / star sparkle
+          ctx.fillStyle = '#1B4D26';
+          ctx.fillRect(bx + 6, by + 4, 8, 4);
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(bx + 9, by + 5, 2, 2);
+        }
+      }
+
       ctx.restore();
     };
 
@@ -832,10 +1133,11 @@ export const HomepagePixelParade: React.FC = () => {
         }
       }
 
-      // 3. Big Five animals run in, staggered (60–86%), settle into jungle footer (86–95%), then sleep down on ground (95–100%)
+      // 3. Big Five animals run in, staggered (60–86%), settle into jungle footer (86–95%), then sleep (leopard on tree, others on ground) 95–100%
       const jungleOpacity = clamp((smoothProgress - 0.84) / 0.1, 0, 1);
       const settleFactor = clamp((smoothProgress - 0.86) / 0.06, 0, 1);
       const sleepFactor = clamp((smoothProgress - 0.945) / 0.03, 0, 1);
+      const leopardBranchY = groundY - (isMobile ? 23 : 38);
 
       for (const cue of ANIMAL_CUES) {
         const state = animalStates[cue.key];
@@ -845,16 +1147,23 @@ export const HomepagePixelParade: React.FC = () => {
           1,
         );
         const startX = cue.fromSide === 'left' ? -72 : width + 72;
-        const margin = isMobile ? 34 : 64;
+        const margin = isMobile ? 28 : 56;
         const restX = clamp(width * cue.targetRatio, margin, width - margin);
         const targetX = startX + easeOutCubic(runProgress) * (restX - startX);
 
+        const climbEased = cue.sleepLocation === 'tree' ? easeOutCubic(settleFactor) : 0;
+        const targetY =
+          cue.sleepLocation === 'tree'
+            ? groundY + (leopardBranchY - groundY) * climbEased + sleepFactor * 2
+            : groundY + sleepFactor * 2;
+
         if (!initializedPositions) {
           state.x = targetX;
+          state.y = targetY;
         }
         const prevX = state.x;
         state.x += (targetX - state.x) * Math.min(1, dt * 12);
-        state.y = groundY + sleepFactor * 2;
+        state.y += (targetY - state.y) * Math.min(1, dt * 12);
         state.vx = (state.x - prevX) / dt;
         state.facing = Math.abs(state.vx) > 6 ? (state.vx >= 0 ? 1 : -1) : cue.targetFacing;
 
@@ -889,6 +1198,42 @@ export const HomepagePixelParade: React.FC = () => {
         }
       }
 
+      // 4. Safari Land Cruiser with the young man & lady drives in, stops, and admires the animals (95–100%)
+      const safariVisible = smoothProgress >= 0.945;
+      const safariFade = safariVisible ? clamp((smoothProgress - 0.945) / 0.015, 0, 1) : 0;
+      const safariDriveProgress = clamp((smoothProgress - 0.95) / 0.03, 0, 1);
+      const safariStopped = safariDriveProgress >= 0.96;
+      const safariParkX = isMobile
+        ? clamp(width * 0.79, Math.min(width - 76, 180), width - 74)
+        : clamp(width * 0.88, width - 176, width - 92);
+      const safariStartX = width + 78;
+      const targetSafariX = safariStartX + easeOutCubic(safariDriveProgress) * (safariParkX - safariStartX);
+      if (!initializedPositions) {
+        safariState.x = targetSafariX;
+      }
+      const prevSafariX = safariState.x;
+      safariState.x += (targetSafariX - safariState.x) * Math.min(1, dt * 10);
+      safariState.vx = (safariState.x - prevSafariX) / dt;
+      safariState.wheelAngle += safariState.vx * dt * 0.14;
+
+      if (safariVisible && Math.abs(safariState.vx) > 8) {
+        safariDustTimer += dt;
+        if (safariDustTimer > 0.07) {
+          safariDustTimer = 0;
+          particles.push({
+            x: safariState.x + (isMobile ? 16 : 24),
+            y: groundY - 3,
+            vx: 14 + Math.random() * 16,
+            vy: -6 - Math.random() * 8,
+            size: 2,
+            life: 0.5,
+            maxLife: 0.5,
+            color: 'rgba(217, 169, 108, 0.82)',
+            kind: 'dust',
+          });
+        }
+      }
+
       if (sleepFactor > 0.35) {
         zzzTimer += dt;
         if (zzzTimer > 0.55) {
@@ -897,7 +1242,7 @@ export const HomepagePixelParade: React.FC = () => {
           const st = animalStates[cue.key];
           particles.push({
             x: st.x + st.facing * 12,
-            y: groundY - (isMobile ? 16 : 20),
+            y: st.y - (isMobile ? 16 : 20),
             vx: 4 + Math.random() * 4,
             vy: -11 - Math.random() * 5,
             size: 10,
@@ -912,17 +1257,17 @@ export const HomepagePixelParade: React.FC = () => {
 
       if (settleFactor > 0.45) {
         fireflyTimer += dt;
-        if (fireflyTimer > 0.25) {
+        if (fireflyTimer > 0.24) {
           fireflyTimer = 0;
           particles.push({
             x: Math.random() * width,
-            y: groundY - 4 - Math.random() * 18,
-            vx: (Math.random() - 0.5) * 10,
-            vy: -4 - Math.random() * 8,
-            size: 2,
-            life: 1.6,
-            maxLife: 1.6,
-            color: '#D9F99D',
+            y: groundY - 4 - Math.random() * 20,
+            vx: 8 + Math.random() * 14,
+            vy: -3 - Math.random() * 7,
+            size: Math.random() > 0.65 ? 3 : 2,
+            life: 1.7,
+            maxLife: 1.7,
+            color: Math.random() > 0.35 ? '#D9F99D' : '#69AD56',
             kind: 'firefly',
           });
         }
@@ -950,6 +1295,11 @@ export const HomepagePixelParade: React.FC = () => {
 
       // Jungle foliage along bottom edge for 86–100%
       drawJungleFoliage(groundY, jungleOpacity * 0.9, timeSec);
+
+      // Leopard's acacia/rainforest resting tree on the left (86–100%)
+      const leopardCue = ANIMAL_CUES[0];
+      const leopardTreeX = clamp(width * leopardCue.targetRatio, isMobile ? 28 : 56, width - (isMobile ? 28 : 56));
+      drawLeopardTree(leopardTreeX, groundY, leopardBranchY, jungleOpacity, isMobile, timeSec);
 
       // Trails
       for (const tr of trails) {
@@ -1076,7 +1426,7 @@ export const HomepagePixelParade: React.FC = () => {
         ctx.restore();
       }
 
-      // 60–100% Big Five Animals (running staggered 60–86% -> settle in jungle 86–95% -> sleep down on ground 95–100%)
+      // 60–100% Big Five Animals (leopard sleeps on tree branch, others sleep down on ground 95–100%)
       for (const cue of ANIMAL_CUES) {
         if (smoothProgress < cue.enterStart) continue;
         const st = animalStates[cue.key];
@@ -1088,16 +1438,16 @@ export const HomepagePixelParade: React.FC = () => {
             : 1 - settleFactor * 0.05;
         const groundStretchX = 1 + sleepFactor * 0.08;
         const groundCropRatio = 1 - sleepFactor * 0.24;
-        const groundTiltRad = st.facing * sleepFactor * 0.08;
-        const settleOffsetY = settleFactor * 2 + sleepFactor * 3;
+        const groundTiltRad = st.facing * sleepFactor * (cue.sleepLocation === 'tree' ? 0.04 : 0.08);
+        const settleOffsetY = cue.sleepLocation === 'tree' ? 0 : settleFactor * 2 + sleepFactor * 3;
         const shadowRadius = animalH * (0.45 + sleepFactor * 0.14);
 
-        drawShadow(st.x, groundY + 1, shadowRadius, 0.9);
+        drawShadow(st.x, st.y + 1, shadowRadius, cue.sleepLocation === 'tree' ? 0.65 : 0.9);
         drawSpriteFrame(
           cue.key,
           st.frameIndex,
           st.x,
-          groundY + settleOffsetY,
+          st.y + settleOffsetY,
           animalH,
           st.facing,
           1,
@@ -1107,27 +1457,54 @@ export const HomepagePixelParade: React.FC = () => {
           groundCropRatio,
         );
 
-        // Sleepy closed-eye crescent indicator once curled down on the ground (95–100%)
+        // Sleepy closed-eye crescent indicator once curled down on the branch or ground (95–100%)
         if (sleepFactor > 0.45) {
           ctx.save();
           ctx.globalAlpha = sleepFactor;
           ctx.fillStyle = '#E4EFDC';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText('◡', Math.round(st.x + st.facing * 9), Math.round(groundY - animalH * 0.34));
+          ctx.fillText('◡', Math.round(st.x + st.facing * 9), Math.round(st.y - animalH * 0.34));
           ctx.restore();
         }
       }
 
-      // Foreground grass tufts overlapping paws slightly in jungle footer (86–100%)
+      // 95–100% Safari jeep driving in, stopping, with young man & lady admiring the animals
+      if (safariVisible) {
+        drawShadow(safariState.x, groundY + 1, isMobile ? 24 : 34, safariFade * 0.85);
+        drawSafariJeep(
+          safariState.x,
+          groundY,
+          safariFade,
+          safariState.wheelAngle,
+          safariStopped,
+          isMobile,
+          timeSec,
+        );
+      }
+
+      // Foreground wind-swept grass tufts overlapping paws slightly in jungle footer (86–100%)
       if (jungleOpacity > 0.25) {
         ctx.save();
-        ctx.globalAlpha = jungleOpacity * 0.82;
-        ctx.fillStyle = '#14331C';
-        const step = width < 640 ? 52 : 68;
-        for (let x = 18; x < width; x += step) {
-          const sway = Math.round(Math.cos(timeSec * 1.6 + x) * 1);
-          ctx.fillRect(x, groundY - 5, 2, 6);
-          ctx.fillRect(x + 3 + sway, groundY - 7, 2, 8);
+        ctx.globalAlpha = jungleOpacity * 0.85;
+        ctx.strokeStyle = '#184722';
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        const step = width < 640 ? 44 : 58;
+        for (let x = 14; x < width; x += step) {
+          const gust =
+            Math.sin(timeSec * 1.6 - x * 0.015) * 0.6 +
+            Math.cos(timeSec * 2.9 - x * 0.025) * 0.2 +
+            0.45;
+          const bend = 2 + gust * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(x, groundY + 1);
+          ctx.quadraticCurveTo(x + bend * 0.4, groundY - 4, x + bend, groundY - 8);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x + 4, groundY + 1);
+          ctx.quadraticCurveTo(x + 4 + bend * 0.5, groundY - 5, x + 4 + bend * 1.2, groundY - 10);
+          ctx.stroke();
         }
         ctx.restore();
       }
@@ -1170,7 +1547,7 @@ export const HomepagePixelParade: React.FC = () => {
           ref={canvasRef}
           aria-hidden="true"
           data-testid="homepage-pixel-parade"
-          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[124px] md:h-[96px] z-40"
+          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[136px] md:h-[112px] z-40"
         />
       )}
 
