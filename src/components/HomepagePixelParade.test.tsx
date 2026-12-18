@@ -116,7 +116,7 @@ describe('HomepagePixelParade', () => {
     expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
   });
 
-  it('schedules seated tea at 30-45%, Santa at 45-60%, and staggered animals at 60-86%', () => {
+  it('schedules seated tea at 30-45%, Santa at 45-60%, staggered animals at 60-86%, and ground sleep at 95-100%', () => {
     expect(PARADE_PHASES).toEqual({
       walkEnd: 0.16,
       standHoldEnd: 0.3,
@@ -126,7 +126,8 @@ describe('HomepagePixelParade', () => {
       santaEnd: 0.6,
       animalsStart: 0.6,
       animalsEnd: 0.86,
-      sleepStart: 0.86,
+      settleStart: 0.86,
+      sleepStart: 0.95,
     });
 
     expect(ANIMAL_CUES[0].enterStart).toBe(0.6);

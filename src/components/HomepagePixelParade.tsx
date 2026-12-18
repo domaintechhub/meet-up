@@ -118,7 +118,8 @@ export const PARADE_PHASES = {
   santaEnd: 0.6,
   animalsStart: 0.6,
   animalsEnd: 0.86,
-  sleepStart: 0.86,
+  settleStart: 0.86,
+  sleepStart: 0.95,
 } as const;
 
 export const ANIMAL_CUES: AnimalCue[] = [
@@ -456,25 +457,32 @@ export const HomepagePixelParade: React.FC = () => {
       facing: 1 | -1,
       alpha: number,
       scaleY = 1,
+      scaleX = 1,
+      tiltRad = 0,
+      cropBottomRatio = 1,
     ) => {
       if (!sheetReady || alpha <= 0.01) return;
       const frames = SPRITE_FRAMES[key];
       const rect = frames[frameIdx % frames.length];
+      const srcH = Math.max(1, Math.round(rect.h * cropBottomRatio));
       const aspect = rect.w / rect.h;
-      const drawH = Math.round(targetHeight * scaleY);
-      const drawW = Math.round(targetHeight * aspect);
+      const drawH = Math.round(targetHeight * cropBottomRatio * scaleY);
+      const drawW = Math.round(targetHeight * aspect * scaleX);
 
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.imageSmoothingEnabled = false;
       ctx.translate(Math.round(centerX), Math.round(bottomY));
+      if (tiltRad !== 0) {
+        ctx.rotate(tiltRad);
+      }
       ctx.scale(facing, 1);
       ctx.drawImage(
         spriteSheet,
         rect.x,
         rect.y,
         rect.w,
-        rect.h,
+        srcH,
         -Math.round(drawW / 2),
         -drawH,
         drawW,
@@ -824,9 +832,10 @@ export const HomepagePixelParade: React.FC = () => {
         }
       }
 
-      // 3. Big Five animals run in, staggered (60–86%) -> settle & sleep in jungle footer (86–100%)
-      const jungleOpacity = clamp((smoothProgress - 0.82) / 0.14, 0, 1);
-      const sleepFactor = clamp((smoothProgress - 0.86) / 0.08, 0, 1);
+      // 3. Big Five animals run in, staggered (60–86%), settle into jungle footer (86–95%), then sleep down on ground (95–100%)
+      const jungleOpacity = clamp((smoothProgress - 0.84) / 0.1, 0, 1);
+      const settleFactor = clamp((smoothProgress - 0.86) / 0.06, 0, 1);
+      const sleepFactor = clamp((smoothProgress - 0.945) / 0.03, 0, 1);
 
       for (const cue of ANIMAL_CUES) {
         const state = animalStates[cue.key];
@@ -880,17 +889,17 @@ export const HomepagePixelParade: React.FC = () => {
         }
       }
 
-      if (sleepFactor > 0.45) {
+      if (sleepFactor > 0.35) {
         zzzTimer += dt;
-        if (zzzTimer > 0.65) {
+        if (zzzTimer > 0.55) {
           zzzTimer = 0;
           const cue = ANIMAL_CUES[Math.floor(Math.random() * ANIMAL_CUES.length)];
           const st = animalStates[cue.key];
           particles.push({
             x: st.x + st.facing * 12,
-            y: groundY - (isMobile ? 24 : 30),
+            y: groundY - (isMobile ? 16 : 20),
             vx: 4 + Math.random() * 4,
-            vy: -12 - Math.random() * 6,
+            vy: -11 - Math.random() * 5,
             size: 10,
             life: 1.7,
             maxLife: 1.7,
@@ -899,7 +908,9 @@ export const HomepagePixelParade: React.FC = () => {
             text: Math.random() > 0.5 ? 'z' : 'Z',
           });
         }
+      }
 
+      if (settleFactor > 0.45) {
         fireflyTimer += dt;
         if (fireflyTimer > 0.25) {
           fireflyTimer = 0;
@@ -1065,18 +1076,23 @@ export const HomepagePixelParade: React.FC = () => {
         ctx.restore();
       }
 
-      // 60–100% Big Five Animals (running staggered 60–86% -> resting/sleeping in jungle footer 86–100%)
+      // 60–100% Big Five Animals (running staggered 60–86% -> settle in jungle 86–95% -> sleep down on ground 95–100%)
       for (const cue of ANIMAL_CUES) {
         if (smoothProgress < cue.enterStart) continue;
         const st = animalStates[cue.key];
         const animalH = isMobile ? cue.mobileHeight : cue.desktopHeight;
-        const breath =
-          sleepFactor > 0.1
-            ? 1 - sleepFactor * (0.06 + Math.sin(timeSec * 2.1 + cue.sleepPhase) * 0.035)
-            : 1;
-        const settleOffsetY = sleepFactor * 4;
+        const breathWave = Math.sin(timeSec * 2.1 + cue.sleepPhase) * 0.038;
+        const groundSquashY =
+          sleepFactor > 0.01
+            ? (1 - sleepFactor * 0.3) * (1 + sleepFactor * breathWave)
+            : 1 - settleFactor * 0.05;
+        const groundStretchX = 1 + sleepFactor * 0.08;
+        const groundCropRatio = 1 - sleepFactor * 0.24;
+        const groundTiltRad = st.facing * sleepFactor * 0.08;
+        const settleOffsetY = settleFactor * 2 + sleepFactor * 3;
+        const shadowRadius = animalH * (0.45 + sleepFactor * 0.14);
 
-        drawShadow(st.x, groundY, animalH * 0.45, 0.9);
+        drawShadow(st.x, groundY + 1, shadowRadius, 0.9);
         drawSpriteFrame(
           cue.key,
           st.frameIndex,
@@ -1085,16 +1101,19 @@ export const HomepagePixelParade: React.FC = () => {
           animalH,
           st.facing,
           1,
-          breath,
+          groundSquashY,
+          groundStretchX,
+          groundTiltRad,
+          groundCropRatio,
         );
 
-        // Sleepy closed-eye crescent indicator once nestled in the jungle footer
-        if (sleepFactor > 0.65) {
+        // Sleepy closed-eye crescent indicator once curled down on the ground (95–100%)
+        if (sleepFactor > 0.45) {
           ctx.save();
           ctx.globalAlpha = sleepFactor;
           ctx.fillStyle = '#E4EFDC';
           ctx.font = 'bold 9px monospace';
-          ctx.fillText('◡', Math.round(st.x + st.facing * 8), Math.round(groundY - animalH * 0.52));
+          ctx.fillText('◡', Math.round(st.x + st.facing * 9), Math.round(groundY - animalH * 0.34));
           ctx.restore();
         }
       }
