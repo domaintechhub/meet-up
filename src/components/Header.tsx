@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  UserRound,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
@@ -67,6 +68,7 @@ interface HeaderProps {
   onNavigateCityDetail: (slug: string) => void;
   onNavigateMyDetails: () => void;
   onNavigateActivity: () => void;
+  onNavigateProfile?: () => void;
   onClickPostYourDetails: () => void;
 }
 
@@ -88,6 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateCityDetail,
   onNavigateMyDetails,
   onNavigateActivity,
+  onNavigateProfile,
   onClickPostYourDetails,
 }) => {
   const location = useLocation();
@@ -140,10 +143,16 @@ export const Header: React.FC<HeaderProps> = ({
   const isCitiesActive = pathname.startsWith('/cities');
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
+  const isProfileActive = pathname.startsWith('/profile');
   const isSettingsActive = pathname.startsWith('/settings');
   const isAdminActive = pathname.startsWith('/admin');
   const isMoreRouteActive =
-    isPostActive || isActivityActive || isFreeTodayActive || isSettingsActive || isAdminActive;
+    isPostActive ||
+    isActivityActive ||
+    isProfileActive ||
+    isFreeTodayActive ||
+    isSettingsActive ||
+    isAdminActive;
 
   const computePanelBounds = (key: DropdownKey) => {
     const container = headerContainerRef.current;
@@ -698,6 +707,33 @@ export const Header: React.FC<HeaderProps> = ({
                       </span>
                       <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
                         {t('nav.moreMyDetailsHint')}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMenuImmediate();
+                      if (onNavigateProfile) onNavigateProfile();
+                      else navigate('/profile');
+                    }}
+                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                      isProfileActive
+                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
+                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
+                    }`}
+                  >
+                    <UserRound
+                      className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex flex-col">
+                      <span className="font-title text-[14px] leading-[18px] font-semibold">
+                        My profile
+                      </span>
+                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
+                        Edit or delete your profile
                       </span>
                     </span>
                   </button>
