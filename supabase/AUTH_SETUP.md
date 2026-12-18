@@ -54,7 +54,25 @@ variables (`{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .SiteURL }}`,
 - Existing auth users are unaffected. Any script that creates new auth users must include adult `birth_date` metadata.
 - This is a self-declared date-of-birth check, not government ID verification.
 
-## 5. SMTP / delivery
+## 5. Account security (free-plan hardening)
+
+Configured in production Supabase Auth:
+
+- Password minimum length `10`, requiring lowercase, uppercase, and a number.
+  The sign-up and reset-password forms mirror this policy before calling Supabase.
+- Leaked-password protection via HaveIBeenPwned is Pro-only in Supabase, so the
+  app checks new passwords against the Pwned Passwords range API (k-anonymity:
+  only the first 5 SHA-1 characters leave the browser; network errors fail open
+  so sign-up/reset is not blocked).
+- OTP length `6` and expiry `1800` seconds (30 minutes). Email templates on the
+  free/default provider remain link-based, so emailed one-time codes still need
+  custom SMTP or Pro before templates can be edited to show `{{ .Token }}`.
+- Secure email change, TOTP MFA enrollment/verification, and refresh-token
+  rotation are enabled; unverified-email sign-in and autoconfirm are disabled.
+- Rate limits stay in place (default email sends: `2`/hour, OTP/verify: `30`/hour).
+  Custom SMTP is still recommended to raise email limits.
+
+## 6. SMTP / delivery
 
 A `200` from the Auth API only means Supabase accepted the request. It does not
 prove Gmail delivered the message. Before launch:
