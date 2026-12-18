@@ -1,4 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
+import { redirectRecoveryCallbackToResetPage } from "./lib/authRecoveryRedirect";
+
+// Supabase can fall back to the home page with recovery tokens in the hash.
+// Rewrite the URL before createClient() reads it so the reset form renders.
+redirectRecoveryCallbackToResetPage();
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "";
 
