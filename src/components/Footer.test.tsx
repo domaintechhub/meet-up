@@ -72,4 +72,35 @@ describe('Footer jungle overlay', () => {
     expect(overlay.querySelector('.animate-jungle-leaf')).toBeInTheDocument();
     expect(overlay.querySelector('.animate-jungle-grass')).toBeInTheDocument();
   });
+
+  it('clears the jungle effect on mobile/tablet touch drag and positions bottom foliage above MobileBottomNav', () => {
+    vi.useFakeTimers();
+    renderFooter();
+    const footer = screen.getByRole('contentinfo');
+    const overlay = screen.getByTestId('footer-jungle-overlay');
+
+    expect(overlay).toHaveAttribute('data-jungle-active', 'true');
+
+    fireEvent.touchStart(footer);
+    expect(overlay).toHaveAttribute('data-jungle-active', 'false');
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    // Swiping on mobile/tablet extends the temporary clear
+    fireEvent.touchMove(footer);
+    expect(overlay).toHaveAttribute('data-jungle-active', 'false');
+
+    act(() => {
+      vi.advanceTimersByTime(3600);
+    });
+    expect(overlay).toHaveAttribute('data-jungle-active', 'true');
+
+    fireEvent.pointerMove(footer, { pointerType: 'touch' });
+    expect(overlay).toHaveAttribute('data-jungle-active', 'false');
+
+    // Bottom grass and fern SVGs clear the MobileBottomNav height on mobile viewports
+    expect(overlay.innerHTML).toContain('bottom-[calc(4.5rem+env(safe-area-inset-bottom))]');
+    expect(overlay.innerHTML).toContain('bottom-[calc(3.75rem+env(safe-area-inset-bottom))]');
+  });
 });

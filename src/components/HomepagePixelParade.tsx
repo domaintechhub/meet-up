@@ -188,6 +188,22 @@ export const ANIMAL_CUES: AnimalCue[] = [
   },
 ];
 
+const MOBILE_ANIMAL_RATIOS: Record<AnimalCue['key'], number> = {
+  leopard: 0.1,
+  rhino: 0.22,
+  elephant: 0.34,
+  buffalo: 0.46,
+  lion: 0.57,
+};
+
+const TABLET_ANIMAL_RATIOS: Record<AnimalCue['key'], number> = {
+  leopard: 0.12,
+  rhino: 0.25,
+  elephant: 0.39,
+  buffalo: 0.53,
+  lion: 0.66,
+};
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -434,10 +450,25 @@ export const HomepagePixelParade: React.FC = () => {
     let particles: Particle[] = [];
 
     let width = window.innerWidth;
-    let height = canvas.clientHeight || 112;
+    let height = canvas.clientHeight || (width < 768 ? 164 : 112);
+    let mobileNavClearance = 86;
+
+    const measureMobileNavClearance = (viewportWidth: number) => {
+      if (viewportWidth >= 768) return 8;
+      const navEl = document.querySelector('nav[aria-label="Mobile navigation"]');
+      if (navEl) {
+        const rect = navEl.getBoundingClientRect();
+        if (rect.height > 0 && rect.top > 0) {
+          return clamp(Math.ceil(window.innerHeight - rect.top) + 8, 76, 132);
+        }
+      }
+      return 86;
+    };
+
     const resize = () => {
       width = window.innerWidth;
-      height = canvas.clientHeight || (width < 768 ? 136 : 112);
+      height = canvas.clientHeight || (width < 768 ? 164 : 112);
+      mobileNavClearance = measureMobileNavClearance(width);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
@@ -446,11 +477,19 @@ export const HomepagePixelParade: React.FC = () => {
     };
     resize();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => resize());
+      resizeObserver.observe(canvas);
+    }
 
     const getScrollProgress = () => {
       const docEl = document.documentElement;
-      const maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
-      return clamp(window.scrollY / maxScroll, 0, 1);
+      const viewportH = window.visualViewport?.height || window.innerHeight || docEl.clientHeight || 800;
+      const maxScroll = Math.max(1, docEl.scrollHeight - viewportH);
+      const scrollY = window.scrollY ?? window.pageYOffset ?? docEl.scrollTop ?? 0;
+      return clamp(scrollY / maxScroll, 0, 1);
     };
 
     let smoothProgress = getScrollProgress();
@@ -732,15 +771,17 @@ export const HomepagePixelParade: React.FC = () => {
       groundYPos: number,
       branchYPos: number,
       opacity: number,
-      isMobileView: boolean,
+      viewportMode: 'mobile' | 'tablet' | 'desktop',
       timeSec: number,
     ) => {
       if (opacity <= 0.02) return;
+      const isMobileView = viewportMode === 'mobile';
+      const isTabletView = viewportMode === 'tablet';
       const gustShift = Math.sin(timeSec * 1.4 - 0.5) * 2.2 + Math.sin(timeSec * 2.6) * 0.8;
-      const trunkX = Math.round(treeX - (isMobileView ? 12 : 16));
-      const trunkW = isMobileView ? 7 : 9;
-      const trunkTopY = Math.round(branchYPos - (isMobileView ? 4 : 6));
-      const canopyY = Math.round(branchYPos - (isMobileView ? 14 : 21));
+      const trunkX = Math.round(treeX - (isMobileView ? 11 : isTabletView ? 14 : 16));
+      const trunkW = isMobileView ? 7 : isTabletView ? 8 : 9;
+      const trunkTopY = Math.round(branchYPos - (isMobileView ? 4 : isTabletView ? 5 : 6));
+      const canopyY = Math.round(branchYPos - (isMobileView ? 14 : isTabletView ? 18 : 21));
 
       ctx.save();
       ctx.globalAlpha = opacity;
@@ -754,7 +795,7 @@ export const HomepagePixelParade: React.FC = () => {
       ctx.fillRect(trunkX + 2, trunkTopY + 2, Math.max(2, Math.floor(trunkW * 0.45)), Math.round(groundYPos - trunkTopY - 3));
 
       // Sturdy horizontal leopard-resting branch extending right across treeX
-      const branchLen = isMobileView ? 38 : 50;
+      const branchLen = isMobileView ? 36 : isTabletView ? 44 : 50;
       ctx.fillStyle = '#3B2516';
       ctx.fillRect(trunkX + 2, Math.round(branchYPos), branchLen, isMobileView ? 5 : 6);
       ctx.fillStyle = '#5C3E27';
@@ -767,11 +808,11 @@ export const HomepagePixelParade: React.FC = () => {
       const canopySway = Math.round(gustShift);
       const canopyCenterX = Math.round(treeX + (isMobileView ? 2 : 4) + canopySway);
       const clusters = [
-        { dx: -20, dy: 2, rx: isMobileView ? 16 : 22, ry: isMobileView ? 8 : 11, color: '#163D1F' },
-        { dx: 12, dy: 3, rx: isMobileView ? 18 : 24, ry: isMobileView ? 8 : 11, color: '#1A4B25' },
-        { dx: -4, dy: -5, rx: isMobileView ? 22 : 30, ry: isMobileView ? 9 : 13, color: '#256433' },
-        { dx: 6, dy: -8, rx: isMobileView ? 15 : 20, ry: isMobileView ? 6 : 9, color: '#468C45' },
-        { dx: -12, dy: -7, rx: isMobileView ? 12 : 16, ry: isMobileView ? 5 : 8, color: '#6BB054' },
+        { dx: -20, dy: 2, rx: isMobileView ? 15 : isTabletView ? 19 : 22, ry: isMobileView ? 7 : isTabletView ? 9 : 11, color: '#163D1F' },
+        { dx: 12, dy: 3, rx: isMobileView ? 17 : isTabletView ? 21 : 24, ry: isMobileView ? 7 : isTabletView ? 9 : 11, color: '#1A4B25' },
+        { dx: -4, dy: -5, rx: isMobileView ? 21 : isTabletView ? 26 : 30, ry: isMobileView ? 8 : isTabletView ? 11 : 13, color: '#256433' },
+        { dx: 6, dy: -8, rx: isMobileView ? 14 : isTabletView ? 17 : 20, ry: isMobileView ? 6 : isTabletView ? 8 : 9, color: '#468C45' },
+        { dx: -12, dy: -7, rx: isMobileView ? 11 : isTabletView ? 14 : 16, ry: isMobileView ? 5 : isTabletView ? 7 : 8, color: '#6BB054' },
       ];
       for (const c of clusters) {
         ctx.fillStyle = c.color;
@@ -799,11 +840,11 @@ export const HomepagePixelParade: React.FC = () => {
       alpha: number,
       wheelAngle: number,
       isStopped: boolean,
-      isMobileView: boolean,
+      viewportMode: 'mobile' | 'tablet' | 'desktop',
       timeSec: number,
     ) => {
       if (alpha <= 0.02) return;
-      const scale = isMobileView ? 1.15 : 1.45;
+      const scale = viewportMode === 'mobile' ? 1.05 : viewportMode === 'tablet' ? 1.28 : 1.45;
       const jeepW = Math.round(54 * scale);
       const jeepH = Math.round(28 * scale);
       const bounceY = isStopped
@@ -986,10 +1027,17 @@ export const HomepagePixelParade: React.FC = () => {
       }
 
       const isMobile = width < 768;
-      const groundY = isMobile ? height - 76 : height - 8;
+      const isTablet = width >= 768 && width < 1024;
+      const viewportMode: 'mobile' | 'tablet' | 'desktop' = isMobile
+        ? 'mobile'
+        : isTablet
+          ? 'tablet'
+          : 'desktop';
+      const groundY = isMobile ? height - mobileNavClearance : height - 8;
       const centerX = width * 0.5;
-      const coupleSpread = Math.min(isMobile ? 136 : 240, width * 0.34);
-      const tableSeatGap = isMobile ? 22 : 28;
+      const tableSeatGap = isMobile ? 20 : isTablet ? 24 : 28;
+      const maxSafeSpread = Math.max(48, centerX - tableSeatGap - 74);
+      const coupleSpread = Math.min(isMobile ? 110 : isTablet ? 185 : 240, width * 0.32, maxSafeSpread);
 
       // 1. Man + Woman: 0–16% walk in and meet at table, 16–45% idle/seated hold
       const walkProgress = clamp(smoothProgress / 0.16, 0, 1);
@@ -1074,7 +1122,7 @@ export const HomepagePixelParade: React.FC = () => {
             spoutChoice < 0.34 ? centerX - 10 : spoutChoice < 0.67 ? centerX : centerX + 10;
           particles.push({
             x: steamX,
-            y: groundY - (isMobile ? 25 : 30),
+            y: groundY - (isMobile ? 24 : isTablet ? 27 : 30),
             vx: (Math.random() - 0.5) * 6,
             vy: -14 - Math.random() * 8,
             size: 2,
@@ -1137,7 +1185,14 @@ export const HomepagePixelParade: React.FC = () => {
       const jungleOpacity = clamp((smoothProgress - 0.84) / 0.1, 0, 1);
       const settleFactor = clamp((smoothProgress - 0.86) / 0.06, 0, 1);
       const sleepFactor = clamp((smoothProgress - 0.945) / 0.03, 0, 1);
-      const leopardBranchY = groundY - (isMobile ? 23 : 38);
+      const leopardBranchY = groundY - (isMobile ? 24 : isTablet ? 31 : 38);
+      const animalMargin = isMobile ? 24 : isTablet ? 44 : 56;
+      const getAnimalTargetRatio = (cue: AnimalCue) =>
+        isMobile
+          ? MOBILE_ANIMAL_RATIOS[cue.key]
+          : isTablet
+            ? TABLET_ANIMAL_RATIOS[cue.key]
+            : cue.targetRatio;
 
       for (const cue of ANIMAL_CUES) {
         const state = animalStates[cue.key];
@@ -1147,8 +1202,7 @@ export const HomepagePixelParade: React.FC = () => {
           1,
         );
         const startX = cue.fromSide === 'left' ? -72 : width + 72;
-        const margin = isMobile ? 28 : 56;
-        const restX = clamp(width * cue.targetRatio, margin, width - margin);
+        const restX = clamp(width * getAnimalTargetRatio(cue), animalMargin, width - animalMargin);
         const targetX = startX + easeOutCubic(runProgress) * (restX - startX);
 
         const climbEased = cue.sleepLocation === 'tree' ? easeOutCubic(settleFactor) : 0;
@@ -1204,8 +1258,10 @@ export const HomepagePixelParade: React.FC = () => {
       const safariDriveProgress = clamp((smoothProgress - 0.95) / 0.03, 0, 1);
       const safariStopped = safariDriveProgress >= 0.96;
       const safariParkX = isMobile
-        ? clamp(width * 0.79, Math.min(width - 76, 180), width - 74)
-        : clamp(width * 0.88, width - 176, width - 92);
+        ? clamp(width - 96, Math.min(width - 92, 172), width - 92)
+        : isTablet
+          ? clamp(width * 0.84, width - 156, width - 106)
+          : clamp(width * 0.88, width - 176, width - 92);
       const safariStartX = width + 78;
       const targetSafariX = safariStartX + easeOutCubic(safariDriveProgress) * (safariParkX - safariStartX);
       if (!initializedPositions) {
@@ -1298,8 +1354,8 @@ export const HomepagePixelParade: React.FC = () => {
 
       // Leopard's acacia/rainforest resting tree on the left (86–100%)
       const leopardCue = ANIMAL_CUES[0];
-      const leopardTreeX = clamp(width * leopardCue.targetRatio, isMobile ? 28 : 56, width - (isMobile ? 28 : 56));
-      drawLeopardTree(leopardTreeX, groundY, leopardBranchY, jungleOpacity, isMobile, timeSec);
+      const leopardTreeX = clamp(width * getAnimalTargetRatio(leopardCue), animalMargin, width - animalMargin);
+      drawLeopardTree(leopardTreeX, groundY, leopardBranchY, jungleOpacity, viewportMode, timeSec);
 
       // Trails
       for (const tr of trails) {
@@ -1313,7 +1369,7 @@ export const HomepagePixelParade: React.FC = () => {
 
       // 0–45% Couple & Café Table
       if (coupleAlpha > 0.01) {
-        const tableScale = isMobile ? 1.5 : 1.85;
+        const tableScale = isMobile ? 1.45 : isTablet ? 1.65 : 1.85;
         const tableW = Math.round(tableSprite.width * tableScale);
         const tableH = Math.round(tableSprite.height * tableScale);
         drawShadow(centerX, groundY, tableW * 0.42, coupleAlpha * 0.85);
@@ -1333,9 +1389,9 @@ export const HomepagePixelParade: React.FC = () => {
           smoothProgress >= 0.16 && smoothProgress < 0.3
             ? Math.sin(timeSec * 3) * 0.8
             : 0;
-        const manH = isMobile ? 38 : 46;
-        const womanH = isMobile ? 41 : 50;
-        const seatPullIn = sitFactor * (isMobile ? 4 : 6);
+        const manH = isMobile ? 36 : isTablet ? 42 : 46;
+        const womanH = isMobile ? 39 : isTablet ? 45 : 50;
+        const seatPullIn = sitFactor * (isMobile ? 4 : isTablet ? 5 : 6);
 
         drawShadow(manState.x + seatPullIn, groundY, 12, coupleAlpha);
         drawShadow(womanState.x - seatPullIn, groundY, 12, coupleAlpha);
@@ -1412,7 +1468,7 @@ export const HomepagePixelParade: React.FC = () => {
             : smoothProgress > 0.59
               ? clamp(1 - (smoothProgress - 0.59) / 0.03, 0, 1)
               : 1;
-        const santaScale = isMobile ? 1.85 : 2.15;
+        const santaScale = isMobile ? 1.75 : isTablet ? 1.95 : 2.15;
         const sFrame = santaFrames[santaState.frameIndex % santaFrames.length];
         const drawW = Math.round(sFrame.width * santaScale);
         const drawH = Math.round(sFrame.height * santaScale);
@@ -1430,7 +1486,11 @@ export const HomepagePixelParade: React.FC = () => {
       for (const cue of ANIMAL_CUES) {
         if (smoothProgress < cue.enterStart) continue;
         const st = animalStates[cue.key];
-        const animalH = isMobile ? cue.mobileHeight : cue.desktopHeight;
+        const animalH = isMobile
+          ? cue.mobileHeight
+          : isTablet
+            ? Math.round((cue.mobileHeight + cue.desktopHeight) / 2)
+            : cue.desktopHeight;
         const breathWave = Math.sin(timeSec * 2.1 + cue.sleepPhase) * 0.038;
         const groundSquashY =
           sleepFactor > 0.01
@@ -1470,14 +1530,19 @@ export const HomepagePixelParade: React.FC = () => {
 
       // 95–100% Safari jeep driving in, stopping, with young man & lady admiring the animals
       if (safariVisible) {
-        drawShadow(safariState.x, groundY + 1, isMobile ? 24 : 34, safariFade * 0.85);
+        drawShadow(
+          safariState.x,
+          groundY + 1,
+          isMobile ? 22 : isTablet ? 29 : 34,
+          safariFade * 0.85,
+        );
         drawSafariJeep(
           safariState.x,
           groundY,
           safariFade,
           safariState.wheelAngle,
           safariStopped,
-          isMobile,
+          viewportMode,
           timeSec,
         );
       }
@@ -1533,6 +1598,8 @@ export const HomepagePixelParade: React.FC = () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+      resizeObserver?.disconnect();
     };
   }, [isOverlayActive]);
 
@@ -1547,7 +1614,7 @@ export const HomepagePixelParade: React.FC = () => {
           ref={canvasRef}
           aria-hidden="true"
           data-testid="homepage-pixel-parade"
-          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[136px] md:h-[112px] z-40"
+          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[calc(164px+env(safe-area-inset-bottom))] md:h-[112px] z-40"
         />
       )}
 

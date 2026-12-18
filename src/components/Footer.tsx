@@ -16,6 +16,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isClickActive, setIsClickActive] = useState(false);
+  const [scrollShift, setScrollShift] = useState(0);
   const footerRef = useRef<HTMLElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const t = useT();
@@ -41,6 +42,41 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
       clearIdleTimer();
     };
   }, [clearIdleTimer]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const reducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) return;
+
+    let rafId = 0;
+    const updateScrollParallax = () => {
+      rafId = 0;
+      const el = footerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 800;
+      if (rect.top < vh && rect.bottom > 0) {
+        const progress = Math.max(0, Math.min(1, (vh - rect.top) / (vh + rect.height)));
+        setScrollShift(Math.round((progress - 0.5) * 14 * 10) / 10);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateScrollParallax);
+    };
+
+    updateScrollParallax();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isClickActive) return;
@@ -74,6 +110,13 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
           setIsHovered(false);
         }
       }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') {
+          activateTemporaryReveal();
+        }
+      }}
+      onTouchStart={() => activateTemporaryReveal()}
+      onTouchMove={() => activateTemporaryReveal()}
       onPointerDown={() => activateTemporaryReveal()}
       onClick={() => activateTemporaryReveal()}
       onFocusCapture={() => setIsFocused(true)}
@@ -206,6 +249,11 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         aria-hidden="true"
         data-testid="footer-jungle-overlay"
         data-jungle-active={isJungleCleared ? 'false' : 'true'}
+        style={
+          scrollShift !== 0 && !isJungleCleared
+            ? { transform: `translate3d(0, ${scrollShift * 0.4}px, 0)` }
+            : undefined
+        }
         className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-opacity motion-reduce:duration-150 ${
           isJungleCleared
             ? 'opacity-0 scale-[1.03]'
@@ -292,7 +340,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         {/* Left wind-blown tropical banana & fern cluster */}
         <svg
           viewBox="0 0 260 220"
-          className="absolute -left-8 -bottom-5 w-44 h-40 md:w-64 md:h-52 overflow-visible"
+          className="absolute -left-8 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] md:-bottom-5 w-44 h-40 md:w-64 md:h-52 overflow-visible"
         >
           <g className="animate-jungle-leaf-alt" style={{ transformOrigin: '10px 215px', animationDelay: '-1.8s' }}>
             <path
@@ -323,7 +371,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         {/* Right wind-blown tropical fern & palm cluster */}
         <svg
           viewBox="0 0 260 220"
-          className="absolute -right-8 -bottom-5 w-44 h-40 md:w-64 md:h-52 overflow-visible"
+          className="absolute -right-8 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] md:-bottom-5 w-44 h-40 md:w-64 md:h-52 overflow-visible"
         >
           <g className="animate-jungle-leaf-alt" style={{ transformOrigin: '248px 215px', animationDelay: '-2.5s' }}>
             <path
@@ -371,7 +419,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         <svg
           viewBox="0 0 1200 68"
           preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 w-full h-11 md:h-14 overflow-visible"
+          className="absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 w-full h-11 md:h-14 overflow-visible"
         >
           <g className="animate-jungle-grass">
             <path

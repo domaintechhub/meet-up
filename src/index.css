@@ -298,22 +298,26 @@
 
 .animate-jungle-leaf {
   animation: jungle-wind-leaf 5.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-box: view-box;
   will-change: transform;
 }
 
 .animate-jungle-leaf-alt {
   animation: jungle-wind-leaf-alt 6.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-box: view-box;
   will-change: transform;
 }
 
 .animate-jungle-vine {
   animation: jungle-wind-vine 6.4s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-box: view-box;
   transform-origin: top center;
   will-change: transform;
 }
 
 .animate-jungle-grass {
   animation: jungle-wind-grass 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  transform-box: fill-box;
   transform-origin: bottom center;
   will-change: transform;
 }
