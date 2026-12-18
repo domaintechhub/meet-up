@@ -3,6 +3,7 @@ import { Neighbor, OpenTable } from '../data/neighbors';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
 import type { Coordinates } from '../types';
 import { HeroShowcaseCarousel } from './HeroShowcaseCarousel';
+import { HomepagePixelParade } from './HomepagePixelParade';
 import { HomeShowcaseSections } from './HomeShowcaseSections';
 import { MobileHomeView } from './MobileHomeView';
 import { PersonalizedFeedSection } from './PersonalizedFeedSection';
@@ -127,6 +128,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           onSelectNeighbor={onSelectNeighbor}
         />
       )}
+
+      <HomepagePixelParade />
     </main>
   );
 };
