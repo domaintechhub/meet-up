@@ -1523,6 +1523,18 @@ export default function App() {
   ]);
 
   useEffect(() => {
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY' && location.pathname !== '/reset-password') {
+        navigate('/reset-password', { replace: true });
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [location.pathname, navigate]);
+
+  useEffect(() => {
     if (!session) return;
     if (
       location.pathname === '/login' ||
