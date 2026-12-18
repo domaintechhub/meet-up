@@ -10,6 +10,7 @@ import {
   storePendingInviteCode,
 } from '../lib/invitesService';
 import { getRequiredSiteUrl } from '../lib/appMode';
+import { maxAdultBirthDate, validateAdultBirthDate } from '../lib/ageCheck';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
@@ -36,6 +37,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [inviteDetails, setInviteDetails] = useState<InviteCode | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -73,6 +75,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
+    const ageCheck = validateAdultBirthDate(birthDate);
+    if (!ageCheck.ok) {
+      setErrorMessage(ageCheck.error ?? 'You must be 18 or older to create an account.');
+      return;
+    }
     if (password.length < 10) {
       setErrorMessage('Password must be at least 10 characters.');
       return;
@@ -100,6 +107,8 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
           emailRedirectTo: `${getRequiredSiteUrl('email verification')}/login`,
           data: {
             full_name: trimmedName,
+            birth_date: ageCheck.birthDate,
+            age_18_plus: true,
             ...(activeInviteCode ? { invited_by_code: activeInviteCode } : {}),
           },
         },
@@ -327,6 +336,31 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   placeholder="Your e-mail here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-dob"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  Date of birth
+                </label>
+                <input
+                  id="signup-dob"
+                  type="date"
+                  autoComplete="bday"
+                  required
+                  max={maxAdultBirthDate()}
+                  value={birthDate}
+                  onChange={(e) => {
+                    setBirthDate(e.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                />
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  You must be 18 or older to create a ThirdPlace account.
+                </p>
               </div>
 
               <div className="flex flex-col gap-1">

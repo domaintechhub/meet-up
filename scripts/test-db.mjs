@@ -60,7 +60,11 @@ async function makeVerifiedUser(label, verified = true) {
     email,
     password,
     email_confirm: true, // create confirmed session; reset below when verified=false
-    user_metadata: { full_name: `Test ${label}` },
+    user_metadata: {
+      full_name: `Test ${label}`,
+      birth_date: '1990-01-01',
+      age_18_plus: true,
+    },
   });
   if (error || !data.user) throw error ?? new Error(`Could not create ${label}`);
   createdUserIds.push(data.user.id);

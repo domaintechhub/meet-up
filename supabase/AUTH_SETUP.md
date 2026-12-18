@@ -46,7 +46,15 @@ Paste them into **Authentication → Email Templates**. Keep the Supabase
 variables (`{{ .ConfirmationURL }}`, `{{ .Token }}`, `{{ .SiteURL }}`,
 `{{ .Email }}`, `{{ .RedirectTo }}`).
 
-## 4. SMTP / delivery
+## 4. Adult-only signup (18+)
+
+- The sign-up form requires a date of birth and rejects anyone under 18.
+- Sign-up sends `birth_date` (YYYY-MM-DD) and `age_18_plus: true` in user metadata.
+- Migration `032_adult_signup.sql` adds a `BEFORE INSERT` trigger on `auth.users` that rejects missing, invalid, future, or under-18 birth dates at the database boundary.
+- Existing auth users are unaffected. Any script that creates new auth users must include adult `birth_date` metadata.
+- This is a self-declared date-of-birth check, not government ID verification.
+
+## 5. SMTP / delivery
 
 A `200` from the Auth API only means Supabase accepted the request. It does not
 prove Gmail delivered the message. Before launch:

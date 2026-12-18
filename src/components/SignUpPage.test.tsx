@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { supabase } from '../supabaseClient';
 import { SignInPage } from './SignInPage';
 import { SignUpPage } from './SignUpPage';
 
@@ -21,6 +22,73 @@ vi.mock('../supabaseClient', () => ({
 
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
+});
+
+function fillSignupForm({ birthDate }: { birthDate: string }) {
+  fireEvent.change(screen.getByLabelText(/^Name$/i), { target: { value: 'Mary Ann' } });
+  fireEvent.change(screen.getByLabelText(/^E-mail$/i), {
+    target: { value: 'mary@example.com' },
+  });
+  fireEvent.change(screen.getByLabelText(/Date of birth/i), {
+    target: { value: birthDate },
+  });
+  fireEvent.change(screen.getByLabelText(/^Password$/i), {
+    target: { value: 'longenoughpassword' },
+  });
+  fireEvent.change(screen.getByLabelText(/^Confirm password$/i), {
+    target: { value: 'longenoughpassword' },
+  });
+  fireEvent.click(screen.getByLabelText(/I accept the/i));
+}
+
+describe('SignUpPage age check', () => {
+  it('rejects under-18 signups before calling Supabase', async () => {
+    render(
+      <MemoryRouter initialEntries={['/signup']}>
+        <SignUpPage />
+      </MemoryRouter>,
+    );
+
+    fillSignupForm({ birthDate: '2015-01-01' });
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'You must be 18 or older to create a ThirdPlace account.',
+    );
+    expect(screen.getByLabelText(/Date of birth/i)).toHaveAttribute('max');
+  });
+
+  it('sends adult birth-date attestation in signup metadata', async () => {
+    const signUpMock = vi.mocked(supabase!.auth.signUp);
+    signUpMock.mockResolvedValue({
+      data: { user: { identities: [{ id: 'identity-1' }] }, session: null },
+      error: null,
+    } as never);
+
+    render(
+      <MemoryRouter initialEntries={['/signup']}>
+        <SignUpPage />
+      </MemoryRouter>,
+    );
+
+    fillSignupForm({ birthDate: '1990-05-10' });
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/i }));
+
+    await waitFor(() => expect(signUpMock).toHaveBeenCalledTimes(1));
+    expect(signUpMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'mary@example.com',
+        options: expect.objectContaining({
+          data: expect.objectContaining({
+            full_name: 'Mary Ann',
+            birth_date: '1990-05-10',
+            age_18_plus: true,
+          }),
+        }),
+      }),
+    );
+  });
 });
 
 describe('Auth password accessibility', () => {
