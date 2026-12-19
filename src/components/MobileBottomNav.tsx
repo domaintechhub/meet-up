@@ -8,12 +8,11 @@ import {
   Home,
   MapPin,
   Menu,
+  MessageCircle,
   PenLine,
   Search,
   Settings,
   ShieldCheck,
-  ShoppingBag,
-  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -31,11 +30,9 @@ interface MobileBottomNavProps {
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
-  cartCount = 0,
   incomingPendingCount = 0,
   unreadMessagesCount = 0,
   isAdmin = false,
-  onOpenCart,
   onOpenSearch,
   onPostDetails,
 }) => {
@@ -82,10 +79,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       pathname.startsWith('/activities')) &&
     !menuOpen;
   const isOpenTablesActive = pathname.startsWith('/tables') && !menuOpen;
+  const isMessagesActive = pathname.startsWith('/me') && !menuOpen;
   const isSecondaryRoute =
     pathname.startsWith('/post') ||
-    pathname.startsWith('/me') ||
-    pathname.startsWith('/profile') ||
     pathname.startsWith('/settings') ||
     pathname.startsWith('/free-today') ||
     pathname.startsWith('/cities');
@@ -131,14 +127,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       },
     },
     {
-      id: 'bag',
-      label: locale === 'sw' ? 'Mkoba' : 'Bag',
-      Icon: ShoppingBag,
-      active: false,
-      badge: cartCount,
+      id: 'messages',
+      label: locale === 'sw' ? 'Ujumbe' : 'Messages',
+      Icon: MessageCircle,
+      active: isMessagesActive,
+      badge: unreadMessagesCount,
       onClick: () => {
         setMenuOpen(false);
-        onOpenCart();
+        navigate('/me');
       },
     },
     {
@@ -146,8 +142,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       label: locale === 'sw' ? 'Menyu' : 'Menu',
       Icon: menuOpen ? X : Menu,
       active: isMenuActive,
-      badge: incomingPendingCount + unreadMessagesCount,
-      hasDot: isSecondaryRoute && !menuOpen && incomingPendingCount + unreadMessagesCount === 0,
+      badge: incomingPendingCount,
+      hasDot: isSecondaryRoute && !menuOpen && incomingPendingCount === 0,
       onClick: () => setMenuOpen((prev) => !prev),
     },
   ];
@@ -238,28 +234,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     </span>
                     <span className="block font-body text-[12px] text-white/80 truncate">
                       {locale === 'sw' ? 'Shiriki muda wako' : 'Share free hours'}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateFromMenu('/profile')}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname.startsWith('/profile')
-                      ? 'border-light-primary bg-light-primary/10'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
-                    <UserRound className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {locale === 'sw' ? 'Wasifu wangu' : 'My profile'}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Hariri au futa wasifu' : 'Edit or delete profile'}
                     </span>
                   </span>
                 </button>

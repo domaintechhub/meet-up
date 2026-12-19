@@ -14,8 +14,6 @@ import { IMAGES } from '../assets/images';
 import { getRequiredSiteUrl } from '../lib/appMode';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import { clearUserSessionStorage } from '../lib/storageKeys';
-import { checkPasswordBreached } from '../lib/passwordBreach';
-import { PASSWORD_POLICY_HINT, validatePasswordPolicy } from '../lib/passwordPolicy';
 import { isValidEmail } from '../lib/validation';
 import { supabase } from '../supabaseClient';
 import { grantPreviewAuthSession } from './ProtectedRoute';
@@ -246,9 +244,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    const passwordError = validatePasswordPolicy(newPassword);
-    if (passwordError) {
-      setErrorMessage(passwordError);
+    if (newPassword.length < 10) {
+      setErrorMessage('New password must be at least 10 characters.');
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -264,14 +261,6 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
     setStatusMessage(null);
     setIsSubmitting(true);
     try {
-      const breach = await checkPasswordBreached(newPassword);
-      if (breach.status === 'breached') {
-        setErrorMessage(
-          'This password has appeared in a known data breach. Please choose a different password.',
-        );
-        return;
-      }
-
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) {
         setErrorMessage(error.message);
@@ -767,9 +756,6 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                       )}
                     </button>
                   </div>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    {PASSWORD_POLICY_HINT}
-                  </p>
                 </div>
 
                 <div className="flex flex-col gap-1">

@@ -16,7 +16,6 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
-  UserRound,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
@@ -68,7 +67,6 @@ interface HeaderProps {
   onNavigateCityDetail: (slug: string) => void;
   onNavigateMyDetails: () => void;
   onNavigateActivity: () => void;
-  onNavigateProfile?: () => void;
   onClickPostYourDetails: () => void;
 }
 
@@ -90,7 +88,6 @@ export const Header: React.FC<HeaderProps> = ({
   onNavigateCityDetail,
   onNavigateMyDetails,
   onNavigateActivity,
-  onNavigateProfile,
   onClickPostYourDetails,
 }) => {
   const location = useLocation();
@@ -143,16 +140,10 @@ export const Header: React.FC<HeaderProps> = ({
   const isCitiesActive = pathname.startsWith('/cities');
   const isPostActive = pathname.startsWith('/post');
   const isActivityActive = pathname.startsWith('/me');
-  const isProfileActive = pathname.startsWith('/profile');
   const isSettingsActive = pathname.startsWith('/settings');
   const isAdminActive = pathname.startsWith('/admin');
   const isMoreRouteActive =
-    isPostActive ||
-    isActivityActive ||
-    isProfileActive ||
-    isFreeTodayActive ||
-    isSettingsActive ||
-    isAdminActive;
+    isPostActive || isActivityActive || isFreeTodayActive || isSettingsActive || isAdminActive;
 
   const computePanelBounds = (key: DropdownKey) => {
     const container = headerContainerRef.current;
@@ -502,7 +493,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          <div className="hidden md:flex items-center gap-1 xl:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
             <button
               type="button"
               data-no-glass="true"
@@ -517,7 +508,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Quick search"
               title="Quick search (⌘K)"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 shadow-xs"
+              className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 shadow-xs"
             >
               <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
             </button>
@@ -546,7 +537,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setIsMoreOpen(false);
                 setIsNotifOpen((prev) => !prev);
               }}
-              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 shadow-xs ${
+              className={`hidden md:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 shadow-xs ${
                 isNotifOpen || unreadNotificationsCount > 0
                   ? 'border-light-primary/40 bg-light-surface-container text-light-primary'
                   : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
@@ -603,7 +594,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 lg:px-3 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 lg:px-3 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
@@ -633,7 +624,7 @@ export const Header: React.FC<HeaderProps> = ({
                   openMoreMenu(false);
                 }
               }}
-              className={`min-h-[44px] inline-flex items-center justify-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+              className={`hidden md:inline-flex min-h-[44px] items-center justify-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
                 isMoreOpen || isMoreRouteActive
                   ? 'border-light-primary bg-light-surface-container text-light-primary'
                   : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
@@ -707,33 +698,6 @@ export const Header: React.FC<HeaderProps> = ({
                       </span>
                       <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
                         {t('nav.moreMyDetailsHint')}
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeMenuImmediate();
-                      if (onNavigateProfile) onNavigateProfile();
-                      else navigate('/profile');
-                    }}
-                    className={`w-full min-h-[44px] flex items-start gap-3 px-3 py-2 rounded-xl text-left transition-colors cursor-pointer ${
-                      isProfileActive
-                        ? 'bg-[#E4EFDC] text-[#1B4D26]'
-                        : 'text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26]'
-                    }`}
-                  >
-                    <UserRound
-                      className="w-4 h-4 mt-0.5 shrink-0 text-[#2E7D32]"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex flex-col">
-                      <span className="font-title text-[14px] leading-[18px] font-semibold">
-                        My profile
-                      </span>
-                      <span className="font-body text-[12px] leading-[16px] text-[#4D594F]">
-                        Edit or delete your profile
                       </span>
                     </span>
                   </button>

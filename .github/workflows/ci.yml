@@ -64,7 +64,6 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/029_realtime_public_tables.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/030_retention_jobs.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/031_admin_query_indexes.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/032_adult_signup.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/admin.sql
       - name: Run RLS + integrity + concurrency tests
         run: |

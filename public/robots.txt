@@ -3,7 +3,6 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 Disallow: /me
-Disallow: /profile
 Disallow: /post
 Disallow: /settings
 Disallow: /login

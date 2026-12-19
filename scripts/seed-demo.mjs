@@ -677,13 +677,7 @@ export async function ensureDemoUsers(supabase, dataset, { now = new Date() } = 
         email,
         password: `Demo-${randomUUID()}-Aa1!`,
         email_confirm: true,
-        user_metadata: {
-          full_name: user.fullName,
-          birth_date: '1990-01-01',
-          age_18_plus: true,
-          demo_data: true,
-          seeded_by: 'seed-demo',
-        },
+        user_metadata: { full_name: user.fullName, demo_data: true, seeded_by: 'seed-demo' },
       });
       if (error || !data?.user) {
         fail(`Could not create demo auth user #${ids.size + 1}: ${error?.message ?? 'no user returned'}`);
@@ -694,13 +688,7 @@ export async function ensureDemoUsers(supabase, dataset, { now = new Date() } = 
     if (!record.email_confirmed_at) {
       const { error } = await supabase.auth.admin.updateUserById(record.id, {
         email_confirm: true,
-        user_metadata: {
-          full_name: user.fullName,
-          birth_date: '1990-01-01',
-          age_18_plus: true,
-          demo_data: true,
-          seeded_by: 'seed-demo',
-        },
+        user_metadata: { full_name: user.fullName, demo_data: true, seeded_by: 'seed-demo' },
       });
       if (error) fail(`Could not confirm demo auth user #${ids.size + 1}: ${error.message}`);
     }
