@@ -1675,6 +1675,7 @@ export default function App() {
     activeRequests.length;
 
   const isMobilePeopleScreen = location.pathname === '/browse';
+  const isMobileMessagesScreen = location.pathname.startsWith('/me');
   const isAdminRoute = location.pathname.startsWith('/admin');
 
   const retrySync = useCallback(() => {
@@ -2028,7 +2029,7 @@ export default function App() {
       </Suspense>
 
       {!isAdminRoute && (
-        <Footer hideOnMobile={isMobilePeopleScreen} />
+        <Footer hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen} />
       )}
     </div>
 

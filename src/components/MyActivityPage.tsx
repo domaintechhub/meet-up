@@ -221,7 +221,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-gutter-lg focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-10 md:pb-16 flex flex-col gap-gutter-lg focus:outline-none"
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1 max-w-2xl">
