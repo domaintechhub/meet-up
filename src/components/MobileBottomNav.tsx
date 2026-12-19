@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  CalendarCheck,
   Clock,
   Coffee,
   Home,
@@ -13,6 +12,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  UserCircle,
   Users,
   X,
 } from 'lucide-react';
@@ -24,6 +24,7 @@ interface MobileBottomNavProps {
   incomingPendingCount?: number;
   unreadMessagesCount?: number;
   isAdmin?: boolean;
+  profilePath?: string;
   onOpenCart: () => void;
   onOpenSearch: () => void;
   onPostDetails: () => void;
@@ -33,6 +34,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   incomingPendingCount = 0,
   unreadMessagesCount = 0,
   isAdmin = false,
+  profilePath = '/post',
   onOpenSearch,
   onPostDetails,
 }) => {
@@ -240,29 +242,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => navigateFromMenu('/me')}
+                  onClick={() => navigateFromMenu(profilePath)}
                   className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname.startsWith('/me')
+                    pathname === profilePath
                       ? 'border-light-primary bg-light-primary/10'
                       : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
                   }`}
                 >
                   <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
-                    <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                    <UserCircle className="w-4 h-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-title text-label-lg text-light-on-surface truncate">
-                        {t('nav.myActivity')}
-                      </span>
-                      {(incomingPendingCount + unreadMessagesCount) > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-none tabular-nums shrink-0">
-                          {incomingPendingCount + unreadMessagesCount}
-                        </span>
-                      )}
+                    <span className="block font-title text-label-lg text-light-on-surface truncate">
+                      {locale === 'sw' ? 'Wasifu' : 'Profile'}
                     </span>
                     <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Maombi & zilizohifadhiwa' : 'Requests & saved'}
+                      {locale === 'sw' ? 'Kadi na maelezo yako' : 'Your card & details'}
                     </span>
                   </span>
                 </button>

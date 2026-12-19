@@ -1677,6 +1677,10 @@ export default function App() {
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isMobileMessagesScreen = location.pathname.startsWith('/me');
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const ownProfilePath = useMemo(() => {
+    const ownPost = neighbors.find((n) => n.isOwnPost);
+    return ownPost ? `/people/${ownPost.id}` : '/post';
+  }, [neighbors]);
 
   const retrySync = useCallback(() => {
     resetCircuitBreaker();
@@ -2095,6 +2099,7 @@ export default function App() {
           incomingPendingCount={incomingPendingCount}
           unreadMessagesCount={unreadMessagesCount}
           isAdmin={effectiveIsAdmin}
+          profilePath={ownProfilePath}
           onOpenCart={() => {
             setIsSearchOpen(false);
             setHasOpenedCart(true);
