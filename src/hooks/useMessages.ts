@@ -18,6 +18,8 @@ import {
 import { supabase } from '../supabaseClient';
 import type { ChatConversation, ChatMessage, MeetupRequest } from '../types';
 
+let chatRealtimeChannelCounter = 0;
+
 export function useUnreadMessagesCount(currentUserId?: string): number {
   const effectiveUserId = currentUserId || 'local-demo-user';
   const [unreadCount, setUnreadCount] = useState<number>(() =>
@@ -71,8 +73,9 @@ export function useUnreadMessagesCount(currentUserId?: string): number {
     }
 
     const client = supabase;
+    const topic = `unread-messages:${currentUserId}-${++chatRealtimeChannelCounter}`;
     const channel = client
-      .channel(`unread-messages:${currentUserId}`)
+      .channel(topic)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
@@ -85,12 +88,24 @@ export function useUnreadMessagesCount(currentUserId?: string): number {
       )
       .subscribe();
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
     const pollId = window.setInterval(() => {
       void refresh();
     }, 15_000);
 
     return () => {
       window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
       window.clearInterval(pollId);
       void client.removeChannel(channel);
     };
@@ -161,8 +176,9 @@ export function useConversationSummaries(
     }
 
     const client = supabase;
+    const topic = `chat-summaries:${currentUserId}-${++chatRealtimeChannelCounter}`;
     const channel = client
-      .channel(`chat-summaries:${currentUserId}`)
+      .channel(topic)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
@@ -175,8 +191,25 @@ export function useConversationSummaries(
       )
       .subscribe();
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    const pollId = window.setInterval(() => {
+      void refresh();
+    }, 15_000);
+
     return () => {
       window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      window.clearInterval(pollId);
       void client.removeChannel(channel);
     };
   }, [currentUserId, enabled, refresh, requestIdsKey]);
@@ -241,6 +274,7 @@ export function useConversationChat(params: {
       if (mountedRef.current) {
         setConversation(snap.conversation);
         setMessages(snap.messages);
+        setError(null);
       }
       return;
     }
@@ -258,6 +292,11 @@ export function useConversationChat(params: {
       if (requestKey !== requestRef.current.id) return; // conversation/request switched
       setConversation(res.conversation);
       setMessages(res.messages);
+      setError(null);
+    } catch (err) {
+      if (mountedRef.current && requestId === loadSeqRef.current) {
+        setError(err instanceof Error ? err.message : 'Could not load messages.');
+      }
     } finally {
       if (mountedRef.current && requestId === loadSeqRef.current) setLoading(false);
     }
@@ -294,15 +333,41 @@ export function useConversationChat(params: {
     };
     window.addEventListener(MESSAGES_UPDATED_EVENT, handler);
 
-    if (!isBackendEnabled() || !supabase || !conversation?.id || !isOpen) {
-      // Keep local event listener; create realtime DB channels only while chat is open.
+    if (!isBackendEnabled() || !supabase || !isOpen) {
+      // Keep local event listener; create realtime DB channels/polls only while chat is open.
       return () => window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
     }
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void load();
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    // Keep polling even while conversation?.id is still null so newly accepted
+    // threads recover automatically once the DB conversation row exists.
+    const pollId = window.setInterval(() => {
+      void load();
+    }, 10_000);
+
+    const convId = conversation?.id;
+    if (!convId) {
+      return () => {
+        window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', handleVisibility);
+        }
+        window.clearInterval(pollId);
+      };
+    }
+
     const client = supabase;
-    const convId = conversation.id;
+    const topic = `chat:${convId}-${++chatRealtimeChannelCounter}`;
     const channel = client
-      .channel(`chat:${convId}`)
+      .channel(topic)
       .on(
         'postgres_changes',
         {
@@ -325,15 +390,12 @@ export function useConversationChat(params: {
       )
       .subscribe();
 
-    const pollId = isOpen
-      ? window.setInterval(() => {
-          void load();
-        }, 12_000)
-      : null;
-
     return () => {
       window.removeEventListener(MESSAGES_UPDATED_EVENT, handler);
-      if (pollId !== null) window.clearInterval(pollId);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      window.clearInterval(pollId);
       void client.removeChannel(channel);
     };
   }, [conversation?.id, getSyncSnapshot, isOpen, load]);
@@ -362,7 +424,12 @@ export function useConversationChat(params: {
           senderName,
           blockedIds,
         });
-        await load();
+        if (mountedRef.current && msg?.id) {
+          setMessages((prev) =>
+            prev.some((existing) => existing.id === msg.id) ? prev : [...prev, msg],
+          );
+        }
+        void load();
         return msg;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Could not send message.';

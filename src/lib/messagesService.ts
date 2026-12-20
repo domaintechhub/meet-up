@@ -412,7 +412,7 @@ export async function fetchConversationAndMessages(
     return { conversation, messages };
   }
 
-  const convRes = await supabaseRequest<{ data: Record<string, unknown> | null; error: unknown }>(
+  let convRes = await supabaseRequest<{ data: Record<string, unknown> | null; error: { message?: string } | null }>(
     `conversationByRequest:${request.id}`,
     (signal) =>
       abortable(
@@ -422,10 +422,30 @@ export async function fetchConversationAndMessages(
           .eq('request_id', request.id)
           .maybeSingle(),
         signal,
-      ) as PromiseLike<{ data: Record<string, unknown> | null; error: unknown }>,
+      ) as PromiseLike<{ data: Record<string, unknown> | null; error: { message?: string } | null }>,
   );
 
-  if (convRes.error || !convRes.data) {
+  if (convRes.error) {
+    throw new Error(convRes.error.message || 'Could not load this conversation.');
+  }
+
+  // Self-heal if an accepted request is missing its conversation row
+  // (e.g. accepted before the sync trigger migration was applied).
+  if (!convRes.data && request.status === 'accepted') {
+    try {
+      const { data: ensured, error: ensureErr } = await supabase.rpc(
+        'ensure_conversation_for_request',
+        { p_request_id: request.id },
+      );
+      if (!ensureErr && ensured) {
+        convRes = { data: ensured as Record<string, unknown>, error: null };
+      }
+    } catch {
+      // RPC may not be deployed yet; fall back cleanly.
+    }
+  }
+
+  if (!convRes.data) {
     return { conversation: null, messages: [] };
   }
 
@@ -434,7 +454,7 @@ export async function fetchConversationAndMessages(
     conversation.status = 'locked';
   }
 
-  const msgRes = await supabaseRequest<{ data: unknown[] | null }>(
+  const msgRes = await supabaseRequest<{ data: unknown[] | null; error?: { message?: string } | null }>(
     `messages:${conversation.id}`,
     (signal) =>
       abortable(
@@ -445,11 +465,13 @@ export async function fetchConversationAndMessages(
           .order('created_at', { ascending: true })
           .limit(200),
         signal,
-      ) as PromiseLike<{ data: unknown[] | null }>,
+      ) as PromiseLike<{ data: unknown[] | null; error?: { message?: string } | null }>,
   );
-  const msgRows = msgRes.data;
+  if (msgRes.error) {
+    throw new Error(msgRes.error.message || 'Could not load messages.');
+  }
 
-  const messages = (msgRows ?? []).map((r) =>
+  const messages = (msgRes.data ?? []).map((r) =>
     mapRowToMessage(r as Record<string, unknown>),
   );
   return { conversation, messages };
@@ -489,8 +511,19 @@ export async function sendChatMessage(params: {
     if (!session?.user) {
       throw new Error('Sign in to send messages.');
     }
-    const conv = params.conversation;
-    if (!conv || conv.status !== 'open') {
+    let conv = params.conversation;
+    if (!conv) {
+      const hydrated = await fetchConversationAndMessages(
+        params.request,
+        session.user.id,
+        blockedIds,
+      );
+      conv = hydrated.conversation;
+    }
+    if (!conv) {
+      throw new Error('Chat thread is not ready yet. Please try again in a moment.');
+    }
+    if (conv.status !== 'open') {
       throw new Error('This conversation is closed.');
     }
     const id = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -508,7 +541,9 @@ export async function sendChatMessage(params: {
     if (error || !data) {
       throw new Error(error?.message || 'Could not send message.');
     }
-    return mapRowToMessage(data as Record<string, unknown>);
+    const sent = mapRowToMessage(data as Record<string, unknown>);
+    emitMessagesUpdated();
+    return sent;
   }
 
   const conv =
