@@ -19,6 +19,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { MobilePullToRefresh } from './components/MobilePullToRefresh';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ToastContainer, ToastItem } from './components/Toast';
@@ -39,6 +40,7 @@ import {
   isRecreatedNearbyTableId,
   mergeTablesWithNearbyRecreated,
 } from './lib/nearbyOpenPlaces';
+import { emitMessagesUpdated } from './lib/messagesService';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import { installGlobalTactileFeedback } from './lib/tactileFeedback';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
@@ -1689,6 +1691,42 @@ export default function App() {
     setRetryToken((v) => v + 1);
   }, []);
 
+  const handleRefreshAll = useCallback(async () => {
+    resetCircuitBreaker();
+    setSyncIssue(false);
+    setAdminCheckIssue(false);
+
+    if (dataService.isBackendEnabled()) {
+      setRetryToken((v) => v + 1);
+    } else {
+      setNeighbors(dataService.getNeighbors());
+      setOpenTables(mergeTablesWithNearbyRecreated(dataService.getOpenTables(), readStoredRecreatedTables()));
+      setJoinedTableIds(dataService.getJoinedTableIds());
+      setWaitlistTableIds(dataService.getWaitlistTableIds());
+      setSentRequests(dataService.getSentRequests());
+      setIncomingRequests(dataService.getIncomingRequests());
+      setFavoritePersonIds(dataService.getFavoritePersonIds());
+      setFavoriteTableIds(dataService.getFavoriteTableIds());
+      setSavedPlaces(dataService.getSavedPlaces());
+      setBlockedIds(dataService.getBlockedNeighborIds());
+      setReports(dataService.getReports());
+    }
+
+    emitMessagesUpdated();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(RETENTION_UPDATED_EVENT));
+    }
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update();
+      } catch {
+        // Ignore service worker update errors offline or in restricted browsers.
+      }
+    }
+  }, []);
+
   if (shouldShowMaintenanceScreen) {
     return <MaintenanceScreen />;
   }
@@ -2037,6 +2075,7 @@ export default function App() {
       )}
     </div>
 
+    <MobilePullToRefresh onRefresh={handleRefreshAll} disabled={isAdminRoute} />
     <OfflineIndicator />
     <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     <AuthGateModal />
