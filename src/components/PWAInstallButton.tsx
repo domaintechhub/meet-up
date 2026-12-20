@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Download, Share, Smartphone, X } from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -15,6 +16,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   const { locale } = usePreferences();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+
+  useEffect(() => {
+    if (!showIOSGuide) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowIOSGuide(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showIOSGuide]);
 
   if (isInstalled || (!isInstallable && !isIOS)) {
     return null;
@@ -92,74 +102,77 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         </button>
       )}
 
-      {showIOSGuide && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Install Third Place Coffee on iPhone or iPad"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setShowIOSGuide(false);
-          }}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
-        >
-          <div className="w-full max-w-sm rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant p-5 shadow-2xl flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <img
-                  src="/icons/icon-192.png"
-                  alt="Third Place Coffee icon"
-                  width={44}
-                  height={44}
-                  className="w-11 h-11 rounded-xl shrink-0"
-                />
-                <div>
-                  <h3 className="font-headline text-title-md text-light-on-surface">
-                    Install Third Place Coffee
-                  </h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    Add to your iPhone or iPad home screen
-                  </p>
+      {showIOSGuide &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Install Third Place Coffee on iPhone or iPad"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setShowIOSGuide(false);
+            }}
+            className="fixed inset-0 z-[80] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="w-full max-w-sm rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant p-5 shadow-2xl flex flex-col gap-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/icons/icon-192.png"
+                    alt="Third Place Coffee icon"
+                    width={44}
+                    height={44}
+                    className="w-11 h-11 rounded-xl shrink-0"
+                  />
+                  <div>
+                    <h3 className="font-headline text-title-md text-light-on-surface">
+                      Install Third Place Coffee
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      Add to your iPhone or iPad home screen
+                    </p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={() => setShowIOSGuide(false)}
+                  aria-label="Close install instructions"
+                  className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
               </div>
+
+              <ol className="space-y-2.5 font-body text-body-md text-light-on-surface">
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-mono-sm text-light-primary pt-0.5">01.</span>
+                  <span>
+                    Tap the <strong className="inline-flex items-center gap-1">Share <Share className="w-3.5 h-3.5 inline" aria-hidden="true" /></strong> button in Safari&apos;s toolbar.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="font-mono text-mono-sm text-light-primary pt-0.5">02.</span>
+                  <span>
+                    Scroll down and tap <strong>Add to Home Screen</strong>, then confirm <strong>Add</strong>.
+                  </span>
+                </li>
+              </ol>
+
               <button
                 type="button"
-                data-no-glass="true"
-                onClick={() => setShowIOSGuide(false)}
-                aria-label="Close install instructions"
-                className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center shrink-0 cursor-pointer"
+                onClick={() => {
+                  setShowIOSGuide(false);
+                  onAfterAction?.();
+                }}
+                className="min-h-[44px] w-full rounded-xl bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                Got it
               </button>
             </div>
-
-            <ol className="space-y-2.5 font-body text-body-md text-light-on-surface">
-              <li className="flex items-start gap-2.5">
-                <span className="font-mono text-mono-sm text-light-primary pt-0.5">01.</span>
-                <span>
-                  Tap the <strong className="inline-flex items-center gap-1">Share <Share className="w-3.5 h-3.5 inline" aria-hidden="true" /></strong> button in Safari&apos;s toolbar.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <span className="font-mono text-mono-sm text-light-primary pt-0.5">02.</span>
-                <span>
-                  Scroll down and tap <strong>Add to Home Screen</strong>, then confirm <strong>Add</strong>.
-                </span>
-              </li>
-            </ol>
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowIOSGuide(false);
-                onAfterAction?.();
-              }}
-              className="min-h-[44px] w-full rounded-xl bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
-            >
-              Got it
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 };
