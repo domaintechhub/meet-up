@@ -8,7 +8,6 @@ import {
   MapPin,
   Menu,
   MessageCircle,
-  PenLine,
   Search,
   ShieldCheck,
   UserCircle,
@@ -35,7 +34,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   isAdmin = false,
   profilePath = '/post',
   onOpenSearch,
-  onPostDetails,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -220,27 +218,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onPostDetails();
-                  }}
-                  className="min-h-[56px] p-3 rounded-2xl border border-[#16361D]/20 bg-[#16361D] text-white hover:bg-[#1E4727] text-left flex items-center gap-3 cursor-pointer"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-white/15 text-white inline-flex items-center justify-center shrink-0">
-                    <PenLine className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg truncate">
-                      {t('nav.postCard')}
-                    </span>
-                    <span className="block font-body text-[12px] text-white/80 truncate">
-                      {locale === 'sw' ? 'Shiriki muda wako' : 'Share free hours'}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => navigateFromMenu(profilePath)}
                   className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
                     pathname === profilePath
@@ -286,7 +263,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateFromMenu('/cities')}
-                  className={`col-span-2 min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
+                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
                     pathname.startsWith('/cities')
                       ? 'border-light-primary bg-light-primary/10'
                       : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
