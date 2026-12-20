@@ -141,15 +141,15 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
                     }`}
                   >
                     <div
-                      className={`rounded-lg px-3 py-2 font-body text-body-sm ${
+                      className={`px-3.5 py-2 font-body text-body-sm ${
                         isOwn
-                          ? 'bg-light-primary text-light-on-primary'
-                          : 'bg-light-surface-container-low text-light-on-surface border border-light-outline-variant'
+                          ? 'bg-[#16A34A] text-white rounded-[18px] rounded-tr-[6px]'
+                          : 'bg-[#F2F3F5] text-[#111827] rounded-[18px] rounded-tl-[6px]'
                       }`}
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-[12px] text-light-outline">
+                    <div className="flex items-center gap-2 font-mono text-[11px] text-[#8E8E93]">
                       <span>
                         {new Date(msg.createdAtIso).toLocaleTimeString('en-KE', {
                           hour: '2-digit',
@@ -176,7 +176,7 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
           </div>
 
           {isLocked ? (
-            <div className="rounded-md bg-light-surface-container-low border border-light-outline-variant px-3 py-2 flex items-center gap-2 text-light-on-surface-variant font-body text-body-sm">
+            <div className="rounded-full bg-[#F2F3F5] px-4 py-2 flex items-center justify-center gap-2 text-[#6B7280] font-body text-body-sm">
               <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>This conversation is closed.</span>
             </div>
@@ -189,14 +189,14 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
                     type="button"
                     disabled={sending}
                     onClick={() => void handleQuickReply(reply)}
-                    className="min-h-[34px] px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface font-label text-label-sm cursor-pointer disabled:opacity-50"
+                    className="min-h-[34px] px-3 py-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#15803D] font-label text-label-sm cursor-pointer disabled:opacity-50"
                   >
                     {reply}
                   </button>
                 ))}
               </div>
 
-              <form onSubmit={(e) => void handleSubmit(e)} className="flex items-end gap-2">
+              <form onSubmit={(e) => void handleSubmit(e)} className="flex items-center gap-2">
                 <div className="flex-1 flex flex-col gap-1">
                   <label className="sr-only" htmlFor={`chat-input-${request.id}`}>
                     Message {request.personName}
@@ -208,14 +208,14 @@ export const MeetupChatPanel: React.FC<MeetupChatPanelProps> = ({
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={`Message ${request.personName.split(' ')[0]}...`}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm focus:border-light-primary focus:outline-none"
+                    className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#F2F3F5] text-[#111827] placeholder:text-[#8E8E93] font-body text-body-sm focus:ring-2 focus:ring-[#16A34A]/25 focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
                   aria-label="Send message"
-                  className="min-h-[42px] min-w-[42px] px-3.5 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 inline-flex items-center justify-center gap-1.5 font-label text-label-sm cursor-pointer shrink-0"
+                  className="min-h-[42px] min-w-[42px] px-3.5 py-2 rounded-full bg-[#16A34A] text-white hover:bg-[#15803D] disabled:bg-[#F2F3F5] disabled:text-[#9CA3AF] inline-flex items-center justify-center gap-1.5 font-label text-label-sm cursor-pointer shrink-0 transition-colors"
                 >
                   <Send className="w-4 h-4" aria-hidden="true" />
                   <span className="hidden sm:inline">{sending ? 'Sending...' : 'Send'}</span>

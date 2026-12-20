@@ -272,6 +272,129 @@ export async function fetchTotalUnreadMessagesCount(
   return computeUnreadMessagesCount(conversations, messages, uid);
 }
 
+export interface ConversationSummary {
+  requestId: string;
+  conversationId: string;
+  status: 'open' | 'locked';
+  unreadCount: number;
+  lastMessageBody?: string;
+  lastMessageAtIso?: string;
+  lastMessageFromOwn?: boolean;
+}
+
+export function getLocalConversationSummaries(
+  requestIds: string[],
+  currentUserId = 'local-demo-user',
+): Record<string, ConversationSummary> {
+  const result: Record<string, ConversationSummary> = {};
+  if (requestIds.length === 0) return result;
+  const wanted = new Set(requestIds);
+  const store = getLocalMessagesStore();
+  const messagesByConv = new Map<string, ChatMessage[]>();
+  for (const msg of store.messages) {
+    const list = messagesByConv.get(msg.conversationId);
+    if (list) list.push(msg);
+    else messagesByConv.set(msg.conversationId, [msg]);
+  }
+  for (const conv of store.conversations) {
+    if (!wanted.has(conv.requestId)) continue;
+    const convMessages = (messagesByConv.get(conv.id) ?? []).sort((a, b) =>
+      b.createdAtIso.localeCompare(a.createdAtIso),
+    );
+    const last = convMessages[0];
+    result[conv.requestId] = {
+      requestId: conv.requestId,
+      conversationId: conv.id,
+      status: conv.status,
+      unreadCount: computeUnreadMessagesCount([conv], convMessages, currentUserId),
+      lastMessageBody: last?.body,
+      lastMessageAtIso: last?.createdAtIso ?? conv.updatedAtIso,
+      lastMessageFromOwn: last ? last.senderUserId === currentUserId : undefined,
+    };
+  }
+  return result;
+}
+
+export async function fetchConversationSummaries(
+  requestIds: string[],
+  currentUserId?: string,
+): Promise<Record<string, ConversationSummary>> {
+  const uniqueIds = Array.from(new Set(requestIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return {};
+
+  if (!isBackendEnabled() || !supabase) {
+    return getLocalConversationSummaries(uniqueIds, currentUserId || 'local-demo-user');
+  }
+
+  const sessionRes = await supabaseRequest<{ data: { session: { user?: { id?: string } } | null } }>(
+    'fetchConversationSummaries:getSession',
+    () => supabase!.auth.getSession(),
+  );
+  const uid = sessionRes.data.session?.user?.id || currentUserId;
+  if (!uid) return {};
+
+  const convRes = await supabaseRequest<{ data: unknown[] | null; error: unknown }>(
+    `conversationSummaries:${uid}:${uniqueIds.length}`,
+    (signal) =>
+      abortable(
+        supabase!
+          .from('conversations')
+          .select(CONVERSATION_COLUMNS)
+          .in('request_id', uniqueIds),
+        signal,
+      ) as PromiseLike<{ data: unknown[] | null; error: unknown }>,
+  );
+
+  if (convRes.error || !Array.isArray(convRes.data) || convRes.data.length === 0) {
+    return {};
+  }
+
+  const conversations = convRes.data.map((row) =>
+    mapRowToConversation(row as Record<string, unknown>),
+  );
+  const convIds = conversations.map((c) => c.id);
+
+  const msgRes = await supabaseRequest<{ data: unknown[] | null; error?: unknown }>(
+    `conversationSummaryMessages:${uid}:${convIds.length}`,
+    (signal) =>
+      abortable(
+        supabase!
+          .from('messages')
+          .select(MESSAGE_COLUMNS)
+          .in('conversation_id', convIds)
+          .order('created_at', { ascending: false })
+          .limit(500),
+        signal,
+      ) as PromiseLike<{ data: unknown[] | null; error?: unknown }>,
+  );
+
+  const allMessages = (msgRes.data ?? []).map((row) =>
+    mapRowToMessage(row as Record<string, unknown>),
+  );
+  const byConv = new Map<string, ChatMessage[]>();
+  for (const msg of allMessages) {
+    const list = byConv.get(msg.conversationId);
+    if (list) list.push(msg);
+    else byConv.set(msg.conversationId, [msg]);
+  }
+
+  const result: Record<string, ConversationSummary> = {};
+  for (const conv of conversations) {
+    const convMessages = byConv.get(conv.id) ?? [];
+    const last = convMessages[0];
+    result[conv.requestId] = {
+      requestId: conv.requestId,
+      conversationId: conv.id,
+      status: conv.status,
+      unreadCount: computeUnreadMessagesCount([conv], convMessages, uid),
+      lastMessageBody: last?.body,
+      lastMessageAtIso: last?.createdAtIso ?? conv.updatedAtIso,
+      lastMessageFromOwn: last ? last.senderUserId === uid : undefined,
+    };
+  }
+  return result;
+}
+
 export async function fetchConversationAndMessages(
   request: MeetupRequest,
   currentUserId = 'local-demo-user',

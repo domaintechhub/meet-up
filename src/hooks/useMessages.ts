@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { isBackendEnabled } from '../lib/dataService';
 import {
   computeUnreadMessagesCount,
+  type ConversationSummary,
   ensureLocalConversationForRequest,
   fetchConversationAndMessages,
+  fetchConversationSummaries,
   fetchTotalUnreadMessagesCount,
   flagChatMessage,
+  getLocalConversationSummaries,
   getLocalMessagesStore,
   getLocalUnreadMessagesCount,
   markConversationRead,
@@ -94,6 +97,91 @@ export function useUnreadMessagesCount(currentUserId?: string): number {
   }, [currentUserId, effectiveUserId, refresh]);
 
   return unreadCount;
+}
+
+export function useConversationSummaries(
+  requestIds: string[],
+  currentUserId?: string,
+  enabled = true,
+): Record<string, ConversationSummary> {
+  const effectiveUserId = currentUserId || 'local-demo-user';
+  const requestIdsKey = requestIds.join('|');
+  const [summaries, setSummaries] = useState<Record<string, ConversationSummary>>(() =>
+    !enabled || isBackendEnabled()
+      ? {}
+      : getLocalConversationSummaries(requestIds, effectiveUserId),
+  );
+  const mountedRef = useRef(true);
+  const idsRef = useRef(requestIds);
+  idsRef.current = requestIds;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    const ids = idsRef.current;
+    if (ids.length === 0) {
+      if (mountedRef.current) setSummaries({});
+      return;
+    }
+    if (!isBackendEnabled()) {
+      if (mountedRef.current) {
+        setSummaries(getLocalConversationSummaries(ids, effectiveUserId));
+      }
+      return;
+    }
+    if (!currentUserId) {
+      if (mountedRef.current) setSummaries({});
+      return;
+    }
+    const next = await fetchConversationSummaries(ids, effectiveUserId);
+    if (mountedRef.current) {
+      setSummaries(next);
+    }
+  }, [currentUserId, effectiveUserId, enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    void refresh();
+
+    const onUpdated = () => {
+      void refresh();
+    };
+    window.addEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+
+    if (!isBackendEnabled() || !supabase || !currentUserId) {
+      return () => {
+        window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      };
+    }
+
+    const client = supabase;
+    const channel = client
+      .channel(`chat-summaries:${currentUserId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'messages' },
+        () => void refresh(),
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'conversations' },
+        () => void refresh(),
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener(MESSAGES_UPDATED_EVENT, onUpdated);
+      void client.removeChannel(channel);
+    };
+  }, [currentUserId, enabled, refresh, requestIdsKey]);
+
+  return summaries;
 }
 
 const EMPTY_IDS: string[] = [];

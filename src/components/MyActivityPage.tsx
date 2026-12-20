@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
@@ -44,7 +44,30 @@ import { MeetupRequest, SavedPlaceRecord } from '../types';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { MeetupChatPanel } from './MeetupChatPanel';
 import { MeetupFollowupCard } from './MeetupFollowupCard';
+import { MobileMessagesView } from './messages/MobileMessagesView';
 import { SafeImage } from './SafeImage';
+
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
+
+function useIsMobileViewport(): boolean {
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    setIsMobile(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return isMobile;
+}
 
 type ActivityTab = 'incoming' | 'requests' | 'tables' | 'posts' | 'invites' | 'saved';
 
@@ -95,6 +118,7 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
   onNotify,
 }) => {
   const t = useT();
+  const isMobile = useIsMobileViewport();
   const auth = useOptionalAuth();
   const { followups, reviews, reload: reloadFollowups } = useFollowupData();
   const {
@@ -216,6 +240,66 @@ export const MyActivityPage: React.FC<MyActivityPageProps> = ({
       count: savedPeople.length + savedTables.length + savedPlaces.length,
     },
   ];
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileMessagesView
+          requests={requests}
+          incomingRequests={incomingRequests}
+          tables={tables}
+          joinedTableIds={joinedTableIds}
+          neighbors={neighbors}
+          favoritePersonIds={favoritePersonIds}
+          favoriteTableIds={favoriteTableIds}
+          blockedIds={blockedIds}
+          savedPlaces={savedPlaces}
+          activeHoldItems={activeHoldItems}
+          followups={followups}
+          reviews={reviews}
+          invites={invites}
+          totalRedemptions={totalRedemptions}
+          isConnector={isConnector}
+          currentUserId={auth?.user?.id}
+          currentUserName={currentUserName}
+          onCancelRequest={onCancelRequest}
+          onRespondRequest={onRespondRequest}
+          onLeaveTable={onLeaveTable}
+          onTogglePauseOwnPost={onTogglePauseOwnPost}
+          onRequestDeletePost={(post) => {
+            setDeleteModalError(null);
+            setDeleteTargetPost(post);
+          }}
+          onToggleFavoritePerson={onToggleFavoritePerson}
+          onToggleFavoriteTable={onToggleFavoriteTable}
+          onToggleSavePlace={onToggleSavePlace}
+          onHostAtPlace={onHostAtPlace}
+          onClaimHold={claimHold}
+          onDeclineHold={declineHold}
+          onReloadFollowups={() => void reloadFollowups()}
+          onReloadInvites={() => void reloadInvites()}
+          onNotify={onNotify}
+        />
+        <ConfirmActionModal
+          isOpen={Boolean(deleteTargetPost)}
+          onClose={() => {
+            setDeleteTargetPost(null);
+            setDeleteModalError(null);
+          }}
+          onConfirm={handleConfirmDeletePost}
+          title="Delete this neighbor card?"
+          description={
+            deleteTargetPost
+              ? `Removing ${deleteTargetPost.name}'s card permanently deletes it and its private contact info, revokes shared contact access, and politely cancels any pending requests tied to this card.`
+              : ''
+          }
+          confirmLabel="Delete card"
+          busy={isDeletingPost}
+          errorMessage={deleteModalError}
+        />
+      </>
+    );
+  }
 
   return (
     <main

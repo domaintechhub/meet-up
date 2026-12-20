@@ -1727,7 +1727,7 @@ export default function App() {
 
       {!isAdminRoute && (
         <Header
-          hideOnMobile={isMobilePeopleScreen}
+          hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen}
           isAdmin={effectiveIsAdmin}
           cartCount={cartCount}
           incomingPendingCount={incomingPendingCount}
