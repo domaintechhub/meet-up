@@ -10,7 +10,6 @@ import {
   MessageCircle,
   PenLine,
   Search,
-  Settings,
   ShieldCheck,
   UserCircle,
   Users,
@@ -287,7 +286,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 <button
                   type="button"
                   onClick={() => navigateFromMenu('/cities')}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
+                  className={`col-span-2 min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
                     pathname.startsWith('/cities')
                       ? 'border-light-primary bg-light-primary/10'
                       : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
@@ -302,28 +301,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                     </span>
                     <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
                       Nairobi · Mombasa · Kisumu
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateFromMenu('/settings')}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname.startsWith('/settings')
-                      ? 'border-light-primary bg-light-primary/10'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
-                    <Settings className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {t('nav.settings')}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Muda wa utulivu & mitaa unayofuata' : 'Digest cadence, quiet hours & follows'}
                     </span>
                   </span>
                 </button>
