@@ -8,7 +8,6 @@ import {
   CheckCheck,
   ChevronDown,
   Clock,
-  Coffee,
   Languages,
   Menu,
   PenLine,
@@ -340,7 +339,7 @@ export const Header: React.FC<HeaderProps> = ({
             scheduleClose();
           }
         }}
-        className={`relative md:sticky md:top-0 z-30 bg-transparent border-b-0 text-light-on-surface transition-colors duration-200 ${
+        className={`sticky top-0 md:sticky md:top-0 z-30 pt-[env(safe-area-inset-top)] md:pt-0 bg-transparent border-b-0 text-light-on-surface transition-colors duration-200 ${
           hideOnMobile ? 'hidden md:block' : ''
         }`}
       >
@@ -360,11 +359,16 @@ export const Header: React.FC<HeaderProps> = ({
               closeMenuImmediate();
               onNavigateHome();
             }}
-            className="inline-flex items-center gap-1 lg:gap-1.5 min-h-[44px] px-2.5 lg:px-3 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-xs text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] pl-1.5 pr-3.5 py-1 rounded-full border border-[#1B4D26]/25 bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.14)] text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Coffee className="w-[17px] h-[17px] lg:w-5 lg:h-5 xl:w-6 xl:h-6 text-[#8C4A27] shrink-0" aria-hidden="true" />
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              aria-hidden="true"
+              className="w-7 h-7 lg:w-8 lg:h-8 rounded-full object-cover ring-1 ring-[#1B4D26]/20 shrink-0"
+            />
             <span
-              className="font-headline text-[16px] leading-[20px] lg:text-[19px] lg:leading-[24px] xl:text-[23px] xl:leading-[28px] tracking-tight whitespace-nowrap"
+              className="font-headline font-semibold text-[18px] leading-[22px] lg:text-[20px] lg:leading-[24px] xl:text-[23px] xl:leading-[28px] tracking-tight text-[#16361D] whitespace-nowrap"
               data-design-text-token="headline-md"
             >
               ThirdPlace

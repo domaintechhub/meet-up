@@ -60,6 +60,8 @@ describe('Header', () => {
     const header = screen.getByRole('banner');
     expect(header.className).toContain('bg-transparent');
     expect(header.className).toContain('border-b-0');
+    expect(header.className).toContain('sticky');
+    expect(header.className).toContain('top-0');
     expect(header.className).toContain('md:sticky');
     expect(header.className).toContain('md:top-0');
     expect(header.className).not.toContain('bg-light-surface-container-lowest');
@@ -145,6 +147,7 @@ describe('Header', () => {
 
     expect(brandBtn.className).toContain('bg-light-surface-container-low/95');
     expect(brandBtn.className).toContain('text-light-on-surface');
+    expect(brandBtn.querySelector('img')).toHaveAttribute('src', '/icons/icon-192.png');
     expect(nav.className).toContain('bg-light-surface-container-low/95');
     expect(nav.className).toContain('rounded-full');
 
