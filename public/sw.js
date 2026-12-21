@@ -54,7 +54,11 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/auth') ||
     url.pathname.startsWith('/@') ||
     url.pathname.startsWith('/src/') ||
-    url.pathname.startsWith('/node_modules/')
+    url.pathname.startsWith('/node_modules/') ||
+    url.pathname.startsWith('/.well-known/') ||
+    url.pathname === '/llms.txt' ||
+    url.pathname === '/robots.txt' ||
+    url.pathname === '/sitemap.xml'
   ) {
     return;
   }

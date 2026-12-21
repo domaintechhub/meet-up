@@ -1,0 +1,89 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "ThirdPlace Kenya",
+    "identifier": "thirdplacecoffee.online",
+    "documentationUrl": "https://www.thirdplacecoffee.online/about",
+    "logoUrl": "https://www.thirdplacecoffee.online/apple-touch-icon.png"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:docs:llms-txt",
+      "displayName": "ThirdPlace Kenya LLMs Summary",
+      "type": "text/markdown",
+      "url": "https://www.thirdplacecoffee.online/llms.txt",
+      "description": "Concise Markdown overview of ThirdPlace Kenya, public directory routes, activity guides, Kenyan city chapters, and safety policies.",
+      "representativeQueries": [
+        "What is ThirdPlace Kenya?",
+        "Which Kenyan cities and neighborhoods does ThirdPlace Kenya cover?",
+        "Where can I find ThirdPlace Kenya safety guidelines and policies?"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:index:sitemap",
+      "displayName": "ThirdPlace Kenya XML Sitemap",
+      "type": "application/xml",
+      "url": "https://www.thirdplacecoffee.online/sitemap.xml",
+      "description": "Complete XML index of public routes on ThirdPlace Kenya including activity guides and all 30 Kenyan city and neighborhood chapters.",
+      "representativeQueries": [
+        "List all public pages on ThirdPlace Kenya",
+        "Which neighborhood chapter pages exist in Kenya?"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:directory:neighbors",
+      "displayName": "Browse Neighbors",
+      "type": "text/html",
+      "url": "https://www.thirdplacecoffee.online/browse",
+      "description": "Browse Kenyan neighbor cards filtered by city, neighborhood, and activity such as coffee, chai, walks, board games, or co-working.",
+      "representativeQueries": [
+        "Find people to grab coffee with in Kilimani",
+        "Browse neighbors for board games or walks in Nairobi"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:directory:open-tables",
+      "displayName": "Open Tables",
+      "type": "text/html",
+      "url": "https://www.thirdplacecoffee.online/tables",
+      "description": "Discover hosted public-venue meetups (open tables) at cafes, parks, and third places across Kenya.",
+      "representativeQueries": [
+        "Find open coffee tables near Westlands",
+        "What public meetups are hosted on ThirdPlace Kenya?"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:directory:free-today",
+      "displayName": "Free Today",
+      "type": "text/html",
+      "url": "https://www.thirdplacecoffee.online/free-today",
+      "description": "See neighbors and open tables available to meet today across Kenyan cities and neighborhoods.",
+      "representativeQueries": [
+        "Who is free for coffee or chai today in Nairobi?",
+        "Show same-day meetups on ThirdPlace Kenya"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:directory:cities",
+      "displayName": "Kenyan Cities & Neighborhoods",
+      "type": "text/html",
+      "url": "https://www.thirdplacecoffee.online/cities",
+      "description": "Directory of 30 Kenyan city and neighborhood meetup chapters including Nairobi neighborhoods, Mombasa, Kisumu, Nakuru, Eldoret, Diani, and Lamu.",
+      "representativeQueries": [
+        "Does ThirdPlace Kenya have a chapter in Mombasa or Kisumu?",
+        "Show all Kenyan meetup chapters"
+      ]
+    },
+    {
+      "identifier": "urn:air:thirdplacecoffee.online:info:safety",
+      "displayName": "Safety Guidelines",
+      "type": "text/html",
+      "url": "https://www.thirdplacecoffee.online/safety",
+      "description": "Community safety standards, public-venue meetup tips, blocking, and reporting guidance for ThirdPlace Kenya members.",
+      "representativeQueries": [
+        "How does ThirdPlace Kenya keep meetups safe?",
+        "What are the public-venue guidelines for meeting neighbors?"
+      ]
+    }
+  ]
+}

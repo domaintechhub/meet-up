@@ -1,0 +1,54 @@
+# ThirdPlace Kenya
+
+> Kenyan neighborhood meetup directory for coffee, chai, walks, board games, co-working, and real-world hangouts across Nairobi, Mombasa, Kisumu, and towns across Kenya.
+
+ThirdPlace Kenya helps neighbors discover low-pressure, public-venue meetups ("open tables") and browse local people who are free today to grab coffee, chai, go for a walk, play board games, or co-work together.
+
+## Core Directory
+
+- [Home](https://www.thirdplacecoffee.online/): Overview of ThirdPlace Kenya, featured Kenyan cities, and open meetups.
+- [Browse People](https://www.thirdplacecoffee.online/browse): Browse neighbor cards by city, neighborhood, and activity.
+- [Free Today](https://www.thirdplacecoffee.online/free-today): See neighbors and open tables available today.
+- [Open Tables](https://www.thirdplacecoffee.online/tables): Explore hosted public-venue meetups and claim a seat.
+- [Cities & Neighborhoods](https://www.thirdplacecoffee.online/cities): Full directory of 30 Kenyan city and neighborhood chapters.
+- [HTML Sitemap](https://www.thirdplacecoffee.online/sitemap): Human-readable directory of all public pages.
+
+## Activity Guides
+
+- [Coffee & Chai Meetups](https://www.thirdplacecoffee.online/activities/coffee): Casual neighborhood coffee and chai meetups.
+- [Walks](https://www.thirdplacecoffee.online/activities/walks): Local park, forest, and neighborhood walks.
+- [Board Games](https://www.thirdplacecoffee.online/activities/board-games): Tabletop and board-game sessions at local cafes.
+- [Co-working](https://www.thirdplacecoffee.online/activities/co-working): Quiet and social co-working tables across Kenya.
+
+## Featured City & Neighborhood Chapters
+
+- [Kilimani, Nairobi](https://www.thirdplacecoffee.online/cities/kilimani)
+- [Westlands, Nairobi](https://www.thirdplacecoffee.online/cities/westlands)
+- [Lavington, Nairobi](https://www.thirdplacecoffee.online/cities/lavington)
+- [Karen, Nairobi](https://www.thirdplacecoffee.online/cities/karen)
+- [Nairobi CBD](https://www.thirdplacecoffee.online/cities/nairobi-cbd)
+- [Nyali, Mombasa](https://www.thirdplacecoffee.online/cities/nyali)
+- [Mombasa Old Town](https://www.thirdplacecoffee.online/cities/mombasa-old-town)
+- [Milimani, Kisumu](https://www.thirdplacecoffee.online/cities/milimani)
+- [Nakuru](https://www.thirdplacecoffee.online/cities/nakuru)
+- [Eldoret](https://www.thirdplacecoffee.online/cities/eldoret)
+- [Diani](https://www.thirdplacecoffee.online/cities/diani)
+- [Lamu](https://www.thirdplacecoffee.online/cities/lamu)
+- [Naivasha](https://www.thirdplacecoffee.online/cities/naivasha)
+- [Nanyuki](https://www.thirdplacecoffee.online/cities/nanyuki)
+- [All 30 Chapters](https://www.thirdplacecoffee.online/cities)
+
+## About, Safety & Policies
+
+- [About ThirdPlace Kenya](https://www.thirdplacecoffee.online/about): Mission, story, and how neighborhood meetups work.
+- [Safety Guidelines](https://www.thirdplacecoffee.online/safety): Public-venue etiquette, reporting, and community safety practices.
+- [Contact](https://www.thirdplacecoffee.online/contact): Reach the ThirdPlace Kenya team (thirdplacecoffeeke@gmail.com).
+- [Privacy Policy](https://www.thirdplacecoffee.online/privacy): How user data and privacy are handled.
+- [Terms of Service](https://www.thirdplacecoffee.online/terms): Terms for using ThirdPlace Kenya.
+
+## Optional
+
+- [ARD Manifest](https://www.thirdplacecoffee.online/.well-known/ard.json): Machine-readable Agentic Resource Discovery (ARD 1.0) manifest.
+- [XML Sitemap](https://www.thirdplacecoffee.online/sitemap.xml): Complete list of indexable public URLs.
+- [Robots.txt](https://www.thirdplacecoffee.online/robots.txt): Crawler directives and agent map reference.
+- [Security.txt](https://www.thirdplacecoffee.online/.well-known/security.txt): RFC 9116 security contact information.

@@ -97,6 +97,41 @@ describe('SEO and security discovery files', () => {
     expect(security).toContain('Canonical: https://www.thirdplacecoffee.online/.well-known/security.txt');
   });
 
+  it('ships a valid llms.txt and ARD 1.0 manifest for agent discoverability', () => {
+    const robots = repoFile('public/robots.txt');
+    const llms = repoFile('public/llms.txt');
+    const ard = JSON.parse(repoFile('public/.well-known/ard.json')) as {
+      specVersion: string;
+      host: { displayName: string; identifier: string; documentationUrl: string };
+      entries: Array<{
+        identifier: string;
+        displayName: string;
+        type: string;
+        url?: string;
+        inline?: unknown;
+      }>;
+    };
+
+    expect(llms).toMatch(/^# .+/m);
+    expect(llms).toContain('https://www.thirdplacecoffee.online/');
+    expect(llms).not.toMatch(/\/admin\b|\/me\b|\/settings\b|\/reset-password\b/);
+
+    expect(ard.specVersion).toBe('1.0');
+    expect(ard.host.identifier).toBe('thirdplacecoffee.online');
+    expect(ard.entries.length).toBeGreaterThan(0);
+    for (const entry of ard.entries) {
+      expect(entry.identifier).toMatch(/^urn:air:thirdplacecoffee\.online:/);
+      expect(entry.displayName.length).toBeGreaterThan(0);
+      expect(entry.type.length).toBeGreaterThan(0);
+      expect(Boolean(entry.url) !== Boolean(entry.inline)).toBe(true);
+    }
+
+    expect(robots).toContain('Agentmap: https://www.thirdplacecoffee.online/.well-known/ard.json');
+    expect(indexHtml).toContain('rel="ard"');
+    expect(indexHtml).toContain('href="/.well-known/ard.json"');
+    expect(indexHtml).toContain('href="/llms.txt"');
+  });
+
   it('preconnects to the real Supabase project and font hosts', () => {
     expect(indexHtml).toContain('rel="preconnect" href="https://lwvsfiwyhvoqhskjmwam.supabase.co"');
     expect(indexHtml).toContain('rel="preconnect" href="https://fonts.gstatic.com"');

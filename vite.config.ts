@@ -130,7 +130,7 @@ export default defineConfig(({ command, mode }) => {
         closeBundle() {
           if (!siteOrigin) return;
           const outputDir = path.resolve(process.cwd(), 'dist');
-          for (const name of ['robots.txt', 'sitemap.xml']) {
+          for (const name of ['robots.txt', 'sitemap.xml', 'llms.txt', '.well-known/ard.json']) {
             const outputFile = path.join(outputDir, name);
             if (!fs.existsSync(outputFile)) continue;
             const current = fs.readFileSync(outputFile, 'utf8');
