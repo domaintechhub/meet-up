@@ -2070,9 +2070,7 @@ export default function App() {
         </Routes>
       </Suspense>
 
-      {!isAdminRoute && (
-        <Footer hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen} />
-      )}
+      {!isAdminRoute && <Footer hideOnMobile={true} />}
     </div>
 
     <MobilePullToRefresh onRefresh={handleRefreshAll} disabled={isAdminRoute} />

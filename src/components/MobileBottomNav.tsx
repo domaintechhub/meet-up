@@ -2,19 +2,31 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
+  CalendarCheck,
+  ChevronRight,
   Clock,
   Coffee,
+  FileText,
   Home,
+  Info,
+  Lock,
+  LogIn,
+  Mail,
+  Map,
   MapPin,
   Menu,
   MessageCircle,
+  PenLine,
   Search,
+  Settings,
   ShieldCheck,
   UserCircle,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface MobileBottomNavProps {
@@ -28,6 +40,67 @@ interface MobileBottomNavProps {
   onPostDetails: () => void;
 }
 
+interface AccountRowItem {
+  id: string;
+  label: string;
+  subtitle?: string;
+  subtitleTone?: 'green' | 'muted';
+  badge?: number;
+  Icon: React.ComponentType<{ className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>;
+  active?: boolean;
+  onClick: () => void;
+}
+
+const AccountRow: React.FC<AccountRowItem> = ({
+  label,
+  subtitle,
+  subtitleTone = 'muted',
+  badge = 0,
+  Icon,
+  active = false,
+  onClick,
+}) => (
+  <button
+    type="button"
+    data-no-glass="true"
+    onClick={onClick}
+    className={`w-full min-h-[60px] py-3 flex items-center gap-3.5 text-left transition-colors active:bg-[#F5F6F8] cursor-pointer ${
+      active ? 'text-[#15803D]' : 'text-[#111827]'
+    }`}
+  >
+    <span className="w-7 h-7 inline-flex items-center justify-center shrink-0">
+      <Icon
+        className={`w-[21px] h-[21px] ${active ? 'text-[#16A34A]' : 'text-[#374151]'}`}
+        strokeWidth={1.75}
+        aria-hidden={true}
+      />
+    </span>
+
+    <span className="min-w-0 flex-1">
+      <span className="block font-sans text-[16px] leading-[22px] font-medium truncate">
+        {label}
+      </span>
+      {subtitle && (
+        <span
+          className={`block font-sans text-[13px] leading-[18px] truncate ${
+            subtitleTone === 'green' ? 'text-[#168A45] font-medium' : 'text-[#6B7280]'
+          }`}
+        >
+          {subtitle}
+        </span>
+      )}
+    </span>
+
+    {badge > 0 && (
+      <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#16A34A] text-white text-[11px] font-semibold leading-[20px] text-center tabular-nums shrink-0">
+        {badge > 99 ? '99+' : badge}
+      </span>
+    )}
+
+    <ChevronRight className="w-[18px] h-[18px] text-[#9CA3AF] shrink-0" aria-hidden="true" />
+  </button>
+);
+
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   incomingPendingCount = 0,
   unreadMessagesCount = 0,
@@ -40,15 +113,25 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const { locale } = usePreferences();
   const t = useT();
+  const auth = useOptionalAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
 
   const pathname = location.pathname;
-  const isDarkSurface = pathname === '/browse';
+  const isDarkSurface = pathname === '/browse' && !menuOpen;
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -83,13 +166,200 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     pathname.startsWith('/post') ||
     pathname.startsWith('/settings') ||
     pathname.startsWith('/free-today') ||
-    pathname.startsWith('/cities');
+    pathname.startsWith('/cities') ||
+    pathname.startsWith('/about') ||
+    pathname.startsWith('/safety') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/contact') ||
+    pathname.startsWith('/sitemap');
   const isMenuActive = menuOpen || isSecondaryRoute;
 
   const navigateFromMenu = (path: string) => {
     setMenuOpen(false);
     navigate(path);
   };
+
+  const user = auth?.user ?? null;
+  const displayName =
+    (typeof user?.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+    user?.email?.split('@')[0] ||
+    (locale === 'sw' ? 'Mgeni wa ThirdPlace' : 'ThirdPlace Guest');
+  const identitySubtitle = user?.email
+    ? user.email
+    : locale === 'sw'
+      ? 'Ingia kuunganisha na majirani'
+      : 'Sign in to connect with neighbors';
+
+  const hasOwnCard = profilePath.startsWith('/people/');
+
+  const primaryAccountRows: AccountRowItem[] = [
+    {
+      id: 'profile',
+      label: locale === 'sw' ? 'Wasifu' : 'Profile',
+      subtitle: !user
+        ? locale === 'sw'
+          ? 'Ingia kwenye akaunti yako'
+          : 'Sign in to save your card'
+        : hasOwnCard
+          ? locale === 'sw'
+            ? 'Tazama kadi yako'
+            : 'View your neighbor card'
+          : locale === 'sw'
+            ? 'Chapisha kadi yako'
+            : 'Finish setting up your card',
+      subtitleTone: !user || !hasOwnCard ? 'green' : 'muted',
+      Icon: UserCircle,
+      active: pathname === profilePath,
+      onClick: () => navigateFromMenu(user ? profilePath : '/login'),
+    },
+    {
+      id: 'search',
+      label: locale === 'sw' ? 'Tafuta' : 'Quick Search',
+      subtitle: locale === 'sw' ? 'Watu, mitaa na meza' : 'People, areas & spots',
+      Icon: Search,
+      onClick: () => {
+        setMenuOpen(false);
+        onOpenSearch();
+      },
+    },
+    {
+      id: 'activity',
+      label: t('nav.myActivity'),
+      badge: incomingPendingCount + unreadMessagesCount,
+      Icon: CalendarCheck,
+      active: pathname.startsWith('/me'),
+      onClick: () => navigateFromMenu('/me'),
+    },
+    {
+      id: 'safety',
+      label: 'Safety',
+      Icon: ShieldCheck,
+      active: pathname.startsWith('/safety'),
+      onClick: () => navigateFromMenu('/safety'),
+    },
+    {
+      id: 'settings',
+      label: t('nav.settings'),
+      Icon: Settings,
+      active: pathname.startsWith('/settings'),
+      onClick: () => navigateFromMenu('/settings'),
+    },
+  ];
+
+  if (isAdmin) {
+    primaryAccountRows.push({
+      id: 'admin',
+      label: 'Admin',
+      subtitle: 'Active',
+      subtitleTone: 'green',
+      Icon: ShieldCheck,
+      active: pathname.startsWith('/admin'),
+      onClick: () => navigateFromMenu('/admin'),
+    });
+  }
+
+  const exploreRows: AccountRowItem[] = [
+    {
+      id: 'browse',
+      label: t('nav.browsePeople'),
+      subtitle: 'Neighbors free for coffee, chai & walks',
+      Icon: Users,
+      active: pathname.startsWith('/browse'),
+      onClick: () => navigateFromMenu('/browse'),
+    },
+    {
+      id: 'free-today',
+      label: t('nav.freeToday'),
+      subtitle: 'See who is available right now',
+      Icon: Clock,
+      active: pathname.startsWith('/free-today'),
+      onClick: () => navigateFromMenu('/free-today'),
+    },
+    {
+      id: 'tables',
+      label: t('nav.openTables'),
+      subtitle: 'Hosted public cafe & park meetups',
+      Icon: Coffee,
+      active: pathname.startsWith('/tables'),
+      onClick: () => navigateFromMenu('/tables'),
+    },
+    {
+      id: 'cities',
+      label: t('nav.cities'),
+      subtitle: 'Nairobi · Mombasa · Kisumu & 30 chapters',
+      Icon: MapPin,
+      active: pathname.startsWith('/cities'),
+      onClick: () => navigateFromMenu('/cities'),
+    },
+    {
+      id: 'post',
+      label: t('nav.postDetailsShort'),
+      subtitle: 'Share when you are free to meet',
+      Icon: PenLine,
+      active: pathname.startsWith('/post'),
+      onClick: () => navigateFromMenu('/post'),
+    },
+  ];
+
+  const morePagesRows: AccountRowItem[] = [
+    {
+      id: 'about',
+      label: 'About',
+      subtitle: 'Our mission & how ThirdPlace works',
+      Icon: Info,
+      active: pathname.startsWith('/about'),
+      onClick: () => navigateFromMenu('/about'),
+    },
+    {
+      id: 'contact',
+      label: 'Contact',
+      subtitle: 'Reach the ThirdPlace Kenya team',
+      Icon: Mail,
+      active: pathname.startsWith('/contact'),
+      onClick: () => navigateFromMenu('/contact'),
+    },
+    {
+      id: 'sitemap',
+      label: 'Sitemap',
+      subtitle: 'Every public page & chapter directory',
+      Icon: Map,
+      active: pathname.startsWith('/sitemap'),
+      onClick: () => navigateFromMenu('/sitemap'),
+    },
+    {
+      id: 'privacy',
+      label: 'Privacy',
+      subtitle: 'How your data is handled & protected',
+      Icon: Lock,
+      active: pathname.startsWith('/privacy'),
+      onClick: () => navigateFromMenu('/privacy'),
+    },
+    {
+      id: 'terms',
+      label: 'Terms',
+      subtitle: 'Community terms of service',
+      Icon: FileText,
+      active: pathname.startsWith('/terms'),
+      onClick: () => navigateFromMenu('/terms'),
+    },
+    {
+      id: 'signin',
+      label: t('footer.signIn'),
+      subtitle: 'Access your account & saved chats',
+      Icon: LogIn,
+      active: pathname.startsWith('/login') || pathname.startsWith('/signin'),
+      onClick: () => navigateFromMenu('/login'),
+    },
+    {
+      id: 'signup',
+      label: t('footer.signUp'),
+      subtitle: 'Create a free ThirdPlace account',
+      Icon: UserPlus,
+      active: pathname.startsWith('/signup'),
+      onClick: () => navigateFromMenu('/signup'),
+    },
+  ];
 
   const bottomTabs = [
     {
@@ -151,157 +421,130 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <>
       <AnimatePresence>
         {menuOpen && (
-          <div className="md:hidden fixed inset-0 pb-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 flex flex-col justify-end">
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              onClick={() => setMenuOpen(false)}
-              aria-hidden="true"
-              className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-            />
-
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Mobile menu"
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: 20, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="relative z-10 mx-auto w-[calc(100%-1.5rem)] max-w-[440px] rounded-3xl bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_18px_48px_rgba(0,0,0,0.28)] p-4 flex flex-col gap-3.5 max-h-[72dvh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between gap-2 px-1">
-                <div>
-                  <h2 className="font-headline text-title-lg text-light-on-surface">
-                    {locale === 'sw' ? 'Menyu ya ThirdPlace' : 'Explore & Actions'}
-                  </h2>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">
-                    {locale === 'sw'
-                      ? 'Tafuta, chapisha kadi, au angalia shughuli zako'
-                      : 'Search, post your card, or jump anywhere'}
-                  </p>
-                </div>
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Account and menu"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, y: 16 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="md:hidden fixed inset-0 z-40 bg-[#F2F4F6] overflow-y-auto overscroll-contain pb-[calc(6.25rem+env(safe-area-inset-bottom))]"
+          >
+            {/* Top White Account Card */}
+            <div className="bg-white rounded-b-[28px] px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 shadow-[0_1px_2px_rgba(17,24,39,0.04)]">
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <h2 className="font-sans text-[32px] leading-[38px] font-bold tracking-[-0.03em] text-[#111827]">
+                  {locale === 'sw' ? 'Akaunti' : 'Account'}
+                </h2>
                 <button
                   type="button"
                   data-no-glass="true"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close mobile menu"
-                  className="w-11 h-11 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center cursor-pointer shrink-0"
+                  className="w-10 h-10 rounded-full bg-[#F2F3F5] text-[#111827] inline-flex items-center justify-center active:bg-[#E5E7EB] cursor-pointer shrink-0"
                 >
-                  <X className="w-4 h-4" aria-hidden="true" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onOpenSearch();
-                  }}
-                  className="min-h-[56px] p-3 rounded-2xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-left flex items-center gap-3 cursor-pointer"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-primary/12 text-light-primary inline-flex items-center justify-center shrink-0">
-                    <Search className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {locale === 'sw' ? 'Tafuta' : 'Quick Search'}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Watu na meza' : 'People & places'}
-                    </span>
-                  </span>
-                </button>
+              {/* Profile Identity Row */}
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-sans text-[22px] leading-[28px] font-bold tracking-[-0.02em] text-[#111827] truncate">
+                    {displayName}
+                  </p>
+                  <p className="font-sans text-[14px] leading-[20px] text-[#6B7280] truncate mt-0.5">
+                    {identitySubtitle}
+                  </p>
+                </div>
 
                 <button
                   type="button"
-                  onClick={() => navigateFromMenu(profilePath)}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname === profilePath
-                      ? 'border-light-primary bg-light-primary/10'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
+                  data-no-glass="true"
+                  onClick={() => navigateFromMenu(user ? profilePath : '/login')}
+                  aria-label={user ? 'Open profile' : 'Sign in'}
+                  className="w-[54px] h-[54px] rounded-full bg-[#F2F3F5] text-[#111827] inline-flex items-center justify-center shrink-0 active:bg-[#E5E7EB] cursor-pointer"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-primary inline-flex items-center justify-center shrink-0">
-                    <UserCircle className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {locale === 'sw' ? 'Wasifu' : 'Profile'}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Kadi na maelezo yako' : 'Your card & details'}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateFromMenu('/free-today')}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname.startsWith('/free-today')
-                      ? 'border-light-primary bg-light-primary/10'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-tertiary/12 text-light-tertiary inline-flex items-center justify-center shrink-0">
-                    <Clock className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {t('browse.freeToday')}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      {locale === 'sw' ? 'Wanaopatikana leo' : 'Available right now'}
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigateFromMenu('/cities')}
-                  className={`min-h-[56px] p-3 rounded-2xl border text-left flex items-center gap-3 cursor-pointer ${
-                    pathname.startsWith('/cities')
-                      ? 'border-light-primary bg-light-primary/10'
-                      : 'border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container'
-                  }`}
-                >
-                  <span className="w-9 h-9 rounded-xl bg-light-surface-container text-light-tertiary inline-flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block font-title text-label-lg text-light-on-surface truncate">
-                      {t('nav.cities')}
-                    </span>
-                    <span className="block font-body text-[12px] text-light-on-surface-variant truncate">
-                      Nairobi · Mombasa · Kisumu
-                    </span>
-                  </span>
+                  <UserCircle className="w-7 h-7 text-[#1F2937]" strokeWidth={1.6} aria-hidden="true" />
                 </button>
               </div>
 
-              <PWAInstallButton variant="mobile-tile" onAfterAction={() => setMenuOpen(false)} />
+              {/* Highlighted Action Callout */}
+              <button
+                type="button"
+                data-no-glass="true"
+                onClick={() =>
+                  navigateFromMenu(!user ? '/login' : !hasOwnCard ? '/post' : '/safety')
+                }
+                className="mt-5 w-full rounded-2xl bg-[#E8F5EC] active:bg-[#DCFCE7] px-4 py-3.5 flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+              >
+                <span className="w-11 h-11 rounded-full bg-[#168A45] text-white inline-flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-sans text-[16px] leading-[21px] font-semibold text-[#111827] truncate">
+                    {!user
+                      ? 'Welcome to ThirdPlace Kenya'
+                      : !hasOwnCard
+                        ? 'Finish setting up your profile'
+                        : 'Meet safely at public spots'}
+                  </span>
+                  <span className="block font-sans text-[14px] leading-[19px] font-medium text-[#168A45] truncate">
+                    {!user
+                      ? 'Sign in to message neighbors'
+                      : !hasOwnCard
+                        ? 'Share your coffee & walk hours'
+                        : 'Read community safety guidelines'}
+                  </span>
+                </span>
+                <ChevronRight className="w-5 h-5 text-[#168A45]/70 shrink-0" aria-hidden="true" />
+              </button>
 
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => navigateFromMenu('/admin')}
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2 font-label text-label-md text-light-primary">
-                    <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                    <span>Admin</span>
-                  </span>
-                  <span className="font-mono text-[12px] text-light-on-surface-variant">
-                    Active
-                  </span>
-                </button>
-              )}
-            </motion.div>
-          </div>
+              {/* Primary Account Rows */}
+              <div className="mt-2 divide-y divide-[#F0F2F4]">
+                {primaryAccountRows.map((row) => (
+                  <AccountRow key={row.id} {...row} />
+                ))}
+              </div>
+
+              <div className="pt-2 pb-2">
+                <PWAInstallButton variant="mobile-tile" onAfterAction={() => setMenuOpen(false)} />
+              </div>
+            </div>
+
+            {/* Explore Section Card */}
+            <section
+              aria-label="Explore ThirdPlace"
+              className="mt-3 bg-white rounded-[28px] px-5 py-2 shadow-[0_1px_2px_rgba(17,24,39,0.04)]"
+            >
+              <div className="divide-y divide-[#F0F2F4]">
+                {exploreRows.map((row) => (
+                  <AccountRow key={row.id} {...row} />
+                ))}
+              </div>
+            </section>
+
+            {/* Footer / Info / Auth Pages Card */}
+            <section
+              aria-label="About and policies"
+              className="mt-3 bg-white rounded-[28px] px-5 py-2 shadow-[0_1px_2px_rgba(17,24,39,0.04)]"
+            >
+              <div className="divide-y divide-[#F0F2F4]">
+                {morePagesRows.map((row) => (
+                  <AccountRow key={row.id} {...row} />
+                ))}
+              </div>
+            </section>
+
+            {/* Subtle Footer Tagline */}
+            <div className="px-6 pt-5 pb-2 text-center flex flex-col gap-1">
+              <p className="font-sans text-[13px] font-semibold text-[#374151]">
+                ThirdPlace Kenya
+              </p>
+              <p className="font-sans text-[12px] text-[#6B7280]">{t('footer.cities')}</p>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
