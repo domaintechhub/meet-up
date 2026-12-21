@@ -19,6 +19,7 @@ import { OpenTableCard } from './tables/OpenTableCard';
 interface PersonalizedFeedSectionProps {
   neighbors: Neighbor[];
   openTables: OpenTable[];
+  syncLoading?: boolean;
   userCoords?: Coordinates | null;
   geoStatus?: GeolocationStatus;
   joinedTableIds?: string[];
@@ -35,6 +36,7 @@ interface PersonalizedFeedSectionProps {
 export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = ({
   neighbors,
   openTables,
+  syncLoading = false,
   userCoords = null,
   geoStatus = 'idle',
   joinedTableIds = [],
@@ -118,6 +120,30 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
   );
 
   if (feed.matchedNeighbors.length === 0 && displayTables.length === 0) {
+    if (syncLoading) {
+      return (
+        <section
+          aria-label="Loading local recommendations"
+          aria-busy="true"
+          className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-2"
+        >
+          <div className="rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-4 sm:p-6 min-h-[340px] flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <div className="h-4 w-40 rounded-full bg-light-surface-container-high animate-pulse motion-reduce:animate-none" />
+              <div className="h-8 w-64 rounded-lg bg-light-surface-container-high animate-pulse motion-reduce:animate-none" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-[200px] rounded-xl bg-light-surface-container-high animate-pulse motion-reduce:animate-none"
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
     return null;
   }
 

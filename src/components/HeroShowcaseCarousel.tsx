@@ -30,6 +30,25 @@ interface CarouselSlide {
 
 const AUTO_ADVANCE_MS = 4200;
 
+type HeroViewport = 'wide' | 'desktop' | 'tablet' | 'mobile';
+
+function getViewportFromWidth(w: number): HeroViewport {
+  if (w >= 1280) return 'wide';
+  if (w >= 1024) return 'desktop';
+  if (w >= 768) return 'tablet';
+  return 'mobile';
+}
+
+function getInitialViewport(): HeroViewport {
+  if (typeof window === 'undefined') return 'wide';
+  return getViewportFromWidth(window.innerWidth);
+}
+
+function getInitialReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   neighbors,
   openTables,
@@ -42,8 +61,8 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   const t = useT();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [viewport, setViewport] = useState<'wide' | 'desktop' | 'tablet' | 'mobile'>('wide');
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(getInitialReducedMotion);
+  const [viewport, setViewport] = useState<HeroViewport>(getInitialViewport);
 
   const prevActiveIndexRef = useRef<number>(0);
 
@@ -114,11 +133,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     motionQuery.addEventListener('change', onMotionChange);
 
     const updateViewport = () => {
-      const w = window.innerWidth;
-      if (w >= 1280) setViewport('wide');
-      else if (w >= 1024) setViewport('desktop');
-      else if (w >= 768) setViewport('tablet');
-      else setViewport('mobile');
+      setViewport(getViewportFromWidth(window.innerWidth));
     };
     updateViewport();
     window.addEventListener('resize', updateViewport);
@@ -165,7 +180,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   return (
     <section
       aria-label="Featured neighborhood meetups"
-      className="relative w-full overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-10 pb-12 md:pt-14 md:pb-16"
+      className="relative w-full min-h-[700px] md:min-h-[690px] lg:min-h-[736px] overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-10 pb-12 md:pt-14 md:pb-16 flex flex-col justify-center"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -255,7 +270,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         ) : viewport !== 'mobile' ? (
           <div
             data-testid="hero-carousel-stage"
-            className="relative w-full h-[346px] lg:h-[386px] flex items-center justify-center"
+            className="relative w-full h-[346px] lg:h-[386px] shrink-0 flex items-center justify-center"
           >
             {/* Centered Absolute Stage Track */}
             <div className="relative w-full h-full flex items-center justify-center">
@@ -475,7 +490,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         ) : (
           /* Mobile Responsive Card View */
-          <div className="w-full max-w-[440px]">
+          <div className="w-full max-w-[440px] min-h-[416px]">
             <motion.article
               key={activeSlide.id}
               initial={prefersReducedMotion ? false : { opacity: 0.85, x: 12 }}
@@ -492,9 +507,9 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     }
                   : undefined
               }
-              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(35,25,23,0.14)] flex flex-col gap-4 touch-pan-y select-none"
+              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(35,25,23,0.14)] flex flex-col justify-between gap-4 min-h-[416px] touch-pan-y select-none"
             >
-              <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container">
+              <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container shrink-0">
                 <SafeImage
                   src={activeSlide.imageUrl}
                   alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
@@ -509,13 +524,15 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 </div>
               </div>
 
-              <div className="px-3 pb-3 flex flex-col gap-3">
-                <h2 className="font-headline text-[24px] leading-[30px] font-medium text-[#231917] text-balance">
-                  {activeSlide.headline}
-                </h2>
-                <p className="font-body text-body-md text-[#56423D] text-pretty">
-                  &ldquo;{activeSlide.quote}&rdquo;
-                </p>
+              <div className="px-3 pb-3 flex-1 flex flex-col justify-between gap-3">
+                <div className="flex flex-col gap-2">
+                  <h2 className="font-headline text-[24px] leading-[30px] font-medium text-[#231917] text-balance line-clamp-2 min-h-[60px]">
+                    {activeSlide.headline}
+                  </h2>
+                  <p className="font-body text-body-md text-[#56423D] text-pretty line-clamp-3 min-h-[66px]">
+                    &ldquo;{activeSlide.quote}&rdquo;
+                  </p>
+                </div>
                 <div className="flex items-center justify-between gap-3 pt-2 border-t border-light-outline-variant">
                   <span className="font-body text-body-sm text-[#755F59] truncate">
                     {activeSlide.author} · {activeSlide.neighborhood}

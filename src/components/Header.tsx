@@ -364,6 +364,8 @@ export const Header: React.FC<HeaderProps> = ({
             <img
               src="/icons/icon-192.png"
               alt=""
+              width={28}
+              height={28}
               aria-hidden="true"
               className="w-7 h-7 lg:w-8 lg:h-8 rounded-full object-cover ring-1 ring-[#1B4D26]/20 shrink-0"
             />

@@ -1740,29 +1740,6 @@ export default function App() {
       >
         {t('common.skipToContent')}
       </a>
-      {(syncIssue || adminCheckIssue) && !syncLoading ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mx-auto max-w-[1280px] w-full px-gutter-md md:px-page-margin pt-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3">
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              {adminCheckIssue
-                ? "Couldn't verify admin access. Retry."
-                : 'Having trouble loading data. Please retry.'}
-            </p>
-            <button
-              type="button"
-              onClick={retrySync}
-              className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {!isAdminRoute && (
         <Header
           hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen}
@@ -1793,6 +1770,29 @@ export default function App() {
           onClickPostYourDetails={handleClickPostYourDetails}
         />
       )}
+
+      {(syncIssue || adminCheckIssue) && !syncLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-auto max-w-[1280px] w-full px-gutter-md md:px-page-margin pt-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3">
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              {adminCheckIssue
+                ? "Couldn't verify admin access. Retry."
+                : 'Having trouble loading data. Please retry.'}
+            </p>
+            <button
+              type="button"
+              onClick={retrySync}
+              className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <Suspense
         fallback={

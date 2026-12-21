@@ -64,7 +64,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
   neighbors,
   openTables,
   syncIssue = false,
-  syncLoading = false,
+  syncLoading: _syncLoading = false,
   onRetrySync,
   onNavigateBrowse,
   onNavigateOpenTables,
@@ -110,14 +110,6 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               </button>
             ) : null}
           </div>
-        </div>
-      )}
-
-      {syncLoading && neighbors.length === 0 && openTables.length === 0 && (
-        <div className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin pt-2">
-          <p className="text-center font-body text-body-md text-light-on-surface-variant">
-            Refreshing live neighborhood listings…
-          </p>
         </div>
       )}
 

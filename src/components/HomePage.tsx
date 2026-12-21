@@ -92,6 +92,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       <PersonalizedFeedSection
         neighbors={neighbors}
         openTables={openTables}
+        syncLoading={syncLoading}
         userCoords={userCoords}
         geoStatus={geoStatus}
         joinedTableIds={joinedTableIds}
