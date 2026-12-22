@@ -1,5 +1,6 @@
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { isDemoMode } from './appMode';
+import { isTableEnded } from './dates';
 import {
   getNeighborhoodCoords,
   getPlaceCoords,
@@ -7,7 +8,9 @@ import {
   haversineKm,
   resolveReferenceCoords,
 } from './geo';
+import { isOsmSuggestedPlace } from './placeInfo';
 import { STORAGE_KEYS } from './storageKeys';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from './validation';
 import { isSupabaseConfigured, supabase } from '../supabaseClient';
 import type {
   AppNotification,
@@ -403,7 +406,11 @@ function mapFollowRow(row: DbFollowRow): UserFollow {
 
 export function getLocalFollows(): UserFollow[] {
   const stored = readLocalJson<UserFollow[]>(STORAGE_KEYS.follows, []);
-  return Array.isArray(stored) ? stored : [];
+  if (!Array.isArray(stored)) return [];
+  if (isBackendEnabled()) {
+    return stored.filter((f) => f && f.followerUserId !== LOCAL_USER_ID);
+  }
+  return stored;
 }
 
 export function isFollowingTarget(
@@ -419,7 +426,8 @@ export function isFollowingTarget(
 }
 
 export async function fetchFollows(userId?: string): Promise<UserFollow[]> {
-  if (isBackendEnabled() && supabase && userId) {
+  if (isBackendEnabled()) {
+    if (!userId || !supabase) return [];
     const { data, error } = await supabase
       .from('follows')
       .select('id, follower_user_id, target_type, target_value, created_at')
@@ -428,6 +436,7 @@ export async function fetchFollows(userId?: string): Promise<UserFollow[]> {
     if (!error && Array.isArray(data)) {
       return (data as DbFollowRow[]).map(mapFollowRow);
     }
+    return [];
   }
   return getLocalFollows();
 }
@@ -741,9 +750,16 @@ export function buildPersonalizedFeed(params: {
   const usingLocation = Boolean(params.userCoords || referenceCoords);
 
   const activeNeighbors = params.neighbors.filter(
-    (n) => n.status === 'active' && !blockedSet.has(n.id),
+    (n) => n.status === 'active' && !blockedSet.has(n.id) && !isPrivateHomeNeighbor(n),
   );
-  const activeTables = params.openTables.filter((t) => t.status !== 'cancelled');
+  const activeTables = params.openTables.filter(
+    (t) =>
+      t.status !== 'cancelled' &&
+      t.status !== 'ended' &&
+      !isTableEnded(t) &&
+      !isOsmSuggestedPlace(t) &&
+      !isNonVenuePlaceholder(t.placeName),
+  );
 
   const neighborDistances: Record<string, number> = {};
   if (referenceCoords) {

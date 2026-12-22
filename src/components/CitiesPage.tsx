@@ -62,15 +62,22 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
 
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
         {filteredGuides.map((guide) => {
-          const hoodNeighborsCount = neighbors.filter(
-            (n) => n.neighborhood.toLowerCase() === guide.neighborhood.toLowerCase(),
-          ).length;
-          const hoodTablesCount = tables.filter(
-            (t) =>
-              t.city.toLowerCase() === guide.city.toLowerCase() &&
-              (guide.neighborhood.toLowerCase().includes(t.area.toLowerCase()) ||
-                t.city !== 'Nairobi'),
-          ).length;
+          const guideCityLower = guide.city.toLowerCase();
+          const guideHoodLower = guide.neighborhood.toLowerCase();
+          const hoodNeighborsCount = neighbors.filter((n) => {
+            const nbLower = n.neighborhood.toLowerCase();
+            return nbLower === guideHoodLower || nbLower.includes(guideCityLower);
+          }).length;
+          const hoodTablesCount = tables.filter((t) => {
+            const tCityLower = t.city.toLowerCase();
+            const tAreaLower = t.area.toLowerCase();
+            return (
+              tCityLower === guideCityLower &&
+              (guideHoodLower.includes(tAreaLower) || tAreaLower.includes(guideHoodLower) || tCityLower !== 'nairobi')
+            );
+          }).length;
+          const cityTablesTotal = tables.filter((t) => t.city.toLowerCase() === guideCityLower).length;
+          const shownTablesCount = hoodTablesCount > 0 ? hoodTablesCount : cityTablesTotal;
 
           return (
             <Link
@@ -92,7 +99,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
                 <div className="p-5 flex flex-col gap-2">
                   <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
                     {guide.city} · {hoodNeighborsCount} {hoodNeighborsCount === 1 ? 'neighbor' : 'neighbors'} ·{' '}
-                    {hoodTablesCount} {hoodTablesCount === 1 ? 'table' : 'tables'}
+                    {shownTablesCount} {shownTablesCount === 1 ? 'place' : 'places'}
                   </p>
                   <h2 className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">
                     {guide.menuLabel}

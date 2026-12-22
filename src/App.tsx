@@ -13,6 +13,7 @@ import { checkIsAdmin } from './admin/api/auth';
 import { resetCircuitBreaker, shouldRehydrateOnAuthChange } from './lib/supabaseResilient';
 import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
+import { ConsentBanner } from './components/ConsentBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
@@ -31,6 +32,8 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { useUnreadMessagesCount } from './hooks/useMessages';
 import { configuredSiteUrl, shouldShowMaintenanceScreen } from './lib/appMode';
 import * as dataService from './lib/dataService';
+import { loadGtmIfConsented } from './lib/analyticsConsent';
+import { isTableEnded, withFreshTableStatus } from './lib/dates';
 import {
   clearPendingInviteCode,
   getPendingInviteCode,
@@ -43,6 +46,7 @@ import {
 import { emitMessagesUpdated } from './lib/messagesService';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import { installGlobalTactileFeedback } from './lib/tactileFeedback';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from './lib/validation';
 import type { PlaceReportInput, PlaceResult } from './lib/placesSearch/types';
 import { supabase } from './supabaseClient';
 import { Coordinates, MeetupRequest, SafetyReport, SavedPlaceRecord } from './types';
@@ -628,6 +632,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    loadGtmIfConsented();
     return installGlobalTactileFeedback();
   }, []);
 
@@ -697,8 +702,8 @@ export default function App() {
       } else {
         title = 'Open Table Not Found · ThirdPlace Kenya';
       }
-    } else if (pathname.startsWith('/people/')) {
-      const personId = pathname.replace('/people/', '');
+    } else if (pathname.startsWith('/people/') || pathname.startsWith('/neighbors/')) {
+      const personId = pathname.replace(/^\/(people|neighbors)\//, '');
       const person = neighbors.find((n) => n.id === personId && (n.status === 'active' || n.isOwnPost));
       if (person) {
         title = `${person.name} (${person.neighborhood}) · ThirdPlace Kenya`;
@@ -1648,11 +1653,27 @@ export default function App() {
     session,
   ]);
 
-  const visibleNeighbors = neighbors.filter(
-    (n) => n.status === 'active' && !blockedIds.includes(n.id),
+  const visibleNeighbors = useMemo(
+    () =>
+      neighbors.filter(
+        (n) =>
+          n.status === 'active' &&
+          !blockedIds.includes(n.id) &&
+          (!isPrivateHomeNeighbor(n) || n.isOwnPost),
+      ),
+    [blockedIds, neighbors],
   );
   const visibleOpenTables = useMemo(
-    () => allCombinedOpenTables.filter((t) => t.status !== 'cancelled'),
+    () =>
+      allCombinedOpenTables
+        .map((t) => withFreshTableStatus(t))
+        .filter(
+          (t) =>
+            t.status !== 'cancelled' &&
+            t.status !== 'archived' &&
+            !isNonVenuePlaceholder(t.placeName) &&
+            !isTableEnded(t),
+        ),
     [allCombinedOpenTables],
   );
   const selectedJoinedTables = visibleOpenTables.filter((table) =>
@@ -1880,6 +1901,27 @@ export default function App() {
           }
         />
         <Route
+          path="/neighbors/:id"
+          element={
+            <PersonDetailRoute
+              neighbors={neighbors}
+              userCoords={userCoords}
+              favoritePersonIds={favoritePersonIds}
+              blockedIds={blockedIds}
+              sentRequests={sentRequests}
+              onToggleFavoritePerson={handleToggleFavoritePerson}
+              onBlockPerson={handleBlockPerson}
+              onUnblockPerson={handleUnblockPerson}
+              onReportPerson={handleReportPerson}
+              onTogglePauseOwnPost={handleTogglePauseOwnPost}
+              onDeleteOwnPost={handleDeleteOwnPost}
+              onBack={() => navigateBrowse('all')}
+              onSendRequest={handleSendRequest}
+              onNotify={addToast}
+            />
+          }
+        />
+        <Route
           path="/tables"
           element={
             <OpenTablesPage
@@ -2076,6 +2118,7 @@ export default function App() {
     <MobilePullToRefresh onRefresh={handleRefreshAll} disabled={isAdminRoute} />
     <OfflineIndicator />
     <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+    <ConsentBanner />
     <AuthGateModal />
 
     {!isAdminRoute && (

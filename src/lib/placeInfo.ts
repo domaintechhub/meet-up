@@ -38,11 +38,11 @@ export function formatPriceTierLabel(tier?: PriceTier): string | null {
   if (!tier) return null;
   switch (tier) {
     case 'Cheap':
-      return 'Budget (Cheap)';
+      return 'Budget';
     case 'Common':
-      return 'Mid-range pricing (Common)';
+      return 'Mid-range';
     case 'High-end':
-      return 'Upscale (High-end)';
+      return 'Upscale';
   }
 }
 
@@ -56,7 +56,7 @@ export function formatKidsAllowedShort(status?: KidsAllowedStatus): string | nul
     case 'Likely':
       return 'Likely kid-friendly';
     case 'Likely, but unsupervised public; verify':
-      return 'Public spot (supervise kids)';
+      return 'Public place';
     case 'Verify':
       return 'Verify kids policy';
   }
@@ -72,7 +72,7 @@ export function formatKidsAllowedDetail(status?: KidsAllowedStatus): string {
     case 'Likely':
       return 'Likely welcome (confirm age rules before visiting)';
     case 'Likely, but unsupervised public; verify':
-      return 'Likely open access (unsupervised public area, keep children close)';
+      return 'Open public place (supervise children)';
     case 'Verify':
       return 'Confirm kids policy locally before visiting';
   }
@@ -128,7 +128,7 @@ export function formatContactMethodShort(method?: ContactMethodType, detail?: st
     case 'In-person / Phone (WhatsApp common)':
       return 'In-person / WhatsApp';
     case 'In-person / no official contact; verify':
-      return 'In-person arrival';
+      return 'Walk-in';
     case 'Unknown / verify':
       return 'Confirm contact locally';
   }
@@ -144,7 +144,7 @@ export function formatContactMethodDetail(method?: ContactMethodType): string {
     case 'In-person / Phone (WhatsApp common)':
       return 'In-person or local phone / WhatsApp';
     case 'In-person / no official contact; verify':
-      return 'In-person access (no official central desk listed)';
+      return 'Walk-in (no official contact listed — verify locally)';
     case 'Unknown / verify':
       return 'Not listed (check venue social pages or WhatsApp locally)';
   }
@@ -180,4 +180,132 @@ export function hasOfficialContactInfo(table: OpenTable): boolean {
       table.contactMethod === 'Website + Phone' ||
       table.contactMethod === 'Email + Website + Phone',
   );
+}
+
+const DAY_LABELS: Record<string, string> = {
+  mo: 'Mon',
+  tu: 'Tue',
+  we: 'Wed',
+  th: 'Thu',
+  fr: 'Fri',
+  sa: 'Sat',
+  su: 'Sun',
+};
+
+function trimLeadingZeroHour(time: string): string {
+  return time.replace(/^0(\d:\d{2})$/, '$1');
+}
+
+export function formatOpeningHoursHuman(raw?: string | null): string {
+  if (!raw) return '';
+  let text = raw.trim().replace(/^hours\s*:\s*/i, '');
+  if (!text) return '';
+  if (/^24\/7$/i.test(text)) return 'Open 24 hours';
+
+  // Convert patterns like "Mo-Su 08:00-22:00" -> "Open daily 8:00–22:00"
+  const dailyMatch = text.match(/^mo\s*-\s*su\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/i);
+  if (dailyMatch) {
+    return `Open daily ${trimLeadingZeroHour(dailyMatch[1])}–${trimLeadingZeroHour(dailyMatch[2])}`;
+  }
+
+  return text
+    .split(';')
+    .map((segment) => {
+      const s = segment.trim();
+      if (!s) return '';
+      if (/^24\/7$/i.test(s)) return 'Open 24 hours';
+      return s
+        .replace(
+          /\b(Mo|Tu|We|Th|Fr|Sa|Su)\s*-\s*(Mo|Tu|We|Th|Fr|Sa|Su)\b/gi,
+          (_m, d1: string, d2: string) => {
+            const k1 = d1.toLowerCase();
+            const k2 = d2.toLowerCase();
+            if (k1 === 'mo' && k2 === 'su') return 'Open daily';
+            return `${DAY_LABELS[k1] ?? d1}–${DAY_LABELS[k2] ?? d2}`;
+          },
+        )
+        .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/gi, (d) => DAY_LABELS[d.toLowerCase()] ?? d)
+        .replace(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/g, (_m, a: string, b: string) => {
+          return `${trimLeadingZeroHour(a)}–${trimLeadingZeroHour(b)}`;
+        });
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
+export function stripNominatimDisplayName(raw?: string | null, placeName?: string): string {
+  if (!raw) return '';
+  let text = raw.trim();
+
+  // Rewrite "Java House (Java House, Airport North Road, ..., 00501, Kenya)" -> "Java House, Airport North Road"
+  text = text.replace(/\(([^()]{18,})\)/g, (match, inner: string) => {
+    const parts = inner
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => p && !/^kenya$/i.test(p) && !/^\d{4,6}$/.test(p));
+    if (parts.length <= 2) return match;
+    const cleanName = (placeName ?? '').trim().toLowerCase();
+    const filtered = parts.filter((p) => p.toLowerCase() !== cleanName);
+    const shortArea = filtered.slice(0, 2).join(', ');
+    return shortArea ? ` — ${shortArea}` : '';
+  });
+
+  // Clean trailing ", 00501, Kenya" or ", Kenya"
+  text = text
+    .replace(/,\s*\d{4,6}\s*,\s*Kenya\b/gi, '')
+    .replace(/,\s*Kenya\b/gi, '')
+    .replace(/Hours:\s*([^)]+)/gi, (_m, h: string) => formatOpeningHoursHuman(h))
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  return text;
+}
+
+export function isOsmSuggestedPlace(table: {
+  id?: string;
+  placeSource?: string;
+  hostName?: string;
+}): boolean {
+  const source = (table.placeSource ?? '').toLowerCase();
+  const host = (table.hostName ?? '').trim().toLowerCase();
+  const id = (table.id ?? '').toLowerCase();
+  return (
+    source === 'osm' ||
+    host === 'local open table' ||
+    host === 'suggested public place' ||
+    id.startsWith('nearby-osm-')
+  );
+}
+
+export function getHonestVenueAlt(table: {
+  placeName?: string;
+  category?: string;
+  imageUrl?: string;
+}): string {
+  const img = (table.imageUrl ?? '').toLowerCase();
+  if (img.includes('chai_table') || img.includes('bao_coffee')) {
+    return 'Illustration photo of a Kenyan coffee and chai table setting';
+  }
+  if (img.includes('karura_walk') || img.includes('arboretum') || img.includes('highlands_tea')) {
+    return 'Tree-lined park and walking trail scenery in Kenya';
+  }
+  if (img.includes('coast_diani') || img.includes('dunga_kisumu') || img.includes('oldtown_mombasa')) {
+    return 'Coastal or lakeside public scenery in Kenya';
+  }
+  if (img.includes('museum_courtyard') || img.includes('heritage_fort')) {
+    return 'Public courtyard and heritage architecture in Kenya';
+  }
+  if (img.includes('bookshop_reading')) {
+    return 'Quiet bookshop and reading corner interior';
+  }
+  if (img.includes('acoustic_cowork')) {
+    return 'Shared café workspace table setting';
+  }
+  if (img.includes('savanna_wildlife')) {
+    return 'Kenyan landscape scenery';
+  }
+  if (table.category) {
+    return `Representative ${table.category.toLowerCase()} setting`;
+  }
+  return 'Representative public meeting place';
 }

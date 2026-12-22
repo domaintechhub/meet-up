@@ -35,7 +35,7 @@ import { Neighbor, OpenTable } from '../data/neighbors';
 import { useFollowupData } from '../hooks/useFollowupData';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
 import { useRetentionData } from '../hooks/useRetention';
-import { computeStatusBadge, formatRelativeSlot, isSameLocalDay } from '../lib/dates';
+import { computeStatusBadge, formatRelativeSlot, isSameLocalDay, isTableEnded } from '../lib/dates';
 import { computeTrustSummary } from '../lib/followupService';
 import { buildInviteUrl, createInvite } from '../lib/invitesService';
 import {
@@ -54,7 +54,10 @@ import {
   formatKidsAllowedDetail,
   formatPriceTierLabel,
   formatSafeEnvDetail,
+  getHonestVenueAlt,
+  isOsmSuggestedPlace,
   sanitizeExternalUrl,
+  stripNominatimDisplayName,
 } from '../lib/placeInfo';
 import { dedupeTableCardsForDisplay, getPlaceGalleryImages } from '../lib/tableImages';
 import type { Coordinates } from '../types';
@@ -294,12 +297,15 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
   const isJoined = joinedTableIds.includes(place.id);
   const isWaitlisted = waitlistTableIds.includes(place.id);
   const isFavorite = favoriteTableIds.includes(place.id);
+  const isSuggestedPlace = isOsmSuggestedPlace(place);
+  const isEnded = !isSuggestedPlace && isTableEnded(place);
   const displayGoing = place.goingNum;
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
-  const isFull = spotsLeft === 0 && !isJoined;
+  const isFull = !isSuggestedPlace && spotsLeft === 0 && !isJoined;
   const priceTierLabel = formatPriceTierLabel(place.priceTier);
   const officialUrl = sanitizeExternalUrl(place.contactDetail);
+  const cleanAddress = stripNominatimDisplayName(place.address, place.placeName) || `${place.area}, ${place.city}`;
   const activeHeroImage = galleryImages[heroIdx] || place.imageUrl || '';
   const previewThumbOne = galleryImages[1] || galleryImages[0] || activeHeroImage;
   const previewThumbTwo = galleryImages[2] || galleryImages[0] || activeHeroImage;
@@ -321,7 +327,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
         {activeHeroImage && (
           <SafeImage
             src={activeHeroImage}
-            alt={`${place.placeName} in ${place.area}, ${place.city}`}
+            alt={getHonestVenueAlt(place)}
             width={1600}
             height={720}
             eager
@@ -564,70 +570,78 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] font-semibold text-light-on-surface pt-0.5">
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
-                    <span>{place.title}</span>
+                    <span>{isSuggestedPlace ? 'Suggested public place — not a hosted event' : place.title}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
-                    <span>{place.schedule}</span>
-                  </span>
+                  {!isSuggestedPlace && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
+                      <span>{place.schedule}</span>
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <span
                   className={`inline-flex items-center gap-1.5 font-label text-[13px] font-semibold px-3.5 py-2 rounded-full border tabular-nums ${
-                    isFull
+                    isFull || isEnded
                       ? 'bg-light-error-container text-light-on-error-container border-light-error/30'
                       : 'bg-[#E4EFDC] text-[#1B4D26] border-[#C6DAB6]'
                   }`}
                 >
                   <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>
-                    {isFull
-                      ? `Full (${displayGoing}/${capacity})`
-                      : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+                    {isSuggestedPlace
+                      ? 'Public place · not a hosted event'
+                      : isEnded
+                        ? 'Event ended'
+                        : isFull
+                          ? `Full (${displayGoing}/${capacity})`
+                          : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                   </span>
                 </span>
 
-                <button
-                  type="button"
-                  aria-pressed={isFollowingHost}
-                  disabled={followBusy}
-                  onClick={async () => {
-                    if (followBusy) return;
-                    setFollowBusy(true);
-                    try {
-                      const res = await toggleFollowTarget('host', place.hostName);
-                      onNotify(
-                        res.following
-                          ? `Following ${place.hostName} for upcoming tables.`
-                          : `Unfollowed ${place.hostName}.`,
-                        res.following ? 'success' : 'info',
-                      );
-                    } catch (err) {
-                      onNotify(
-                        err instanceof Error ? err.message : 'Could not update follow status.',
-                        'error',
-                      );
-                    } finally {
-                      setFollowBusy(false);
-                    }
-                  }}
-                  className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer disabled:opacity-60 ${
-                    isFollowingHost
-                      ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
-                      : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
-                  }`}
-                >
-                  {isFollowingHost ? (
-                    <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isFollowingHost ? t('retention.followingHost') : t('retention.followHost')}
-                  </span>
-                </button>
+                {!isSuggestedPlace && (
+                  <button
+                    type="button"
+                    aria-pressed={isFollowingHost}
+                    disabled={followBusy}
+                    onClick={async () => {
+                      if (followBusy) return;
+                      setFollowBusy(true);
+                      try {
+                        const res = await toggleFollowTarget('host', place.hostName);
+                        onNotify(
+                          res.following
+                            ? `Following ${place.hostName} for upcoming tables.`
+                            : `Unfollowed ${place.hostName}.`,
+                          res.following ? 'success' : 'info',
+                        );
+                      } catch (err) {
+                        onNotify(
+                          err instanceof Error ? err.message : 'Could not update follow status.',
+                          'error',
+                        );
+                      } finally {
+                        setFollowBusy(false);
+                      }
+                    }}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors font-label text-label-md cursor-pointer disabled:opacity-60 ${
+                      isFollowingHost
+                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                        : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
+                    }`}
+                  >
+                    {isFollowingHost ? (
+                      <BellRing className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isFollowingHost ? t('retention.followingHost') : t('retention.followHost')}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -640,46 +654,56 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                   }`}
                 >
                   <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
-                  <span>{isFavorite ? 'Saved' : 'Save'}</span>
+                  <span>{isFavorite ? 'Saved' : isSuggestedPlace ? 'Save place' : 'Save'}</span>
                 </button>
 
                 <ShareButton
                   variant="pill"
                   align="right"
-                  title={`${place.title} at ${place.placeName} · ThirdPlace Kenya`}
-                  text={`Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`}
+                  title={`${place.placeName} · ThirdPlace Kenya`}
+                  text={
+                    isSuggestedPlace
+                      ? `Check out ${place.placeName} (${place.area}, ${place.city}) — suggested public venue on ThirdPlace Kenya.`
+                      : `Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`
+                  }
                   onNotify={(msg) => onNotify(msg, 'info')}
                 />
 
-                {isFull ? (
-                  <button
-                    type="button"
-                    onClick={() => onToggleWaitlistTable(place.id)}
-                    className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
-                      isWaitlisted
-                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
-                        : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
-                    }`}
-                  >
-                    <span>{isWaitlisted ? 'On waitlist' : 'Join waitlist'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onToggleJoinTable(place.id)}
-                    className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
-                      isJoined
-                        ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
-                        : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
-                    }`}
-                  >
-                    {isJoined ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{isJoined ? 'Seat saved' : 'Save my seat at this table'}</span>
-                  </button>
+                {!isSuggestedPlace && (
+                  isEnded ? (
+                    <span className="min-h-[42px] inline-flex items-center justify-center px-5 py-2 rounded-full border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[14px] font-semibold">
+                      Event ended
+                    </span>
+                  ) : isFull ? (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWaitlistTable(place.id)}
+                      className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
+                        isWaitlisted
+                          ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                          : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
+                      }`}
+                    >
+                      <span>{isWaitlisted ? 'On waitlist' : 'Join waitlist'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onToggleJoinTable(place.id)}
+                      className={`min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border transition-colors duration-state-change cursor-pointer font-label text-[14px] font-semibold ${
+                        isJoined
+                          ? 'bg-[#E4EFDC] text-[#1B4D26] border-[#2E7D32]'
+                          : 'bg-[#16361D] text-white border-[#16361D] hover:bg-[#1E4727]'
+                      }`}
+                    >
+                      {isJoined ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <CalendarCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{isJoined ? 'Seat saved' : 'Save my seat at this table'}</span>
+                    </button>
+                  )
                 )}
 
                 {isJoined && (
@@ -780,7 +804,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     Location
                   </span>
                   <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
-                    {place.address}
+                    {cleanAddress}
                   </span>
                 </div>
               </div>
@@ -814,10 +838,10 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <User className="w-4 h-4 text-light-on-surface shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <span className="font-label text-label-sm text-light-on-surface-variant block">
-                    Host
+                    {isSuggestedPlace ? 'Listing source' : 'Host'}
                   </span>
                   <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
-                    {place.hostName}
+                    {isSuggestedPlace ? 'OpenStreetMap (not a hosted event)' : place.hostName}
                   </span>
                 </div>
               </div>
@@ -917,7 +941,9 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                           </h3>
                         </div>
                         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                          {place.description} Hosted by {place.hostName}.
+                          {isSuggestedPlace
+                            ? place.description
+                            : `${place.description} Hosted by ${place.hostName}.`}
                         </p>
                         <div className="flex flex-wrap gap-2 pt-1 mt-auto">
                           {place.highlights.map((highlight) => (

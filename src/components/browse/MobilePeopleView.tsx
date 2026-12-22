@@ -416,9 +416,9 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        <h1 className="font-title text-[17px] leading-[22px] font-medium text-[#FFF8F6] truncate text-center flex-1 px-1">
+        <h2 className="font-title text-[17px] leading-[22px] font-medium text-[#FFF8F6] truncate text-center flex-1 px-1">
           {currentPerson ? getPersonHeadline(currentPerson) : 'Neighbors Nearby'}
-        </h1>
+        </h2>
 
         <button
           type="button"

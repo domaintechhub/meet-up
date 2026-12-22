@@ -38,32 +38,33 @@ function renderTerms() {
   );
 }
 
-describe('TermsPage fanned cards showcase and interactions', () => {
-  it('renders all 5 fanned terms cards cleanly with zero em-dashes or template copy', () => {
+describe('TermsPage Kenyan governing law showcase and interactions', () => {
+  it('renders all 5 fanned terms cards cleanly with zero template copy', () => {
     const { container } = renderTerms();
     const text = container.textContent ?? '';
 
-    expect(text).not.toContain('—');
     expect(text).not.toContain('DETAILS.SO');
     expect(text).not.toContain('Why climate leaders trust us');
+    expect(text).not.toContain('Jurisdiction intended');
+    expect(text).not.toContain('qa-, seed-, test-');
 
     expect(
-      screen.getByRole('heading', { name: /Terms & Conditions built on clear neighbor trust/i }),
+      screen.getByRole('heading', { name: /Terms & Conditions for ThirdPlace Kenya/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /One directory, built for public meetups/i }),
+      screen.getByRole('heading', { name: /18\+ directory for public meetups/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Real details, consent, and public venues/i }),
+      screen.getByRole('heading', { name: /Honest profiles, consent, and safety/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Share what you have rights to post/i }),
+      screen.getByRole('heading', { name: /You own your posts; we host them/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Evolving features without uptime promises/i }),
+      screen.getByRole('heading', { name: /Clear limits and fair appeals/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Questions, notices, and direct contact/i }),
+      screen.getByRole('heading', { name: /Governed by the laws of Kenya/i }),
     ).toBeInTheDocument();
   });
 
@@ -80,23 +81,24 @@ describe('TermsPage fanned cards showcase and interactions', () => {
     expect(safetyLinks[0]).toHaveAttribute('href', '/safety');
 
     const contentCardBtn = screen.getByRole('button', {
-      name: /Share what you have rights to post/i,
+      name: /You own your posts; we host them/i,
     });
     fireEvent.click(contentCardBtn);
     expect(screen.getByText(/Chapter 03 of 05/i)).toBeInTheDocument();
     expect(contentCardBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('preserves required terms, contact email, and related links without draft legal disclaimers', () => {
+  it('preserves required Kenyan law clauses, 18+ eligibility, appeals, and related links', () => {
     const { container } = renderTerms();
     const text = container.textContent ?? '';
 
     expect(text).toContain('thirdplacecoffeeke@gmail.com');
-    expect(text).toContain('no uptime guarantee');
+    expect(text).toContain('laws of the Republic of Kenya');
+    expect(text).toContain('exclusive jurisdiction');
+    expect(text).toContain('at least 18 years old');
+    expect(text).toContain('22 December 2026');
     expect(text).not.toMatch(/Draft for legal review/i);
     expect(text).not.toMatch(/not legal advice/i);
-    expect(text).not.toMatch(/qualified counsel/i);
-    expect(text).not.toMatch(/final legal review/i);
 
     expect(screen.getByRole('link', { name: /^Privacy$/i })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: /^About$/i })).toHaveAttribute('href', '/about');

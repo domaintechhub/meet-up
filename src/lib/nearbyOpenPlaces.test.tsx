@@ -195,7 +195,7 @@ describe('Automatic nearest recommendations & recreated open places', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('prioritizes nearest open tables in buildPersonalizedFeed and PersonalizedFeedSection when userCoords are present', async () => {
+  it('prioritizes nearest hosted open tables and excludes OSM suggested places in PersonalizedFeedSection', async () => {
     const mombasaCoords = { lat: -4.0435, lng: 39.6682 };
     const feed = buildPersonalizedFeed({
       neighbors: [],
@@ -209,6 +209,20 @@ describe('Automatic nearest recommendations & recreated open places', () => {
     expect(feed.matchedTables[0]?.city).toBe('Mombasa');
 
     const kisumuCoords = { lat: -0.105, lng: 34.759 };
+    const futureStartIso = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const hostedKisumuTable = {
+      ...SEED_OPEN_TABLES[0],
+      id: 'hosted-kisumu-upcoming',
+      placeName: 'Kisumu Sunday Book Table',
+      city: 'Kisumu' as const,
+      area: 'Milimani',
+      coords: { lat: -0.104, lng: 34.758 },
+      placeSource: undefined,
+      hostName: 'Amani O.',
+      status: 'open' as const,
+      startsAtIso: futureStartIso,
+    };
+
     vi.spyOn(placesSearchModule, 'searchPlaces').mockResolvedValue({
       results: [KISUMU_CAFE],
       totalBeforeFilter: 1,
@@ -222,7 +236,7 @@ describe('Automatic nearest recommendations & recreated open places', () => {
         <MemoryRouter>
           <PersonalizedFeedSection
             neighbors={[]}
-            openTables={SEED_OPEN_TABLES}
+            openTables={[...SEED_OPEN_TABLES, hostedKisumuTable]}
             userCoords={kisumuCoords}
             geoStatus="granted"
             onSelectNeighbor={vi.fn()}
@@ -232,8 +246,11 @@ describe('Automatic nearest recommendations & recreated open places', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: 'Victoria Breeze Coffee House' }),
+      await screen.findByRole('heading', { name: 'Kisumu Sunday Book Table' }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Victoria Breeze Coffee House' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/Closest to your current location/i)).toBeInTheDocument();
   });
 

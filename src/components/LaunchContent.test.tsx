@@ -63,8 +63,8 @@ describe('launch content safety', () => {
       />,
     );
     const output = container.textContent ?? '';
-    expect(output).toContain('No real neighbors yet');
-    expect(output).toContain('No real open tables yet');
+    expect(output).toContain('No neighbors available yet');
+    expect(output).toContain('No upcoming hosted open tables yet');
     for (const invented of [
       'Wanjiku Kamau',
       'The Arbor Courtyard',

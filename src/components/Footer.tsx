@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Coffee } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
+import { openConsentBanner } from '../lib/analyticsConsent';
 import { isDemoMode } from '../lib/appMode';
 
 interface FooterProps {
@@ -198,9 +199,21 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-gutter-md text-center sm:text-left">
-          <p className="font-body text-body-sm text-white/65" data-design-text-token="body-sm">
-            {t('footer.tagline')}
-          </p>
+          <div className="flex flex-col gap-1">
+            <p className="font-body text-body-sm text-white/65" data-design-text-token="body-sm">
+              {t('footer.tagline')}
+            </p>
+            <p className="font-body text-[12px] text-white/55">
+              Privacy Policy &amp; Terms updated 22 Dec 2026.{' '}
+              <button
+                type="button"
+                onClick={openConsentBanner}
+                className="underline underline-offset-2 text-white/80 hover:text-[#A3CE91] cursor-pointer"
+              >
+                Cookie settings
+              </button>
+            </p>
+          </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             <p className="font-mono text-mono-sm text-white/65" data-design-text-token="mono-sm">

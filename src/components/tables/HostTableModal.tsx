@@ -39,7 +39,7 @@ function matchKenyanCity(rawCity?: string): KenyanCity {
   const partial = MODAL_CITIES.find(
     (c) => lower.includes(c.toLowerCase()) || c.toLowerCase().includes(lower),
   );
-  return partial ?? 'Kenya';
+  return partial ?? 'Nairobi';
 }
 
 export const HostTableModal: React.FC<HostTableModalProps> = ({
@@ -374,9 +374,14 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
                   Select a place from OpenStreetMap
                 </span>
                 {!isBackendEnabled() && (
-                  <span className="font-body text-[12px] text-light-outline">
+                  <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-body text-[12px] text-light-outline underline hover:text-light-primary"
+                  >
                     © OpenStreetMap contributors
-                  </span>
+                  </a>
                 )}
               </div>
               {lookupResults.map((place) => (
@@ -515,9 +520,9 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
               className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             >
               <option value="">Not specified</option>
-              <option value="Cheap">Budget (Cheap)</option>
-              <option value="Common">Mid-range pricing (Common)</option>
-              <option value="High-end">Upscale (High-end)</option>
+              <option value="Cheap">Budget</option>
+              <option value="Common">Mid-range</option>
+              <option value="High-end">Upscale</option>
             </select>
           </label>
         </div>

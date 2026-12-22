@@ -184,7 +184,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     return neighbors.map((person) => {
       const isFlexible = person.availability?.mode === 'flexible';
       const nextTimeLabel = isFlexible
-        ? 'Flexible, ask me'
+        ? 'Ask me for times'
         : person.nextTimeIso
           ? formatRelativeSlot(person.nextTimeIso, person.nextTime)
           : person.nextTime;

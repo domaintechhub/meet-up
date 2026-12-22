@@ -2,31 +2,37 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://www.thirdplacecoffee.online/</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/browse</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/free-today</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/tables</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/cities</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/sitemap</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -34,61 +40,65 @@
   <!-- Activity guides -->
   <url>
     <loc>https://www.thirdplacecoffee.online/activities/coffee</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/activities/walks</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/activities/board-games</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.thirdplacecoffee.online/activities/co-working</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <!-- Kenyan city & neighborhood chapters -->
-  <url><loc>https://www.thirdplacecoffee.online/cities/kilimani</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/westlands</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/lavington</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/karen</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/nyali</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/milimani</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/nairobi-cbd</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/mombasa-old-town</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/nakuru</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/eldoret</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/diani</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/lamu</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/malindi</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/watamu</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/kilifi</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/naivasha</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/nanyuki</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/nyeri</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/narok</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/kericho</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/kakamega</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/kitale</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/kisii</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/homa-bay</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/migori</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/machakos</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/lodwar</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/meru</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/marsabit</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/cities/isiolo</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kilimani</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/westlands</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/lavington</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/karen</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/nyali</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/milimani</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/nairobi-cbd</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/mombasa-old-town</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/nakuru</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/eldoret</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/diani</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/lamu</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/malindi</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/watamu</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kilifi</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/naivasha</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/nanyuki</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/nyeri</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/narok</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kericho</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kakamega</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kitale</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/kisii</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/homa-bay</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/migori</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/machakos</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/lodwar</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/meru</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/marsabit</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/cities/isiolo</loc><lastmod>2026-12-22</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
 
   <!-- About, trust & policy pages -->
-  <url><loc>https://www.thirdplacecoffee.online/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/safety</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/privacy</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/terms</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://www.thirdplacecoffee.online/contact</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/about</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/safety</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/privacy</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/terms</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://www.thirdplacecoffee.online/contact</loc><lastmod>2026-12-22</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
 </urlset>

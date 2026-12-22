@@ -5,7 +5,12 @@ import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
 import type { GeolocationStatus, RequestLocationOptions } from '../hooks/useGeolocation';
 import { usePlacesSearch } from '../hooks/usePlacesSearch';
-import { isSameLocalDay, isThisWeekendLocalDay, isWithinNextDays } from '../lib/dates';
+import {
+  isSameLocalDay,
+  isTableEnded,
+  isThisWeekendLocalDay,
+  isWithinNextDays,
+} from '../lib/dates';
 import {
   getPlaceCoords,
   getStoredPreferredArea,
@@ -29,6 +34,7 @@ import {
 import { isWithinKenyaBounds } from '../lib/placesSearch';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
+import { isNonVenuePlaceholder } from '../lib/validation';
 import type { Coordinates, SavedPlaceRecord } from '../types';
 import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 import { PaginationControls } from './PaginationControls';
@@ -55,7 +61,6 @@ const PlaceResultList = lazy(() =>
 );
 
 const TABLES_PAGE_SIZE = 12;
-const AUTO_GEO_SESSION_KEY = 'tp_tables_auto_geo_prompted';
 const AUTO_EXPAND_RADIUS_STEPS = [2, 5, 10, 25, 50] as const;
 
 interface OpenTablesPageProps {
@@ -160,28 +165,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     return nearMeRequested || hasReferenceLocation ? 10 : null;
   }, [rawRadius, nearMeRequested, hasReferenceLocation]);
 
-  // Automatically detect browser location once per session on Open Tables when supported
-  useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      !('geolocation' in navigator) ||
-      geoStatus !== 'idle' ||
-      preferredArea ||
-      dataSaver ||
-      !onRequestLocation
-    ) {
-      return;
-    }
-    try {
-      if (window.sessionStorage.getItem(AUTO_GEO_SESSION_KEY) === '1') {
-        return;
-      }
-      window.sessionStorage.setItem(AUTO_GEO_SESSION_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
-    onRequestLocation({ silent: true });
-  }, [geoStatus, preferredArea, dataSaver, onRequestLocation]);
+  // Geolocation is requested strictly on explicit user click ("Find places near me").
 
   useEffect(() => {
     if (externalHostPlace) {
@@ -326,6 +310,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const baseFilteredTables = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return effectiveTables.filter((item) => {
+      if (isTableEnded(item) || isNonVenuePlaceholder(item.placeName)) return false;
       const searchable = [
         item.title,
         item.placeName,

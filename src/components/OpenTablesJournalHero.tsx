@@ -1,9 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Armchair, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import {
+  Armchair,
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  Plus,
+} from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { OpenTable } from '../data/neighbors';
 import { usePreferences } from '../contexts/AppPreferencesContext';
+import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
 import { SafeImage } from './SafeImage';
 
 interface OpenTablesJournalHeroProps {
@@ -95,7 +106,13 @@ const JournalLeftPage: React.FC<{
       <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="font-body text-[12px] leading-[16px] text-[#56423D] truncate">
-            Hosted by <span className="font-semibold text-[#231917]">{place.hostName}</span>
+            {isOsmSuggestedPlace(place) ? (
+              'Suggested public place — not a hosted event'
+            ) : (
+              <>
+                Hosted by <span className="font-semibold text-[#231917]">{place.hostName}</span>
+              </>
+            )}
           </p>
           <p className="font-mono text-[12px] leading-[16px] text-[#755F59] truncate">
             {place.entryInfo}
@@ -137,7 +154,7 @@ const JournalRightPage: React.FC<{
 
       <SafeImage
         src={place.imageUrl}
-        alt={`${place.placeName} in ${place.area}, ${place.city}`}
+        alt={getHonestVenueAlt(place)}
         width={740}
         height={820}
         eager
@@ -154,7 +171,7 @@ const JournalRightPage: React.FC<{
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 md:p-6 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-[2] flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-white/90 tabular-nums">
-            {displayGoing} going
+            {isOsmSuggestedPlace(place) ? 'Public place' : `${displayGoing} going`}
           </span>
           <span className="font-body text-[12px] leading-[16px] text-white/85 truncate hidden sm:inline">
             {place.bestTime}
@@ -179,6 +196,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipState, setFlipState] = useState<FlipState | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const hasDoneInitialFlipRef = useRef(false);
 
@@ -214,10 +232,10 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   const handleNext = () => triggerFlip(safeIndex + 1, 'next');
   const handlePrev = () => triggerFlip(safeIndex - 1, 'prev');
 
-  // Auto-flip pages automatically so visitors immediately notice the 3D page-turn motion
+  // Auto-flip pages when active; pause on hover, focus, reduced motion, data saver, or explicit Pause button.
   useEffect(() => {
-    if (isPaused || prefersReducedMotion || dataSaver || total <= 1 || flipState !== null) return;
-    const delayMs = hasDoneInitialFlipRef.current ? 3500 : 1200;
+    if (isPaused || userPaused || prefersReducedMotion || dataSaver || total <= 1 || flipState !== null) return;
+    const delayMs = hasDoneInitialFlipRef.current ? 4500 : 2800;
     const timer = window.setTimeout(() => {
       hasDoneInitialFlipRef.current = true;
       setFlipState({
@@ -227,7 +245,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
       });
     }, delayMs);
     return () => window.clearTimeout(timer);
-  }, [isPaused, prefersReducedMotion, dataSaver, total, flipState, safeIndex]);
+  }, [isPaused, userPaused, prefersReducedMotion, dataSaver, total, flipState, safeIndex]);
 
   useEffect(() => {
     if (total <= 1) return;
@@ -323,7 +341,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   return (
     <section
       aria-label="Open tables journal showcase"
-      className="relative w-full overflow-hidden bg-gradient-to-b from-[#231917] via-[#3A2823] to-[#231917] text-white pt-8 pb-10 md:pt-11 md:pb-12"
+      className="relative w-full overflow-hidden bg-gradient-to-b from-[#231917] via-[#3A2823] to-[#231917] text-white pt-6 pb-7 md:pt-8 md:pb-8"
       onFocusCapture={() => setIsPaused(true)}
       onBlurCapture={() => setIsPaused(false)}
     >
@@ -373,7 +391,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
               <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
                 <SafeImage
                   src={currentPlace.imageUrl}
-                  alt={`${currentPlace.placeName} in ${currentPlace.area}, ${currentPlace.city}`}
+                  alt={getHonestVenueAlt(currentPlace)}
                   width={640}
                   height={400}
                   eager
@@ -385,7 +403,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 </div>
                 <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
                   <span className="font-mono text-[12px] leading-[16px] text-white/95 tabular-nums">
-                    {currentPlace.goingNum} going
+                    {isOsmSuggestedPlace(currentPlace) ? 'Public place' : `${currentPlace.goingNum} going`}
                   </span>
                   <span className="font-mono text-[12px] leading-[16px] text-white/85 truncate">
                     {currentPlace.bestTime}
@@ -408,7 +426,13 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 </p>
                 <div className="pt-2.5 mt-1 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
                   <span className="font-body text-[12px] text-[#56423D] truncate">
-                    Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
+                    {isOsmSuggestedPlace(currentPlace) ? (
+                      'Suggested public place'
+                    ) : (
+                      <>
+                        Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
+                      </>
+                    )}
                   </span>
                   <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary shrink-0">
                     <span>Details</span>
@@ -663,6 +687,29 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           >
             <Plus className="w-5 h-5" aria-hidden="true" />
           </button>
+
+          {total > 1 && (
+            <button
+              type="button"
+              onClick={() => setUserPaused((p) => !p)}
+              aria-pressed={userPaused}
+              aria-label={userPaused ? 'Play carousel rotation' : 'Pause carousel rotation'}
+              title={userPaused ? 'Play rotation' : 'Pause rotation'}
+              className="min-h-[44px] px-4 rounded-full bg-white/95 hover:bg-white text-[#231917] shadow-lg inline-flex items-center gap-1.5 font-label text-label-md transition-transform duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {userPaused ? (
+                <>
+                  <Play className="w-4 h-4" aria-hidden="true" />
+                  <span>Play</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="w-4 h-4" aria-hidden="true" />
+                  <span>Pause</span>
+                </>
+              )}
+            </button>
+          )}
 
           {total > 1 && (
             <button

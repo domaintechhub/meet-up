@@ -43,7 +43,10 @@ import {
   PostFormDraftSlot,
   savePostDraft,
 } from '../lib/postDraft';
-import { isValidKenyanPhoneOrEmail } from '../lib/validation';
+import {
+  isDisallowedPrivateVenue,
+  isValidKenyanPhoneOrEmail,
+} from '../lib/validation';
 import type {
   AvailabilityDayPart,
   AvailabilityDuration,
@@ -77,6 +80,7 @@ type FieldErrorKey =
   | 'bio'
   | 'interests'
   | 'schedule'
+  | 'spot'
   | 'contact'
   | 'photo'
   | 'submit';
@@ -245,6 +249,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   const firstInterestRef = useRef<HTMLButtonElement>(null);
   const daySelectRef = useRef<HTMLSelectElement>(null);
   const timeSlotSelectRef = useRef<HTMLSelectElement>(null);
+  const spotInputRef = useRef<HTMLInputElement>(null);
   const contactInputRef = useRef<HTMLInputElement>(null);
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -549,7 +554,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   };
 
   const getFieldError = (
-    field: 'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule' | 'contact',
+    field: 'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule' | 'spot' | 'contact',
     values?: {
       name?: string;
       neighborhood?: string;
@@ -557,6 +562,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
       selectedInterests?: string[];
       availabilityMode?: AvailabilityMode;
       slots?: PostFormDraftSlot[];
+      spot?: string;
       contact?: string;
     },
   ): string | undefined => {
@@ -605,6 +611,13 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
         }
         return undefined;
       }
+      case 'spot': {
+        const valSpot = (values?.spot ?? spot).trim();
+        if (valSpot && isDisallowedPrivateVenue(valSpot)) {
+          return 'Please pick a public venue (café, park, or library) — not a home or private address.';
+        }
+        return undefined;
+      }
       case 'contact': {
         const contactCheck = isValidKenyanPhoneOrEmail(valContact);
         if (!contactCheck.valid) {
@@ -616,7 +629,15 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   };
 
   const handleFieldBlur = (
-    field: 'name' | 'neighborhood' | 'bio' | 'interests' | 'schedule-day' | 'schedule-time' | 'contact',
+    field:
+      | 'name'
+      | 'neighborhood'
+      | 'bio'
+      | 'interests'
+      | 'schedule-day'
+      | 'schedule-time'
+      | 'spot'
+      | 'contact',
   ) => {
     if (field === 'schedule-day') {
       if (availabilityMode === 'flexible') return;
@@ -650,6 +671,8 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
     if (interestsErr) nextErrors.interests = interestsErr;
     const scheduleErr = getFieldError('schedule');
     if (scheduleErr) nextErrors.schedule = scheduleErr;
+    const spotErr = getFieldError('spot');
+    if (spotErr) nextErrors.spot = spotErr;
     const contactErr = getFieldError('contact');
     if (contactErr) nextErrors.contact = contactErr;
     return nextErrors;
@@ -678,6 +701,10 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
       } else {
         timeSlotSelectRef.current?.focus();
       }
+      return;
+    }
+    if (validationErrors.spot) {
+      spotInputRef.current?.focus();
       return;
     }
     if (validationErrors.contact) {
@@ -1586,16 +1613,42 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="field-spot" className="font-label text-label-md text-light-on-surface">
-                  Favorite local spot (optional)
+                  Favorite public spot (optional)
                 </label>
                 <input
+                  ref={spotInputRef}
                   id="field-spot"
                   type="text"
                   value={spot}
-                  onChange={(e) => setSpot(e.target.value)}
-                  placeholder="Neighborhood cafe, park gate, or bookshop"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md transition-colors duration-state-change"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSpot(val);
+                    if (errors.spot || isDisallowedPrivateVenue(val)) {
+                      setErrors((prev) => ({
+                        ...prev,
+                        spot: getFieldError('spot', { spot: val }),
+                      }));
+                    }
+                  }}
+                  onBlur={() => handleFieldBlur('spot')}
+                  aria-invalid={Boolean(errors.spot)}
+                  aria-describedby={errors.spot ? 'field-spot-error' : 'field-spot-hint'}
+                  placeholder="Neighborhood café, park gate, or bookshop"
+                  className={`w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border focus:ring-1 focus:outline-none font-body text-body-md transition-colors duration-state-change ${
+                    errors.spot
+                      ? 'border-light-error focus:border-light-error focus:ring-light-error'
+                      : 'border-light-outline-variant focus:border-light-primary focus:ring-light-primary'
+                  }`}
                 />
+                {errors.spot ? (
+                  <p id="field-spot-error" role="alert" className="font-body text-body-sm text-light-error">
+                    {errors.spot}
+                  </p>
+                ) : (
+                  <p id="field-spot-hint" className="font-body text-body-sm text-light-on-surface-variant">
+                    Public venues only — never enter a home or private residential address.
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">

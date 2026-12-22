@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { generateStableId } from '../../lib/dataService';
-import { validateMeetupRequestInput } from '../../lib/validation';
+import { isDisallowedPrivateVenue, validateMeetupRequestInput } from '../../lib/validation';
 import { MeetupRequest, OpenTimeSlot } from '../../types';
 import { Modal } from '../Modal';
 
@@ -63,6 +63,10 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
     setIsSending(false);
   }, [target]);
 
+  const hasPrivateVenue = target ? isDisallowedPrivateVenue(target.spot) : false;
+  const safeSpotDisplay = hasPrivateVenue
+    ? 'Choose a public café, park, or library'
+    : target?.spot || '';
   const effectiveSlotLabel = target?.isFlexible
     ? proposedTime.trim() || 'Flexible time'
     : selectedSlotLabel || target?.time || 'Flexible time';
@@ -70,6 +74,10 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
   const handleHelloSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!target || isSending || target.isOwnPost) return;
+    if (hasPrivateVenue) {
+      setErrorMessage('For safety, meetups must take place at a public venue such as a café, park, or library — never a home address.');
+      return;
+    }
     const check = validateMeetupRequestInput({
       personId: target.id,
       spot: target.spot,
@@ -130,7 +138,7 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
                 Say hello to <span id="hello-target-name">{target.name}</span>
               </h2>
               <p id="hello-target-meta" className="font-mono text-mono-sm text-light-tertiary mt-1" data-design-text-token="mono-sm">
-                {target.spot} · {effectiveSlotLabel}
+                {safeSpotDisplay} · {effectiveSlotLabel}
                 {target.timezone ? ` (${target.timezone})` : ''}
               </p>
             </div>

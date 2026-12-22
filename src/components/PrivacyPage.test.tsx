@@ -38,51 +38,60 @@ function renderPrivacy() {
   );
 }
 
-describe('PrivacyPage stacked editorial deck and interactions', () => {
-  it('renders all 5 stacked policy chapters cleanly with zero em-dashes or template branding', () => {
+describe('PrivacyPage KDPA 2019 editorial deck and interactions', () => {
+  it('renders all 5 stacked policy chapters and cookie inventory table cleanly', () => {
     const { container } = renderPrivacy();
     const text = container.textContent ?? '';
 
-    expect(text).not.toContain('—');
     expect(text).not.toContain('DETAILS.SO');
     expect(text).not.toContain('CHR Innovations');
     expect(text).not.toContain('SCHULZ');
 
-    expect(screen.getByRole('heading', { name: /Data\s*We Collect/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Why We\s*Process It/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Third-Party\s*Sharing/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Retention &\s*Your Rights/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Cookies &\s*Storage/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Who We Are\s*& Data Collected/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Lawful Bases\s*& Email Consent/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Processors &\s*Transfers Abroad/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Retention &\s*KDPA Rights/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Cookies &\s*Local Storage/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Cookies & browser storage inventory/i })).toBeInTheDocument();
   });
 
   it('switches card sub-topics and toggles the quick-jump sections menu', () => {
     renderPrivacy();
 
-    const contactTab = screen.getByRole('tab', { name: /Contact details/i });
-    fireEvent.click(contactTab);
-    expect(contactTab).toHaveAttribute('aria-selected', 'true');
+    const childrenTab = screen.getByRole('tab', { name: /Adults only \(18\+\)/i });
+    fireEvent.click(childrenTab);
+    expect(childrenTab).toHaveAttribute('aria-selected', 'true');
 
     const sectionsBtn = screen.getByRole('button', { name: /^Sections$/i });
     fireEvent.click(sectionsBtn);
     const nav = screen.getByRole('navigation', { name: /Privacy policy sections/i });
     expect(nav).toBeInTheDocument();
 
-    const jumpCookies = screen.getByRole('button', { name: /Cookies & Storage\s*05/i });
+    const jumpCookies = screen.getByRole('button', { name: /Cookies & Local Storage\s*05/i });
     fireEvent.click(jumpCookies);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
-  it('preserves all required disclosures, contact email, and request builder without draft legal notices', () => {
+  it('discloses KDPA rights, ODPC, opt-in GA4 cookies, and removes hedging phrases', () => {
     const { container } = renderPrivacy();
     const text = container.textContent ?? '';
 
     expect(text).toContain('thirdplacecoffeeke@gmail.com');
-    expect(text).toContain('No sale of personal data');
-    expect(text).toContain('No advertising tracking is used');
-    expect(text).not.toMatch(/Draft for legal review/i);
-    expect(text).not.toMatch(/not legal advice/i);
-    expect(text).not.toMatch(/qualified counsel/i);
-    expect(text).not.toMatch(/final legal review/i);
+    expect(text).toContain('Data Protection Act, 2019');
+    expect(text).toContain('ODPC');
+    expect(text).toContain('cie.odpc.go.ke');
+    expect(text).toContain('_ga_MDJCEGSXER');
+    expect(text).toContain('thirdplace_analytics_consent_v1');
+    expect(text).toContain('22 December 2026');
+
+    expect(text).not.toMatch(/where implemented/i);
+    expect(text).not.toMatch(/if enabled/i);
+    expect(text).not.toMatch(/if configured/i);
+    expect(text).not.toMatch(/If KDPA applies to your information/i);
+    expect(text).not.toMatch(/No specific statutory response period/i);
+    expect(text).not.toMatch(/No secrets are intentionally collected/i);
+    expect(text).not.toMatch(/Browser storage stays strictly functional/i);
+    expect(text).not.toMatch(/No advertising tracking is used/i);
 
     const deleteOption = screen.getByRole('button', { name: /Delete my account data/i });
     fireEvent.click(deleteOption);

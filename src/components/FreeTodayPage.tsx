@@ -2,14 +2,16 @@ import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Calendar, PlusCircle, Sun } from 'lucide-react';
 import { KENYA_NEIGHBORHOODS, MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
-import { isNeighborFreeToday, isSameLocalDay } from '../lib/dates';
+import { isNeighborFreeToday, isTableFreeTodayUpcoming } from '../lib/dates';
 import {
   computeDistanceFromReferenceKm,
   formatNeighborLocationLabel,
   getStoredPreferredArea,
   resolveReferenceCoords,
 } from '../lib/geo';
+import { isOsmSuggestedPlace } from '../lib/placeInfo';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../lib/validation';
 import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
@@ -68,6 +70,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   const freeTodayNeighbors: EnrichedNeighbor[] = useMemo(() => {
     return neighbors
       .filter((n) => {
+        if (isPrivateHomeNeighbor(n)) return false;
         if (!isNeighborFreeToday(n)) return false;
         if (selectedNeighborhood !== 'all' && n.neighborhood !== selectedNeighborhood) return false;
         return true;
@@ -85,6 +88,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   const flexibleNeighbors: EnrichedNeighbor[] = useMemo(() => {
     return neighbors
       .filter((n) => {
+        if (isPrivateHomeNeighbor(n)) return false;
         if (n.availability?.mode !== 'flexible') return false;
         if (selectedNeighborhood !== 'all' && n.neighborhood !== selectedNeighborhood) return false;
         return true;
@@ -101,7 +105,8 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
 
   const todayTables = useMemo(() => {
     const matched = tables.filter((t) => {
-      if (!t.scheduleIso || !isSameLocalDay(t.scheduleIso)) return false;
+      if (isOsmSuggestedPlace(t) || isNonVenuePlaceholder(t.placeName)) return false;
+      if (!isTableFreeTodayUpcoming(t)) return false;
       if (selectedNeighborhood !== 'all') {
         const areaMatch = selectedNeighborhood.toLowerCase().includes(t.area.toLowerCase()) ||
           selectedNeighborhood.toLowerCase().includes(t.city.toLowerCase());

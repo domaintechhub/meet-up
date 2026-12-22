@@ -16,7 +16,6 @@ export const CITIES = [
   'Nakuru',
   'Eldoret',
   'Diani',
-  'Kwale',
   'Kilifi',
   'Watamu',
   'Malindi',
@@ -51,7 +50,6 @@ export const CITIES = [
   'Makueni',
   'Mandera',
   'Tana River',
-  'Kenya',
 ] as const;
 
 export const DATE_OPTIONS: Array<{ id: DateFilterOption; label: string }> = [
@@ -72,16 +70,16 @@ export const PLACE_CATEGORIES: Array<{ id: 'all' | PlaceCategory; label: string 
 
 export const KIDS_FILTER_OPTIONS: Array<{ id: KidsFilterOption; label: string }> = [
   { id: 'all', label: 'All visitors & ages' },
-  { id: 'kids-yes', label: 'Kids welcome (Yes)' },
+  { id: 'kids-yes', label: 'Kids welcome' },
   { id: 'family-friendly', label: 'Family-friendly setting' },
   { id: 'clear-rules', label: 'Clear safety rules' },
 ];
 
 export const TIER_FILTER_OPTIONS: Array<{ id: TierFilterOption; label: string }> = [
   { id: 'all', label: 'Any budget tier' },
-  { id: 'Cheap', label: 'Budget (Cheap)' },
-  { id: 'Common', label: 'Mid-range pricing (Common)' },
-  { id: 'High-end', label: 'Upscale (High-end)' },
+  { id: 'Cheap', label: 'Budget' },
+  { id: 'Common', label: 'Mid-range' },
+  { id: 'High-end', label: 'Upscale' },
 ];
 
 export interface FilterBarCounts {
@@ -252,18 +250,15 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
                 : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
             }`}
           >
-            {KIDS_FILTER_OPTIONS.map((opt) => {
-              const count = filterCounts?.kids[opt.id];
-              return (
-                <option
-                  key={opt.id}
-                  value={opt.id}
-                  className="bg-light-surface-container-lowest text-light-on-surface font-normal"
-                >
-                  {count !== undefined ? `${opt.label} (${count})` : opt.label}
-                </option>
-              );
-            })}
+            {KIDS_FILTER_OPTIONS.map((opt) => (
+              <option
+                key={opt.id}
+                value={opt.id}
+                className="bg-light-surface-container-lowest text-light-on-surface font-normal"
+              >
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -281,18 +276,15 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
                 : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
             }`}
           >
-            {TIER_FILTER_OPTIONS.map((opt) => {
-              const count = filterCounts?.tier[opt.id];
-              return (
-                <option
-                  key={opt.id}
-                  value={opt.id}
-                  className="bg-light-surface-container-lowest text-light-on-surface font-normal"
-                >
-                  {count !== undefined ? `${opt.label} (${count})` : opt.label}
-                </option>
-              );
-            })}
+            {TIER_FILTER_OPTIONS.map((opt) => (
+              <option
+                key={opt.id}
+                value={opt.id}
+                className="bg-light-surface-container-lowest text-light-on-surface font-normal"
+              >
+                {opt.label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -307,10 +299,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
           }`}
         >
           <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>
-            {t('tables.officialContactOnly')}
-            {filterCounts ? ` (${filterCounts.officialContact})` : ''}
-          </span>
+          <span>{t('tables.officialContactOnly')}</span>
         </button>
 
         {onToggleNearMe && (

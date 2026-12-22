@@ -5,10 +5,12 @@ import {
   CheckCheck,
   Clock,
   Compass,
+  Download,
   Mail,
   MapPin,
   Moon,
   Save,
+  Trash2,
   UserMinus,
   Users,
 } from 'lucide-react';
@@ -17,6 +19,7 @@ import { useOptionalAuth } from '../contexts/AuthContext';
 import { CITY_GUIDES } from '../data/menuPages';
 import { useRetentionData } from '../hooks/useRetention';
 import { formatHourLabel, isWithinQuietHours } from '../lib/retentionService';
+import { STORAGE_KEYS } from '../lib/storageKeys';
 import type { DigestFrequency, NotificationPreferences } from '../types';
 
 interface SettingsPageProps {
@@ -70,9 +73,48 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
     [follows],
   );
 
+  const isSignedIn = Boolean(auth?.user);
+  const [deletionRequested, setDeletionRequested] = useState(false);
+
+  const handleExportData = () => {
+    try {
+      const payload: Record<string, unknown> = {
+        exportedAt: new Date().toISOString(),
+        accountEmail: auth?.user?.email ?? null,
+        notificationPreferences: draft,
+        follows,
+        notifications,
+        localStorageSnapshot: Object.entries(STORAGE_KEYS).reduce<Record<string, unknown>>(
+          (acc, [name, key]) => {
+            try {
+              const raw = window.localStorage.getItem(key);
+              if (raw !== null) acc[name] = raw;
+            } catch {
+              // ignore storage errors
+            }
+            return acc;
+          },
+          {},
+        ),
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `thirdplace-kenya-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      onNotify?.('Your data export has been downloaded.', 'success');
+    } catch {
+      onNotify?.('Could not export your data right now.', 'error');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (!isSignedIn || saving) return;
     setSaving(true);
     try {
       const saved = await updatePrefs(draft);
@@ -104,6 +146,23 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
           Control how you hear about open table waitlists, weekly neighborhood digests, and quiet hours in Nairobi time (EAT, UTC+3).
         </p>
       </header>
+
+      {!isSignedIn && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <p className="font-body text-body-sm text-amber-950">
+            <strong>Preview mode:</strong> Sign in to save notification preferences, turn on email alerts, or manage your account data.
+          </p>
+          <Link
+            to="/login"
+            className="min-h-[40px] inline-flex items-center justify-center px-4 py-1.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0"
+          >
+            Sign in
+          </Link>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 flex flex-col gap-6">
@@ -159,8 +218,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
               <input
                 type="checkbox"
                 checked={draft.emailEnabled}
+                disabled={!isSignedIn}
                 onChange={(e) => updateDraft((prev) => ({ ...prev, emailEnabled: e.target.checked }))}
-                className="w-5 h-5 accent-[#16361D] mt-0.5 shrink-0 cursor-pointer"
+                className="w-5 h-5 accent-[#16361D] mt-0.5 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </label>
           </div>
@@ -260,11 +320,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
           <div className="pt-2 flex items-center justify-end">
             <button
               type="submit"
-              disabled={saving}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-60 font-label text-label-lg cursor-pointer"
+              disabled={!isSignedIn || saving}
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed font-label text-label-lg cursor-pointer"
             >
               <Save className="w-4 h-4" aria-hidden="true" />
-              <span>{saving ? 'Saving...' : t('retention.savePreferences')}</span>
+              <span>{saving ? 'Saving...' : isSignedIn ? t('retention.savePreferences') : 'Sign in to save'}</span>
             </button>
           </div>
           </form>
@@ -463,6 +523,57 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
             })}
           </ul>
         )}
+      </section>
+
+      <section
+        aria-label="Your data and account controls"
+        className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-5 sm:p-6 flex flex-col gap-4"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="font-title text-title-lg text-light-on-surface">
+            Your data &amp; account deletion
+          </h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Under Kenya&rsquo;s Data Protection Act, 2019, you can export a copy of your data or request permanent deletion of your account and profile records.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleExportData}
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-on-surface cursor-pointer"
+          >
+            <Download className="w-4 h-4 text-light-primary" aria-hidden="true" />
+            <span>Export my data (JSON)</span>
+          </button>
+
+          {deletionRequested ? (
+            <div className="rounded-lg border border-light-error/40 bg-light-error-container/40 px-4 py-2.5 font-body text-body-sm text-light-on-surface">
+              To complete permanent account deletion, email{' '}
+              <a
+                href={`mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
+                  'Account Deletion Request — ThirdPlace Kenya',
+                )}&body=${encodeURIComponent(
+                  `Please permanently delete my ThirdPlace Kenya account and associated records.\nAccount email: ${auth?.user?.email ?? '(not signed in)'}`,
+                )}`}
+                className="underline font-medium text-light-primary"
+              >
+                thirdplacecoffeeke@gmail.com
+              </a>
+              . We process verified deletion requests within 14 calendar days.
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDeletionRequested(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md border border-light-error/40 bg-light-surface-container-lowest hover:bg-light-error-container/40 font-label text-label-md text-light-error cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" aria-hidden="true" />
+              <span>Request account deletion</span>
+            </button>
+          )}
+        </div>
       </section>
     </main>
   );

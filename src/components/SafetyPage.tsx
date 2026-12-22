@@ -460,7 +460,10 @@ export const SafetyPage: React.FC = () => {
               Emergency help &amp; policy disclosures
             </h2>
             <p className="font-body text-body-sm text-[#5A3E33] leading-relaxed">
-              We try to reduce abuse but cannot verify every person or guarantee safety. For imminent danger, contact local emergency services right away. If someone&apos;s life may be at risk, alert emergency help plainly.
+              We try to reduce abuse but cannot verify every person or guarantee safety. For imminent danger in Kenya, call emergency services immediately on{' '}
+              <strong className="text-[#39251F]">999</strong>,{' '}
+              <strong className="text-[#39251F]">112</strong>, or{' '}
+              <strong className="text-[#39251F]">911</strong>. Tell the dispatcher your exact location (venue name, street, and neighborhood), what is happening, and whether anyone is injured or in immediate danger.
             </p>
           </div>
 

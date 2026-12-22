@@ -2,6 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { GalleryHorizontal, Layers, Plus, Sparkles } from 'lucide-react';
 import { Neighbor, OpenTable } from '../../data/neighbors';
+import { isTableEnded } from '../../lib/dates';
+import { getHonestVenueAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
 import {
   ACTIVITY_RHYTHMS,
@@ -45,9 +48,21 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
   const [rhythmActivity, setRhythmActivity] = useState('all');
   const [rhythmTab, setRhythmTab] = useState<'neighbors' | 'tables'>('neighbors');
 
+  const hostedUpcomingTables = useMemo(
+    () =>
+      openTables.filter(
+        (t) => !isOsmSuggestedPlace(t) && !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
+      ),
+    [openTables],
+  );
+  const safeNeighbors = useMemo(
+    () => neighbors.filter((n) => !isPrivateHomeNeighbor(n)),
+    [neighbors],
+  );
+
   const fanCards: FanDisplayCard[] = useMemo(() => {
-    if (openTables.length > 0) {
-      return openTables.slice(0, 5).map((table) => ({
+    if (hostedUpcomingTables.length > 0) {
+      return hostedUpcomingTables.slice(0, 5).map((table) => ({
         id: table.id,
         placeName: table.placeName,
         schedule: table.schedule,
@@ -60,15 +75,18 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
       schedule: card.subtitle,
       imageUrl: card.imageUrl,
     }));
-  }, [openTables]);
+  }, [hostedUpcomingTables]);
 
   const filteredRhythmNeighbors = useMemo(() => {
-    if (rhythmActivity === 'all') return neighbors.slice(0, 6);
-    const matched = neighbors.filter((n) => n.topics.includes(rhythmActivity));
+    if (rhythmActivity === 'all') return safeNeighbors.slice(0, 6);
+    const matched = safeNeighbors.filter((n) => n.topics.includes(rhythmActivity));
     return matched.slice(0, 6);
-  }, [neighbors, rhythmActivity]);
+  }, [safeNeighbors, rhythmActivity]);
 
-  const filteredRhythmTables: OpenTable[] = useMemo(() => openTables.slice(0, 6), [openTables]);
+  const filteredRhythmTables: OpenTable[] = useMemo(
+    () => hostedUpcomingTables.slice(0, 6),
+    [hostedUpcomingTables],
+  );
 
   return (
     <section ref={fanContainerRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">
@@ -142,7 +160,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
         )}
 
         <p className="font-headline text-[24px] leading-[32px] md:text-[32px] md:leading-[40px] text-light-on-surface max-w-2xl text-balance">
-          See what real neighbors are sharing; new meetups + tables appear as members add them.
+          Explore public coffee spots, parks, and community tables across Kenya — verify hours locally before visiting.
         </p>
 
         {!prefersReducedMotion && (
@@ -312,7 +330,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                 >
                   <SafeImage
                     src={table.imageUrl}
-                    alt={table.placeName}
+                    alt={getHonestVenueAlt(table)}
                     width={420}
                     height={472}
                     fallbackLabel={table.placeName}

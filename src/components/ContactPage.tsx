@@ -152,6 +152,9 @@ export const ContactPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState('Profile or account help');
   const [details, setDetails] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedOk, setSubmittedOk] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [preparedMailto, setPreparedMailto] = useState<{
     href: string;
@@ -173,8 +176,9 @@ export const ContactPage: React.FC = () => {
     setStepIdx((prev) => (prev + delta + PROCESS_STEPS.length) % PROCESS_STEPS.length);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const cleanName = fullName.trim();
     const cleanEmail = email.trim();
     const cleanDetails = details.trim();
@@ -193,16 +197,56 @@ export const ContactPage: React.FC = () => {
     }
 
     setFormError(null);
+    setSubmittedOk(false);
+
     const subject = `[ThirdPlace Kenya Support] ${topic} from ${cleanName}`;
     const body = `Account Email: ${cleanEmail}\nName: ${cleanName}\nTopic: ${topic}\n\nDetails:\n${cleanDetails}`;
     const href = `mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(body)}`;
 
-    setPreparedMailto({
-      href,
-      plainText: `${subject}\n\n${body}`,
-    });
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          topic,
+          details: cleanDetails,
+          website: honeypot,
+        }),
+      });
+      if (response.ok) {
+        setSubmittedOk(true);
+        setPreparedMailto(null);
+        setFullName('');
+        setEmail('');
+        setDetails('');
+        setHoneypot('');
+        return;
+      }
+      const errData = (await response.json().catch(() => ({}))) as { error?: string };
+      setFormError(
+        errData.error ||
+          'Direct delivery is unavailable right now. Open your email app below to send directly.',
+      );
+      setPreparedMailto({
+        href,
+        plainText: `${subject}\n\n${body}`,
+      });
+    } catch {
+      setFormError(
+        'Direct delivery is unavailable right now. Open your email app below to send directly.',
+      );
+      setPreparedMailto({
+        href,
+        plainText: `${subject}\n\n${body}`,
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -749,17 +793,42 @@ export const ContactPage: React.FC = () => {
                 <p className="font-body text-body-sm text-[#C8CCB0]">
                   Primary inbox for community support, safety reports, and data inquiries.
                 </p>
+                <p className="font-body text-body-sm text-[#E9DDC9]/90 pt-3 border-t border-[#E9DDC9]/15">
+                  <strong className="text-white">Immediate danger in Kenya:</strong> call{' '}
+                  <strong className="text-white">999</strong>,{' '}
+                  <strong className="text-white">112</strong>, or{' '}
+                  <strong className="text-white">911</strong>. Share your venue name, street, and what happened.
+                </p>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              {preparedMailto ? (
+              {submittedOk ? (
+                <div className="rounded-2xl border border-[#C6DAB6]/40 bg-[#3E442E]/70 p-6 space-y-3" role="status">
+                  <p className="font-title text-title-lg text-white">Message sent</p>
+                  <p className="font-body text-body-sm text-[#E9DDC9]/90">
+                    Thank you for reaching out. We use your message only to reply. See our{' '}
+                    <Link to="/privacy" className="underline text-white">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={() => setSubmittedOk(false)}
+                    className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-full border border-[#E9DDC9]/35 text-[#E9DDC9] hover:bg-[#E9DDC9]/10 font-label text-label-md cursor-pointer"
+                  >
+                    Send another message
+                  </button>
+                </div>
+              ) : preparedMailto ? (
                 <div className="rounded-2xl border border-[#E9DDC9]/20 bg-[#3E442E]/70 p-6 space-y-4">
                   <p className="font-title text-title-lg text-white">
                     Your support email is ready
                   </p>
                   <p className="font-body text-body-sm text-[#E9DDC9]/90">
-                    Open your email app to send directly to thirdplacecoffeeke@gmail.com, or copy the message below.
+                    {formError ? `${formError} ` : ''}Open your email app to send directly to thirdplacecoffeeke@gmail.com, or copy the message below.
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <a
@@ -799,6 +868,18 @@ export const ContactPage: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-6">
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="contact-website">Leave blank</label>
+                    <input
+                      id="contact-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
                   <div>
                     <label
                       htmlFor="contact-name"
@@ -808,7 +889,9 @@ export const ContactPage: React.FC = () => {
                     </label>
                     <input
                       id="contact-name"
+                      name="name"
                       type="text"
+                      autoComplete="name"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -826,7 +909,9 @@ export const ContactPage: React.FC = () => {
                     </label>
                     <input
                       id="contact-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -844,6 +929,7 @@ export const ContactPage: React.FC = () => {
                     </label>
                     <select
                       id="contact-topic"
+                      name="topic"
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
                       className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-[#313624] py-2 font-body text-body-md text-white focus:outline-none"
@@ -864,6 +950,7 @@ export const ContactPage: React.FC = () => {
                     </label>
                     <textarea
                       id="contact-details"
+                      name="details"
                       rows={3}
                       required
                       value={details}
@@ -872,6 +959,14 @@ export const ContactPage: React.FC = () => {
                       className="w-full border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none resize-y"
                     />
                   </div>
+
+                  <p className="font-body text-body-sm text-[#C8CCB0]">
+                    We use this only to reply. See our{' '}
+                    <Link to="/privacy" className="underline text-[#E9DDC9] hover:text-white">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
 
                   {formError && (
                     <p role="alert" className="font-body text-body-sm text-[#F4B8BE]">
@@ -883,10 +978,11 @@ export const ContactPage: React.FC = () => {
                     <button
                       type="submit"
                       data-no-glass="true"
-                      className="min-h-[46px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-full bg-[#E9DDC9] text-[#2B2E1E] hover:bg-white transition-colors font-label text-label-md whitespace-nowrap cursor-pointer"
+                      disabled={isSubmitting}
+                      className="min-h-[46px] inline-flex items-center gap-2.5 px-7 py-2.5 rounded-full bg-[#E9DDC9] text-[#2B2E1E] hover:bg-white disabled:opacity-60 transition-colors font-label text-label-md whitespace-nowrap cursor-pointer"
                     >
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                      <span>Send message</span>
+                      <span>{isSubmitting ? 'Sending...' : 'Send message'}</span>
                     </button>
                   </div>
                 </form>

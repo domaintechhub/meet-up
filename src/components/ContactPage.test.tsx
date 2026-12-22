@@ -59,11 +59,12 @@ describe('ContactPage editorial flow and interactions', () => {
     expect(screen.getByTestId('contact-step-progress')).toHaveTextContent('PROGRESS 100%');
   });
 
-  it('validates support inquiry fields and generates a mailto draft', () => {
+  it('validates support inquiry fields and generates a mailto draft fallback when API is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Not configured' }) }));
     renderContact();
 
     fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/at least 2 characters/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 2 characters/i);
 
     fireEvent.change(screen.getByLabelText(/First & Last Name/i), {
       target: { value: 'Nairobi Member' },
@@ -76,10 +77,11 @@ describe('ContactPage editorial flow and interactions', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
-    expect(screen.getByText(/Your support email is ready/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Your support email is ready/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Open email app/i })).toHaveAttribute(
       'href',
       expect.stringContaining('mailto:thirdplacecoffeeke@gmail.com'),
     );
+    vi.unstubAllGlobals();
   });
 });

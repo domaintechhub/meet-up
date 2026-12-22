@@ -121,7 +121,7 @@ export type KenyanCity =
   | 'Tana River'
   | 'Kenya';
 
-export type OpenTableStatus = 'open' | 'full' | 'cancelled';
+export type OpenTableStatus = 'open' | 'full' | 'cancelled' | 'ended' | 'archived';
 
 export type PriceTier = 'Cheap' | 'Common' | 'High-end';
 

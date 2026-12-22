@@ -407,7 +407,7 @@ export const AboutPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 flex flex-col gap-4">
               <p className="font-body text-body-md text-[#E9DDC9] max-w-[240px]">
-                Real neighbors and real public meetups with zero seeded profiles.
+                Community-led meetups at public cafés, parks, and libraries across Kenya.
               </p>
               <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mission themes">
                 {MANIFESTO_MODES.map((mode, idx) => {

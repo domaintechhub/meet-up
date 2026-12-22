@@ -271,7 +271,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                   Turn Free Hours into Real Conversations
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  Browse real open tables + meetups shared by members; no invented events.
+                  Browse member-shared tables and suggested public venues clearly labelled by source.
                 </p>
               </div>
               <button

@@ -449,3 +449,115 @@ export function relativeOffsetIso(daysFromNow: number, hour: number, minute: num
   return target.toISOString();
 }
 
+export function toNairobiDateKey(date: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: DEFAULT_TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const y = parts.find((p) => p.type === 'year')?.value ?? String(date.getUTCFullYear());
+    const m = parts.find((p) => p.type === 'month')?.value ?? String(date.getUTCMonth() + 1).padStart(2, '0');
+    const d = parts.find((p) => p.type === 'day')?.value ?? String(date.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  } catch {
+    const eat = new Date(date.getTime() + 3 * 60 * 60 * 1000);
+    return `${eat.getUTCFullYear()}-${String(eat.getUTCMonth() + 1).padStart(2, '0')}-${String(eat.getUTCDate()).padStart(2, '0')}`;
+  }
+}
+
+export function isSameNairobiDay(iso: string, refDate = new Date()): boolean {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return false;
+  return toNairobiDateKey(d) === toNairobiDateKey(refDate);
+}
+
+export function isTableEnded(
+  table: {
+    status?: string;
+    scheduleIso?: string;
+    endsAtIso?: string;
+    ends_at?: string;
+    durationMinutes?: number;
+  },
+  now = new Date(),
+): boolean {
+  const status = (table.status ?? '').toLowerCase();
+  if (status === 'ended' || status === 'cancelled' || status === 'archived') {
+    return true;
+  }
+  const endRaw = table.endsAtIso ?? table.ends_at;
+  if (endRaw) {
+    const endTs = new Date(endRaw).getTime();
+    if (!Number.isNaN(endTs)) {
+      return endTs <= now.getTime();
+    }
+  }
+  if (!table.scheduleIso) {
+    return false;
+  }
+  const startTs = new Date(table.scheduleIso).getTime();
+  if (Number.isNaN(startTs)) return false;
+  if (typeof table.durationMinutes === 'number' && table.durationMinutes > 0) {
+    return startTs + table.durationMinutes * 60 * 1000 <= now.getTime();
+  }
+  // If no explicit ends_at is provided, treat a table whose starts_at is in the past as ended.
+  return startTs <= now.getTime();
+}
+
+export function isTableUpcoming(
+  table: {
+    status?: string;
+    scheduleIso?: string;
+    endsAtIso?: string;
+    ends_at?: string;
+    durationMinutes?: number;
+  },
+  now = new Date(),
+): boolean {
+  if (isTableEnded(table, now)) return false;
+  if (!table.scheduleIso) return false;
+  const startTs = new Date(table.scheduleIso).getTime();
+  if (Number.isNaN(startTs)) return false;
+  const endRaw = table.endsAtIso ?? table.ends_at;
+  if (endRaw) {
+    const endTs = new Date(endRaw).getTime();
+    if (!Number.isNaN(endTs)) return endTs > now.getTime();
+  }
+  return startTs > now.getTime();
+}
+
+/**
+ * Returns true only when the table starts later today in Africa/Nairobi time
+ * (starts_at > now() and same Africa/Nairobi calendar day) and is not ended/cancelled.
+ */
+export function isTableFreeTodayUpcoming(
+  table: {
+    status?: string;
+    scheduleIso?: string;
+    endsAtIso?: string;
+    ends_at?: string;
+  },
+  now = new Date(),
+): boolean {
+  if (!table.scheduleIso) return false;
+  const status = (table.status ?? '').toLowerCase();
+  if (status === 'ended' || status === 'cancelled' || status === 'archived') return false;
+  const startTs = new Date(table.scheduleIso).getTime();
+  if (Number.isNaN(startTs)) return false;
+  if (startTs <= now.getTime()) return false;
+  return isSameNairobiDay(table.scheduleIso, now);
+}
+
+export function withFreshTableStatus<
+  T extends { status?: string; scheduleIso?: string; endsAtIso?: string; ends_at?: string },
+>(table: T, now = new Date()): T {
+  if (table.status === 'cancelled' || table.status === 'archived') return table;
+  if (isTableEnded(table, now) && table.scheduleIso) {
+    return { ...table, status: 'ended' };
+  }
+  return table;
+}
+
+

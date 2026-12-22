@@ -4,6 +4,9 @@ import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import type { Neighbor, OpenTable } from '../data/neighbors';
+import { isTableEnded } from '../lib/dates';
+import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../lib/validation';
 import { SafeImage } from './SafeImage';
 
 interface HeroShowcaseCarouselProps {
@@ -66,8 +69,16 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   const prevActiveIndexRef = useRef<number>(0);
 
-  // Build slides from live neighbors so Admin/user edits reflect immediately
-  const neighborSlides: CarouselSlide[] = neighbors.slice(0, 6).map((person) => {
+  // Build slides from live safe neighbors and upcoming hosted tables only
+  const safeNeighbors = neighbors.filter((person) => !isPrivateHomeNeighbor(person));
+  const hostedUpcomingTables = openTables.filter(
+    (table) =>
+      !isOsmSuggestedPlace(table) &&
+      !isTableEnded(table) &&
+      !isNonVenuePlaceholder(table.placeName),
+  );
+
+  const neighborSlides: CarouselSlide[] = safeNeighbors.slice(0, 6).map((person) => {
     const firstName = person.name.split(' ')[0];
     return {
       id: person.id,
@@ -83,7 +94,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     };
   });
 
-  const openTableSlides: CarouselSlide[] = openTables.slice(0, 3).map((table) => ({
+  const openTableSlides: CarouselSlide[] = hostedUpcomingTables.slice(0, 3).map((table) => ({
     id: `open-table-${table.id}`,
     headline: table.title.trim() || table.placeName.trim(),
     quote:
@@ -91,12 +102,15 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
       table.whyVisit.trim() ||
       table.schedule.trim() ||
       table.locationAndTime.trim(),
-    author: table.hostName.trim() ? `Open table · ${table.hostName.trim()}` : 'Open Tables',
+    author:
+      table.hostName.trim() && table.hostName.trim().toLowerCase() !== 'local open table'
+        ? `Open table · ${table.hostName.trim()}`
+        : 'Hosted open table',
     neighborhood: [table.area, table.city].filter(Boolean).join(', '),
     spotLabel: table.placeName.trim() || table.title.trim(),
     imageUrl: table.imageUrl,
     initials: 'OT',
-    ctaLabel: 'See real open tables',
+    ctaLabel: 'See open tables',
     onAction: onNavigateOpenTables,
   }));
 
@@ -395,7 +409,11 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     role={isActive ? undefined : 'button'}
                     aria-hidden={opacity === 0 ? true : undefined}
                     tabIndex={isActive || opacity === 0 ? -1 : 0}
-                    aria-label={isActive ? undefined : `Show ${slide.author} in ${slide.neighborhood}`}
+                    aria-label={
+                      isActive
+                        ? undefined
+                        : `Show ${slide.headline} · ${slide.author} · ${slide.neighborhood}`
+                    }
                     onKeyDown={(e) => {
                       if (!isActive && (e.key === 'Enter' || e.key === ' ')) {
                         e.preventDefault();
@@ -467,7 +485,13 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     <div className="flex-1 min-w-0 h-full rounded-xl overflow-hidden relative bg-light-surface-container">
                       <SafeImage
                         src={slide.imageUrl}
-                        alt={`${slide.author} · ${slide.spotLabel}`}
+                        alt={
+                          slide.id.startsWith('open-table-')
+                            ? getHonestVenueAlt({
+                                placeName: slide.spotLabel,
+                              })
+                            : `${slide.author} · ${slide.spotLabel}`
+                        }
                         width={860}
                         height={640}
                         eager={isActive}

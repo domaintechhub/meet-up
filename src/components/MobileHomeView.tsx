@@ -7,6 +7,9 @@ import { IMAGES } from '../assets/images';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { getCitySlugByNeighborhood } from '../data/menuPages';
 import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
+import { isTableEnded } from '../lib/dates';
+import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
+import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../lib/validation';
 import { SafeImage } from './SafeImage';
 
 interface MobileHomeViewProps {
@@ -52,8 +55,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   onSelectNeighbor,
 }) => {
   const navigate = useNavigate();
-  const firstNeighbor = neighbors[0];
-  const firstOpenTable = openTables[0];
+  const safeNeighbors = neighbors.filter((n) => !isPrivateHomeNeighbor(n));
+  const upcomingHostedTables = openTables.filter(
+    (t) => !isOsmSuggestedPlace(t) && !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
+  );
+  const firstNeighbor = safeNeighbors[0];
+  const firstOpenTable = upcomingHostedTables[0];
   const systemReducedMotion = useReducedMotion();
   const [mqReducedMotion, setMqReducedMotion] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -306,7 +313,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {neighbors.length === 0 ? (
+            {safeNeighbors.length === 0 ? (
               <div className="w-full rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-4 flex items-center gap-4">
                 <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-light-surface-container">
                   <SafeImage
@@ -319,12 +326,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    No real neighbors yet. Be the first to share real availability.
+                    No neighbors available yet. Be the first to share your availability.
                   </p>
                 </div>
               </div>
             ) : (
-              neighbors.slice(0, 6).map((person) => (
+              safeNeighbors.slice(0, 6).map((person) => (
                 <button
                   key={person.id}
                   type="button"
@@ -430,12 +437,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {openTables.length === 0 ? (
+            {upcomingHostedTables.length === 0 ? (
               <div className="w-full rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-4 flex items-center gap-4">
                 <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-light-surface-container">
                   <SafeImage
                     src={IMAGES.kenyaBaoCoffeeTable}
-                    alt="Kenyan community table with coffee and Bao board"
+                    alt="Illustrative Kenyan community table with coffee and Bao board"
                     width={160}
                     height={160}
                     className="w-full h-full object-cover"
@@ -443,12 +450,12 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    No real open tables yet. Members will appear here when they share a real meetup.
+                    No upcoming hosted open tables yet. Check back or host one at a public café.
                   </p>
                 </div>
               </div>
             ) : (
-              openTables.slice(0, 5).map((table) => (
+              upcomingHostedTables.slice(0, 5).map((table) => (
                 <button
                   key={table.id}
                   type="button"
@@ -460,7 +467,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                     <div className="aspect-[16/10] w-full bg-light-surface-container overflow-hidden">
                       <SafeImage
                         src={table.imageUrl}
-                        alt={table.placeName}
+                        alt={getHonestVenueAlt(table)}
                         width={560}
                         height={350}
                         fallbackLabel={table.placeName}

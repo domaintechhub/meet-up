@@ -66,6 +66,76 @@ export function sanitizeLinkUrl(raw: string | undefined | null): string | null {
   }
 }
 
+const PRIVATE_VENUE_EXACT = new Set([
+  'home',
+  'my home',
+  'at home',
+  'house',
+  'my house',
+  'my place',
+  'my flat',
+  'my apartment',
+  'apartment',
+  'flat',
+  'bedroom',
+  'living room',
+  'private home',
+  'private house',
+  'private residence',
+  'residence',
+  'residential',
+  'hostel room',
+  'dorm room',
+  'bedsitter',
+]);
+
+const PRIVATE_VENUE_PATTERNS: ReadonlyArray<RegExp> = [
+  /\b(at\s+my\s+home|my\s+home|at\s+home|come\s+over\s+to\s+my|come\s+over)\b/i,
+  /\b(my\s+house|my\s+apartment|my\s+flat|my\s+place|my\s+room|private\s+residence|private\s+home|private\s+house)\b/i,
+  /\b(apt\.?\s*#?\d+[a-z]?|apartment\s*#?\d+[a-z]?|flat\s*#?\d+[a-z]?|house\s*(no\.?|#)\s*\d+[a-z]?|door\s*#?\d+[a-z]?|bedsitter)\b/i,
+  /\b(p\.?o\.?\s*box)\b/i,
+];
+
+const NON_VENUE_PLACEHOLDERS = new Set([
+  'roysambu location',
+  'south b',
+  'embakasi village',
+  'embakasi',
+  'roysambu',
+  'south c',
+  'location',
+  'tbd',
+  'anywhere',
+  'ask me',
+]);
+
+export function isDisallowedPrivateVenue(value?: string | null): boolean {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return false;
+  const normalized = trimmed.toLowerCase().replace(/[^\w\s#-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (PRIVATE_VENUE_EXACT.has(normalized)) return true;
+  return PRIVATE_VENUE_PATTERNS.some((re) => re.test(trimmed));
+}
+
+export function isNonVenuePlaceholder(value?: string | null): boolean {
+  const trimmed = (value ?? '').trim();
+  if (!trimmed) return false;
+  const normalized = trimmed.toLowerCase().replace(/\s+/g, ' ').trim();
+  return NON_VENUE_PLACEHOLDERS.has(normalized);
+}
+
+export function isPrivateHomeNeighbor(neighbor: {
+  defaultSpot?: string | null;
+  cardBio?: string | null;
+  fullBio?: string | null;
+}): boolean {
+  if (isDisallowedPrivateVenue(neighbor.defaultSpot)) return true;
+  const bio = `${neighbor.cardBio ?? ''} ${neighbor.fullBio ?? ''}`;
+  return /\b(at\s+home\s+come\s+over|am\s+at\s+home|come\s+over\s+to\s+my\s+(home|house|place|flat|apartment)|meet\s+at\s+my\s+(home|house|place))\b/i.test(
+    bio,
+  );
+}
+
 export function validateOpenTableInput(input: {
   placeName: string;
   title: string;
@@ -82,6 +152,18 @@ export function validateOpenTableInput(input: {
 
   if (!placeName || !title || !schedule || !description) {
     return { valid: false, error: 'Place name, title, schedule, and description are required.' };
+  }
+  if (isDisallowedPrivateVenue(placeName)) {
+    return {
+      valid: false,
+      error: 'Please choose a named public venue (e.g., a café, library, park, or community space). Homes and private addresses are not allowed.',
+    };
+  }
+  if (isNonVenuePlaceholder(placeName)) {
+    return {
+      valid: false,
+      error: 'Please specify a specific public venue name rather than a general neighborhood or area.',
+    };
   }
   if (placeName.length < 2 || placeName.length > 120) {
     return { valid: false, error: 'Place name must be between 2 and 120 characters.' };
@@ -123,6 +205,12 @@ export function validateMeetupRequestInput(input: {
   const note = input.note.trim();
   if (!input.personId.trim() || !spot || !input.slotLabel.trim()) {
     return { valid: false, error: 'Neighbor, spot, and time slot are required.' };
+  }
+  if (isDisallowedPrivateVenue(spot)) {
+    return {
+      valid: false,
+      error: 'Meetups must take place at a named public venue such as a café, park, or library — never a private home or residential address.',
+    };
   }
   if (spot.length < 2 || spot.length > 120) {
     return { valid: false, error: 'Preferred spot must be between 2 and 120 characters.' };

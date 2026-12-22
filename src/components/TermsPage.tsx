@@ -30,14 +30,16 @@ interface TermsChapter {
   includeEmailLink?: boolean;
 }
 
+const EFFECTIVE_DATE = '22 December 2026';
+
 const TERMS_CHAPTERS: TermsChapter[] = [
   {
     id: 'service',
     index: '01',
-    title: 'Service',
-    cardHeadline: 'One directory, built for public meetups',
+    title: 'Service & eligibility',
+    cardHeadline: '18+ directory for public meetups',
     cardSummary:
-      'ThirdPlace Kenya is a neighborhood directory and meetup helper connecting consenting neighbors in public spots.',
+      'ThirdPlace Kenya connects consenting adults for coffee, walks, and community tables in public venues.',
     bgHex: '#39251F',
     textColorClass: 'text-white',
     mutedTextClass: 'text-white/90',
@@ -45,16 +47,17 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: -5,
     icon: 'compass',
     paragraphs: [
-      'ThirdPlace Kenya is a neighborhood directory + meetup helper. It connects consenting neighbors for public, low-pressure meetups; it is not a guarantee of safe introductions, attendance, accuracy, or meetup success.',
+      'ThirdPlace Kenya is operated by [Legal Entity Name — confirm before publish], Registration No. [Registration Number — confirm before publish], registered address [Registered Physical Address — confirm before publish], Kenya. By creating an account or using the platform, you agree to these Terms and our Privacy Policy.',
+      'Eligibility: You must be at least 18 years old and legally capable of entering into a binding agreement under Kenyan law. ThirdPlace Kenya provides a directory and meetup-coordination tool only; we do not employ hosts, vet every member offline, or guarantee attendance, venue hours, or meetup outcomes.',
     ],
   },
   {
     id: 'responsibilities',
     index: '02',
-    title: 'Your responsibilities',
-    cardHeadline: 'Real details, consent, and public venues',
+    title: 'Conduct & public venues',
+    cardHeadline: 'Honest profiles, consent, and safety',
     cardSummary:
-      'Provide truthful details, meet only in open neighborhood spaces, and never impersonate or harvest contacts.',
+      'Meet only in named public spaces, keep details truthful, and never impersonate or harass others.',
     bgHex: '#E9DDC9',
     textColorClass: 'text-[#39251F]',
     mutedTextClass: 'text-[#39251F]/90',
@@ -62,23 +65,23 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: -2,
     icon: 'shield',
     paragraphs: [
-      'Every neighbor contributes to calm, trustworthy public meetups by sharing accurate details and honoring boundaries.',
+      'Every member is responsible for keeping ThirdPlace Kenya safe, respectful, and strictly public.',
     ],
     bullets: [
-      "Provide accurate profile + contact + meetup information; don't impersonate others.",
-      'Meet in public neighborhood venues; never invite strangers into homes; share contact details only when comfortable; honor consent + boundaries; cancel/revoke + report issues.',
-      'Treat neighbors with respect; no harassment, discrimination, threats, exploitation, unsafe behavior, spam, scams, illegal activity, or attempts to extract contact data. No qa-, seed-, test-, fake, or misleading profiles.',
-      'You remain responsible for your own safety and control what contact details you share. ThirdPlace Kenya provides a directory and meetup helper and does not carry event or personal insurance.',
+      'Provide truthful account, profile, and meetup information. No fake, impersonation, or misleading profiles.',
+      'All proposed meetups and favorite spots must be named public venues (such as cafés, libraries, parks, or community spaces). Private homes, residential addresses, apartments, and isolated locations are prohibited.',
+      'Respect consent and personal boundaries. No harassment, discrimination, threats, stalking, scams, illegal activity, spam, or harvesting of member contact details.',
+      'Third-party venue disclaimer: Public place listings sourced from OpenStreetMap or member suggestions are informational only, are not endorsed or hosted by ThirdPlace Kenya unless marked as a hosted open table, and must be verified directly with the venue for hours, safety, and pricing.',
     ],
     includeSafetyLink: true,
   },
   {
-    id: 'content',
+    id: 'content-ip',
     index: '03',
-    title: 'Content you submit',
-    cardHeadline: 'Share what you have rights to post',
+    title: 'Content, licence & IP',
+    cardHeadline: 'You own your posts; we host them',
     cardSummary:
-      'You grant permission to display content needed to run the service; moderation may remove unsafe posts.',
+      'You grant a limited licence to display submitted content while operating the service.',
     bgHex: '#5E6342',
     textColorClass: 'text-white',
     mutedTextClass: 'text-white/95',
@@ -86,17 +89,17 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: 1,
     icon: 'file',
     paragraphs: [
-      "You grant permission to display/share content needed to run the service; don't submit content you don't have rights to; content may be moderated, removed, restricted, or reported.",
-      'Public profile + meetup fields are visible as marked; private contacts + messages are restricted.',
+      'Your content & licence: You retain ownership of photos, bios, open-table posts, and messages you submit. You grant ThirdPlace Kenya a non-exclusive, worldwide, royalty-free licence to host, store, resize, reproduce, and display that content solely to operate, moderate, and promote the directory in accordance with your visibility settings. This licence ends when you delete the content or close your account, except for copies retained briefly in backups (up to 35 days) or safety/legal records.',
+      'Platform IP: ThirdPlace Kenya branding, design, code, and original guides belong to ThirdPlace Kenya or its licensors and may not be copied, scraped, or redistributed without written permission. Do not post content that infringes third-party copyright, privacy, or trademark rights.',
     ],
   },
   {
-    id: 'availability',
+    id: 'risk-liability',
     index: '04',
-    title: 'Availability + changes',
-    cardHeadline: 'Evolving features without uptime promises',
+    title: 'Risk, liability & moderation',
+    cardHeadline: 'Clear limits and fair appeals',
     cardSummary:
-      'Directory tools, notifications, and place search depend on external providers and may pause or change.',
+      'In-person meetups carry inherent risk; enforcement follows a transparent moderation and appeal process.',
     bgHex: '#81543C',
     textColorClass: 'text-white',
     mutedTextClass: 'text-white/90',
@@ -104,17 +107,18 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: 3.5,
     icon: 'refresh',
     paragraphs: [
-      'Features may change; service may pause/limited; notifications + maps + place suggestions may depend on providers; no uptime guarantee.',
-      'Accounts or access may be moderated or restricted if community safety rules are violated under applicable Kenya community and digital service laws.',
+      'Assumption of risk: Attending any in-person meetup or visiting any listed venue is voluntary and at your own risk. Take reasonable precautions (share your plans, choose busy daylight public spots, arrange your own transport). In an emergency in Kenya, call 999, 112, or 911.',
+      'Limitation of liability & indemnity: To the fullest extent permitted by Kenyan law, ThirdPlace Kenya and its operators are not liable for indirect, incidental, consequential, or punitive losses, or for the acts or omissions of members or third-party venues. Nothing in these Terms excludes liability that cannot be excluded under Kenyan law (such as fraud or death/personal injury caused by our negligence). You agree to indemnify ThirdPlace Kenya against third-party claims arising from your breach of these Terms, unlawful conduct, or infringing content.',
+      'Enforcement & appeals: Depending on severity, moderation actions include (1) warning and content edit/removal, (2) temporary suspension, or (3) permanent account termination for serious safety, private-home, or legal violations. You may appeal any enforcement decision within 14 calendar days by emailing thirdplacecoffeeke@gmail.com; a different reviewer where feasible will respond within 14 calendar days.',
     ],
   },
   {
-    id: 'legal',
+    id: 'governing-law',
     index: '05',
-    title: 'Legal',
-    cardHeadline: 'Questions, notices, and direct contact',
+    title: 'Governing law & notices',
+    cardHeadline: 'Governed by the laws of Kenya',
     cardSummary:
-      'Reach ThirdPlace Kenya directly for terms questions, safety escalations, or content notices.',
+      'Kenyan law governs these Terms, with exclusive jurisdiction in the courts of Kenya.',
     bgHex: '#773D45',
     textColorClass: 'text-white',
     mutedTextClass: 'text-white/90',
@@ -122,7 +126,9 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: 5.5,
     icon: 'scale',
     paragraphs: [
-      'For any terms question, policy notice, or account issue, contact ThirdPlace Kenya directly using the email address below.',
+      'Governing law & jurisdiction: These Terms and any dispute or claim arising out of or in connection with them are governed by and construed in accordance with the laws of the Republic of Kenya. The courts of Kenya have exclusive jurisdiction to settle any dispute.',
+      'Changes & severability: We may update these Terms by posting the revised version with an updated effective date; material changes will be notified at least 14 days in advance via email or in-app banner. Continued use after the effective date constitutes acceptance. If any clause is held invalid, the remaining clauses continue in full force.',
+      'Service notices, safety escalations, copyright complaints, and appeals may be sent to the contact address below. We acknowledge formal complaints within 7 calendar days.',
     ],
     includeEmailLink: true,
   },
@@ -160,7 +166,6 @@ export const TermsPage: React.FC = () => {
       tabIndex={-1}
       className="relative flex-1 w-full bg-[#EFE7D8] text-[#39251F] overflow-x-clip focus:outline-none"
     >
-      {/* Subtle Topographic Contour Background SVG */}
       <svg
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 w-full h-full opacity-55 select-none"
@@ -180,7 +185,6 @@ export const TermsPage: React.FC = () => {
         </g>
       </svg>
 
-      {/* Architectural Frame Corner Registration Ticks */}
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
@@ -188,7 +192,7 @@ export const TermsPage: React.FC = () => {
             className="min-h-[40px] inline-flex items-center gap-2 font-mono text-mono-sm uppercase tracking-[0.08em] text-[#5A3E33] hover:text-[#39251F] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Back home · Service Terms</span>
+            <span>Back home · Terms &amp; Conditions</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -213,23 +217,26 @@ export const TermsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Centered Opening Statement Matching Video Frame 00:00 */}
         <header className="mt-10 md:mt-14 max-w-3xl mx-auto text-center">
           <p className="font-mono text-mono-sm uppercase tracking-[0.08em] text-[#5A3E33]">
-            ThirdPlace Kenya · Service Terms
+            Effective &amp; last updated {EFFECTIVE_DATE}
           </p>
           <h1
             className="mt-3 font-title font-medium tracking-[-0.03em] text-[#39251F] text-balance"
             style={{ fontSize: 'clamp(2.1rem, 4.5vw, 3.65rem)', lineHeight: 1.06 }}
           >
-            Terms &amp; Conditions built on clear neighbor trust
+            Terms &amp; Conditions for ThirdPlace Kenya
           </h1>
           <p className="mt-4 font-body text-body-md text-[#5A3E33] max-w-xl mx-auto leading-relaxed">
-            Explore the five chapters governing how ThirdPlace Kenya directories, public meetups, submitted content, and legal notices work.
+            Governing eligibility (18+), public-venue safety, submitted content, liability, appeals,
+            and Kenyan governing law.
+          </p>
+          <p className="mt-3 rounded-xl border border-[#39251F]/20 bg-[#FAF7F2] px-4 py-2.5 font-body text-body-sm text-[#39251F]">
+            Bracketed entity/address details require owner confirmation and review by a Kenyan
+            advocate before final publication.
           </p>
         </header>
 
-        {/* Fanned Overlapping Color-Coded Cards Deck (Video Frames 00:01 - 00:04) */}
         <section
           aria-label="Interactive Terms chapters deck"
           className="mt-12 md:mt-16"
@@ -280,7 +287,6 @@ export const TermsPage: React.FC = () => {
                       : 'shadow-[0_14px_32px_rgba(57,37,31,0.18)]'
                   }`}
                 >
-                  {/* Top-left square outlined icon badge */}
                   <div className="flex items-center justify-between gap-2 w-full">
                     <span
                       className={`w-9 h-9 rounded-md border inline-flex items-center justify-center ${chapter.iconBoxClass}`}
@@ -292,7 +298,6 @@ export const TermsPage: React.FC = () => {
                     </span>
                   </div>
 
-                  {/* Bottom-aligned headline and concise summary */}
                   <div className="mt-12 space-y-2.5">
                     <p className="font-mono text-[12px] uppercase tracking-[0.08em] opacity-80">
                       {chapter.title}
@@ -310,7 +315,6 @@ export const TermsPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Active Clause Deep Reader + Complete Terms Reference */}
         <section
           aria-label="Selected terms chapter details"
           className="mt-12 md:mt-16 w-full"
@@ -387,7 +391,7 @@ export const TermsPage: React.FC = () => {
 
               {activeChapter.includeEmailLink && (
                 <p className="pt-1">
-                  Contact:{' '}
+                  Legal &amp; appeals contact:{' '}
                   <a
                     href="mailto:thirdplacecoffeeke@gmail.com"
                     className="font-semibold text-[#773D45] underline underline-offset-4 hover:text-[#39251F]"
@@ -401,7 +405,6 @@ export const TermsPage: React.FC = () => {
           </motion.div>
         </section>
 
-        {/* Full Readable Clauses Index + Legal Review Notice */}
         <section
           aria-label="Full terms overview and legal notice"
           className="mt-10 w-full space-y-6"
@@ -439,7 +442,10 @@ export const TermsPage: React.FC = () => {
 
             <div className="pt-5 border-t border-[#39251F]/12 flex flex-wrap items-center justify-between gap-4 font-body text-body-sm text-[#5A3E33]">
               <div className="flex flex-wrap items-center gap-3">
-                <span>Organization: ThirdPlace Kenya. Jurisdiction intended: Kenya.</span>
+                <span>
+                  Governed by the laws of Kenya · Exclusive jurisdiction of Kenyan courts · Updated{' '}
+                  {EFFECTIVE_DATE}.
+                </span>
                 <a
                   href="mailto:thirdplacecoffeeke@gmail.com"
                   className="inline-flex items-center gap-1.5 font-semibold text-[#39251F] underline underline-offset-4 hover:text-[#773D45]"

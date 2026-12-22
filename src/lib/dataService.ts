@@ -13,11 +13,17 @@ import {
   formatMemberSince,
   formatRelativeSlot,
   isSameLocalDay,
+  withFreshTableStatus,
 } from './dates';
 import { roundToApproximateCoords } from './geo';
 import { ensureWebpImage } from './imageUpload';
 import type { Locale } from './i18n';
-import { formatSupabaseMutationError, sanitizeHttpUrl } from './validation';
+import {
+  formatSupabaseMutationError,
+  isNonVenuePlaceholder,
+  isPrivateHomeNeighbor,
+  sanitizeHttpUrl,
+} from './validation';
 import {
   lockLocalConversationForRequest,
   lockLocalConversationsForPerson,
@@ -807,7 +813,9 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
         )
         .eq('user_id', userId);
     }
-    const remoteNeighbors = mappedNeighbors.filter((n) => !isUnwantedBrandArtifact(n));
+    const remoteNeighbors = mappedNeighbors.filter(
+      (n) => !isUnwantedBrandArtifact(n) && !isPrivateHomeNeighbor(n),
+    );
     const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
     writeStorage(STORAGE_KEYS.neighbors, ownRemote);
     const includeSamples = shouldIncludeSampleContent();
@@ -821,8 +829,8 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
   let openTables = getOpenTables();
   if (!tablesRes.error && Array.isArray(tablesRes.data)) {
     const remoteTables = tablesRes.data
-      .map((row) => mapRowToOpenTable(row as Record<string, unknown>, userId))
-      .filter((t) => !isUnwantedBrandArtifact(t));
+      .map((row) => withFreshTableStatus(mapRowToOpenTable(row as Record<string, unknown>, userId)))
+      .filter((t) => !isUnwantedBrandArtifact(t) && !isNonVenuePlaceholder(t.placeName));
     const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
     writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
     const includeSamples = shouldIncludeSampleContent();
@@ -1049,10 +1057,12 @@ function isSampleTable(table: OpenTable): boolean {
 export function getNeighbors(): Neighbor[] {
   const deleted = new Set(getDeletedNeighborIds());
   const includeSamples = shouldIncludeSampleContent();
-  const stored = readStoredNeighbors().filter((n) => includeSamples || !isSampleNeighbor(n));
+  const stored = readStoredNeighbors().filter(
+    (n) => (includeSamples || !isSampleNeighbor(n)) && !isPrivateHomeNeighbor(n),
+  );
   const samples = includeSamples ? getSeedNeighbors() : [];
   const all = dedupeById([...stored, ...samples]).filter(
-    (n) => !deleted.has(n.id) && (includeSamples || !isSampleNeighbor(n)),
+    (n) => !deleted.has(n.id) && (includeSamples || !isSampleNeighbor(n)) && !isPrivateHomeNeighbor(n),
   );
   return stripUnauthorizedContacts(all, [...getSentRequests(), ...getIncomingRequests()]);
 }
@@ -1436,10 +1446,15 @@ export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
 export function getOpenTables(): OpenTable[] {
   const deleted = new Set(getDeletedTableIds());
   const includeSamples = shouldIncludeSampleContent();
-  const stored = readStoredOpenTables().filter((t) => includeSamples || !isSampleTable(t));
+  const stored = readStoredOpenTables()
+    .map((t) => withFreshTableStatus(t))
+    .filter((t) => (includeSamples || !isSampleTable(t)) && !isNonVenuePlaceholder(t.placeName));
   const samples = includeSamples ? SEED_OPEN_TABLES : [];
   return dedupeById([...stored, ...samples]).filter(
-    (t) => !deleted.has(t.id) && (includeSamples || !isSampleTable(t)),
+    (t) =>
+      !deleted.has(t.id) &&
+      (includeSamples || !isSampleTable(t)) &&
+      !isNonVenuePlaceholder(t.placeName),
   );
 }
 

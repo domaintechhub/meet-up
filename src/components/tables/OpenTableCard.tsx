@@ -6,10 +6,13 @@ import { useTrustSummary } from '../../hooks/useFollowupData';
 import { shouldShowAverageRating } from '../../lib/followupService';
 import { formatDistanceKm } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
+import { isTableEnded } from '../../lib/dates';
 import {
   formatContactMethodShort,
   formatKidsAllowedShort,
   formatPriceTierLabel,
+  getHonestVenueAlt,
+  isOsmSuggestedPlace,
 } from '../../lib/placeInfo';
 import { SafeImage } from '../SafeImage';
 
@@ -41,10 +44,12 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   const trustSummary = useTrustSummary('table', place.id);
   const showRating = shouldShowAverageRating(trustSummary);
 
+  const isSuggestedPlace = isOsmSuggestedPlace(place);
+  const isEnded = !isSuggestedPlace && isTableEnded(place);
   const displayGoing = place.goingNum;
   const capacity = place.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
-  const isFull = spotsLeft === 0 && !isJoined;
+  const isFull = !isSuggestedPlace && spotsLeft === 0 && !isJoined;
 
   const tierLabel = formatPriceTierLabel(place.priceTier);
   const kidsLabel = formatKidsAllowedShort(place.kidsAllowed);
@@ -67,7 +72,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           >
             <SafeImage
               src={place.imageUrl}
-              alt={`${place.placeName} in ${place.area}, ${place.city}`}
+              alt={getHonestVenueAlt(place)}
               width={800}
               height={600}
               fallbackLabel={place.placeName}
@@ -101,11 +106,19 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
             </span>
             <span
               className={`font-mono text-mono-sm px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
-                isFull ? 'bg-light-surface-container text-light-error' : 'text-light-on-surface-variant'
+                isFull || isEnded
+                  ? 'bg-light-surface-container text-light-error'
+                  : 'text-light-on-surface-variant'
               }`}
               data-design-text-token="mono-sm"
             >
-              {isFull ? t('tables.full') : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+              {isSuggestedPlace
+                ? 'Public place'
+                : isEnded
+                  ? 'Ended'
+                  : isFull
+                    ? t('tables.full')
+                    : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
             </span>
           </div>
 
@@ -129,7 +142,9 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               </h2>
             </button>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">
-              Open table: {place.title} · {place.schedule}
+              {isSuggestedPlace
+                ? 'Suggested public place — not a hosted event'
+                : `${place.title} · ${place.schedule}`}
             </p>
           </div>
 
@@ -186,7 +201,27 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           <span>{t('tables.visitorInfo')}</span>
         </button>
 
-        {isFull ? (
+        {isSuggestedPlace ? (
+          <button
+            type="button"
+            onClick={() => onToggleFavoriteTable(place.id)}
+            aria-pressed={isFavorite}
+            className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer ${
+              isFavorite
+                ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
+                : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
+            }`}
+          >
+            <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+            <span className="font-label text-label-md" data-design-text-token="label-md">
+              {isFavorite ? 'Place saved' : 'Save place'}
+            </span>
+          </button>
+        ) : isEnded ? (
+          <span className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap shrink-0">
+            Event ended
+          </span>
+        ) : isFull ? (
           <button
             type="button"
             onClick={() => onToggleWaitlistTable(place.id)}

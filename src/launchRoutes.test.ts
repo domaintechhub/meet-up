@@ -126,7 +126,7 @@ describe('SEO and security discovery files', () => {
       expect(Boolean(entry.url) !== Boolean(entry.inline)).toBe(true);
     }
 
-    expect(robots).toContain('Agentmap: https://www.thirdplacecoffee.online/.well-known/ard.json');
+    expect(robots).not.toContain('Agentmap:');
     expect(indexHtml).toContain('rel="ard"');
     expect(indexHtml).toContain('href="/.well-known/ard.json"');
     expect(indexHtml).toContain('href="/llms.txt"');

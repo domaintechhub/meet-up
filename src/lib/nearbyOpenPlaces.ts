@@ -4,13 +4,12 @@ import type {
   Coordinates,
   KenyanCity,
   OpenTable,
-  PlaceCategory,
   PriceTier,
 } from '../types';
-import { formatRelativeSlot, relativeOffsetIso } from './dates';
 import { getPlaceCoords, haversineKm } from './geo';
+import { formatOpeningHoursHuman, stripNominatimDisplayName } from './placeInfo';
 import type { PlaceResult } from './placesSearch/types';
-import { sanitizeHttpUrl } from './validation';
+import { isNonVenuePlaceholder, sanitizeHttpUrl } from './validation';
 
 const RECREATED_PREFIX = 'nearby-';
 const DUPLICATE_PLACE_DISTANCE_KM = 0.15;
@@ -92,41 +91,6 @@ function pickCategoryScene(place: PlaceResult, seed: number): string {
   }
 }
 
-const CATEGORY_OPEN_TABLE_TITLES: Record<PlaceCategory, readonly string[]> = {
-  'Cafes & Chai': [
-    'Neighborhood Chai & Coffee Table',
-    'Casual Pour-Over & Catch-Up',
-    'Reading & Kenyan Coffee Table',
-  ],
-  'Parks & Trails': [
-    'Morning Walk & Shade Circle',
-    'Stroll & Outdoors Catch-Up',
-    'Fresh Air Trail Meetup',
-  ],
-  'Markets & Music': [
-    'Local Crafts & Conversation Table',
-    'Weekend Culture & Chai Circle',
-    'Community Market Meetup',
-  ],
-  'Lakeside & Coast': [
-    'Waterfront Walk & Sunset Chat',
-    'Breeze & Coastal Catch-Up',
-    'Lakeside Promenade Meetup',
-  ],
-  'Culture & Heritage': [
-    'Gallery Walk & Tea Table',
-    'Local History & Sketch Circle',
-    'Cultural Visit & Conversation',
-  ],
-};
-
-const UPCOMING_SLOTS: ReadonlyArray<{ daysOffset: number; hour: number; minute: number; bestTime: string }> = [
-  { daysOffset: 0, hour: 16, minute: 30, bestTime: 'Late afternoon (4:00 PM - 6:30 PM)' },
-  { daysOffset: 1, hour: 10, minute: 30, bestTime: 'Late morning (10:00 AM - 1:00 PM)' },
-  { daysOffset: 2, hour: 15, minute: 0, bestTime: 'Mid-afternoon (2:30 PM - 5:30 PM)' },
-  { daysOffset: 3, hour: 9, minute: 30, bestTime: 'Morning (9:00 AM - 12:00 PM)' },
-];
-
 function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
   whyVisit: string;
   description: string;
@@ -135,46 +99,48 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
   priceTier: PriceTier;
 } {
   const areaText = place.area && place.area !== city ? `${place.area}, ${city}` : city;
-  const hoursHighlight = place.openingHours ? `Hours: ${place.openingHours}` : 'Drop-in friendly';
+  const formattedHours = formatOpeningHoursHuman(place.openingHours);
+  const hoursHighlight = formattedHours || 'Drop-in friendly';
+  const shortAddress = stripNominatimDisplayName(place.address, place.name) || areaText;
 
   switch (place.category) {
     case 'Cafes & Chai':
       return {
-        whyVisit: `Nearby cafe meetup spot at ${place.name} in ${areaText}. Pull up a chair for chai, Kenyan coffee, or an easy neighborhood conversation.`,
-        description: `An open community table hosted near you at ${place.name} (${place.address}). Drop in solo or with a friend to meet neighbors nearby.`,
-        highlights: ['Walk-in friendly', 'Tea, coffee & light bites', hoursHighlight, 'Nearby place'],
+        whyVisit: `Suggested public café spot at ${place.name} in ${areaText}. Not a hosted event — check hours locally before meeting.`,
+        description: `Suggested public meeting place at ${place.name} (${shortAddress}). Not affiliated with ThirdPlace Kenya and not a hosted event.`,
+        highlights: ['Suggested public place', 'Tea, coffee & light bites', hoursHighlight],
         entryInfo: 'Free entry · order your own cup at the counter',
         priceTier: 'Common',
       };
     case 'Parks & Trails':
       return {
-        whyVisit: `Green space right near you at ${place.name} in ${areaText}. Great for relaxed walks, shaded breaks, and open-air catch-ups.`,
-        description: `Meet neighbors at the main public entrance of ${place.name} (${place.address}) for an unhurried walk and conversation.`,
-        highlights: ['Open-air trails & shade', 'Walking pace friendly', hoursHighlight, 'Nearby place'],
+        whyVisit: `Suggested public green space at ${place.name} in ${areaText}. Not a hosted event — suitable for relaxed walks and open-air catch-ups.`,
+        description: `Suggested public meeting place at ${place.name} (${shortAddress}). Confirm gate access and opening hours locally.`,
+        highlights: ['Suggested public place', 'Open-air trails & shade', hoursHighlight],
         entryInfo: 'Public park access (check gate terms locally)',
         priceTier: 'Cheap',
       };
     case 'Markets & Music':
       return {
-        whyVisit: `Lively local gathering spot at ${place.name} in ${areaText}. Easy place to browse, listen, and meet neighbors nearby.`,
-        description: `Casual community table meeting at ${place.name} (${place.address}) for neighbors exploring local stalls, music, and food together.`,
-        highlights: ['Community space', 'Local stalls & atmosphere', hoursHighlight, 'Nearby place'],
+        whyVisit: `Suggested public gathering spot at ${place.name} in ${areaText}. Not a hosted event — confirm schedule locally.`,
+        description: `Suggested public place at ${place.name} (${shortAddress}) for neighbors exploring local stalls, music, and food.`,
+        highlights: ['Suggested public place', 'Local stalls & atmosphere', hoursHighlight],
         entryInfo: 'Open public venue (confirm event schedule locally)',
         priceTier: 'Common',
       };
     case 'Lakeside & Coast':
       return {
-        whyVisit: `Scenic waterfront spot near you at ${place.name} in ${areaText}. Ideal for a breeze walk and relaxed neighbor conversation.`,
-        description: `Meet fellow locals at ${place.name} (${place.address}) for a short walk along the water and a seated catch-up nearby.`,
-        highlights: ['Waterfront air', 'Relaxed walk & talk', hoursHighlight, 'Nearby place'],
+        whyVisit: `Suggested waterfront spot at ${place.name} in ${areaText}. Not a hosted event — ideal for a breeze walk and relaxed catch-up.`,
+        description: `Suggested public meeting spot at ${place.name} (${shortAddress}). Confirm access locally.`,
+        highlights: ['Suggested public place', 'Waterfront air', hoursHighlight],
         entryInfo: 'Open access / order refreshments locally',
         priceTier: 'Cheap',
       };
     case 'Culture & Heritage':
       return {
-        whyVisit: `Cultural landmark nearby at ${place.name} in ${areaText}. Welcoming setting to explore local stories and share a cup afterward.`,
-        description: `Small-group neighborhood visit starting at ${place.name} (${place.address}) with unhurried pace for questions and tea nearby.`,
-        highlights: ['Local culture & heritage', 'Small friendly pace', hoursHighlight, 'Nearby place'],
+        whyVisit: `Suggested cultural landmark at ${place.name} in ${areaText}. Not a hosted event — verify entry fees and hours locally.`,
+        description: `Suggested public meeting place at ${place.name} (${shortAddress}). Confirm visitor desk details locally.`,
+        highlights: ['Suggested public place', 'Local culture & heritage', hoursHighlight],
         entryInfo: 'Confirm visitor entry desk fee locally',
         priceTier: 'Cheap',
       };
@@ -190,14 +156,6 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
   const seed = hashText(`${place.source}:${place.id}:${place.name}`);
   const city = normalizeKenyanCity(place.city);
   const area = (place.area || city).trim();
-  const titles = CATEGORY_OPEN_TABLE_TITLES[place.category];
-  const title = titles[seed % titles.length];
-  const slotMeta = UPCOMING_SLOTS[seed % UPCOMING_SLOTS.length];
-  const scheduleIso = relativeOffsetIso(slotMeta.daysOffset, slotMeta.hour, slotMeta.minute);
-  const schedule = formatRelativeSlot(scheduleIso, 'This week');
-  const capacity = seed % 2 === 0 ? 8 : 10;
-  const goingNum = 2 + (seed % 4);
-  const spotsLeft = Math.max(1, capacity - goingNum);
   const copy = buildCategoryCopy(place, city);
   const cleanWebsite = sanitizeHttpUrl(place.website);
   const contactMethod =
@@ -206,25 +164,25 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
       : place.phone
         ? 'In-person / Phone (WhatsApp common)'
         : 'In-person / no official contact; verify';
-  const bestTime = place.openingHours
-    ? `${slotMeta.bestTime} (Hours: ${place.openingHours})`
-    : slotMeta.bestTime;
+  const formattedHours = formatOpeningHoursHuman(place.openingHours);
+  const bestTime = formattedHours || 'Confirm opening hours locally';
+  const shortAddress = stripNominatimDisplayName(place.address, place.name) || `${area}, ${city}`;
 
   return {
     id: buildRecreatedOpenTableId(place),
-    title,
+    title: 'Suggested public place',
     placeName: place.name,
     city,
     area,
-    address: place.address || `${area}, ${city}`,
+    address: shortAddress,
     coords: place.coords,
     category: place.category,
-    locationAndTime: `${area}, ${city} · ${schedule}`,
-    schedule,
-    scheduleIso,
-    goingCount: `${goingNum} going (${spotsLeft} spots left)`,
-    goingNum,
-    capacity,
+    locationAndTime: `${area}, ${city} · Suggested public place`,
+    schedule: 'Suggested public place — not a hosted event',
+    scheduleIso: '',
+    goingCount: 'Not a hosted event',
+    goingNum: 0,
+    capacity: 0,
     entryFeeKes: 0,
     imageUrl: pickCategoryScene(place, seed),
     description: copy.description,
@@ -232,7 +190,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     highlights: copy.highlights,
     bestTime,
     entryInfo: copy.entryInfo,
-    hostName: 'Local Open Table',
+    hostName: 'Suggested public place',
     createdAtIso: new Date().toISOString(),
     status: 'open',
     isOwnTable: false,
@@ -240,7 +198,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     priceTier: copy.priceTier,
     contactMethod,
     contactDetail: cleanWebsite || place.phone || '',
-    contactVerifyNote: `Discovered from live map data (${place.attribution}). Confirm opening hours locally before heading out.`,
+    contactVerifyNote: `Suggested from OpenStreetMap data (${place.attribution}). Not affiliated with ThirdPlace Kenya. Confirm hours and details locally before visiting.`,
     kidsAllowed: 'Likely, but unsupervised public; verify',
     familyFriendly: 'Likely',
     safeEnvironment: 'Verify; public space',
@@ -284,6 +242,9 @@ export function recreateNearbyOpenTables(
   const seenIds = new Set<string>();
 
   for (const place of places) {
+    if (isNonVenuePlaceholder(place.name)) {
+      continue;
+    }
     if (existingTables.some((tbl) => isSamePlaceAsTable(place, tbl))) {
       continue;
     }

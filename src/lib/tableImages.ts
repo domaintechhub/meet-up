@@ -25,6 +25,27 @@ export const ALL_PLACE_SCENES: readonly string[] = [
   IMAGES.kenyaSavannaWildlife,
 ];
 
+const NON_WILDLIFE_SCENES: readonly string[] = [
+  IMAGES.placeArborKilimani,
+  IMAGES.placeArboretumNairobi,
+  IMAGES.placeKaruraRiverCafe,
+  IMAGES.placeK1Courtyard,
+  IMAGES.placeOldtownMombasa,
+  IMAGES.placeDungaKisumu,
+  IMAGES.heroNairobiThirdplace,
+  IMAGES.kenyaAcousticCowork,
+  IMAGES.kenyaBaoCoffeeTable,
+  IMAGES.kenyaBookshopReading,
+  IMAGES.kenyaChaiTable,
+  IMAGES.kenyaCoastDiani,
+  IMAGES.kenyaHellsGateCycling,
+  IMAGES.kenyaHeritageFort,
+  IMAGES.kenyaHighlandsTea,
+  IMAGES.kenyaKaruraWalk,
+  IMAGES.kenyaMuseumCourtyard,
+  IMAGES.kenyaRiftFlamingos,
+];
+
 const PLACE_SCENE_SET = new Set<string>(ALL_PLACE_SCENES);
 
 function hashId(id: string): number {
@@ -95,9 +116,6 @@ function getOrderedCandidates(place: OpenTable): string[] {
       IMAGES.placeKaruraRiverCafe,
       IMAGES.kenyaHellsGateCycling,
       IMAGES.kenyaRiftFlamingos,
-      IMAGES.kenyaMaasaiMaraPlains,
-      IMAGES.kenyaSavannaWildlife,
-      IMAGES.kenyaElephantSanctuary,
     ];
   } else if (place.category === 'Culture & Heritage') {
     primaryPool = [
@@ -143,10 +161,22 @@ function getOrderedCandidates(place: OpenTable): string[] {
     ...primaryPool.slice(0, start),
   ];
 
-  const remainingStart = hashId(place.id) % ALL_PLACE_SCENES.length;
+  const isWildlifePlace =
+    key.includes('elephant') ||
+    key.includes('sheldrick') ||
+    key.includes('safari') ||
+    key.includes('mara') ||
+    key.includes('amboseli') ||
+    key.includes('tsavo') ||
+    key.includes('samburu') ||
+    key.includes('conservancy') ||
+    key.includes('national-park') ||
+    key.includes('wildlife');
+  const fallbackPool = isWildlifePlace ? ALL_PLACE_SCENES : NON_WILDLIFE_SCENES;
+  const remainingStart = hashId(place.id) % fallbackPool.length;
   const rotatedAll = [
-    ...ALL_PLACE_SCENES.slice(remainingStart),
-    ...ALL_PLACE_SCENES.slice(0, remainingStart),
+    ...fallbackPool.slice(remainingStart),
+    ...fallbackPool.slice(0, remainingStart),
   ];
 
   const merged: string[] = [];

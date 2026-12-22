@@ -15,19 +15,23 @@ const EXPLORE_LINKS: SitemapEntry[] = [
   { to: '/free-today', label: 'Free today', description: 'Neighbors and open tables available to meet today.' },
   { to: '/tables', label: 'Open tables & places', description: 'Cafes, forest trails, and neighborhood spots open for drop-in meetups.' },
   { to: '/cities', label: 'All cities & neighborhoods', description: 'Directory of 30 Kenyan neighborhood chapters.' },
-  { to: '/post', label: 'Post your details', description: 'Share when and where you are free for coffee, walks, or games.' },
-  { to: '/me', label: 'My activity', description: 'Saved places, joined tables, meetup requests, and favorites.' },
-  { to: '/settings', label: 'Settings', description: 'Manage digest alerts, quiet hours, and followed areas.' },
+  { to: '/sitemap', label: 'HTML sitemap', description: 'Index of public pages on ThirdPlace Kenya.' },
 ];
 
-const TRUST_AND_ACCOUNT_LINKS: SitemapEntry[] = [
+const TRUST_LINKS: SitemapEntry[] = [
   { to: '/about', label: 'About ThirdPlace', description: 'How our Kenyan neighborhood meetup directory works.' },
   { to: '/safety', label: 'Safety guide', description: 'Public venue standards, boundaries, reporting, and blocking.' },
   { to: '/privacy', label: 'Privacy policy', description: 'How location, contact, and profile information is handled.' },
   { to: '/terms', label: 'Terms & conditions', description: 'Community guidelines and platform usage terms.' },
   { to: '/contact', label: 'Contact & support', description: 'Reach our support team, report issues, or request updates.' },
-  { to: '/login', label: 'Sign in', description: 'Access your ThirdPlace Kenya account.' },
-  { to: '/signup', label: 'Create account', description: 'Join ThirdPlace Kenya to host tables and meet neighbors.' },
+];
+
+const ACCOUNT_NOINDEX_LINKS: SitemapEntry[] = [
+  { to: '/post', label: 'Post your details', description: 'Share when and where you are free (account page, not indexed).' },
+  { to: '/me', label: 'My activity', description: 'Saved places, joined tables, and meetup requests (account page, not indexed).' },
+  { to: '/settings', label: 'Settings', description: 'Manage alerts, quiet hours, and followed areas (account page, not indexed).' },
+  { to: '/login', label: 'Sign in', description: 'Access your ThirdPlace Kenya account (not indexed).' },
+  { to: '/signup', label: 'Create account', description: 'Join ThirdPlace Kenya (not indexed).' },
 ];
 
 export const SitemapPage: React.FC = () => {
@@ -59,7 +63,15 @@ export const SitemapPage: React.FC = () => {
 
   const filteredTrust = useMemo(
     () =>
-      TRUST_AND_ACCOUNT_LINKS.filter((item) =>
+      TRUST_LINKS.filter((item) =>
+        matches(`${item.label} ${item.description} ${item.to}`),
+      ),
+    [normalized],
+  );
+
+  const filteredAccount = useMemo(
+    () =>
+      ACCOUNT_NOINDEX_LINKS.filter((item) =>
         matches(`${item.label} ${item.description} ${item.to}`),
       ),
     [normalized],
@@ -69,13 +81,14 @@ export const SitemapPage: React.FC = () => {
     filteredExplore.length +
     filteredActivities.length +
     filteredCities.length +
-    filteredTrust.length;
+    filteredTrust.length +
+    filteredAccount.length;
 
-  const totalAll =
+  const totalIndexable =
     EXPLORE_LINKS.length +
     ACTIVITY_GUIDES.length +
     CITY_GUIDES.length +
-    TRUST_AND_ACCOUNT_LINKS.length;
+    TRUST_LINKS.length;
 
   return (
     <main
@@ -86,7 +99,7 @@ export const SitemapPage: React.FC = () => {
       <header className="flex flex-col gap-5 border-b border-light-outline-variant pb-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
-            Site index · {totalAll} pages
+            Site index · {totalIndexable} indexable pages ({ACCOUNT_NOINDEX_LINKS.length} account pages noindex)
           </p>
           <a
             href="/sitemap.xml"
@@ -289,6 +302,42 @@ export const SitemapPage: React.FC = () => {
                   </Link>
                 ))}
               </div>
+            </section>
+          )}
+
+          {filteredAccount.length > 0 && (
+            <section aria-labelledby="sitemap-account" className="flex flex-col gap-4">
+              <div className="flex items-center justify-between border-b border-light-outline-variant pb-2">
+                <h2
+                  id="sitemap-account"
+                  className="font-title text-title-lg text-light-on-surface"
+                >
+                  Account &amp; app pages (noindex — excluded from XML sitemap)
+                </h2>
+                <span className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+                  {filteredAccount.length}
+                </span>
+              </div>
+              <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredAccount.map((item) => (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      className="rounded-xl border border-dashed border-light-outline-variant bg-light-surface-container-low hover:border-light-primary p-4 flex flex-col gap-1 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-title text-title-sm text-light-on-surface">
+                          {item.label}
+                        </span>
+                        <span className="font-mono text-[12px] text-light-tertiary">{item.to}</span>
+                      </div>
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        {item.description}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </div>

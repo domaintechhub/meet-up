@@ -144,7 +144,42 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
         </section>
       );
     }
-    return null;
+    return (
+      <section
+        aria-label="Personalize your feed"
+        className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-2"
+      >
+        <div className="rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-headline text-headline-sm text-light-on-surface">
+              Follow neighborhoods to personalise this
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant">
+              We do not pre-populate neighborhoods or hosted events. Follow areas you visit or share your location when you choose.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onRequestLocation && !userCoords && (
+              <button
+                type="button"
+                onClick={onRequestLocation}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-primary transition-colors cursor-pointer"
+              >
+                <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{geoStatus === 'loading' ? t('browse.locating') : 'Find places near me'}</span>
+              </button>
+            )}
+            <Link
+              to="/settings"
+              className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-md text-light-primary transition-colors"
+            >
+              <BellRing className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('retention.manageFollows')}</span>
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
@@ -164,13 +199,13 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                     ? `Following ${[...feed.followedAreas, ...feed.followedHosts].slice(0, 3).join(' · ')}`
                     : feed.preferredArea
                       ? `Near ${feed.preferredArea}`
-                      : 'This week across Kenya'}
+                      : 'Follow neighborhoods to personalise this'}
               </span>
             </span>
             <h2 className="font-headline text-headline-sm sm:text-headline-md text-light-on-surface">
               {feed.usingFollows
                 ? t('retention.forYouHeading')
-                : t('retention.recommendedHeading')}
+                : 'Upcoming community meetups'}
             </h2>
           </div>
 

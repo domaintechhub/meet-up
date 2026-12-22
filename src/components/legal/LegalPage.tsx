@@ -22,7 +22,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, kicker = 'Legal', c
         </div>
         <footer className="mt-6 border-t border-light-outline-variant pt-4 font-body text-body-sm text-light-on-surface-variant">
           Contact: <a href="mailto:thirdplacecoffeeke@gmail.com">thirdplacecoffeeke@gmail.com</a>.
-          Organization: ThirdPlace Kenya. Jurisdiction intended: Kenya.
+          ThirdPlace Kenya · Governed by the laws of Kenya (exclusive jurisdiction of the courts of Kenya).
           Related: <Link to="/privacy">Privacy</Link>, <Link to="/terms">Terms</Link>, <Link to="/safety">Safety</Link>, <Link to="/contact">Contact</Link>.
         </footer>
       </div>

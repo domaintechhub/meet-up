@@ -14,4 +14,3 @@ Disallow: /invite/
 Disallow: /setup
 
 Sitemap: https://www.thirdplacecoffee.online/sitemap.xml
-Agentmap: https://www.thirdplacecoffee.online/.well-known/ard.json

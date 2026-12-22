@@ -30,7 +30,14 @@ import {
   toggleFollow,
 } from './retentionService';
 
+let mockAuthUser: { id: string; email: string } | null = null;
+
+vi.mock('../contexts/AuthContext', () => ({
+  useOptionalAuth: () => (mockAuthUser ? { user: mockAuthUser } : null),
+}));
+
 beforeEach(() => {
+  mockAuthUser = null;
   window.localStorage.clear();
   vi.clearAllMocks();
   Object.defineProperty(window, 'matchMedia', {
@@ -217,7 +224,7 @@ describe('I14: Retention basics (quiet hours, notifications, follows, 12h waitli
     );
   });
 
-  it('allows updating digest, quiet hours, and follows on SettingsPage and reading alerts in Header bell', async () => {
+  it('gates preference saving when signed out and allows saving when signed in on SettingsPage', async () => {
     await createNotification({
       kind: 'waitlist_promoted',
       title: 'Seat opened at Karura Forest',
@@ -226,6 +233,22 @@ describe('I14: Retention basics (quiet hours, notifications, follows, 12h waitli
     });
 
     const onNotify = vi.fn();
+
+    // Signed-out preview mode
+    const { unmount: unmountSignedOut } = render(
+      <MemoryRouter>
+        <AppPreferencesProvider>
+          <SettingsPage onNotify={onNotify} />
+        </AppPreferencesProvider>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Preview mode:/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sign in to save/i })).toBeDisabled();
+    unmountSignedOut();
+
+    // Signed-in save flow
+    mockAuthUser = { id: 'test-user-1', email: 'member@example.com' };
     render(
       <MemoryRouter>
         <AppPreferencesProvider>

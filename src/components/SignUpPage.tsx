@@ -39,6 +39,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedAge18, setAcceptedAge18] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -81,8 +82,12 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       setErrorMessage('Passwords do not match.');
       return;
     }
+    if (!acceptedAge18) {
+      setErrorMessage('You must confirm you are 18 years or older to create an account.');
+      return;
+    }
     if (!acceptedTerms) {
-      setErrorMessage('Please accept the terms & conditions to continue.');
+      setErrorMessage('Please accept the Terms & Conditions and acknowledge the Privacy Policy to continue.');
       return;
     }
     if (!supabase) {
@@ -414,30 +419,57 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
               <div className="flex flex-col gap-2 pt-1">
                 <div className="min-h-[44px] flex items-center gap-2.5">
                   <input
-                    id="signup-terms"
+                    id="signup-age-18"
                     type="checkbox"
-                    checked={acceptedTerms}
+                    required
+                    checked={acceptedAge18}
                     onChange={(e) => {
-                      setAcceptedTerms(e.target.checked);
+                      setAcceptedAge18(e.target.checked);
                       if (errorMessage) setErrorMessage(null);
                     }}
                     className="w-4 h-4 rounded border-light-outline accent-light-tertiary cursor-pointer shrink-0"
                   />
                   <label
-                    htmlFor="signup-terms"
+                    htmlFor="signup-age-18"
                     className="font-body text-body-sm text-light-on-surface-variant cursor-pointer select-none"
                   >
-                    I accept the{' '}
+                    I confirm that I am 18 years of age or older.
                   </label>
-                  <Link
-                    to="/terms"
-                    className="-ml-1.5 font-body text-body-sm text-light-on-surface underline underline-offset-4 hover:text-light-tertiary cursor-pointer min-h-[44px] inline-flex items-center"
-                  >
-                    terms &amp; conditions
-                  </Link>
                 </div>
 
-
+                <div className="min-h-[44px] flex items-start gap-2.5">
+                  <input
+                    id="signup-terms"
+                    type="checkbox"
+                    required
+                    checked={acceptedTerms}
+                    onChange={(e) => {
+                      setAcceptedTerms(e.target.checked);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    className="w-4 h-4 mt-1 rounded border-light-outline accent-light-tertiary cursor-pointer shrink-0"
+                  />
+                  <label
+                    htmlFor="signup-terms"
+                    className="font-body text-body-sm text-light-on-surface-variant cursor-pointer select-none leading-relaxed"
+                  >
+                    I accept the{' '}
+                    <Link
+                      to="/terms"
+                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                    >
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and acknowledge the{' '}
+                    <Link
+                      to="/privacy"
+                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                    >
+                      Privacy Policy
+                    </Link>
+                    .
+                  </label>
+                </div>
               </div>
 
               <div className="pt-2 flex flex-col items-center gap-3">
