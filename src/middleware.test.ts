@@ -18,6 +18,15 @@ describe('production route availability', () => {
     expect(isKnownRoute('/og-image.jpg')).toBe(true);
   });
 
+  it('passes Vercel API function routes through to serverless handlers', () => {
+    expect(isKnownRoute('/api/contact')).toBe(true);
+    expect(
+      middleware(
+        new Request('https://www.thirdplacecoffee.online/api/contact', { method: 'POST' }),
+      ),
+    ).toBeUndefined();
+  });
+
   it('allows the password recovery routes', () => {
     expect(isKnownRoute('/forgot-password')).toBe(true);
     expect(isKnownRoute('/reset-password')).toBe(true);
