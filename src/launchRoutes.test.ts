@@ -17,10 +17,10 @@ const signUp = repoFile('src/components/SignUpPage.tsx');
 const indexHtml = repoFile('index.html');
 
 describe('SPA routing', () => {
-  it('rewrites every path to the app shell so deep links never 404', () => {
+  it('rewrites app paths to the app shell while leaving /api functions to Vercel', () => {
     expect(vercel.rewrites).toHaveLength(1);
     expect(vercel.rewrites[0]).toEqual({
-      source: '/(.*)',
+      source: '/((?!api/).*)',
       destination: '/index.html',
     });
   });

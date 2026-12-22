@@ -59,6 +59,8 @@ const KNOWN_CITIES = new Set([
 export function isKnownRoute(pathname: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (KNOWN_EXACT_ROUTES.has(path)) return true;
+  // Let Vercel serverless functions (e.g. POST /api/contact) reach their handlers.
+  if (path === '/api' || path.startsWith('/api/')) return true;
   if (path.includes('.')) return true; // Public static assets; Vercel serves/404s them itself.
   if (path.startsWith('/assets/')) return true;
 
