@@ -1,10 +1,10 @@
 import React from 'react';
-import { Armchair, CheckCircle2, Heart, Star, Users } from 'lucide-react';
+import { Armchair, CheckCircle2, Heart, MapPin, Star, Users } from 'lucide-react';
 import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { OpenTable } from '../../data/neighbors';
 import { useTrustSummary } from '../../hooks/useFollowupData';
 import { shouldShowAverageRating } from '../../lib/followupService';
-import { formatDistanceKm } from '../../lib/geo';
+import { formatProximityLabel } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
 import { isTableEnded } from '../../lib/dates';
 import {
@@ -13,12 +13,15 @@ import {
   formatPriceTierLabel,
   getHonestVenueAlt,
   isOsmSuggestedPlace,
+  sanitizeExternalUrl,
 } from '../../lib/placeInfo';
+import { getVenueSizeInfo } from '../../lib/venueHierarchy';
 import { SafeImage } from '../SafeImage';
 
 interface OpenTableCardProps {
   place: OpenTable;
   distanceKm?: number | null;
+  headingTag?: 'h2' | 'h3' | 'h4' | 'h5';
   isJoined: boolean;
   isWaitlisted: boolean;
   isFavorite: boolean;
@@ -31,6 +34,7 @@ interface OpenTableCardProps {
 export const OpenTableCard: React.FC<OpenTableCardProps> = ({
   place,
   distanceKm = null,
+  headingTag = 'h2',
   isJoined,
   isWaitlisted,
   isFavorite,
@@ -53,11 +57,25 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
 
   const tierLabel = formatPriceTierLabel(place.priceTier);
   const kidsLabel = formatKidsAllowedShort(place.kidsAllowed);
-  const contactLabel = formatContactMethodShort(place.contactMethod, place.contactDetail);
+  const contactUrl = sanitizeExternalUrl(place.contactDetail);
+  const rawContactNote =
+    place.contactDetail && !contactUrl ? place.contactDetail.trim() : null;
+  const contactLabel = rawContactNote
+    ? rawContactNote
+    : formatContactMethodShort(place.contactMethod, place.contactDetail);
   const visitorMetaParts = [kidsLabel, contactLabel].filter((v): v is string => Boolean(v));
+  const sizeInfo = getVenueSizeInfo(place);
+  const HeadingTag = headingTag;
+  const shortAddress = place.address?.trim();
+  const hasDistinctAddress = Boolean(
+    shortAddress &&
+      shortAddress.toLowerCase() !== `${place.area}, ${place.city}`.toLowerCase() &&
+      shortAddress.toLowerCase() !== place.area.toLowerCase() &&
+      shortAddress.toLowerCase() !== place.city.toLowerCase(),
+  );
   const distanceLabel =
     distanceKm !== null && distanceKm !== undefined && Number.isFinite(distanceKm)
-      ? formatDistanceKm(distanceKm, place.city)
+      ? formatProximityLabel(distanceKm)
       : null;
 
   return (
@@ -99,11 +117,17 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
         </div>
 
         <div className="p-5 flex flex-col gap-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-label text-label-md text-light-tertiary" data-design-text-token="label-md">
-              {place.area}, {place.city}
-              {distanceLabel ? ` · ${distanceLabel}` : ''}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="font-label text-label-md text-light-tertiary truncate" data-design-text-token="label-md">
+                {place.area}, {place.city}
+              </span>
+              {distanceLabel && (
+                <span className="inline-flex items-center rounded-full bg-[#E8F5EC] border border-[#B7D7BF] px-2 py-0.5 font-mono text-[11px] font-medium leading-4 text-[#1B4D26] tabular-nums shrink-0">
+                  {distanceLabel}
+                </span>
+              )}
+            </div>
             <span
               className={`font-mono text-mono-sm px-2 py-0.5 rounded-full tabular-nums shrink-0 ${
                 isFull || isEnded
@@ -129,17 +153,28 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               onClick={() => onOpenPlace(place)}
               className="text-left group cursor-pointer"
             >
-              {place.isSample && (
-                <span className="mb-1 inline-block rounded-full bg-light-surface-container px-2 py-0.5 text-xs text-light-on-surface-variant">
-                  Sample
+              <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                {place.isSample && (
+                  <span className="inline-block rounded-full bg-light-surface-container px-2 py-0.5 text-xs text-light-on-surface-variant">
+                    Sample
+                  </span>
+                )}
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] leading-4 tabular-nums ${sizeInfo.badgeClass}`}
+                  title={`Estimated capacity: ${sizeInfo.range} people`}
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sizeInfo.dotClass}`} aria-hidden="true" />
+                  <span>
+                    {sizeInfo.label} · {sizeInfo.range}
+                  </span>
                 </span>
-              )}
-              <h2
+              </div>
+              <HeadingTag
                 className="font-title text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change"
                 data-design-text-token="title-lg"
               >
                 {place.placeName}
-              </h2>
+              </HeadingTag>
             </button>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">
               {isSuggestedPlace
@@ -157,12 +192,18 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           </p>
 
           <div className="flex flex-col gap-1">
+            {hasDistinctAddress && (
+              <p className="inline-flex items-start gap-1.5 font-body text-body-sm text-light-on-surface-variant">
+                <MapPin className="w-3.5 h-3.5 text-light-tertiary shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="line-clamp-1">{shortAddress}</span>
+              </p>
+            )}
             <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
               {formatKesFee(place.entryFeeKes, locale)}
               {tierLabel ? ` · ${tierLabel}` : ''}
             </p>
             {visitorMetaParts.length > 0 && (
-              <p className="font-body text-body-sm text-light-on-surface-variant">
+              <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
                 {visitorMetaParts.join(' · ')}
               </p>
             )}

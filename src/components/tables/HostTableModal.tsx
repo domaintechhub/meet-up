@@ -15,6 +15,7 @@ import { formatKesFee } from '../../lib/i18n';
 import { sanitizeExternalUrl } from '../../lib/placeInfo';
 import { PlaceResult, searchPlaces } from '../../lib/placesSearch';
 import { validateOpenTableInput } from '../../lib/validation';
+import { getCountyForCity, VenueSizeTier } from '../../lib/venueHierarchy';
 import { Modal } from '../Modal';
 import { CITIES, PLACE_CATEGORIES } from './OpenTablesFilterBar';
 
@@ -67,6 +68,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
     'In-person / Phone (WhatsApp common)',
   );
   const [hostContactDetail, setHostContactDetail] = useState('');
+  const [hostCapacity, setHostCapacity] = useState('12');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -207,11 +209,22 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
     const isKidsConfirmed =
       hostKidsAllowed === 'Yes' || hostKidsAllowed === 'Yes, with supervision + safety rules';
 
+    const parsedCapacity = Number.parseInt(hostCapacity, 10);
+    const capacity = Number.isFinite(parsedCapacity) && parsedCapacity >= 2 ? parsedCapacity : 10;
+    const venueSize: VenueSizeTier = capacity <= 15 ? 'small' : capacity <= 49 ? 'medium' : 'large';
+    const capacityRange =
+      venueSize === 'small'
+        ? `2 to ${capacity}`
+        : venueSize === 'medium'
+          ? `16 to ${capacity}`
+          : `${capacity}+`;
+
     const newTable: OpenTable = {
       id: generateStableId('table'),
       title: hostTitle.trim(),
       placeName: hostPlace.trim(),
       city: hostCity,
+      county: getCountyForCity(hostCity),
       area: areaLabel,
       address: hostAddress.trim() || `${areaLabel}, ${hostCity}`,
       coords: hostCoords ?? getNeighborhoodCoords(hostArea.trim() || hostCity),
@@ -224,7 +237,9 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       timezone: 'Africa/Nairobi',
       goingCount: '1 going',
       goingNum: 1,
-      capacity: 10,
+      capacity,
+      venueSize,
+      capacityRange,
       entryFeeKes,
       description: hostDescription.trim(),
       whyVisit: hostDescription.trim(),
@@ -273,6 +288,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       setHostKidsAllowed('Likely');
       setHostContactMethod('In-person / Phone (WhatsApp common)');
       setHostContactDetail('');
+      setHostCapacity('12');
       setFormError(null);
       onClose();
     } catch (err) {
@@ -490,6 +506,24 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
             />
           </label>
         </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="font-label text-label-md text-light-on-surface">
+            Estimated capacity (people)
+          </span>
+          <input
+            type="number"
+            min={2}
+            max={1000}
+            value={hostCapacity}
+            onChange={(e) => setHostCapacity(e.target.value)}
+            placeholder="e.g. 12 for small, 30 for medium, 80 for large"
+            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-mono text-mono-sm tabular-nums"
+          />
+          <span className="font-body text-[12px] text-light-on-surface-variant">
+            Automatically groups under {getCountyForCity(hostCity)} and sorts smallest to largest.
+          </span>
+        </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label className="flex flex-col gap-1.5">

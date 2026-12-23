@@ -16,6 +16,7 @@ import {
   getStoredPreferredArea,
   haversineKm,
   MAX_EXACT_DISTANCE_KM,
+  PROXIMITY_TIE_BAND_KM,
   resolveReferenceCoords,
   roundCoordsTo001,
   setStoredPreferredArea,
@@ -35,10 +36,19 @@ import { isWithinKenyaBounds } from '../lib/placesSearch';
 import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import { isNonVenuePlaceholder } from '../lib/validation';
+import {
+  getCountyForCity,
+  getVenueSizeInfo,
+  groupTablesByHierarchy,
+  VENUE_SIZE_META,
+  VENUE_SIZE_ORDER,
+  VenueSizeTier,
+} from '../lib/venueHierarchy';
 import type { Coordinates, SavedPlaceRecord } from '../types';
 import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 import { PaginationControls } from './PaginationControls';
 import { HostTableModal } from './tables/HostTableModal';
+import { LocationPromptBar, ProximitySecondarySort } from './tables/LocationPromptBar';
 import { OpenTableCard } from './tables/OpenTableCard';
 import {
   DATE_OPTIONS,
@@ -47,6 +57,7 @@ import {
   KIDS_FILTER_OPTIONS,
   OpenTablesFilterBar,
   PLACE_CATEGORIES,
+  SIZE_FILTER_OPTIONS,
   TIER_FILTER_OPTIONS,
 } from './tables/OpenTablesFilterBar';
 
@@ -71,7 +82,9 @@ interface OpenTablesPageProps {
   savedPlaces?: SavedPlaceRecord[];
   userCoords?: Coordinates | null;
   geoStatus?: GeolocationStatus;
+  geoError?: string | null;
   onRequestLocation?: (options?: RequestLocationOptions) => void;
+  onClearLocation?: () => void;
   externalHostPlace?: PlaceResult | null;
   onClearExternalHostPlace?: () => void;
   onToggleJoinTable: (tableId: string) => Promise<boolean> | boolean | void;
@@ -92,7 +105,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   savedPlaces = [],
   userCoords = null,
   geoStatus = 'idle',
+  geoError = null,
   onRequestLocation,
+  onClearLocation,
   externalHostPlace = null,
   onClearExternalHostPlace,
   onToggleJoinTable,
@@ -114,6 +129,8 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const [dataSaverNearPrompt, setDataSaverNearPrompt] = useState(false);
   const [preferredArea, setPreferredArea] = useState<string | null>(() => getStoredPreferredArea());
   const [showElsewhere, setShowElsewhere] = useState(false);
+  const [groupByLocation, setGroupByLocation] = useState(true);
+  const [secondarySort, setSecondarySort] = useState<ProximitySecondarySort>('distance');
   const [currentPage, setCurrentPage] = useState(1);
   const [autoExpandedNotice, setAutoExpandedNotice] = useState<string | null>(null);
   const lastAutoSearchKeyRef = useRef<string | null>(null);
@@ -142,6 +159,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const rawTier = searchParams.get('tier') ?? 'all';
   const selectedTier: TierFilterOption = TIER_FILTER_OPTIONS.some((opt) => opt.id === rawTier)
     ? (rawTier as TierFilterOption)
+    : 'all';
+  const rawSize = searchParams.get('size') ?? 'all';
+  const selectedSize: 'all' | VenueSizeTier = SIZE_FILTER_OPTIONS.some((opt) => opt.id === rawSize)
+    ? (rawSize as 'all' | VenueSizeTier)
     : 'all';
   const onlyOfficialContact = searchParams.get('contact') === 'official';
 
@@ -183,6 +204,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       date: DateFilterOption;
       kids: KidsFilterOption;
       tier: TierFilterOption;
+      size: 'all' | VenueSizeTier;
       contact: boolean;
       radius: number | null | 'default';
     }>,
@@ -211,6 +233,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     if ('tier' in updates) {
       if (updates.tier && updates.tier !== 'all') next.set('tier', updates.tier);
       else next.delete('tier');
+    }
+    if ('size' in updates) {
+      if (updates.size && updates.size !== 'all') next.set('size', updates.size);
+      else next.delete('size');
     }
     if ('contact' in updates) {
       if (updates.contact) next.set('contact', 'official');
@@ -315,7 +341,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
         item.title,
         item.placeName,
         item.city,
+        getCountyForCity(item.city, item.county),
         item.area,
+        item.address,
         item.category,
         item.description,
         item.whyVisit,
@@ -397,14 +425,62 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     const matched = baseFilteredTables.filter((item) => {
       const matchesKids = matchesKidsFilter(item, selectedKids);
       const matchesTier = selectedTier === 'all' || item.priceTier === selectedTier;
+      const matchesSize = selectedSize === 'all' || getVenueSizeInfo(item).size === selectedSize;
       const matchesContact = !onlyOfficialContact || hasOfficialContactInfo(item);
-      return matchesKids && matchesTier && matchesContact;
+      return matchesKids && matchesTier && matchesSize && matchesContact;
     });
     const deduped = dedupeTableCardsForDisplay(matched);
+    const orderedDeduped = groupByLocation
+      ? [...deduped].sort((a, b) => {
+          const countyA = getCountyForCity(a.city, a.county);
+          const countyB = getCountyForCity(b.city, b.county);
+          if (countyA !== countyB) {
+            if (countyA === 'Nationwide') return 1;
+            if (countyB === 'Nationwide') return -1;
+            return countyA.localeCompare(countyB);
+          }
+          const cityCmp = a.city.localeCompare(b.city);
+          if (cityCmp !== 0) return cityCmp;
+          const areaA = a.area?.trim() || a.city;
+          const areaB = b.area?.trim() || b.city;
+          const areaCmp = areaA.localeCompare(areaB);
+          if (areaCmp !== 0) return areaCmp;
+          const sizeA = getVenueSizeInfo(a);
+          const sizeB = getVenueSizeInfo(b);
+          const sizeDiff = VENUE_SIZE_ORDER[sizeA.size] - VENUE_SIZE_ORDER[sizeB.size];
+          if (sizeDiff !== 0) return sizeDiff;
+          const capDiff = sizeA.maxCapacity - sizeB.maxCapacity;
+          if (capDiff !== 0) return capDiff;
+          return a.placeName.localeCompare(b.placeName);
+        })
+      : deduped;
     const distances = new Map<string, number>();
 
     if (referenceCoords) {
-      const withDistance = deduped
+      const queryTerms = searchQuery
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((term) => term.length >= 2);
+
+      const scoreRelevance = (tbl: OpenTable): number => {
+        let score = 0;
+        if (selectedCategory !== 'all' && tbl.category === selectedCategory) {
+          score += 10;
+        }
+        if (queryTerms.length > 0) {
+          const titleLower = `${tbl.placeName} ${tbl.title}`.toLowerCase();
+          const metaLower = `${tbl.category} ${tbl.highlights.join(' ')} ${tbl.whyVisit}`.toLowerCase();
+          for (const term of queryTerms) {
+            if (titleLower.includes(term)) score += 4;
+            else if (metaLower.includes(term)) score += 2;
+          }
+        }
+        if (tbl.category === 'Cafes & Chai') score += 1;
+        return score;
+      };
+
+      const withDistance = orderedDeduped
         .map((tbl) => {
           const coords = getPlaceCoords(tbl.city, tbl.area, tbl.coords);
           const km = haversineKm(referenceCoords, coords);
@@ -412,9 +488,29 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
           return {
             table: tbl,
             distanceKm: km,
+            band: Math.floor(km / PROXIMITY_TIE_BAND_KM),
+            relevance: secondarySort === 'relevance' ? scoreRelevance(tbl) : 0,
+            sizeInfo: secondarySort === 'size' ? getVenueSizeInfo(tbl) : null,
           };
         })
-        .sort((a, b) => a.distanceKm - b.distanceKm);
+        .sort((a, b) => {
+          if (secondarySort === 'size') {
+            if (a.band !== b.band) return a.band - b.band;
+            const sa = a.sizeInfo!;
+            const sb = b.sizeInfo!;
+            const tierDiff = VENUE_SIZE_ORDER[sa.size] - VENUE_SIZE_ORDER[sb.size];
+            if (tierDiff !== 0) return tierDiff;
+            const capDiff = sa.maxCapacity - sb.maxCapacity;
+            if (capDiff !== 0) return capDiff;
+            return a.distanceKm - b.distanceKm;
+          }
+          if (secondarySort === 'relevance') {
+            if (a.band !== b.band) return a.band - b.band;
+            if (b.relevance !== a.relevance) return b.relevance - a.relevance;
+            return a.distanceKm - b.distanceKm;
+          }
+          return a.distanceKm - b.distanceKm;
+        });
 
       const maxKm = radiusKm ?? MAX_EXACT_DISTANCE_KM;
       const nearYou = withDistance.filter((item) => item.distanceKm <= maxKm).map((item) => item.table);
@@ -423,16 +519,16 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       return {
         filteredTables: withDistance.map((item) => item.table),
         isGroupedByDistance: true,
-        nearYouTables: nearYou,
-        elsewhereTables: elsewhere,
+        nearYouTables: rawRadius === 'any' ? withDistance.map((item) => item.table) : nearYou,
+        elsewhereTables: rawRadius === 'any' ? ([] as OpenTable[]) : elsewhere,
         distanceByTableId: distances,
       };
     }
 
     return {
-      filteredTables: deduped,
+      filteredTables: orderedDeduped,
       isGroupedByDistance: false,
-      nearYouTables: deduped,
+      nearYouTables: orderedDeduped,
       elsewhereTables: [] as OpenTable[],
       distanceByTableId: distances,
     };
@@ -440,9 +536,15 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     baseFilteredTables,
     selectedKids,
     selectedTier,
+    selectedSize,
     onlyOfficialContact,
+    groupByLocation,
+    secondarySort,
+    selectedCategory,
+    searchQuery,
     referenceCoords,
     radiusKm,
+    rawRadius,
   ]);
 
   // Automatically expand the search radius step-by-step (2 -> 5 -> 10 -> 25 -> 50 km)
@@ -516,6 +618,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     selectedDate !== 'all' ||
     selectedKids !== 'all' ||
     selectedTier !== 'all' ||
+    selectedSize !== 'all' ||
     onlyOfficialContact ||
     nearMeRequested ||
     rawRadius !== null;
@@ -529,7 +632,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     selectedDate,
     selectedKids,
     selectedTier,
+    selectedSize,
     onlyOfficialContact,
+    groupByLocation,
     nearMeRequested,
     radiusKm,
     preferredArea,
@@ -547,6 +652,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   const pagedFilteredTables = useMemo(
     () => filteredTables.slice(pageStart, pageStart + TABLES_PAGE_SIZE),
     [filteredTables, pageStart],
+  );
+  const pagedHierarchyGroups = useMemo(
+    () => groupTablesByHierarchy(pagedFilteredTables),
+    [pagedFilteredTables],
   );
 
   const closestFallbackTables = useMemo(
@@ -659,6 +768,8 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               selectedCategory={selectedCategory}
               selectedKids={selectedKids}
               selectedTier={selectedTier}
+              selectedSize={selectedSize}
+              groupByLocation={groupByLocation}
               onlyOfficialContact={onlyOfficialContact}
               filterCounts={filterCounts}
               nearMeActive={nearMeRequested || Boolean(safeUserCoords)}
@@ -689,9 +800,42 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               onChangeCategory={(category) => updateFilterParams({ category })}
               onChangeKids={(kids) => updateFilterParams({ kids })}
               onChangeTier={(tier) => updateFilterParams({ tier })}
+              onChangeSize={(size) => updateFilterParams({ size })}
+              onToggleGroupByLocation={() => setGroupByLocation((prev) => !prev)}
               onToggleOfficialContact={() =>
                 updateFilterParams({ contact: !onlyOfficialContact })
               }
+            />
+            <LocationPromptBar
+              hasDeviceLocation={Boolean(safeUserCoords)}
+              preferredArea={preferredArea}
+              geoStatus={geoStatus}
+              geoError={geoError}
+              secondarySort={secondarySort}
+              onChangeSecondarySort={(mode) => {
+                setSecondarySort(mode);
+                setCurrentPage(1);
+              }}
+              onRequestLocation={
+                onRequestLocation
+                  ? () => {
+                      setNearMeRequested(true);
+                      setAutoExpandedNotice(null);
+                      lastAutoSearchKeyRef.current = null;
+                      onRequestLocation({ silent: false });
+                    }
+                  : undefined
+              }
+              onClearLocation={() => {
+                setNearMeRequested(false);
+                setDataSaverNearPrompt(false);
+                setAutoExpandedNotice(null);
+                setShowElsewhere(false);
+                lastAutoSearchKeyRef.current = null;
+                placesSearch.reset();
+                onClearLocation?.();
+              }}
+              onSelectPreferredArea={handleChangePreferredArea}
             />
           </section>
 
@@ -802,9 +946,21 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                           </p>
                         )}
                       </div>
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                        {nearYouTables.length} {nearYouTables.length === 1 ? 'place' : 'places'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        {rawRadius !== 'any' && elsewhereTables.length > 0 && (
+                          <button
+                            type="button"
+                            data-no-glass="true"
+                            onClick={() => updateFilterParams({ radius: null })}
+                            className="min-h-[38px] px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-primary hover:border-light-primary font-label text-[12.5px] font-medium cursor-pointer"
+                          >
+                            Sort all Kenya by distance
+                          </button>
+                        )}
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                          {nearYouTables.length} {nearYouTables.length === 1 ? 'place' : 'places'}
+                        </span>
+                      </div>
                     </div>
 
                     {nearYouTables.length > 0 ? (
@@ -814,6 +970,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                             <OpenTableCard
                               key={place.id}
                               place={place}
+                              headingTag="h3"
                               distanceKm={distanceByTableId.get(place.id) ?? null}
                               isJoined={joinedTableIds.includes(place.id)}
                               isWaitlisted={waitlistTableIds.includes(place.id)}
@@ -912,6 +1069,114 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                       )}
                     </div>
                   )}
+                </div>
+              ) : groupByLocation ? (
+                <div className="flex flex-col gap-8">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-light-outline-variant/60">
+                    <p className="font-mono text-[12px] text-light-on-surface-variant">
+                      Grouped by County, City/Town, and Neighborhood · Sorted smallest to largest
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-light-on-surface-variant">
+                      {(['small', 'medium', 'large'] as const).map((tier) => (
+                        <span key={tier} className="inline-flex items-center gap-1.5">
+                          <span
+                            className={`w-2 h-2 rounded-full ${VENUE_SIZE_META[tier].dotClass}`}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {VENUE_SIZE_META[tier].label} ({VENUE_SIZE_META[tier].defaultRange})
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {pagedHierarchyGroups.map((countyGroup) => (
+                    <section key={countyGroup.county} className="flex flex-col gap-6">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-light-outline-variant">
+                        <h2 className="font-headline text-[24px] leading-[30px] text-light-on-surface">
+                          {countyGroup.county}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] text-light-on-surface-variant tabular-nums">
+                          <span>
+                            {countyGroup.count} {countyGroup.count === 1 ? 'place' : 'places'} on this page
+                          </span>
+                          <span className="inline-flex items-center gap-2">
+                            {(['small', 'medium', 'large'] as const).map((tier) =>
+                              countyGroup.sizeCounts[tier] > 0 ? (
+                                <span
+                                  key={tier}
+                                  className="inline-flex items-center gap-1"
+                                  title={`${VENUE_SIZE_META[tier].label}: ${countyGroup.sizeCounts[tier]}`}
+                                >
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${VENUE_SIZE_META[tier].dotClass}`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{countyGroup.sizeCounts[tier]}</span>
+                                </span>
+                              ) : null,
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      {countyGroup.cities.map((cityGroup) => (
+                        <div key={`${countyGroup.county}:${cityGroup.city}`} className="flex flex-col gap-5">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="font-title text-[19px] leading-[24px] text-light-primary">
+                              {cityGroup.city}
+                            </h3>
+                            <span className="font-mono text-[12px] text-light-on-surface-variant tabular-nums">
+                              {cityGroup.count} {cityGroup.count === 1 ? 'spot' : 'spots'}
+                            </span>
+                          </div>
+
+                          {cityGroup.neighborhoods.map((hoodGroup) => (
+                            <div
+                              key={`${countyGroup.county}:${cityGroup.city}:${hoodGroup.neighborhood}`}
+                              className="flex flex-col gap-3"
+                            >
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <h4 className="font-label text-[14px] font-semibold tracking-wide text-light-on-surface">
+                                  {hoodGroup.neighborhood}
+                                </h4>
+                                <span className="font-mono text-[11px] text-light-tertiary">
+                                  Smallest to largest
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                                {hoodGroup.tables.map((place) => (
+                                  <OpenTableCard
+                                    key={place.id}
+                                    place={place}
+                                    headingTag="h5"
+                                    distanceKm={distanceByTableId.get(place.id) ?? null}
+                                    isJoined={joinedTableIds.includes(place.id)}
+                                    isWaitlisted={waitlistTableIds.includes(place.id)}
+                                    isFavorite={favoriteTableIds.includes(place.id)}
+                                    onOpenPlace={handleOpenPlace}
+                                    onToggleJoinTable={onToggleJoinTable}
+                                    onToggleWaitlistTable={onToggleWaitlistTable}
+                                    onToggleFavoriteTable={onToggleFavoriteTable}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+
+                  <PaginationControls
+                    currentPage={safePage}
+                    totalItems={filteredTables.length}
+                    pageSize={TABLES_PAGE_SIZE}
+                    itemLabel="places"
+                    onPageChange={handlePageChange}
+                  />
                 </div>
               ) : (
                 <div className="flex flex-col gap-6">

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Globe, LocateFixed, MapPin, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Globe, Layers, LocateFixed, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { PlaceCategory } from '../../data/neighbors';
 import type { GeolocationStatus } from '../../hooks/useGeolocation';
 import { KENYA_AREA_CENTERS, RADIUS_OPTIONS } from '../../lib/geo';
 import type { KidsFilterOption, TierFilterOption } from '../../lib/placeInfo';
+import type { VenueSizeTier } from '../../lib/venueHierarchy';
 
 export type DateFilterOption = 'all' | 'today' | 'weekend' | 'week';
 
@@ -32,6 +33,7 @@ export const CITIES = [
   'Samburu',
   'Machakos',
   'Kiambu',
+  'Thika',
   'Kakamega',
   'Kitale',
   'Kisii',
@@ -91,6 +93,13 @@ export const TIER_FILTER_OPTIONS: Array<{ id: TierFilterOption; label: string }>
   { id: 'High-end', label: 'Upscale' },
 ];
 
+export const SIZE_FILTER_OPTIONS: Array<{ id: 'all' | VenueSizeTier; label: string }> = [
+  { id: 'all', label: 'All sizes' },
+  { id: 'small', label: 'Small (2 to 15)' },
+  { id: 'medium', label: 'Medium (16 to 49)' },
+  { id: 'large', label: 'Large (50+)' },
+];
+
 export interface FilterBarCounts {
   kids: Record<KidsFilterOption, number>;
   tier: Record<TierFilterOption, number>;
@@ -104,6 +113,8 @@ interface OpenTablesFilterBarProps {
   selectedCategory: 'all' | PlaceCategory;
   selectedKids: KidsFilterOption;
   selectedTier: TierFilterOption;
+  selectedSize?: 'all' | VenueSizeTier;
+  groupByLocation?: boolean;
   onlyOfficialContact: boolean;
   filterCounts?: FilterBarCounts;
   onChangeSearch: (q: string) => void;
@@ -120,6 +131,8 @@ interface OpenTablesFilterBarProps {
   onChangeCategory: (category: 'all' | PlaceCategory) => void;
   onChangeKids: (kids: KidsFilterOption) => void;
   onChangeTier: (tier: TierFilterOption) => void;
+  onChangeSize?: (size: 'all' | VenueSizeTier) => void;
+  onToggleGroupByLocation?: () => void;
   onToggleOfficialContact: () => void;
 }
 
@@ -130,6 +143,8 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
   selectedCategory,
   selectedKids,
   selectedTier,
+  selectedSize = 'all',
+  groupByLocation = false,
   onlyOfficialContact,
   filterCounts,
   onChangeSearch,
@@ -146,15 +161,19 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
   onChangeCategory,
   onChangeKids,
   onChangeTier,
+  onChangeSize,
+  onToggleGroupByLocation,
   onToggleOfficialContact,
 }) => {
   const t = useT();
   const isKidsActive = selectedKids !== 'all';
   const isTierActive = selectedTier !== 'all';
+  const isSizeActive = selectedSize !== 'all';
   const isAreaActive = Boolean(preferredArea) && geoStatus !== 'granted';
   const extraActiveCount =
     (isKidsActive ? 1 : 0) +
     (isTierActive ? 1 : 0) +
+    (isSizeActive ? 1 : 0) +
     (onlyOfficialContact ? 1 : 0) +
     (isAreaActive ? 1 : 0);
   const [showMoreFilters, setShowMoreFilters] = useState(extraActiveCount > 0);
@@ -433,6 +452,34 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             </select>
           </div>
 
+          {onChangeSize && (
+            <div className="min-w-0">
+              <label className="sr-only" htmlFor="size-filter-select">
+                Venue size
+              </label>
+              <select
+                id="size-filter-select"
+                value={selectedSize}
+                onChange={(e) => onChangeSize(e.target.value as 'all' | VenueSizeTier)}
+                className={`w-full min-h-[38px] px-3 py-1.5 rounded-full border focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-label text-[13px] font-medium transition-colors duration-state-change cursor-pointer truncate ${
+                  isSizeActive
+                    ? 'bg-[#1B4D26]/10 text-[#1B4D26] border-[#1B4D26]'
+                    : 'bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant/90 hover:bg-light-surface-container'
+                }`}
+              >
+                {SIZE_FILTER_OPTIONS.map((opt) => (
+                  <option
+                    key={opt.id}
+                    value={opt.id}
+                    className="bg-light-surface-container-lowest text-light-on-surface font-normal"
+                  >
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <button
             type="button"
             data-no-glass="true"
@@ -447,6 +494,23 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
             <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('tables.officialContactOnly')}</span>
           </button>
+
+          {onToggleGroupByLocation && (
+            <button
+              type="button"
+              data-no-glass="true"
+              aria-pressed={groupByLocation}
+              onClick={onToggleGroupByLocation}
+              className={`col-span-2 md:col-span-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer font-label text-[13px] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-light-primary ${
+                groupByLocation
+                  ? 'bg-[#1B4D26] text-white border-[#1B4D26]'
+                  : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant/90 hover:bg-light-surface-container'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>By location</span>
+            </button>
+          )}
         </div>
       </div>
 

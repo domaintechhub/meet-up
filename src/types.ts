@@ -101,6 +101,7 @@ export type KenyanCity =
   | 'Samburu'
   | 'Machakos'
   | 'Kiambu'
+  | 'Thika'
   | 'Kakamega'
   | 'Kitale'
   | 'Kisii'
@@ -173,6 +174,9 @@ export interface OpenTable {
   goingCount: string;
   goingNum: number;
   capacity?: number;
+  county?: string;
+  venueSize?: 'small' | 'medium' | 'large';
+  capacityRange?: string;
   entryFeeKes?: number;
   imageUrl?: string;
   description: string;

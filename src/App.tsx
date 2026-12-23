@@ -1941,7 +1941,9 @@ export default function App() {
               savedPlaces={savedPlaces}
               userCoords={userCoords}
               geoStatus={geoStatus}
+              geoError={geoError}
               onRequestLocation={requestLocation}
+              onClearLocation={clearLocation}
               externalHostPlace={externalHostPlace}
               onClearExternalHostPlace={() => setExternalHostPlace(null)}
               onToggleJoinTable={handleToggleJoinTable}
