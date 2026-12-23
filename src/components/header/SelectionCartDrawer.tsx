@@ -15,6 +15,7 @@ import { Neighbor, OpenTable } from '../../data/neighbors';
 import { formatKesFee } from '../../lib/i18n';
 import { MeetupRequest } from '../../types';
 import { SafeImage } from '../SafeImage';
+import { getHonestVenueAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 
 interface SelectionCartDrawerProps {
   isOpen: boolean;
@@ -228,7 +229,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                             <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-light-outline-variant">
                               <SafeImage
                                 src={table.imageUrl}
-                                alt={table.placeName}
+                                alt={getHonestVenueAlt(table)}
                                 width={96}
                                 height={96}
                                 fallbackLabel={table.placeName}
@@ -284,7 +285,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                             <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-light-outline-variant">
                               <SafeImage
                                 src={table.imageUrl}
-                                alt={table.placeName}
+                                alt={getHonestVenueAlt(table)}
                                 width={96}
                                 height={96}
                                 fallbackLabel={table.placeName}
@@ -337,7 +338,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                             <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-light-outline-variant">
                               <SafeImage
                                 src={table.imageUrl}
-                                alt={table.placeName}
+                                alt={getHonestVenueAlt(table)}
                                 width={96}
                                 height={96}
                                 fallbackLabel={table.placeName}
@@ -393,7 +394,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                             <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
                               <SafeImage
                                 src={person.avatarUrl}
-                                alt={person.name}
+                                alt={getMemberAvatarAlt(person.name)}
                                 width={88}
                                 height={88}
                                 fallbackInitials={
@@ -448,7 +449,7 @@ export const SelectionCartDrawer: React.FC<SelectionCartDrawerProps> = ({
                             <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
                               <SafeImage
                                 src={req.personAvatarUrl}
-                                alt={req.personName}
+                                alt={getMemberAvatarAlt(req.personName)}
                                 width={80}
                                 height={80}
                                 fallbackInitials={req.personName.slice(0, 2).toUpperCase()}

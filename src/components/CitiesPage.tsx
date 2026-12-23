@@ -4,6 +4,7 @@ import { ArrowRight, MapPin } from 'lucide-react';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { CITY_GUIDES } from '../data/menuPages';
 import { SafeImage } from './SafeImage';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface CitiesPageProps {
   neighbors: Neighbor[];
@@ -89,7 +90,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
                 <div className="aspect-[16/10] w-full bg-light-surface-container-low overflow-hidden">
                   <SafeImage
                     src={guide.imageUrl}
-                    alt={guide.menuLabel}
+                    alt={aiIllustrationAlt(`city guide scene for ${guide.menuLabel}`)}
                     width={800}
                     height={500}
                     fallbackLabel={guide.menuLabel}

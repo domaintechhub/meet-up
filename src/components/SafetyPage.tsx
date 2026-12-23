@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Mail, ShieldAlert } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { usePreferences } from '../contexts/AppPreferencesContext';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface SafetyBand {
   id: string;
@@ -35,7 +36,7 @@ const SAFETY_BANDS: SafetyBand[] = [
       'Choose well-lit public cafes, parks, and neighborhood courtyards. Never invite strangers home or meet in isolated areas.',
     actionLabel: 'View protocol',
     image: IMAGES.placeArborKilimani,
-    imageAlt: 'Sunlit public cafe courtyard in Kilimani suitable for daytime meetups',
+    imageAlt: aiIllustrationAlt('a sunlit cafe courtyard'),
     details: [
       'Meet in well-lit, busy public neighborhood venues such as cafes, bookshops, or open parks.',
       'Do not invite strangers to your home or visit private residences.',
@@ -51,7 +52,7 @@ const SAFETY_BANDS: SafetyBand[] = [
       'Confirm you are both comfortable before meeting. It is always okay to say no, change plans, cancel, revoke contact, or block.',
     actionLabel: 'View protocol',
     image: IMAGES.kenyaBaoCoffeeTable,
-    imageAlt: 'Coffee and Bao setup at a public Kenyan meetup spot',
+    imageAlt: aiIllustrationAlt('coffee and a bao board on a table'),
     details: [
       'Confirm mutual comfort with the venue, timing, and activity before heading out.',
       'Never pressure anyone for phone numbers, photos, social handles, or private details.',
@@ -67,7 +68,7 @@ const SAFETY_BANDS: SafetyBand[] = [
       'Verify comfort, not documents. Never share national ID numbers, passwords, OTP codes, payment details, or location secrets.',
     actionLabel: 'View protocol',
     image: IMAGES.kenyaAcousticCowork,
-    imageAlt: 'Open acoustic coworking table in Nairobi',
+    imageAlt: aiIllustrationAlt('an open coworking table'),
     details: [
       'ThirdPlace Kenya neighbors never need your government ID, bank details, or M-Pesa PIN.',
       'Never share account passwords, one-time verification codes (OTPs), or API keys.',
@@ -83,7 +84,7 @@ const SAFETY_BANDS: SafetyBand[] = [
       'Use in-app block and safety report controls for harassment, scams, fake profiles, contact harvesting, or unsafe conduct.',
     actionLabel: 'View protocol',
     image: IMAGES.kenyaKaruraWalk,
-    imageAlt: 'Public forest walking path in Nairobi',
+    imageAlt: aiIllustrationAlt('a tree-lined walking path'),
     details: [
       'In-app blocks and contact revokes restrict access immediately across implemented flows.',
       'Safety reports may be reviewed by moderators with append-only audit logs and restricted access.',
@@ -99,14 +100,14 @@ const SAFETY_BANDS: SafetyBand[] = [
       'Confirm the spot and hour beforehand, treat venue staff and neighbors respectfully, and trust your judgment to leave if unsafe.',
     actionLabel: 'View protocol',
     image: IMAGES.kenyaMuseumCourtyard,
-    imageAlt: 'Open-air cultural courtyard gathering venue in Kenya',
+    imageAlt: aiIllustrationAlt('an open-air courtyard'),
     details: [
       'Confirm place and time clearly, respect local venue rules, and welcome all guests without discrimination.',
       'Reviews and feedback must reflect real experiences; fake or retaliatory reports are prohibited.',
       'Trust your judgment: leave right away if you feel unsafe, and call local emergency services for imminent danger.',
     ],
     routeTo: '/browse',
-    routeLabel: 'Browse real neighbors',
+    routeLabel: 'Browse neighbors',
   },
 ];
 
@@ -251,6 +252,9 @@ export const SafetyPage: React.FC = () => {
             >
               Meet safely across Kenya
             </h1>
+            <p className="mt-2 font-body text-body-sm text-[#5A3E33] max-w-xl">
+              Background scenes are AI-generated illustrations, not photographs of specific venues.
+            </p>
           </div>
 
           <div className="flex items-center gap-2.5 self-start md:self-auto">

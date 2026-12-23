@@ -8,7 +8,7 @@ import { usePreferences } from '../contexts/AppPreferencesContext';
 import { getCitySlugByNeighborhood } from '../data/menuPages';
 import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
 import { isTableEnded } from '../lib/dates';
-import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
+import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt, getMemberAvatarAlt } from '../lib/placeInfo';
 import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../lib/validation';
 import { SafeImage } from './SafeImage';
 
@@ -92,8 +92,8 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
 
   const layer1ImageSrc = firstNeighbor?.avatarUrl || IMAGES.heroNairobiThirdplace;
   const layer1ImageAlt = firstNeighbor
-    ? firstNeighbor.name
-    : 'Sunlit Kenyan café courtyard';
+    ? getMemberAvatarAlt(firstNeighbor.name)
+    : aiIllustrationAlt('a sunlit cafe courtyard');
 
   return (
     <div className="flex flex-col w-full overflow-x-clip pb-10">
@@ -146,7 +146,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                       Layer 02 · Open slot
                     </span>
                     <span className="font-title text-title-sm text-light-on-surface block truncate">
-                      {firstOpenTable?.schedule || 'Real meetups shared by members'}
+                      {firstOpenTable?.schedule || 'Public meetups shared by members'}
                     </span>
                   </div>
                   {firstOpenTable?.goingCount ? (
@@ -202,7 +202,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                       Layer 02 · Open slot
                     </span>
                     <span className="font-title text-title-sm text-light-on-surface block truncate">
-                      {firstOpenTable?.schedule || 'Real meetups shared by members'}
+                      {firstOpenTable?.schedule || 'Public meetups shared by members'}
                     </span>
                   </div>
                   {firstOpenTable?.goingCount ? (
@@ -318,7 +318,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-light-surface-container">
                   <SafeImage
                     src={IMAGES.kenyaChaiTable}
-                    alt="Kenyan chai and coffee table"
+                    alt={aiIllustrationAlt('a Kenyan chai and coffee table')}
                     width={160}
                     height={160}
                     className="w-full h-full object-cover"
@@ -343,7 +343,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                     <div className="relative aspect-[4/3] w-full bg-light-surface-container overflow-hidden">
                       <SafeImage
                         src={person.avatarUrl}
-                        alt={person.name}
+                        alt={getMemberAvatarAlt(person.name)}
                         width={520}
                         height={390}
                         fallbackInitials={person.initials || person.name.slice(0, 2).toUpperCase()}
@@ -442,7 +442,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-light-surface-container">
                   <SafeImage
                     src={IMAGES.kenyaBaoCoffeeTable}
-                    alt="Illustrative Kenyan community table with coffee and Bao board"
+                    alt={aiIllustrationAlt('a community table with coffee and a bao board')}
                     width={160}
                     height={160}
                     className="w-full h-full object-cover"

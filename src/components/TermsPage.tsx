@@ -47,7 +47,7 @@ const TERMS_CHAPTERS: TermsChapter[] = [
     restRotateDeg: -5,
     icon: 'compass',
     paragraphs: [
-      'ThirdPlace Kenya is operated by [Legal Entity Name — confirm before publish], Registration No. [Registration Number — confirm before publish], registered address [Registered Physical Address — confirm before publish], Kenya. By creating an account or using the platform, you agree to these Terms and our Privacy Policy.',
+      'ThirdPlace Kenya is an independent community directory operated in Kenya. By creating an account or using the platform, you agree to these Terms and our Privacy Policy.',
       'Eligibility: You must be at least 18 years old and legally capable of entering into a binding agreement under Kenyan law. ThirdPlace Kenya provides a directory and meetup-coordination tool only; we do not employ hosts, vet every member offline, or guarantee attendance, venue hours, or meetup outcomes.',
     ],
   },
@@ -231,9 +231,15 @@ export const TermsPage: React.FC = () => {
             Governing eligibility (18+), public-venue safety, submitted content, liability, appeals,
             and Kenyan governing law.
           </p>
-          <p className="mt-3 rounded-xl border border-[#39251F]/20 bg-[#FAF7F2] px-4 py-2.5 font-body text-body-sm text-[#39251F]">
-            Bracketed entity/address details require owner confirmation and review by a Kenyan
-            advocate before final publication.
+          <p className="mt-3 font-body text-body-sm text-[#5A3E33]">
+            Privacy or legal questions? Email{' '}
+            <a
+              href="mailto:thirdplacecoffeeke@gmail.com"
+              className="font-semibold text-[#39251F] underline underline-offset-4 hover:text-[#773D45]"
+            >
+              thirdplacecoffeeke@gmail.com
+            </a>
+            .
           </p>
         </header>
 

@@ -6,6 +6,7 @@ import { IMAGES } from '../../assets/images';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
+import { aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 import { BENTO_NOTES, FAN_CARDS, NEIGHBORHOOD_EXPLORE, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
 
 interface NeighborsMarqueeAndBentoProps {
@@ -106,7 +107,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={tile.title}
+                        alt={aiIllustrationAlt(tile.title)}
                         width={256}
                         height={256}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
@@ -163,7 +164,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={tile.sub}
+                        alt={aiIllustrationAlt(tile.sub)}
                         width={256}
                         height={256}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
@@ -207,7 +208,11 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             <div className="flex items-center justify-center py-4">
               <SafeImage
                 src={neighbors[0]?.avatarUrl || IMAGES.kenyaChaiTable}
-                alt={neighbors[0]?.name || 'Kenyan chai and coffee meetup table'}
+                alt={
+                  neighbors[0]?.name
+                    ? getMemberAvatarAlt(neighbors[0].name)
+                    : aiIllustrationAlt('Kenyan chai and coffee meetup table')
+                }
                 width={288}
                 height={320}
                 className="w-36 h-40 object-cover rounded-xl shadow-xl border-2 border-white"

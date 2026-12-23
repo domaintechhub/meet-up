@@ -14,7 +14,7 @@ import {
 import { IMAGES } from '../assets/images';
 import { OpenTable } from '../data/neighbors';
 import { usePreferences } from '../contexts/AppPreferencesContext';
-import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
+import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt } from '../lib/placeInfo';
 import { SafeImage } from './SafeImage';
 
 interface OpenTablesJournalHeroProps {
@@ -307,7 +307,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl bg-black/25">
               <SafeImage
                 src={IMAGES.kenyaBaoCoffeeTable}
-                alt="Kenyan community cafe table with coffee and Bao board"
+                alt={aiIllustrationAlt('a community cafe table with coffee and a bao board')}
                 width={640}
                 height={400}
                 eager

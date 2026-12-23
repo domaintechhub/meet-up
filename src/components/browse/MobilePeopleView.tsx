@@ -25,6 +25,7 @@ import {
 import { KENYA_NEIGHBORHOODS, Neighbor } from '../../data/neighbors';
 import { buildWhatsAppShareUrl, canUseNativeShare, copyToClipboard } from '../../lib/share';
 import { SafeImage } from '../SafeImage';
+import { getMemberAvatarAlt } from '../../lib/placeInfo';
 import { EnrichedNeighbor } from './NeighborCard';
 
 function getPersonHeadline(person: EnrichedNeighbor): string {
@@ -122,7 +123,7 @@ const SwipeablePersonCard: React.FC<SwipeablePersonCardProps> = ({
     >
       <SafeImage
         src={person.avatarUrl}
-        alt={`Portrait of ${person.name}`}
+        alt={getMemberAvatarAlt(person.name)}
         width={900}
         height={1400}
         eager
@@ -430,7 +431,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           {headerAvatarPerson ? (
             <SafeImage
               src={headerAvatarPerson.avatarUrl}
-              alt={headerAvatarPerson.name}
+              alt={getMemberAvatarAlt(headerAvatarPerson.name)}
               width={88}
               height={88}
               eager
@@ -645,7 +646,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                     <div className="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#362825]">
                       <SafeImage
                         src={person.avatarUrl}
-                        alt={person.name}
+                        alt={getMemberAvatarAlt(person.name)}
                         width={96}
                         height={96}
                         fallbackInitials={person.name.slice(0, 2).toUpperCase()}

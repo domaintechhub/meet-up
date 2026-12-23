@@ -45,6 +45,7 @@ import {
 import { downloadCalendarIcs } from '../lib/ics';
 import { isFollowingTarget } from '../lib/retentionService';
 import { isValidEmail, validateMeetupRequestInput } from '../lib/validation';
+import { getMemberAvatarAlt } from '../lib/placeInfo';
 import { Coordinates, MeetupRequest } from '../types';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { MeetupChatPanel } from './MeetupChatPanel';
@@ -353,7 +354,7 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
                   <SafeImage
                     src={person.avatarUrl}
-                    alt={`Portrait of ${person.name}`}
+                    alt={getMemberAvatarAlt(person.name)}
                     width={160}
                     height={160}
                     eager

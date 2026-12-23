@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Mail } from 'lu
 import { IMAGES } from '../assets/images';
 import { SafeImage } from './SafeImage';
 import { isValidEmail } from '../lib/validation';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 import {
   AsteriskMedallionSvg,
   DiamondClusterBadgeSvg,
@@ -158,6 +159,7 @@ export const ContactPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [preparedMailto, setPreparedMailto] = useState<{
     href: string;
+    gmailHref: string;
     plainText: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -204,7 +206,16 @@ export const ContactPage: React.FC = () => {
     const href = `mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
       subject,
     )}&body=${encodeURIComponent(body)}`;
+    const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=thirdplacecoffeeke@gmail.com&su=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+    const fallbackDraft = {
+      href,
+      gmailHref,
+      plainText: `${subject}\n\n${body}`,
+    };
 
+    setFormError(null);
     setIsSubmitting(true);
     try {
       const response = await fetch('/api/contact', {
@@ -227,23 +238,12 @@ export const ContactPage: React.FC = () => {
         setHoneypot('');
         return;
       }
-      const errData = (await response.json().catch(() => ({}))) as { error?: string };
-      setFormError(
-        errData.error ||
-          'Direct delivery is unavailable right now. Open your email app below to send directly.',
-      );
-      setPreparedMailto({
-        href,
-        plainText: `${subject}\n\n${body}`,
-      });
+      // Direct form delivery may be unavailable (for example, no email provider key yet,
+      // rate limiting, or a transient outage). Do not surface raw server errors; prepare a
+      // clean draft so the member can still reach the inbox from their own email app.
+      setPreparedMailto(fallbackDraft);
     } catch {
-      setFormError(
-        'Direct delivery is unavailable right now. Open your email app below to send directly.',
-      );
-      setPreparedMailto({
-        href,
-        plainText: `${subject}\n\n${body}`,
-      });
+      setPreparedMailto(fallbackDraft);
     } finally {
       setIsSubmitting(false);
     }
@@ -671,6 +671,9 @@ export const ContactPage: React.FC = () => {
             <p className="font-body text-body-md text-[#4C503B]">
               Every support path keeps your account credentials private and routes directly to real community care.
             </p>
+            <p className="mt-2 font-body text-body-sm text-[#4C503B]/85">
+              Channel artwork below is AI-generated illustration, not photographs of the places described.
+            </p>
           </div>
         </div>
 
@@ -679,7 +682,7 @@ export const ContactPage: React.FC = () => {
             <div className="aspect-square rounded-2xl bg-[#E9DDC9] overflow-hidden border border-[#39251F]/10">
               <SafeImage
                 src={IMAGES.kenyaBaoCoffeeTable}
-                alt="Kenyan coffee table setting representing community email support"
+                alt={aiIllustrationAlt('Kenyan coffee table setting')}
                 width={420}
                 height={420}
                 className="w-full h-full object-cover"
@@ -703,7 +706,7 @@ export const ContactPage: React.FC = () => {
             <div className="aspect-square rounded-2xl bg-[#D5DBC4] overflow-hidden border border-[#3C4128]/15">
               <SafeImage
                 src={IMAGES.kenyaKaruraWalk}
-                alt="Public forest trail representing community safety and blocking"
+                alt={aiIllustrationAlt('forest walking trail')}
                 width={420}
                 height={420}
                 className="w-full h-full object-cover"
@@ -727,7 +730,7 @@ export const ContactPage: React.FC = () => {
             <div className="aspect-square rounded-2xl bg-[#E3D1CE] overflow-hidden border border-[#773D45]/15">
               <SafeImage
                 src={IMAGES.kenyaMuseumCourtyard}
-                alt="Public museum courtyard representing transparent community governance"
+                alt={aiIllustrationAlt('open-air courtyard architecture')}
                 width={420}
                 height={420}
                 className="w-full h-full object-cover"
@@ -828,7 +831,8 @@ export const ContactPage: React.FC = () => {
                     Your support email is ready
                   </p>
                   <p className="font-body text-body-sm text-[#E9DDC9]/90">
-                    {formError ? `${formError} ` : ''}Open your email app to send directly to thirdplacecoffeeke@gmail.com, or copy the message below.
+                    Nothing has been sent yet. Choose your email app or Gmail in the browser to send this prepared message to{' '}
+                    <span className="whitespace-nowrap">thirdplacecoffeeke@gmail.com</span>, or copy the text and send it from any inbox.
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     <a
@@ -837,6 +841,14 @@ export const ContactPage: React.FC = () => {
                     >
                       <Mail className="w-4 h-4" aria-hidden="true" />
                       <span>Open email app</span>
+                    </a>
+                    <a
+                      href={preparedMailto.gmailHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#E9DDC9]/45 text-[#E9DDC9] hover:bg-[#E9DDC9]/10 font-label text-label-md whitespace-nowrap"
+                    >
+                      <span>Open in Gmail</span>
                     </a>
                     <button
                       type="button"

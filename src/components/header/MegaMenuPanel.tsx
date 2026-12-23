@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { DropdownConfig, DropdownKey, MenuItemLink, getPanelWidth } from './menuConfig';
+import { aiIllustrationAlt } from '../../lib/placeInfo';
 
 interface MegaMenuPanelProps {
   activeDropdown: DropdownKey | null;
@@ -138,7 +139,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     <motion.img
                       key={activePreviewItem.imageUrl}
                       src={activePreviewItem.imageUrl}
-                      alt={activePreviewItem.previewTitle}
+                      alt={aiIllustrationAlt(`preview for ${activePreviewItem.previewTitle}`)}
                       width={450}
                       height={380}
                       loading="lazy"

@@ -14,6 +14,7 @@ import { buildPersonalizedFeed } from '../lib/retentionService';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import type { Coordinates } from '../types';
 import { SafeImage } from './SafeImage';
+import { getMemberAvatarAlt } from '../lib/placeInfo';
 import { OpenTableCard } from './tables/OpenTableCard';
 
 interface PersonalizedFeedSectionProps {
@@ -245,7 +246,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                     <div className="w-10 h-10 rounded-full overflow-hidden border border-light-outline-variant shrink-0">
                       <SafeImage
                         src={person.avatarUrl}
-                        alt={person.name}
+                        alt={getMemberAvatarAlt(person.name)}
                         width={80}
                         height={80}
                         fallbackInitials={person.name.slice(0, 2).toUpperCase()}

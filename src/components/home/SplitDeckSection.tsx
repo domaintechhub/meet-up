@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
+import { aiIllustrationAlt } from '../../lib/placeInfo';
 import { DECK_CARD_ACCENTS } from './showcaseData';
 
 interface SplitDeckSectionProps {
@@ -98,7 +99,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
               <div className="sm:col-span-5 min-h-[210px] bg-light-surface-container">
                 <SafeImage
                   src={IMAGES.heroNairobiThirdplace}
-                  alt="Neighbors enjoying coffee and unhurried conversation at a sunlit Nairobi courtyard"
+                  alt={aiIllustrationAlt('neighbors sharing coffee at an outdoor courtyard table')}
                   width={560}
                   height={420}
                   className="w-full h-full object-cover"
@@ -137,7 +138,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
                   >
                     <SafeImage
                       src={card.imageUrl}
-                      alt={card.title}
+                      alt={aiIllustrationAlt(card.title)}
                       width={480}
                       height={480}
                       className="w-full h-full object-cover object-top"
@@ -274,7 +275,7 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
       >
         <SafeImage
           src={card.imageUrl}
-          alt={card.title}
+          alt={aiIllustrationAlt(card.title)}
           width={480}
           height={560}
           className="w-full h-full object-cover object-top"

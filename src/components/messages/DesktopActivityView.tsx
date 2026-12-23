@@ -57,6 +57,7 @@ import type {
 } from '../../types';
 import { MeetupFollowupCard } from '../MeetupFollowupCard';
 import { SafeImage } from '../SafeImage';
+import { getMemberAvatarAlt } from '../../lib/placeInfo';
 
 type DesktopSection = 'chats' | 'tables' | 'posts' | 'invites' | 'saved';
 type ChatFilter = 'all' | 'unread' | 'favorites' | 'pending';
@@ -344,7 +345,7 @@ const DesktopChatThread: React.FC<DesktopChatThreadProps> = ({
           <div className="w-[42px] h-[42px] rounded-full overflow-hidden shrink-0 bg-[#E8ECE9] ring-1 ring-black/5">
             <SafeImage
               src={request.personAvatarUrl}
-              alt={request.personName}
+              alt={getMemberAvatarAlt(request.personName)}
               width={84}
               height={84}
               fallbackInitials={getInitials(request.personName)}
@@ -1227,7 +1228,7 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
                             <div className="w-9 h-9 rounded-full overflow-hidden shrink-0">
                               <SafeImage
                                 src={person.avatarUrl}
-                                alt={person.name}
+                                alt={getMemberAvatarAlt(person.name)}
                                 width={72}
                                 height={72}
                                 fallbackInitials={person.initials || getInitials(person.name)}
@@ -1282,7 +1283,7 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
                         <div className="relative w-[50px] h-[50px] rounded-full overflow-hidden shrink-0 bg-[#E8ECE9]">
                           <SafeImage
                             src={req.personAvatarUrl}
-                            alt={req.personName}
+                            alt={getMemberAvatarAlt(req.personName)}
                             width={100}
                             height={100}
                             fallbackInitials={getInitials(req.personName)}
@@ -1877,7 +1878,7 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
                                   <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 bg-[#E8ECE9]">
                                     <SafeImage
                                       src={person.avatarUrl}
-                                      alt={person.name}
+                                      alt={getMemberAvatarAlt(person.name)}
                                       width={88}
                                       height={88}
                                       fallbackInitials={person.initials || getInitials(person.name)}

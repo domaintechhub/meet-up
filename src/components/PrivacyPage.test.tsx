@@ -92,6 +92,10 @@ describe('PrivacyPage KDPA 2019 editorial deck and interactions', () => {
     expect(text).not.toMatch(/No secrets are intentionally collected/i);
     expect(text).not.toMatch(/Browser storage stays strictly functional/i);
     expect(text).not.toMatch(/No advertising tracking is used/i);
+    expect(text).not.toMatch(/confirm before publish/i);
+    expect(text).not.toMatch(/Legal Entity Name|Registration Number|Registered Physical Address/i);
+    expect(text).not.toMatch(/advocate/i);
+    expect(text).not.toMatch(/Bracketed items|Legal notice:/i);
 
     const deleteOption = screen.getByRole('button', { name: /Delete my account data/i });
     fireEvent.click(deleteOption);

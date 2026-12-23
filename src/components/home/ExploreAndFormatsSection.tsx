@@ -5,6 +5,7 @@ import { IMAGES } from '../../assets/images';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
 import { Neighbor } from '../../data/neighbors';
 import { SafeImage } from '../SafeImage';
+import { aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 import {
   ACTIVITY_RHYTHMS,
   MEETUP_FORMATS,
@@ -155,7 +156,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 <div className="aspect-square rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
                   <SafeImage
                     src={hood.imageUrl}
-                    alt={hood.name}
+                    alt={aiIllustrationAlt(`a scene representing ${hood.name}`)}
                     width={600}
                     height={600}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -216,7 +217,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               <div className="relative aspect-[4/4.2] bg-light-surface-container">
                 <SafeImage
                   src={spotlightNeighbor.avatarUrl}
-                  alt={spotlightNeighbor.name}
+                  alt={getMemberAvatarAlt(spotlightNeighbor.name)}
                   width={640}
                   height={672}
                   fallbackInitials={spotlightNeighbor.initials}
@@ -372,7 +373,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
           >
             <img
               src={IMAGES.neighborKamau}
-              alt="Meet Kenyan neighbors nearby"
+              alt={aiIllustrationAlt('Kenyan neighbors meeting at a cafe table')}
               width={1024}
               height={1024}
               loading="lazy"
@@ -409,7 +410,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
           >
             <img
               src={IMAGES.kenyaSavannaWildlife}
-              alt="Explore Kenyan open tables, parks, and third places"
+              alt={aiIllustrationAlt('open tables, parks, and third places in Kenya')}
               width={1200}
               height={896}
               loading="lazy"

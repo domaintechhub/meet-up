@@ -11,6 +11,7 @@ import {
   WireframeTwinGlobesSvg,
 } from './about/AboutGraphics';
 import { isValidEmail } from '../lib/validation';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface HighlightCard {
   id: string;
@@ -60,12 +61,12 @@ const MANIFESTO_MODES = [
   {
     id: 'tables',
     label: 'Open Tables',
-    lead: 'Join small host-led coffee, chai, and walking meetups at verified public venues across Kenya.',
+    lead: 'Join small host-led coffee, chai, and walking meetups at named public venues across Kenya.',
   },
   {
     id: 'consent',
     label: 'Privacy First',
-    lead: 'Real neighbors and real meetups with private contacts shared only when an invitation is accepted.',
+    lead: 'Nearby neighbor profiles and public meetups with private contacts shared only when an invitation is accepted.',
   },
 ] as const;
 
@@ -151,7 +152,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     step: '02',
     title: 'Send or review a hello',
     description:
-      'Browse real neighbors or open tables nearby and send a short invitation tied to a public spot and specific time.',
+      'Browse neighbor profiles or open tables nearby and send a short invitation tied to a public spot and specific time.',
   },
   {
     step: '03',
@@ -163,7 +164,7 @@ const JOURNEY_STEPS: JourneyStep[] = [
     step: '04',
     title: 'Meet in welcoming public spaces',
     description:
-      'Gather at verified Kenyan cafes, libraries, forests, and community courtyards, with follow-ups and safety tools built in.',
+      'Gather at welcoming Kenyan cafes, libraries, forests, and community courtyards, with follow-ups and safety tools built in.',
   },
 ];
 
@@ -171,20 +172,20 @@ const PHOTO_SPOTS: PhotoSpot[] = [
   {
     id: 'bao',
     src: IMAGES.kenyaBaoCoffeeTable,
-    alt: 'Coffee and Bao board setup at a sunny Kenyan cafe table',
-    caption: 'Weekend kahawa and board-game tables in Kilimani and Westlands.',
+    alt: aiIllustrationAlt('coffee and a bao board on a sunny cafe table'),
+    caption: 'Illustration: weekend kahawa and board-game tables in Kilimani and Westlands.',
   },
   {
     id: 'karura',
     src: IMAGES.kenyaKaruraWalk,
-    alt: 'Shaded forest walking trail for neighborhood morning strolls',
-    caption: 'Unhurried morning walks and outdoor conversations on public trails.',
+    alt: aiIllustrationAlt('a shaded forest walking trail'),
+    caption: 'Illustration: unhurried morning walks and outdoor conversations on public trails.',
   },
   {
     id: 'museum',
     src: IMAGES.kenyaMuseumCourtyard,
-    alt: 'Open-air cultural courtyard gathering space in Kenya',
-    caption: 'Cultural courtyards, bookshops, and quiet creative corners.',
+    alt: aiIllustrationAlt('an open-air cultural courtyard'),
+    caption: 'Illustration: cultural courtyards, bookshops, and quiet creative corners.',
   },
 ];
 
@@ -339,7 +340,7 @@ export const AboutPage: React.FC = () => {
             className="font-title font-normal tracking-[-0.025em] text-[#39251F] max-w-4xl text-balance"
             style={{ fontSize: 'clamp(2.15rem, 4.3vw, 3.65rem)', lineHeight: 1.12 }}
           >
-            Welcome to <span className="text-[#81543C]">ThirdPlace Kenya</span>, a warm neighborhood directory for coffee, chai, walks, and real public meetups.
+            Welcome to <span className="text-[#81543C]">ThirdPlace Kenya</span>, a warm neighborhood directory for coffee, chai, walks, and public meetups.
           </h1>
 
           <div className="mt-8 md:mt-10 pt-5 border-t border-[#E9DDC9] flex flex-wrap items-center gap-5">
@@ -818,6 +819,9 @@ export const AboutPage: React.FC = () => {
             <p className="font-body text-body-sm text-[#5A3E33] max-w-xs text-center lg:text-left">
               {activePhoto.caption}
             </p>
+            <p className="font-body text-[12px] leading-relaxed text-[#5A3E33]/80 max-w-xs text-center lg:text-left">
+              These are AI-generated illustrations, not photographs of the venues or meetups described.
+            </p>
           </div>
 
           <div className="lg:col-span-7 flex flex-col gap-6">
@@ -836,7 +840,7 @@ export const AboutPage: React.FC = () => {
                 </p>
               </div>
               <p className="font-body text-body-md text-[#39251F]/90 leading-relaxed">
-                ThirdPlace Kenya focuses on real neighbors and real public meetups across Nairobi, Mombasa, Kisumu, and local Kenyan communities. Consent, safety, privacy, and honest empty states guide every feature, including reviews, invites, saved places, favorites, waitlists, notifications, and admin moderation where enabled.
+                ThirdPlace Kenya is a neighborhood directory for coffee, chai, walks, and public meetups across Nairobi, Mombasa, Kisumu, and local Kenyan communities. Clear consent, safety, and privacy rules guide every feature, including reviews, invites, saved places, favorites, waitlists, notifications, and admin moderation where enabled.
               </p>
               <p className="font-body text-body-sm text-[#5A3E33] leading-relaxed">
                 Public contact details are shared only in accepted connections, while messages and private contacts remain restricted across all community flows.

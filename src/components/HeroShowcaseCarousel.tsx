@@ -5,7 +5,7 @@ import { IMAGES } from '../assets/images';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import type { Neighbor, OpenTable } from '../data/neighbors';
 import { isTableEnded } from '../lib/dates';
-import { getHonestVenueAlt, isOsmSuggestedPlace } from '../lib/placeInfo';
+import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt } from '../lib/placeInfo';
 import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../lib/validation';
 import { SafeImage } from './SafeImage';
 
@@ -122,7 +122,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     quote: 'Start the conversation nearby. Post when you are free for coffee, walks, or a quiet table.',
     author: 'ThirdPlace Kenya',
     neighborhood: 'Nairobi · Mombasa · Kisumu',
-    spotLabel: 'Sunlit courtyard coffee table',
+    spotLabel: 'Warm courtyard coffee table (illustration)',
     imageUrl: IMAGES.heroNairobiThirdplace,
     initials: 'TP',
     ctaLabel: 'Share free hours',
@@ -267,7 +267,11 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             <div className="md:col-span-6 order-1 md:order-2 aspect-[16/10] md:aspect-auto md:min-h-[320px] rounded-xl overflow-hidden relative bg-light-surface-container">
               <SafeImage
                 src={activeSlide.imageUrl}
-                alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
+                alt={
+                  activeSlide.id.startsWith('open-table-')
+                    ? getHonestVenueAlt({ placeName: activeSlide.spotLabel })
+                    : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`)
+                }
                 width={860}
                 height={640}
                 eager
@@ -490,7 +494,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                             ? getHonestVenueAlt({
                                 placeName: slide.spotLabel,
                               })
-                            : `${slide.author} · ${slide.spotLabel}`
+                            : aiIllustrationAlt(`${slide.spotLabel} scene for ${slide.author}`)
                         }
                         width={860}
                         height={640}
@@ -536,7 +540,11 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
               <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container shrink-0">
                 <SafeImage
                   src={activeSlide.imageUrl}
-                  alt={`${activeSlide.author} · ${activeSlide.spotLabel}`}
+                  alt={
+                    activeSlide.id.startsWith('open-table-')
+                      ? getHonestVenueAlt({ placeName: activeSlide.spotLabel })
+                      : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`)
+                  }
                   width={640}
                   height={400}
                   eager
