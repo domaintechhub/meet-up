@@ -1,6 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock, Compass, MapPin, Sparkles, Wallet } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  Coffee,
+  Compass,
+  Dices,
+  IdCard,
+  Laptop,
+  Lightbulb,
+  MapPin,
+  Trees,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { IMAGES } from '../assets/images';
 import { MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { ACTIVITY_GUIDES, getActivityBySlug } from '../data/menuPages';
 import {
@@ -34,6 +51,156 @@ interface ActivityPageProps {
   onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
 }
 
+function getActivityIcon(slug: string) {
+  switch (slug) {
+    case 'coffee':
+      return Coffee;
+    case 'walks':
+      return Trees;
+    case 'board-games':
+      return Dices;
+    case 'co-working':
+      return Laptop;
+    default:
+      return Coffee;
+  }
+}
+
+function getSpotThumbnail(spotName: string, fallbackUrl: string): string {
+  const key = spotName.toLowerCase();
+  if (key.includes('arbor')) return IMAGES.placeArborKilimani;
+  if (key.includes('connect coffee')) return IMAGES.kenyaChaiTable;
+  if (key.includes('jahazi') || key.includes('old town')) return IMAGES.placeOldtownMombasa;
+  if (key.includes('tin roof') || key.includes('oloolua')) return IMAGES.placeKaruraRiverCafe;
+  if (key.includes('karura')) return IMAGES.kenyaKaruraWalk;
+  if (key.includes('arboretum')) return IMAGES.placeArboretumNairobi;
+  if (key.includes('nyali beach') || key.includes('diani')) return IMAGES.kenyaCoastDiani;
+  if (key.includes('westgate') || key.includes('k1')) return IMAGES.placeK1Courtyard;
+  if (key.includes('kisumu') || key.includes('dunga') || key.includes('java house')) {
+    return IMAGES.placeDungaKisumu;
+  }
+  if (key.includes('cafesserie') || key.includes('pallet')) return IMAGES.kenyaAcousticCowork;
+  if (key.includes('rift valley')) return IMAGES.kenyaRiftFlamingos;
+  return fallbackUrl;
+}
+
+const EtiquetteCornerArt: React.FC<{ slug: string }> = ({ slug }) => {
+  if (slug === 'coffee' || slug === 'co-working') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 150 130"
+        className="pointer-events-none absolute -bottom-1 -right-1 w-[132px] h-[116px] sm:w-[148px] sm:h-[126px] select-none"
+      >
+        {/* Subtle leaf sprig behind cup */}
+        <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '122px 104px' }}>
+          <path d="M118 98 C108 66 124 38 144 26 C140 54 134 78 118 98 Z" fill="#C9D7B6" opacity="0.65" />
+          <path d="M126 100 C130 76 142 62 150 56 C148 76 140 92 126 100 Z" fill="#B5C99E" opacity="0.55" />
+        </g>
+
+        {/* Animated rising steam curls */}
+        <g stroke="#92755A" strokeWidth="2.4" strokeLinecap="round" fill="none">
+          <path
+            d="M84 56 C78 44 90 36 84 22"
+            className="animate-steam-rise"
+            style={{ animationDelay: '0s' }}
+          />
+          <path
+            d="M96 52 C90 38 102 30 96 14"
+            className="animate-steam-rise"
+            style={{ animationDelay: '1.1s' }}
+          />
+          <path
+            d="M107 58 C103 46 113 38 108 26"
+            className="animate-steam-rise"
+            style={{ animationDelay: '2.2s' }}
+          />
+        </g>
+
+        {/* Roasted coffee beans */}
+        <g transform="translate(36, 108) rotate(-18)">
+          <ellipse cx="0" cy="0" rx="8.5" ry="5.5" fill="#4A2E1A" />
+          <path d="M-6 0 Q0 -2 6 0" stroke="#7A5233" strokeWidth="1.2" fill="none" />
+        </g>
+        <g transform="translate(52, 113) rotate(14)">
+          <ellipse cx="0" cy="0" rx="7.5" ry="4.8" fill="#5A3921" />
+          <path d="M-5.5 0 Q0 1.8 5.5 0" stroke="#855C3B" strokeWidth="1.1" fill="none" />
+        </g>
+
+        {/* Saucer */}
+        <ellipse cx="95" cy="110" rx="34" ry="8" fill="#EBDAC2" stroke="#7B5D41" strokeWidth="2" />
+        {/* Cup handle */}
+        <path
+          d="M119 72 C134 72 135 94 117 97"
+          fill="none"
+          stroke="#7B5D41"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        {/* Cup body */}
+        <path
+          d="M68 66 L122 66 C122 96 112 109 95 109 C78 109 68 96 68 66 Z"
+          fill="#FAF2E4"
+          stroke="#7B5D41"
+          strokeWidth="2.2"
+        />
+        {/* Warm coffee surface inside rim */}
+        <ellipse cx="95" cy="66" rx="27" ry="6.5" fill="#5E3A1E" stroke="#7B5D41" strokeWidth="2" />
+        <ellipse cx="95" cy="65.5" rx="18" ry="3.2" fill="#7D502B" opacity="0.7" />
+      </svg>
+    );
+  }
+
+  if (slug === 'walks') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 150 130"
+        className="pointer-events-none absolute -bottom-1 right-0 w-[132px] h-[116px] select-none"
+      >
+        <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '95px 124px' }}>
+          <path d="M96 124 C95 88 94 60 88 30" stroke="#4D7544" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d="M92 86 C66 80 54 64 52 50 C72 52 86 66 92 86 Z" fill="#8DB87B" opacity="0.82" />
+          <path d="M90 66 C116 56 128 38 130 24 C110 28 96 46 90 66 Z" fill="#6F9E5E" opacity="0.82" />
+          <path d="M88 46 C66 36 58 22 58 12 C74 18 84 30 88 46 Z" fill="#A2C88E" opacity="0.85" />
+          <path d="M95 104 C120 98 134 86 138 74 C118 76 102 88 95 104 Z" fill="#9BC286" opacity="0.76" />
+        </g>
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 150 130"
+      className="pointer-events-none absolute bottom-1 right-2 w-[124px] h-[106px] select-none"
+    >
+      <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '80px 92px' }}>
+        <rect
+          x="38"
+          y="46"
+          width="84"
+          height="52"
+          rx="14"
+          fill="#DEC09A"
+          stroke="#7B5D41"
+          strokeWidth="2.2"
+        />
+        {[58, 80, 102].map((cx) => (
+          <React.Fragment key={cx}>
+            <circle cx={cx} cy="62" r="7.5" fill="#C7A277" />
+            <circle cx={cx} cy="82" r="7.5" fill="#C7A277" />
+          </React.Fragment>
+        ))}
+        <circle cx="58" cy="62" r="2.6" fill="#2A5833" />
+        <circle cx="80" cy="82" r="2.6" fill="#2A5833" />
+        <circle cx="102" cy="62" r="2.6" fill="#8C5630" />
+        <circle cx="102" cy="82" r="2.6" fill="#2A5833" />
+      </g>
+    </svg>
+  );
+};
+
 export const ActivityPage: React.FC<ActivityPageProps> = ({
   neighbors,
   tables,
@@ -51,6 +218,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
 }) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
 
   const guide = useMemo(() => getActivityBySlug(slug), [slug]);
@@ -113,233 +281,491 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
     );
   }
 
+  const GuideIcon = getActivityIcon(guide.slug);
+
+  const handleSpotClick = (spotName: string) => {
+    const key = spotName.toLowerCase();
+    const matchedTable = matchingTables.find(
+      (t) =>
+        t.title.toLowerCase().includes(key) ||
+        t.placeName.toLowerCase().includes(key) ||
+        key.includes(t.placeName.toLowerCase()),
+    );
+    if (matchedTable) {
+      navigate(`/tables/${matchedTable.id}`);
+      return;
+    }
+    navigate(`/browse?q=${encodeURIComponent(spotName)}`);
+  };
+
+  const formatBudget = guide.typicalBudget.replace(/^KES\s+/i, 'KSh ');
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-10 focus:outline-none"
+      className="relative flex-1 w-full overflow-x-clip bg-gradient-to-b from-[#FAF7F1] via-[#FBF9F4] to-[#F7F6F2] focus:outline-none"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          to="/browse"
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors rounded-full"
-        >
-          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-          <span>All neighbors</span>
-        </Link>
+      {/* Ambient botanical washes framing desktop canvas */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed top-28 -left-16 w-72 h-72 rounded-full bg-[#F1E0CB]/45 blur-3xl -z-0"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:block fixed top-24 -right-16 w-72 h-72 rounded-full bg-[#DCEBD2]/50 blur-3xl -z-0"
+      />
 
-        <nav aria-label="Activity guides" className="flex flex-wrap items-center gap-1.5">
-          {ACTIVITY_GUIDES.map((item) => {
-            const active = item.slug === guide.slug;
-            return (
-              <Link
-                key={item.slug}
-                to={`/activities/${item.slug}`}
-                className={`min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-label-md transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface border border-light-outline-variant'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl overflow-hidden">
-        <div className="lg:col-span-7 p-6 md:p-8 flex flex-col justify-between gap-6">
-          <div className="flex flex-col gap-3">
-            <p className="font-mono text-mono-sm text-light-tertiary">{guide.kicker}</p>
-            <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
-              {guide.title}
-            </h1>
-            <p className="font-title text-title-md text-light-primary text-pretty">{guide.subtitle}</p>
-            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-2xl">
-              {guide.description}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-light-outline-variant">
-            <div className="flex flex-col gap-0.5">
-              <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
-                <span>Typical duration</span>
-              </span>
-              <span className="font-body text-body-md text-light-on-surface tabular-nums">
-                {guide.typicalDuration}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
-                <Wallet className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
-                <span>What to expect</span>
-              </span>
-              <span className="font-body text-body-md text-light-on-surface tabular-nums">
-                {guide.typicalBudget}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
-                <span>Popular hours</span>
-              </span>
-              <span className="font-body text-body-md text-light-on-surface tabular-nums">
-                {guide.bestHours}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 min-h-[240px] lg:min-h-full bg-light-surface-container-low">
-          <SafeImage
-            src={guide.imageUrl}
-            alt={aiIllustrationAlt(`guide scene for ${guide.title}`)}
-            width={900}
-            height={700}
-            eager
-            fallbackLabel={guide.title}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <p className="font-mono text-mono-sm text-light-tertiary">Neighbors into {guide.label.toLowerCase()}</p>
-            <h2 className="font-headline text-headline-md text-light-on-surface">
-              {matchingNeighbors.length}{' '}
-              {matchingNeighbors.length === 1 ? 'neighbor free to meet' : 'neighbors free to meet'}
-            </h2>
-          </div>
+      <div className="relative z-10 w-full max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-12 md:pt-8 md:pb-16 flex flex-col gap-9">
+        {/* Top Navigation Row */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            to={`/browse?topic=${encodeURIComponent(guide.topic)}`}
-            className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline underline-offset-4"
+            to="/browse"
+            className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-2 font-label text-label-lg text-[#4B5A4D] hover:text-[#113A1D] transition-colors rounded-full whitespace-nowrap"
           >
-            <span>Open in full directory</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowLeft className="w-[17px] h-[17px]" aria-hidden="true" />
+            <span>All neighbors</span>
           </Link>
+
+          <nav
+            aria-label="Activity guides"
+            className="flex flex-wrap items-center gap-1.5 p-1 rounded-full bg-white/80 border border-[#E4E1D7] shadow-[0_2px_10px_-6px_rgba(23,33,25,0.12)]"
+          >
+            {ACTIVITY_GUIDES.map((item) => {
+              const active = item.slug === guide.slug;
+              return (
+                <Link
+                  key={item.slug}
+                  to={`/activities/${item.slug}`}
+                  className={`relative min-h-[36px] inline-flex items-center px-3.5 py-1.5 rounded-full font-label text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'text-white'
+                      : 'text-[#4B594D] hover:text-[#113A1D]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="active-activity-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 34 }
+                      }
+                      className="absolute inset-0 rounded-full bg-[#133C1E] shadow-xs -z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {matchingNeighbors.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {matchingNeighbors.map((person) => (
-              <NeighborCard
-                key={person.id}
-                person={person}
-                isFavorite={favoritePersonIds.includes(person.id)}
-                onSelectNeighbor={onSelectNeighbor}
-                onToggleFavorite={onToggleFavoritePerson}
-                onSayHello={(p) =>
-                  setHelloTarget({
-                    id: p.id,
-                    name: p.name,
-                    avatarUrl: p.avatarUrl,
-                    neighborhood: p.neighborhood,
-                    spot: p.defaultSpot,
-                    time: p.nextTime,
-                    nextTimeIso: p.nextTimeIso,
-                    userId: p.userId,
-                    isOwnPost: p.isOwnPost,
-                  })
-                }
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="font-title text-title-md text-light-on-surface">
-                No neighbor cards listed for {guide.label} yet
-              </h3>
-              <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                Be the first to share an open slot for {guide.label.toLowerCase()} in your neighborhood.
-              </p>
-            </div>
-            <Link
-              to="/post"
-              className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg shrink-0"
+        {/* Hero Banner Card */}
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={guide.slug}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="relative"
+          >
+            {/* Peeking ambient left leaf & warm cup sketch on large screens */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 110 210"
+              className="hidden lg:block pointer-events-none absolute -left-16 bottom-6 w-[108px] h-[200px] z-0"
             >
-              Post your card
-            </Link>
-          </div>
-        )}
-      </section>
+              <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '80px 34px' }}>
+                <path d="M90 36 C56 32 32 14 22 4 C46 2 76 14 90 36 Z" fill="#6F9A57" opacity="0.72" />
+                <path d="M78 46 C52 52 34 42 28 32 C46 28 66 34 78 46 Z" fill="#8CB473" opacity="0.58" />
+              </g>
+              {guide.slug === 'coffee' && (
+                <g transform="translate(8, 108)">
+                  <path
+                    d="M28 18 C23 8 33 2 28 -8"
+                    stroke="#A68262"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    fill="none"
+                    className="animate-steam-rise"
+                  />
+                  <path
+                    d="M38 14 C34 4 42 -2 38 -12"
+                    stroke="#A68262"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    fill="none"
+                    className="animate-steam-rise"
+                    style={{ animationDelay: '1.2s' }}
+                  />
+                  <path
+                    d="M16 24 L56 24 C56 46 48 56 36 56 C24 56 16 46 16 24 Z"
+                    fill="#FCF5E9"
+                    stroke="#967456"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M54 29 C65 29 65 44 52 46"
+                    fill="none"
+                    stroke="#967456"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                  <ellipse cx="36" cy="24" rx="20" ry="4.8" fill="#6D4525" stroke="#967456" strokeWidth="1.8" />
+                  <ellipse cx="36" cy="57" rx="24" ry="5" fill="#EDE0CC" stroke="#967456" strokeWidth="1.6" />
+                </g>
+              )}
+              <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '80px 186px', animationDelay: '0.8s' }}>
+                <path d="M88 182 C52 178 24 196 10 206 C38 210 70 200 88 182 Z" fill="#5D8C48" opacity="0.82" />
+              </g>
+            </svg>
 
-      {matchingTables.length > 0 && (
+            {/* Peeking ambient right leaves on large screens */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 110 220"
+              className="hidden lg:block pointer-events-none absolute -right-16 top-2 w-[108px] h-[210px] z-0"
+            >
+              <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '16px 86px', animationDelay: '0.4s' }}>
+                <path d="M12 88 C42 60 66 26 78 6 C72 38 48 70 12 88 Z" fill="#5E8A47" opacity="0.72" />
+                <path d="M18 96 C54 88 86 72 102 58 C84 82 54 96 18 96 Z" fill="#77A35D" opacity="0.68" />
+                <path d="M16 112 C48 122 76 124 94 120 C72 132 42 130 16 112 Z" fill="#8FB777" opacity="0.52" />
+              </g>
+            </svg>
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-stretch rounded-[28px] overflow-hidden bg-gradient-to-br from-[#FCF7EF] via-[#F7EFE1] to-[#F3E7D4] border border-[#E7DCCB] shadow-[0_18px_45px_-26px_rgba(32,48,30,0.34)]">
+              {/* Left Copy Column */}
+              <div className="relative z-20 lg:col-span-6 p-6 sm:p-8 lg:pl-10 lg:pr-8 lg:py-9 flex flex-col justify-between gap-7">
+                <div className="flex flex-col gap-4">
+                  {/* Kicker Badge */}
+                  <div className="inline-flex items-center gap-2 self-start pr-3.5 pl-1 py-1 rounded-full bg-white/80 border border-[#5D7B5A]/45 shadow-[0_1px_4px_rgba(27,77,38,0.08)]">
+                    <span className="w-6 h-6 rounded-full bg-[#1C5229] text-white inline-flex items-center justify-center shrink-0">
+                      <GuideIcon className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
+                    </span>
+                    <span className="font-body text-[12.5px] font-semibold text-[#1A3B22] whitespace-nowrap">
+                      {guide.kicker}
+                    </span>
+                  </div>
+
+                  {/* Display Headline with hand-drawn amber brush stroke */}
+                  <div className="relative inline-block">
+                    <h1 className="font-headline text-[34px] leading-[1.06] sm:text-[42px] lg:text-[46px] font-semibold tracking-[-0.02em] text-[#0D3217] text-balance">
+                      {guide.title}
+                    </h1>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 280 18"
+                      className="w-[210px] sm:w-[250px] h-3.5 -mt-1 ml-1 text-[#E6B85C]"
+                      fill="none"
+                    >
+                      <path
+                        d="M4 11 C68 5 178 4 276 9"
+                        stroke="currentColor"
+                        strokeWidth="4.2"
+                        strokeLinecap="round"
+                        pathLength={1}
+                        className="animate-draw-stroke"
+                      />
+                    </svg>
+                  </div>
+
+                  <p className="font-body text-[15.5px] sm:text-[16px] leading-[1.58] text-[#2B372D] max-w-[46ch] text-pretty">
+                    {guide.description}
+                  </p>
+                </div>
+
+                {/* 3-Column Metadata Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 pt-2 sm:divide-x sm:divide-[#DFD3C1]">
+                  <div className="flex items-start gap-2.5 sm:pr-4">
+                    <Clock className="w-4.5 h-4.5 text-[#1A4223] shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-body text-[12px] text-[#556156]">Typical duration</span>
+                      <span className="font-body text-[13.5px] font-semibold text-[#152819] tabular-nums">
+                        {guide.typicalDuration}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5 sm:px-4">
+                    <Wallet className="w-4.5 h-4.5 text-[#1A4223] shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-body text-[12px] text-[#556156]">What to expect</span>
+                      <span className="font-body text-[13.5px] font-semibold text-[#152819] leading-snug tabular-nums">
+                        {formatBudget}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5 sm:pl-4">
+                    <Users className="w-4.5 h-4.5 text-[#1A4223] shrink-0 mt-0.5" strokeWidth={2} aria-hidden="true" />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-body text-[12px] text-[#556156]">Popular hours</span>
+                      <span className="font-body text-[13.5px] font-semibold text-[#152819] tabular-nums">
+                        {guide.bestHours}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Courtyard Photo with Organic Sweeping Arc Mask */}
+              <div className="relative lg:col-span-6 min-h-[260px] sm:min-h-[320px] lg:min-h-[340px] overflow-hidden bg-[#E7E1D3]">
+                <SafeImage
+                  src={guide.imageUrl}
+                  alt={aiIllustrationAlt(`guide scene for ${guide.title}`)}
+                  width={1000}
+                  height={720}
+                  eager
+                  fallbackLabel={guide.title}
+                  className="w-full h-full object-cover object-center animate-photo-breathe"
+                />
+                {/* Sweeping left cream curve overlapping photo on desktop */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 140 420"
+                  preserveAspectRatio="none"
+                  className="hidden lg:block pointer-events-none absolute inset-y-0 -left-px h-full w-[112px] z-10"
+                >
+                  <path
+                    d="M0 0 L92 0 C22 115 20 290 132 420 L0 420 Z"
+                    fill="#F6EDE0"
+                  />
+                  <path
+                    d="M92 0 C22 115 20 290 132 420"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.65"
+                    strokeWidth="3"
+                  />
+                </svg>
+                {/* Soft top cream fade on mobile */}
+                <div
+                  aria-hidden="true"
+                  className="lg:hidden pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#F5ECDE] to-transparent"
+                />
+              </div>
+            </div>
+          </motion.section>
+        </AnimatePresence>
+
+        {/* Neighbors Section */}
         <section className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <p className="font-mono text-mono-sm text-light-tertiary">Public open tables</p>
-              <h2 className="font-headline text-headline-md text-light-on-surface">
-                Group tables &amp; favorite places
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="inline-flex items-center gap-2 font-body text-[14px] font-semibold text-[#174122]">
+                <Users className="w-4 h-4 text-[#1E5B2D]" strokeWidth={2.2} aria-hidden="true" />
+                <span>Neighbors into {guide.label.toLowerCase()}</span>
+              </p>
+              <h2 className="font-headline text-[24px] sm:text-[28px] leading-tight font-semibold text-[#0E2414] tabular-nums">
+                {matchingNeighbors.length}{' '}
+                {matchingNeighbors.length === 1 ? 'neighbor free to meet' : 'neighbors free to meet'}
               </h2>
             </div>
             <Link
-              to="/tables"
-              className="min-h-[44px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline underline-offset-4"
+              to={`/browse?topic=${encodeURIComponent(guide.topic)}`}
+              className="group min-h-[40px] inline-flex items-center gap-1.5 font-label text-[14px] font-semibold text-[#16341D] hover:text-[#1D542B] transition-colors whitespace-nowrap"
             >
-              <span>Explore all tables</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <span>Open in full directory</span>
+              <ArrowRight
+                className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {matchingTables.map((place) => (
-              <OpenTableCard
-                key={place.id}
-                place={place}
-                isJoined={joinedTableIds.includes(place.id)}
-                isWaitlisted={waitlistTableIds.includes(place.id)}
-                isFavorite={favoriteTableIds.includes(place.id)}
-                onOpenPlace={(p) => navigate(`/tables/${p.id}`)}
-                onToggleJoinTable={onToggleJoinTable}
-                onToggleWaitlistTable={onToggleWaitlistTable}
-                onToggleFavoriteTable={onToggleFavoriteTable}
-              />
-            ))}
+          {matchingNeighbors.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+              {matchingNeighbors.map((person, index) => (
+                <motion.div
+                  key={person.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.28,
+                    delay: Math.min(index * 0.05, 0.25),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="h-full"
+                >
+                  <NeighborCard
+                    person={person}
+                    isFavorite={favoritePersonIds.includes(person.id)}
+                    onSelectNeighbor={onSelectNeighbor}
+                    onToggleFavorite={onToggleFavoritePerson}
+                    onSayHello={(p) =>
+                      setHelloTarget({
+                        id: p.id,
+                        name: p.name,
+                        avatarUrl: p.avatarUrl,
+                        neighborhood: p.neighborhood,
+                        spot: p.defaultSpot,
+                        time: p.nextTime,
+                        nextTimeIso: p.nextTimeIso,
+                        userId: p.userId,
+                        isOwnPost: p.isOwnPost,
+                      })
+                    }
+                  />
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-[20px] border border-[#E4E3DA] bg-white px-5 py-5 sm:px-7 sm:py-5 shadow-[0_8px_24px_-18px_rgba(23,33,25,0.22)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#EEF5EA] border border-[#D4E6CA] flex items-center justify-center shrink-0">
+                  <IdCard className="w-6 h-6 text-[#1E5C2C]" strokeWidth={1.9} aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="font-title text-[16px] font-bold text-[#132617]">
+                    No neighbor cards listed for {guide.label} yet
+                  </h3>
+                  <p className="font-body text-[14px] text-[#4C584E] mt-0.5">
+                    Be the first to share an open slot for {guide.label.toLowerCase()} in your neighborhood.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/post"
+                className="min-h-[44px] inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#11391C] text-white hover:bg-[#1A4E28] hover:-translate-y-0.5 shadow-[0_8px_20px_-8px_rgba(17,57,28,0.55)] font-label text-[14px] font-semibold transition-all whitespace-nowrap shrink-0"
+              >
+                Post your card
+              </Link>
+            </div>
+          )}
+        </section>
+
+        {/* Open Tables (when present) */}
+        {matchingTables.length > 0 && (
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <p className="font-mono text-mono-sm text-light-tertiary">Public open tables</p>
+                <h2 className="font-headline text-headline-md text-light-on-surface">
+                  Group tables &amp; favorite places
+                </h2>
+              </div>
+              <Link
+                to="/tables"
+                className="group min-h-[40px] inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline underline-offset-4"
+              >
+                <span>Explore all tables</span>
+                <ArrowRight
+                  className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+              {matchingTables.map((place) => (
+                <OpenTableCard
+                  key={place.id}
+                  place={place}
+                  isJoined={joinedTableIds.includes(place.id)}
+                  isWaitlisted={waitlistTableIds.includes(place.id)}
+                  isFavorite={favoriteTableIds.includes(place.id)}
+                  onOpenPlace={(p) => navigate(`/tables/${p.id}`)}
+                  onToggleJoinTable={onToggleJoinTable}
+                  onToggleWaitlistTable={onToggleWaitlistTable}
+                  onToggleFavoriteTable={onToggleFavoriteTable}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Two-Column Third Places & Etiquette Grid */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Left: Popular Kenyan Third Places Card */}
+          <div className="lg:col-span-7 bg-white border border-[#E3E2D9] rounded-[22px] overflow-hidden shadow-[0_14px_34px_-24px_rgba(20,38,24,0.3)] flex flex-col">
+            <div className="bg-gradient-to-r from-[#0F3719] via-[#174823] to-[#235F31] px-5 py-4 sm:px-6 flex items-center gap-3">
+              <span className="w-8 h-8 rounded-full bg-[#DCEBD2] text-[#113A1D] inline-flex items-center justify-center shrink-0">
+                <MapPin className="w-4 h-4" strokeWidth={2.3} aria-hidden="true" />
+              </span>
+              <h2 className="font-title text-[16px] sm:text-[17px] font-bold text-white leading-snug">
+                Popular Kenyan third places for {guide.label.toLowerCase()}
+              </h2>
+            </div>
+
+            <ul className="divide-y divide-[#EDEBE4] flex-1 flex flex-col justify-center">
+              {guide.favoriteSpots.map((spot) => {
+                const thumb = getSpotThumbnail(spot.name, guide.imageUrl);
+                return (
+                  <li key={spot.name}>
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => handleSpotClick(spot.name)}
+                      className="group w-full px-5 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F7F9F4] transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                        <div className="w-12 h-12 rounded-full overflow-hidden border border-[#DDE2D7] bg-[#EEF1EA] shrink-0 shadow-xs">
+                          <SafeImage
+                            src={thumb}
+                            alt={spot.name}
+                            width={96}
+                            height={96}
+                            fallbackLabel={spot.name}
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-title text-[14.5px] font-bold text-[#15281A] leading-snug">
+                            <span>{spot.name}</span>
+                            <span className="font-body font-medium text-[#526055]">
+                              {' '}
+                              · {spot.area}
+                            </span>
+                          </p>
+                          <p className="font-body text-[13.5px] text-[#4B584E] mt-0.5 truncate sm:whitespace-normal">
+                            {spot.note}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight
+                        className="w-4.5 h-4.5 text-[#304233] shrink-0 transition-transform duration-200 group-hover:translate-x-1"
+                        strokeWidth={2.2}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* Right: First-Meetup Etiquette Card */}
+          <div className="relative overflow-hidden lg:col-span-5 bg-gradient-to-br from-[#FCF6EC] via-[#F8EEDC] to-[#F3E2C9] border border-[#E9DCC7] rounded-[22px] p-6 sm:p-7 shadow-[0_14px_34px_-24px_rgba(92,66,36,0.28)] flex flex-col gap-5">
+            <div className="relative z-10 flex items-center gap-3">
+              <span className="w-9 h-9 rounded-full bg-[#FBEAC6] border border-[#E9CE91] inline-flex items-center justify-center shrink-0 shadow-xs">
+                <Lightbulb className="w-4.5 h-4.5 text-[#B47812]" strokeWidth={2.2} aria-hidden="true" />
+              </span>
+              <h2 className="font-title text-[18px] font-bold text-[#122618]">
+                First-meetup etiquette
+              </h2>
+            </div>
+
+            <ul className="relative z-10 flex flex-col gap-4 pb-8 sm:pb-6 pr-6 sm:pr-10">
+              {guide.etiquetteTips.map((tip, index) => (
+                <li
+                  key={tip}
+                  className="flex items-start gap-3 font-body text-[14.5px] leading-[1.48] text-[#28332A]"
+                >
+                  <span className="w-7 h-7 rounded-full bg-[#12381B] text-white font-mono text-[11.5px] font-semibold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums shadow-xs">
+                    0{index + 1}.
+                  </span>
+                  <span className="pt-0.5">{tip}</span>
+                </li>
+              ))}
+            </ul>
+
+            <EtiquetteCornerArt slug={guide.slug} />
           </div>
         </section>
-      )}
 
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
-          <h2 className="font-title text-title-lg text-light-on-surface">
-            Popular Kenyan third places for {guide.label.toLowerCase()}
-          </h2>
-          <ul className="divide-y divide-light-outline-variant">
-            {guide.favoriteSpots.map((spot) => (
-              <li key={spot.name} className="py-3 first:pt-0 last:pb-0 flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-light-primary shrink-0 mt-1" aria-hidden="true" />
-                <div>
-                  <p className="font-title text-title-sm text-light-on-surface">
-                    {spot.name} <span className="font-mono text-mono-sm text-light-tertiary">· {spot.area}</span>
-                  </p>
-                  <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">{spot.note}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="lg:col-span-5 bg-light-surface-container-low border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
-          <h2 className="font-title text-title-lg text-light-on-surface">First-meetup etiquette</h2>
-          <ul className="flex flex-col gap-2.5">
-            {guide.etiquetteTips.map((tip, index) => (
-              <li key={tip} className="flex items-start gap-2.5 font-body text-body-md text-light-on-surface-variant">
-                <span className="font-mono text-mono-sm text-light-primary pt-0.5 tabular-nums">
-                  0{index + 1}.
-                </span>
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <MeetSafelyCard />
+        {/* Bottom Meet Safely Banner */}
+        <MeetSafelyCard />
+      </div>
 
       <SayHelloModal
         target={helloTarget}

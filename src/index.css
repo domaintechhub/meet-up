@@ -337,6 +337,122 @@
   will-change: transform, opacity;
 }
 
+@keyframes thirdplace-steam-rise {
+  0% {
+    transform: translate3d(0, 6px, 0) scaleX(0.95);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.62;
+  }
+  70% {
+    transform: translate3d(3px, -10px, 0) scaleX(1.08);
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(-2px, -22px, 0) scaleX(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes thirdplace-photo-breathe {
+  0%, 100% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.8%, -0.5%, 0);
+  }
+}
+
+@keyframes thirdplace-leaf-sway-gentle {
+  0%, 100% {
+    transform: rotate(-1.6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(2.4deg) translate3d(1px, -2px, 0);
+  }
+}
+
+@keyframes thirdplace-spark-pop {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16) rotate(4deg);
+    opacity: 1;
+  }
+}
+
+@keyframes thirdplace-dot-wave {
+  0%, 60%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.65;
+  }
+  30% {
+    transform: translate3d(0, -2.5px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes thirdplace-draw-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes thirdplace-tree-sway {
+  0%, 100% {
+    transform: rotate(-0.8deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+.animate-steam-rise {
+  animation: thirdplace-steam-rise 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-photo-breathe {
+  animation: thirdplace-photo-breathe 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-leaf-sway-gentle {
+  animation: thirdplace-leaf-sway-gentle 6.5s ease-in-out infinite;
+  transform-box: fill-box;
+  will-change: transform;
+}
+
+.animate-spark-pop {
+  animation: thirdplace-spark-pop 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.animate-dot-wave {
+  animation: thirdplace-dot-wave 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-draw-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: thirdplace-draw-stroke 950ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+.animate-tree-sway {
+  animation: thirdplace-tree-sway 7s ease-in-out infinite;
+  transform-origin: bottom center;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
   .animate-marquee-right,
@@ -346,8 +462,19 @@
   .animate-jungle-grass,
   .animate-jungle-mist,
   .animate-jungle-canopy,
-  .animate-jungle-breeze-leaf {
+  .animate-jungle-breeze-leaf,
+  .animate-steam-rise,
+  .animate-photo-breathe,
+  .animate-leaf-sway-gentle,
+  .animate-spark-pop,
+  .animate-dot-wave,
+  .animate-tree-sway {
     animation: none;
+  }
+
+  .animate-draw-stroke {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 
   .mobile-card-stack-animated {
