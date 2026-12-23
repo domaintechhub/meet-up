@@ -59,8 +59,18 @@ describe('ContactPage editorial flow and interactions', () => {
     expect(screen.getByTestId('contact-step-progress')).toHaveTextContent('PROGRESS 100%');
   });
 
-  it('validates support inquiry fields and generates a mailto draft fallback when API is unavailable', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: 'Not configured' }) }));
+  it('validates support inquiry fields and prepares an honest email draft when direct delivery is unavailable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({
+          error: 'Direct form delivery is not configured yet. Email thirdplacecoffeeke@gmail.com directly.',
+          configured: false,
+        }),
+      }),
+    );
     renderContact();
 
     fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
@@ -82,6 +92,12 @@ describe('ContactPage editorial flow and interactions', () => {
       'href',
       expect.stringContaining('mailto:thirdplacecoffeeke@gmail.com'),
     );
+    expect(screen.getByRole('link', { name: /Open in Gmail/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://mail.google.com/mail/?view=cm'),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/not configured yet/i);
     vi.unstubAllGlobals();
   });
 });

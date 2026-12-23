@@ -73,6 +73,13 @@ describe('Footer jungle overlay', () => {
     expect(overlay.querySelector('.animate-jungle-grass')).toBeInTheDocument();
   });
 
+  it('discloses that scene and default profile imagery is AI-generated illustration', () => {
+    renderFooter();
+    expect(screen.getByTestId('ai-imagery-disclosure')).toHaveTextContent(
+      /AI-generated illustrations, not photographs of real venues, people, or events/i,
+    );
+  });
+
   it('clears the jungle effect on mobile/tablet touch drag and positions bottom foliage above MobileBottomNav', () => {
     vi.useFakeTimers();
     renderFooter();

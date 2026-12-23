@@ -7,6 +7,7 @@ import { usePlacesSearch } from '../../hooks/usePlacesSearch';
 import type { PlaceReportInput, PlaceResult } from '../../lib/placesSearch/types';
 import type { SavedPlaceRecord } from '../../types';
 import { SafeImage } from '../SafeImage';
+import { getHonestVenueAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 
 const MapSearchPrompt = lazy(() =>
   import('../places/MapSearchPrompt').then((m) => ({ default: m.MapSearchPrompt })),
@@ -232,7 +233,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                       <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-light-outline-variant">
                         <SafeImage
                           src={table.imageUrl}
-                          alt={table.placeName}
+                          alt={getHonestVenueAlt(table)}
                           width={80}
                           height={80}
                           fallbackLabel={table.placeName}
@@ -273,7 +274,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                       <div className="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
                         <SafeImage
                           src={person.avatarUrl}
-                          alt={person.name}
+                          alt={getMemberAvatarAlt(person.name)}
                           width={80}
                           height={80}
                           fallbackInitials={person.initials || person.name.slice(0, 2).toUpperCase()}

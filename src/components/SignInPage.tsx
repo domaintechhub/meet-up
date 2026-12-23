@@ -15,6 +15,7 @@ import { getRequiredSiteUrl } from '../lib/appMode';
 import { clearPlacesMemoryCache } from '../lib/placesSearch/cache';
 import { clearUserSessionStorage } from '../lib/storageKeys';
 import { isValidEmail } from '../lib/validation';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 import { supabase } from '../supabaseClient';
 import { grantPreviewAuthSession } from './ProtectedRoute';
 
@@ -350,7 +351,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
             ) : (
               <img
                 src={IMAGES.kenyaChaiTable}
-                alt="Kenyan friends sharing masala chai, mandazi, and coffee at a sunlit veranda table"
+                alt={aiIllustrationAlt('friends sharing chai, mandazi, and coffee at a veranda table')}
                 referrerPolicy="no-referrer"
                 onError={() => setWelcomeImgFailed(true)}
                 className="w-full h-full object-cover select-none pointer-events-none"

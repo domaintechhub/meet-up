@@ -277,35 +277,51 @@ export function isOsmSuggestedPlace(table: {
   );
 }
 
+/** Shared honesty disclosure for illustrative artwork shown across the product. */
+export const AI_IMAGERY_DISCLOSURE =
+  'Scene images and default profile pictures on ThirdPlace Kenya are AI-generated illustrations, not photographs of real venues, people, or events. Only images that members upload themselves are real photographs.';
+
+/** Alt-text helper for decorative or illustrative scene artwork. */
+export function aiIllustrationAlt(description: string): string {
+  return `AI-generated illustration: ${description}. Not a photograph of a real venue, person, or event.`;
+}
+
+/** Neutral alt-text helper for member cards and avatars (covers uploads and default illustrations). */
+export function getMemberAvatarAlt(name?: string | null): string {
+  const clean = (name ?? '').trim() || 'community member';
+  return `Profile image for ${clean}`;
+}
+
 export function getHonestVenueAlt(table: {
   placeName?: string;
   category?: string;
   imageUrl?: string;
 }): string {
   const img = (table.imageUrl ?? '').toLowerCase();
+  const suffix = 'Not a photograph of this venue.';
   if (img.includes('chai_table') || img.includes('bao_coffee')) {
-    return 'Illustration photo of a Kenyan coffee and chai table setting';
+    return `AI-generated illustration of a Kenyan coffee and chai table setting. ${suffix}`;
   }
   if (img.includes('karura_walk') || img.includes('arboretum') || img.includes('highlands_tea')) {
-    return 'Tree-lined park and walking trail scenery in Kenya';
+    return `AI-generated illustration of a tree-lined park and walking trail in Kenya. ${suffix}`;
   }
   if (img.includes('coast_diani') || img.includes('dunga_kisumu') || img.includes('oldtown_mombasa')) {
-    return 'Coastal or lakeside public scenery in Kenya';
+    return `AI-generated illustration of coastal or lakeside public scenery in Kenya. ${suffix}`;
   }
   if (img.includes('museum_courtyard') || img.includes('heritage_fort')) {
-    return 'Public courtyard and heritage architecture in Kenya';
+    return `AI-generated illustration of a public courtyard and heritage architecture in Kenya. ${suffix}`;
   }
   if (img.includes('bookshop_reading')) {
-    return 'Quiet bookshop and reading corner interior';
+    return `AI-generated illustration of a quiet bookshop and reading corner. ${suffix}`;
   }
   if (img.includes('acoustic_cowork')) {
-    return 'Shared café workspace table setting';
+    return `AI-generated illustration of a shared café workspace table. ${suffix}`;
   }
   if (img.includes('savanna_wildlife')) {
-    return 'Kenyan landscape scenery';
+    return `AI-generated illustration of a Kenyan savanna landscape. ${suffix}`;
   }
   if (table.category) {
-    return `Representative ${table.category.toLowerCase()} setting`;
+    return `AI-generated illustration of a ${table.category.toLowerCase()} setting. ${suffix}`;
   }
-  return 'Representative public meeting place';
+  return `AI-generated illustration of a public meeting place in Kenya. ${suffix}`;
 }

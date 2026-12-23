@@ -39,7 +39,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'controller-identity',
         label: 'Data controller',
         summary:
-          'Data controller: ThirdPlace Kenya, operated by [Legal Entity Name — confirm before publish], Registration No. [Registration Number — confirm before publish], registered address [Registered Physical Address — confirm before publish], Kenya. Privacy contact: thirdplacecoffeeke@gmail.com. ODPC registration: [ODPC Registration Number — pending confirmation; do not assume exemption].',
+          'Data controller: ThirdPlace Kenya, an independent community directory operating in Kenya. Privacy contact: thirdplacecoffeeke@gmail.com. We handle personal data in line with the Kenya Data Protection Act, 2019 (KDPA), and you can use this address for any data-protection question or request.',
       },
       {
         id: 'account-profile',
@@ -450,10 +450,15 @@ export const PrivacyPage: React.FC = () => {
             update the date above and notify registered users by email or an in-app banner at least
             14 days before the changes take effect.
           </p>
-          <p className="mt-3 rounded-xl border border-[#39251F]/20 bg-[#FAF7F2] px-4 py-3 font-body text-body-sm text-[#39251F]">
-            <strong>Legal notice:</strong> Bracketed items (legal entity name, registration number,
-            physical address, and ODPC registration status) are flagged for owner confirmation and
-            review by a Kenyan advocate prior to final publication.
+          <p className="mt-3 font-body text-body-sm text-[#5A3E33]">
+            For privacy questions or data-protection requests, email{' '}
+            <a
+              href="mailto:thirdplacecoffeeke@gmail.com"
+              className="font-semibold text-[#39251F] underline underline-offset-4 hover:text-[#81543C]"
+            >
+              thirdplacecoffeeke@gmail.com
+            </a>
+            .
           </p>
         </header>
       </div>

@@ -12,6 +12,7 @@ import { RhythmFanSection } from './home/RhythmFanSection';
 import { SplitDeckSection } from './home/SplitDeckSection';
 import { REVEAL_EASE, REVEAL_VIEWPORT } from './home/showcaseData';
 import { SafeImage } from './SafeImage';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface HomeShowcaseSectionsProps {
   neighbors: Neighbor[];
@@ -155,7 +156,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 <div className="aspect-[16/10] w-full bg-light-surface-container overflow-hidden">
                   <SafeImage
                     src={fmt.imageUrl}
-                    alt={fmt.title}
+                    alt={aiIllustrationAlt(fmt.title)}
                     width={480}
                     height={300}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -279,7 +280,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             <div className="aspect-[16/10] w-full rounded-xl overflow-hidden border border-white/15 bg-black/20">
               <SafeImage
                 src={IMAGES.kenyaBaoCoffeeTable}
-                alt="Kenyan friends enjoying coffee and Bao together at an outdoor cafe table"
+                alt={aiIllustrationAlt('friends sharing coffee and bao at an outdoor cafe table')}
                 width={640}
                 height={400}
                 className="w-full h-full object-cover"

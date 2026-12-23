@@ -15,6 +15,7 @@ import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
 import { MeetSafelyCard } from './MeetSafelyCard';
 import { SafeImage } from './SafeImage';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 import { OpenTableCard } from './tables/OpenTableCard';
 
 interface ActivityPageProps {
@@ -194,7 +195,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
         <div className="lg:col-span-5 min-h-[240px] lg:min-h-full bg-light-surface-container-low">
           <SafeImage
             src={guide.imageUrl}
-            alt={guide.title}
+            alt={aiIllustrationAlt(`guide scene for ${guide.title}`)}
             width={900}
             height={700}
             eager

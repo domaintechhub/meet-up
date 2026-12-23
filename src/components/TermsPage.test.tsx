@@ -99,6 +99,10 @@ describe('TermsPage Kenyan governing law showcase and interactions', () => {
     expect(text).toContain('22 December 2026');
     expect(text).not.toMatch(/Draft for legal review/i);
     expect(text).not.toMatch(/not legal advice/i);
+    expect(text).not.toMatch(/confirm before publish/i);
+    expect(text).not.toMatch(/Legal Entity Name|Registration Number|Registered Physical Address/i);
+    expect(text).not.toMatch(/advocate/i);
+    expect(text).not.toMatch(/Bracketed entity|require owner confirmation/i);
 
     expect(screen.getByRole('link', { name: /^Privacy$/i })).toHaveAttribute('href', '/privacy');
     expect(screen.getByRole('link', { name: /^About$/i })).toHaveAttribute('href', '/about');

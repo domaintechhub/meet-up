@@ -28,6 +28,7 @@ import { Coordinates } from '../types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
 import { SafeImage } from './SafeImage';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 import { OpenTableCard } from './tables/OpenTableCard';
 
 interface CityDetailPageProps {
@@ -288,7 +289,7 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
         <div className="lg:col-span-5 min-h-[240px] lg:min-h-full bg-light-surface-container-low">
           <SafeImage
             src={guide.imageUrl}
-            alt={guide.menuLabel}
+            alt={aiIllustrationAlt(`city guide scene for ${guide.menuLabel}`)}
             width={900}
             height={700}
             eager

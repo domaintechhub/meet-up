@@ -55,6 +55,8 @@ import {
   formatPriceTierLabel,
   formatSafeEnvDetail,
   getHonestVenueAlt,
+  getMemberAvatarAlt,
+  aiIllustrationAlt,
   isOsmSuggestedPlace,
   sanitizeExternalUrl,
   stripNominatimDisplayName,
@@ -437,8 +439,8 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
             {galleryImages.length > 1 && (
               <div className="md:col-span-4 hidden sm:flex md:flex-col items-center md:items-end gap-3 relative">
                 {[
-                  { src: previewThumbOne, idx: 1 % galleryImages.length, label: 'Scene preview 1' },
-                  { src: previewThumbTwo, idx: 2 % galleryImages.length, label: 'Scene preview 2' },
+                  { src: previewThumbOne, idx: 1 % galleryImages.length, label: 'Illustration 1' },
+                  { src: previewThumbTwo, idx: 2 % galleryImages.length, label: 'Illustration 2' },
                 ].map((thumb) => {
                   const isActiveThumb = heroIdx === thumb.idx;
                   return (
@@ -455,7 +457,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     >
                       <SafeImage
                         src={thumb.src}
-                        alt={`${place.placeName} · ${thumb.label}`}
+                        alt={aiIllustrationAlt(`${thumb.label} for ${place.placeName}`)}
                         width={440}
                         height={248}
                         eager
@@ -468,7 +470,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <button
                   type="button"
                   onClick={handleCycleHero}
-                  aria-label="Next hero photo"
+                  aria-label="Next illustration"
                   className="w-10 h-10 rounded-full bg-white text-[#172119] shadow-xl border border-black/10 flex items-center justify-center hover:scale-105 transition-transform cursor-pointer md:absolute md:-right-4 md:bottom-5 z-10"
                 >
                   <ChevronRight className="w-5 h-5" aria-hidden="true" />
@@ -855,7 +857,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
               {previewThumbOne && (
                 <SafeImage
                   src={previewThumbOne}
-                  alt={`${place.placeName} photo gallery`}
+                  alt={aiIllustrationAlt(`illustration gallery for ${place.placeName}`)}
                   width={480}
                   height={270}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -863,7 +865,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
               <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-black/75 group-hover:bg-[#16361D] text-white font-label text-[12px] font-semibold transition-colors">
-                <span>View gallery</span>
+                <span>View illustrations</span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </span>
             </button>
@@ -926,7 +928,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                         <div className="aspect-[16/10] w-full bg-light-surface-container-low overflow-hidden">
                           <SafeImage
                             src={activeHeroImage}
-                            alt={`${place.placeName} meetup setting`}
+                            alt={aiIllustrationAlt('a meetup table setting')}
                             width={800}
                             height={500}
                             className="w-full h-full object-cover"
@@ -989,7 +991,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                             <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#E5D7C8] shrink-0">
                               <SafeImage
                                 src={kidsCardThumb}
-                                alt={`${place.placeName} family setting`}
+                                alt={aiIllustrationAlt('a family-friendly table setting')}
                                 width={192}
                                 height={192}
                                 className="w-full h-full object-cover"
@@ -1048,7 +1050,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                             <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#E5D7C8] shrink-0">
                               <SafeImage
                                 src={contactCardThumb}
-                                alt={`${place.placeName} entrance view`}
+                                alt={aiIllustrationAlt('a venue entrance scene')}
                                 width={192}
                                 height={192}
                                 className="w-full h-full object-cover"
@@ -1098,7 +1100,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                             <div className="w-7 h-7 rounded-full overflow-hidden shrink-0 border border-[#E5D7C8]">
                               <SafeImage
                                 src={person.avatarUrl}
-                                alt={person.name}
+                                alt={getMemberAvatarAlt(person.name)}
                                 width={56}
                                 height={56}
                                 fallbackInitials={
@@ -1281,7 +1283,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                               <div className="w-12 h-12 rounded-full overflow-hidden border border-[#E5D7C8] shrink-0">
                                 <SafeImage
                                   src={person.avatarUrl}
-                                  alt={`Portrait of ${person.name}`}
+                                  alt={getMemberAvatarAlt(person.name)}
                                   width={96}
                                   height={96}
                                   fallbackInitials={
@@ -1357,7 +1359,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                             <div className="w-20 h-16 rounded-xl overflow-hidden border border-light-outline-variant shrink-0">
                               <SafeImage
                                 src={other.imageUrl}
-                                alt={other.placeName}
+                                alt={getHonestVenueAlt(other)}
                                 width={160}
                                 height={128}
                                 fallbackLabel={other.placeName}
@@ -1466,7 +1468,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 {promoCardBg && (
                   <SafeImage
                     src={promoCardBg}
-                    alt={`${place.city} hangout spots`}
+                    alt={aiIllustrationAlt(`a ${place.city} hangout scene`)}
                     width={600}
                     height={400}
                     wrapperClassName="absolute inset-0 w-full h-full overflow-hidden bg-[#133219]"
@@ -1502,7 +1504,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
         </article>
       </div>
 
-      {/* Photo Gallery Modal */}
+      {/* Illustration Gallery Modal */}
       <Modal
         isOpen={galleryOpen}
         onClose={() => setGalleryOpen(false)}
@@ -1511,24 +1513,28 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-light-outline-variant">
           <h2 id="table-gallery-title" className="font-headline text-headline-sm text-light-on-surface">
-            {place.placeName} · Gallery
+            {place.placeName} · Illustration gallery
           </h2>
           <button
             type="button"
             onClick={() => setGalleryOpen(false)}
-            aria-label="Close gallery"
+            aria-label="Close illustration gallery"
             className="w-10 h-10 rounded-full bg-light-surface-container-low hover:bg-light-surface-container text-light-on-surface flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
+        <p className="pt-3 font-body text-body-sm text-light-on-surface-variant">
+          These images are AI-generated illustrations. They are not photographs of {place.placeName} or any real venue.
+        </p>
+
         <div className="pt-4 flex flex-col gap-4">
           <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-light-surface-container-low">
             {activeHeroImage && (
               <SafeImage
                 src={activeHeroImage}
-                alt={`${place.placeName} photo ${heroIdx + 1}`}
+                alt={aiIllustrationAlt(`gallery illustration ${heroIdx + 1}`)}
                 width={1200}
                 height={750}
                 className="w-full h-full object-cover"
@@ -1538,7 +1544,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
               <>
                 <button
                   type="button"
-                  aria-label="Previous photo"
+                  aria-label="Previous illustration"
                   onClick={() =>
                     setHeroIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)
                   }
@@ -1548,7 +1554,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 </button>
                 <button
                   type="button"
-                  aria-label="Next photo"
+                  aria-label="Next illustration"
                   onClick={handleCycleHero}
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-[#172119] shadow-lg flex items-center justify-center cursor-pointer"
                 >
@@ -1565,7 +1571,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                   key={`${imgUrl}-${idx}`}
                   type="button"
                   onClick={() => setHeroIdx(idx)}
-                  aria-label={`Select photo ${idx + 1}`}
+                  aria-label={`Select illustration ${idx + 1}`}
                   className={`aspect-[16/10] rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
                     heroIdx === idx
                       ? 'border-[#2E7D32] ring-2 ring-[#2E7D32]/35'
@@ -1574,7 +1580,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 >
                   <SafeImage
                     src={imgUrl}
-                    alt={`${place.placeName} thumbnail ${idx + 1}`}
+                    alt={aiIllustrationAlt(`gallery thumbnail ${idx + 1}`)}
                     width={320}
                     height={200}
                     className="w-full h-full object-cover"

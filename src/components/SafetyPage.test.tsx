@@ -47,7 +47,7 @@ describe('SafetyPage editorial layout and interactions', () => {
 
     const nextBtn = screen.getByRole('button', { name: /Next safety rule/i });
     fireEvent.click(nextBtn);
-    expect(screen.getByAltText(/Coffee and Bao setup at a public Kenyan meetup spot/i)).toBeInTheDocument();
+    expect(screen.getByAltText(/AI-generated illustration: coffee and a bao board on a table/i)).toBeInTheDocument();
 
     const viewProtocolBtns = screen.getAllByRole('button', { name: /View protocol/i });
     fireEvent.click(viewProtocolBtns[0]);

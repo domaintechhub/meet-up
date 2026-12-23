@@ -47,6 +47,7 @@ import {
   isDisallowedPrivateVenue,
   isValidKenyanPhoneOrEmail,
 } from '../lib/validation';
+import { getMemberAvatarAlt } from '../lib/placeInfo';
 import type {
   AvailabilityDayPart,
   AvailabilityDuration,
@@ -978,7 +979,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                 {publishedCard.avatarUrl ? (
                   <img
                     src={publishedCard.avatarUrl}
-                    alt={`${publishedCard.name} profile`}
+                    alt={getMemberAvatarAlt(publishedCard.name)}
                     width={48}
                     height={48}
                     referrerPolicy="no-referrer"

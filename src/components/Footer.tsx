@@ -4,6 +4,7 @@ import { Coffee } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
 import { openConsentBanner } from '../lib/analyticsConsent';
 import { isDemoMode } from '../lib/appMode';
+import { AI_IMAGERY_DISCLOSURE } from '../lib/placeInfo';
 
 interface FooterProps {
   hideOnMobile?: boolean;
@@ -202,6 +203,12 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
           <div className="flex flex-col gap-1">
             <p className="font-body text-body-sm text-white/65" data-design-text-token="body-sm">
               {t('footer.tagline')}
+            </p>
+            <p
+              data-testid="ai-imagery-disclosure"
+              className="font-body text-[12px] leading-relaxed text-white/55 max-w-xl"
+            >
+              {AI_IMAGERY_DISCLOSURE}
             </p>
             <p className="font-body text-[12px] text-white/55">
               Privacy Policy &amp; Terms updated 22 Dec 2026.{' '}

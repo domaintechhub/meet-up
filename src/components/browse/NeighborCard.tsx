@@ -5,6 +5,7 @@ import { Neighbor } from '../../data/neighbors';
 import { useTrustSummary } from '../../hooks/useFollowupData';
 import { useConnectorUserIds } from '../../hooks/useInvites';
 import { shouldShowAverageRating } from '../../lib/followupService';
+import { getMemberAvatarAlt } from '../../lib/placeInfo';
 import { SafeImage } from '../SafeImage';
 import { HighlightText } from './HighlightText';
 
@@ -63,7 +64,7 @@ export const NeighborCard: React.FC<NeighborCardProps> = ({
             <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 border border-light-outline-variant">
               <SafeImage
                 src={person.avatarUrl}
-                alt={`Portrait of ${person.name}`}
+                alt={getMemberAvatarAlt(person.name)}
                 width={96}
                 height={96}
                 fallbackInitials={

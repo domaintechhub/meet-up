@@ -58,6 +58,7 @@ import type {
 } from '../../types';
 import { MeetupFollowupCard } from '../MeetupFollowupCard';
 import { SafeImage } from '../SafeImage';
+import { getMemberAvatarAlt } from '../../lib/placeInfo';
 
 type ChatFilter = 'all' | 'unread' | 'favorites' | 'pending';
 type MobileSection = 'chats' | 'tables' | 'posts' | 'invites' | 'saved';
@@ -363,7 +364,7 @@ const MobileChatThread: React.FC<MobileChatThreadProps> = ({
           <div className="w-[38px] h-[38px] rounded-full overflow-hidden shrink-0 bg-[#E8ECE9]">
             <SafeImage
               src={request.personAvatarUrl}
-              alt={request.personName}
+              alt={getMemberAvatarAlt(request.personName)}
               width={76}
               height={76}
               fallbackInitials={getInitials(request.personName)}
@@ -1177,7 +1178,7 @@ export const MobileMessagesView: React.FC<MobileMessagesViewProps> = ({
                       <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
                         <SafeImage
                           src={person.avatarUrl}
-                          alt={person.name}
+                          alt={getMemberAvatarAlt(person.name)}
                           width={88}
                           height={88}
                           fallbackInitials={person.initials || getInitials(person.name)}
@@ -1229,7 +1230,7 @@ export const MobileMessagesView: React.FC<MobileMessagesViewProps> = ({
                     <div className="relative w-[54px] h-[54px] rounded-full overflow-hidden shrink-0 bg-[#E8ECE9]">
                       <SafeImage
                         src={req.personAvatarUrl}
-                        alt={req.personName}
+                        alt={getMemberAvatarAlt(req.personName)}
                         width={108}
                         height={108}
                         fallbackInitials={getInitials(req.personName)}
@@ -1649,7 +1650,7 @@ export const MobileMessagesView: React.FC<MobileMessagesViewProps> = ({
                         <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
                           <SafeImage
                             src={person.avatarUrl}
-                            alt={person.name}
+                            alt={getMemberAvatarAlt(person.name)}
                             width={88}
                             height={88}
                             fallbackInitials={person.initials || getInitials(person.name)}

@@ -11,6 +11,7 @@ import {
 } from '../lib/invitesService';
 import { getRequiredSiteUrl } from '../lib/appMode';
 import { isValidEmail } from '../lib/validation';
+import { aiIllustrationAlt } from '../lib/placeInfo';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
 import { grantPreviewAuthSession } from './ProtectedRoute';
@@ -187,7 +188,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
             ) : (
               <img
                 src={IMAGES.heroNairobiThirdplace}
-                alt="Neighbors chatting over Kenyan coffee and books in a sunny courtyard"
+                alt={aiIllustrationAlt('neighbors chatting over coffee and books in a sunny courtyard')}
                 referrerPolicy="no-referrer"
                 onError={() => setWelcomeImgFailed(true)}
                 className="w-full h-full object-cover select-none pointer-events-none"

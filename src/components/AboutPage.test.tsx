@@ -63,7 +63,7 @@ describe('AboutPage editorial showcase', () => {
     expect(screen.getByText('Send or review a hello')).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Spotlight: Unhurried morning walks/i }),
+      screen.getByRole('button', { name: /Spotlight: Illustration: Unhurried morning walks/i }),
     );
     expect(
       screen.getByText(/Unhurried morning walks and outdoor conversations/i),

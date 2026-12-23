@@ -3,7 +3,7 @@ import { motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { GalleryHorizontal, Layers, Plus, Sparkles } from 'lucide-react';
 import { Neighbor, OpenTable } from '../../data/neighbors';
 import { isTableEnded } from '../../lib/dates';
-import { getHonestVenueAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
+import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
 import {
@@ -113,7 +113,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
               >
                 <SafeImage
                   src={card.imageUrl}
-                  alt={card.placeName}
+                  alt={aiIllustrationAlt(`a scene representing ${card.placeName}`)}
                   width={350}
                   height={400}
                   fallbackLabel={card.placeName}
@@ -284,7 +284,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                   >
                     <SafeImage
                       src={person.avatarUrl}
-                      alt={person.name}
+                      alt={getMemberAvatarAlt(person.name)}
                       width={420}
                       height={472}
                       fallbackInitials={person.initials || person.name.slice(0, 2).toUpperCase()}
@@ -307,7 +307,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                   >
                     <SafeImage
                       src={spot.imageUrl}
-                      alt={`${spot.name} meetup guide`}
+                      alt={aiIllustrationAlt(`meetup guide scene for ${spot.name}`)}
                       width={420}
                       height={472}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -353,7 +353,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                 >
                   <SafeImage
                     src={spot.imageUrl}
-                    alt={spot.title}
+                    alt={aiIllustrationAlt(spot.title)}
                     width={420}
                     height={472}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -412,7 +412,7 @@ const FanCardItem: React.FC<FanCardItemProps> = ({
     >
       <SafeImage
         src={card.imageUrl}
-        alt={card.placeName}
+        alt={aiIllustrationAlt(`a scene representing ${card.placeName}`)}
         width={370}
         height={420}
         fallbackLabel={card.placeName}
