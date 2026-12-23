@@ -572,7 +572,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] font-semibold text-light-on-surface pt-0.5">
                   <span className="inline-flex items-center gap-1.5">
                     <MapPin className="w-4 h-4 text-[#2E7D32] shrink-0" aria-hidden="true" />
-                    <span>{isSuggestedPlace ? 'Suggested public place — not a hosted event' : place.title}</span>
+                    <span>{isSuggestedPlace ? 'Suggested public place · not a hosted event' : place.title}</span>
                   </span>
                   {!isSuggestedPlace && (
                     <span className="inline-flex items-center gap-1.5">
@@ -665,7 +665,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                   title={`${place.placeName} · ThirdPlace Kenya`}
                   text={
                     isSuggestedPlace
-                      ? `Check out ${place.placeName} (${place.area}, ${place.city}) — suggested public venue on ThirdPlace Kenya.`
+                      ? `Check out ${place.placeName} (${place.area}, ${place.city}) · suggested public venue on ThirdPlace Kenya.`
                       : `Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`
                   }
                   onNotify={(msg) => onNotify(msg, 'info')}

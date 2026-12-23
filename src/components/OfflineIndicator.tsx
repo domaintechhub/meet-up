@@ -34,7 +34,7 @@ export const OfflineIndicator: React.FC = () => {
       className="fixed top-3 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#141A15]/95 text-white border border-white/15 shadow-lg font-label text-label-sm whitespace-nowrap"
     >
       <WifiOff className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" aria-hidden="true" />
-      <span>Offline mode — showing saved data</span>
+      <span>Offline mode · showing saved data</span>
     </div>
   );
 };

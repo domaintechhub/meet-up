@@ -615,7 +615,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
       case 'spot': {
         const valSpot = (values?.spot ?? spot).trim();
         if (valSpot && isDisallowedPrivateVenue(valSpot)) {
-          return 'Please pick a public venue (café, park, or library) — not a home or private address.';
+          return 'Please pick a public venue (café, park, or library), not a home or private address.';
         }
         return undefined;
       }
@@ -1647,7 +1647,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                   </p>
                 ) : (
                   <p id="field-spot-hint" className="font-body text-body-sm text-light-on-surface-variant">
-                    Public venues only — never enter a home or private residential address.
+                    Public venues only. Never enter a home or private residential address.
                   </p>
                 )}
               </div>

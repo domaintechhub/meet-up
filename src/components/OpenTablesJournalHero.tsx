@@ -107,7 +107,7 @@ const JournalLeftPage: React.FC<{
         <div className="min-w-0">
           <p className="font-body text-[12px] leading-[16px] text-[#56423D] truncate">
             {isOsmSuggestedPlace(place) ? (
-              'Suggested public place — not a hosted event'
+              'Suggested public place · not a hosted event'
             ) : (
               <>
                 Hosted by <span className="font-semibold text-[#231917]">{place.hostName}</span>

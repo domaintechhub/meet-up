@@ -312,7 +312,7 @@ export const SitemapPage: React.FC = () => {
                   id="sitemap-account"
                   className="font-title text-title-lg text-light-on-surface"
                 >
-                  Account &amp; app pages (noindex — excluded from XML sitemap)
+                  Account &amp; app pages (noindex, excluded from XML sitemap)
                 </h2>
                 <span className="font-mono text-mono-sm text-light-tertiary tabular-nums">
                   {filteredAccount.length}

@@ -143,7 +143,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
             </button>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">
               {isSuggestedPlace
-                ? 'Suggested public place — not a hosted event'
+                ? 'Suggested public place · not a hosted event'
                 : `${place.title} · ${place.schedule}`}
             </p>
           </div>

@@ -106,7 +106,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
   switch (place.category) {
     case 'Cafes & Chai':
       return {
-        whyVisit: `Suggested public café spot at ${place.name} in ${areaText}. Not a hosted event — check hours locally before meeting.`,
+        whyVisit: `Suggested public café spot at ${place.name} in ${areaText}. Not a hosted event. Check hours locally before meeting.`,
         description: `Suggested public meeting place at ${place.name} (${shortAddress}). Not affiliated with ThirdPlace Kenya and not a hosted event.`,
         highlights: ['Suggested public place', 'Tea, coffee & light bites', hoursHighlight],
         entryInfo: 'Free entry · order your own cup at the counter',
@@ -114,7 +114,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
       };
     case 'Parks & Trails':
       return {
-        whyVisit: `Suggested public green space at ${place.name} in ${areaText}. Not a hosted event — suitable for relaxed walks and open-air catch-ups.`,
+        whyVisit: `Suggested public green space at ${place.name} in ${areaText}. Not a hosted event. Suitable for relaxed walks and open-air catch-ups.`,
         description: `Suggested public meeting place at ${place.name} (${shortAddress}). Confirm gate access and opening hours locally.`,
         highlights: ['Suggested public place', 'Open-air trails & shade', hoursHighlight],
         entryInfo: 'Public park access (check gate terms locally)',
@@ -122,7 +122,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
       };
     case 'Markets & Music':
       return {
-        whyVisit: `Suggested public gathering spot at ${place.name} in ${areaText}. Not a hosted event — confirm schedule locally.`,
+        whyVisit: `Suggested public gathering spot at ${place.name} in ${areaText}. Not a hosted event. Confirm schedule locally.`,
         description: `Suggested public place at ${place.name} (${shortAddress}) for neighbors exploring local stalls, music, and food.`,
         highlights: ['Suggested public place', 'Local stalls & atmosphere', hoursHighlight],
         entryInfo: 'Open public venue (confirm event schedule locally)',
@@ -130,7 +130,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
       };
     case 'Lakeside & Coast':
       return {
-        whyVisit: `Suggested waterfront spot at ${place.name} in ${areaText}. Not a hosted event — ideal for a breeze walk and relaxed catch-up.`,
+        whyVisit: `Suggested waterfront spot at ${place.name} in ${areaText}. Not a hosted event. Ideal for a breeze walk and relaxed catch-up.`,
         description: `Suggested public meeting spot at ${place.name} (${shortAddress}). Confirm access locally.`,
         highlights: ['Suggested public place', 'Waterfront air', hoursHighlight],
         entryInfo: 'Open access / order refreshments locally',
@@ -138,7 +138,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
       };
     case 'Culture & Heritage':
       return {
-        whyVisit: `Suggested cultural landmark at ${place.name} in ${areaText}. Not a hosted event — verify entry fees and hours locally.`,
+        whyVisit: `Suggested cultural landmark at ${place.name} in ${areaText}. Not a hosted event. Verify entry fees and hours locally.`,
         description: `Suggested public meeting place at ${place.name} (${shortAddress}). Confirm visitor desk details locally.`,
         highlights: ['Suggested public place', 'Local culture & heritage', hoursHighlight],
         entryInfo: 'Confirm visitor entry desk fee locally',
@@ -178,7 +178,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     coords: place.coords,
     category: place.category,
     locationAndTime: `${area}, ${city} · Suggested public place`,
-    schedule: 'Suggested public place — not a hosted event',
+    schedule: 'Suggested public place · not a hosted event',
     scheduleIso: '',
     goingCount: 'Not a hosted event',
     goingNum: 0,

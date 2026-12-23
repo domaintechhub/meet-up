@@ -1759,7 +1759,9 @@ export default function App() {
     <>
     <div
       className={`min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip ${
-        needsMobileNavClearance ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0' : ''
+        needsMobileNavClearance
+          ? 'pb-[calc(4.125rem+max(0.75rem,env(safe-area-inset-bottom)))] md:pb-0'
+          : ''
       }`}
     >
       <a

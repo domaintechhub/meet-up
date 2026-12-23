@@ -209,7 +209,7 @@ export function validateMeetupRequestInput(input: {
   if (isDisallowedPrivateVenue(spot)) {
     return {
       valid: false,
-      error: 'Meetups must take place at a named public venue such as a café, park, or library — never a private home or residential address.',
+      error: 'Meetups must take place at a named public venue such as a café, park, or library, never a private home or residential address.',
     };
   }
   if (spot.length < 2 || spot.length > 120) {

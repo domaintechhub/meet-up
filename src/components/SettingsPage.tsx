@@ -553,7 +553,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
               To complete permanent account deletion, email{' '}
               <a
                 href={`mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
-                  'Account Deletion Request — ThirdPlace Kenya',
+                  'Account Deletion Request: ThirdPlace Kenya',
                 )}&body=${encodeURIComponent(
                   `Please permanently delete my ThirdPlace Kenya account and associated records.\nAccount email: ${auth?.user?.email ?? '(not signed in)'}`,
                 )}`}

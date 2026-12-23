@@ -264,7 +264,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
         </div>
       </div>
 
-      {/* Interactive Jungle Effect Overlay — clears on hover, click/tap, or focus and grows back when unused */}
+      {/* Interactive Jungle Effect Overlay: clears on hover, click/tap, or focus and grows back when unused */}
       <div
         aria-hidden="true"
         data-testid="footer-jungle-overlay"

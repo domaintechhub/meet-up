@@ -134,7 +134,7 @@ export const SayHelloModal: React.FC<SayHelloModalProps> = ({
     if (!target || isSending || target.isOwnPost) return;
     if (hasPrivateVenue) {
       setErrorMessage(
-        'For safety, meetups must take place at a public venue such as a café, park, or library — never a home address.',
+        'For safety, meetups must take place at a public venue such as a café, park, or library, never a home address.',
       );
       return;
     }

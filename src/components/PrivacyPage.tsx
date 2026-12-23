@@ -63,7 +63,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'location-technical',
         label: 'Location & technical data',
         summary:
-          'Approximate neighborhood/city coordinates rounded to protect home privacy. Precise browser geolocation is requested ONLY when you click a "Near me" or "Find places near me" button — never automatically on page load. Security logs, authentication sessions, rate-limit counters, and error diagnostics are processed to keep the platform safe.',
+          'Approximate neighborhood/city coordinates rounded to protect home privacy. Precise browser geolocation is requested ONLY when you click a "Near me" or "Find places near me" button, never automatically on page load. Security logs, authentication sessions, rate-limit counters, and error diagnostics are processed to keep the platform safe.',
       },
       {
         id: 'children-policy',
@@ -149,7 +149,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'cross-border',
         label: 'Part VI cross-border transfers',
         summary:
-          'Several processors above host data outside Kenya (primarily in the United States and European Union). Transfers rely on KDPA Part VI safeguards — including standard contractual clauses / data-processing addenda, TLS encryption in transit, encryption at rest, and access controls — and consent where applicable.',
+          'Several processors above host data outside Kenya (primarily in the United States and European Union). Transfers rely on KDPA Part VI safeguards (including standard contractual clauses / data-processing addenda, TLS encryption in transit, encryption at rest, and access controls) and consent where applicable.',
       },
       {
         id: 'public-vs-private',
@@ -217,7 +217,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'analytics-cookies',
         label: 'Optional analytics cookies',
         summary:
-          'Only set AFTER you click "Accept analytics": _ga (Google LLC, up to 2 years — distinguishes unique visitors), _ga_MDJCEGSXER (Google LLC, up to 2 years — persists GA4 session state). Declining or withdrawing removes _ga cookies and stops loading GTM.',
+          'Only set AFTER you click "Accept analytics": _ga (Google LLC, up to 2 years, distinguishes unique visitors), _ga_MDJCEGSXER (Google LLC, up to 2 years, persists GA4 session state). Declining or withdrawing removes _ga cookies and stops loading GTM.',
       },
       {
         id: 'essential-storage',

@@ -144,7 +144,7 @@ export function formatContactMethodDetail(method?: ContactMethodType): string {
     case 'In-person / Phone (WhatsApp common)':
       return 'In-person or local phone / WhatsApp';
     case 'In-person / no official contact; verify':
-      return 'Walk-in (no official contact listed — verify locally)';
+      return 'Walk-in (no official contact listed; verify locally)';
     case 'Unknown / verify':
       return 'Not listed (check venue social pages or WhatsApp locally)';
   }
@@ -247,7 +247,7 @@ export function stripNominatimDisplayName(raw?: string | null, placeName?: strin
     const cleanName = (placeName ?? '').trim().toLowerCase();
     const filtered = parts.filter((p) => p.toLowerCase() !== cleanName);
     const shortArea = filtered.slice(0, 2).join(', ');
-    return shortArea ? ` — ${shortArea}` : '';
+    return shortArea ? `, ${shortArea}` : '';
   });
 
   // Clean trailing ", 00501, Kenya" or ", Kenya"

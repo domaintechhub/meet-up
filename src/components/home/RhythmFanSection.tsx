@@ -160,7 +160,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
         )}
 
         <p className="font-headline text-[24px] leading-[32px] md:text-[32px] md:leading-[40px] text-light-on-surface max-w-2xl text-balance">
-          Explore public coffee spots, parks, and community tables across Kenya — verify hours locally before visiting.
+          Explore public coffee spots, parks, and community tables across Kenya. Verify hours locally before visiting.
         </p>
 
         {!prefersReducedMotion && (
