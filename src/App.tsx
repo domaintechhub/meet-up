@@ -1752,9 +1752,16 @@ export default function App() {
     return <MaintenanceScreen />;
   }
 
+  const needsMobileNavClearance =
+    !isAdminRoute && !isMobilePeopleScreen && !isMobileMessagesScreen;
+
   return (
     <>
-    <div className="min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip">
+    <div
+      className={`min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip ${
+        needsMobileNavClearance ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0' : ''
+      }`}
+    >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-md focus:bg-light-primary focus:text-light-on-primary focus:shadow-lg font-label text-label-lg"

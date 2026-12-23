@@ -524,6 +524,14 @@
   html {
     overflow-x: clip;
     scrollbar-gutter: stable;
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-bottom: 1.5rem;
+    }
   }
 
   body {

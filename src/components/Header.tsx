@@ -339,13 +339,13 @@ export const Header: React.FC<HeaderProps> = ({
             scheduleClose();
           }
         }}
-        className={`sticky top-0 md:sticky md:top-0 z-30 pt-[env(safe-area-inset-top)] md:pt-0 bg-transparent border-b-0 text-light-on-surface transition-colors duration-200 ${
+        className={`sticky top-0 md:sticky md:top-0 z-30 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 md:py-0 bg-transparent border-b-0 text-light-on-surface transition-colors duration-200 ${
           hideOnMobile ? 'hidden md:block' : ''
         }`}
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-4 md:px-page-margin h-14 md:h-16 flex items-center justify-between gap-1.5 md:gap-2 lg:gap-3 xl:gap-4"
+          className="relative max-w-[1280px] mx-auto px-4 md:px-page-margin h-13 md:h-16 flex items-center justify-between gap-2 md:gap-2 lg:gap-3 xl:gap-4"
         >
           <button
             type="button"
@@ -359,7 +359,7 @@ export const Header: React.FC<HeaderProps> = ({
               closeMenuImmediate();
               onNavigateHome();
             }}
-            className="inline-flex items-center gap-2 min-h-[44px] pl-1.5 pr-3.5 py-1 rounded-full border border-[#1B4D26]/25 bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.14)] text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 h-11 min-h-[44px] pl-1.5 pr-4 py-1 rounded-full border border-[#1B4D26]/20 bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.12)] text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img
               src="/icons/icon-192.png"
@@ -370,7 +370,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-7 h-7 lg:w-8 lg:h-8 rounded-full object-cover ring-1 ring-[#1B4D26]/20 shrink-0"
             />
             <span
-              className="font-headline font-semibold text-[18px] leading-[22px] lg:text-[20px] lg:leading-[24px] xl:text-[23px] xl:leading-[28px] tracking-tight text-[#16361D] whitespace-nowrap"
+              className="font-headline font-semibold text-[17px] leading-none lg:text-[20px] lg:leading-[24px] xl:text-[23px] xl:leading-[28px] tracking-tight text-[#16361D] whitespace-nowrap"
               data-design-text-token="headline-md"
             >
               ThirdPlace
@@ -499,7 +499,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          <div className="flex items-center gap-1 xl:gap-1.5 shrink-0">
+          <div className="flex items-center h-11 md:h-auto px-0.5 md:px-0 rounded-full md:rounded-none border border-[#1B4D26]/20 md:border-0 bg-light-surface-container-low/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none shadow-[0_4px_14px_rgba(23,33,25,0.12)] md:shadow-none gap-0 md:gap-1 xl:gap-1.5 shrink-0">
             <button
               type="button"
               data-no-glass="true"
@@ -514,10 +514,12 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label="Quick search"
               title="Quick search (⌘K)"
-              className="hidden md:inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 shadow-xs"
+              className="inline-flex min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] items-center justify-center rounded-full border-0 md:border md:border-light-outline-variant bg-transparent md:bg-light-surface-container-low/95 md:backdrop-blur-md text-light-on-surface hover:bg-light-surface-container/70 md:hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 md:shadow-xs"
             >
-              <Search className="w-4 h-4 text-light-primary" aria-hidden="true" />
+              <Search className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#16361D] md:text-light-primary" aria-hidden="true" />
             </button>
+
+            <span aria-hidden="true" className="md:hidden h-5 w-px bg-[#1B4D26]/15 shrink-0" />
 
             <button
               ref={notifBtnRef}
@@ -571,19 +573,19 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
               title="Your selected plans & likes"
-              className={`relative min-h-[44px] min-w-[44px] inline-flex items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
+              className={`relative min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] inline-flex items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border-0 md:border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer md:shadow-xs ${
                 cartCount > 0
-                  ? 'border-[#EC4899]/40 bg-[#FDF2F8] text-[#BE185D] hover:bg-[#FCE7F3]'
-                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
+                  ? 'bg-[#FDF2F8] md:border-[#EC4899]/40 text-[#BE185D] hover:bg-[#FCE7F3]'
+                  : 'bg-transparent md:bg-light-surface-container-low/95 md:backdrop-blur-md md:border-light-outline-variant text-[#16361D] md:text-light-on-surface hover:bg-light-surface-container/70 md:hover:bg-light-surface-container'
               }`}
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <ShoppingBag className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0" aria-hidden="true" />
               <span
-                className={`absolute -top-1 -right-1 xl:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[12px] leading-[18px] text-center tabular-nums ${
+                className={`${
                   cartCount > 0
-                    ? 'bg-[#EC4899] text-white'
-                    : 'bg-light-surface-container text-light-on-surface-variant'
-                }`}
+                    ? 'inline-flex items-center justify-center bg-[#EC4899] text-white ring-2 ring-light-surface-container-low xl:ring-0'
+                    : 'hidden xl:inline-flex items-center justify-center bg-light-surface-container text-light-on-surface-variant'
+                } absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 xl:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[11px] xl:text-[12px] leading-[18px] text-center tabular-nums`}
               >
                 {cartCount}
               </span>

@@ -277,7 +277,7 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
           </div>
         )}
 
-        <div className="absolute bottom-3 left-3 z-[400] bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-md px-3 py-1.5 text-body-sm text-light-on-surface-variant flex flex-wrap items-center gap-3 pointer-events-none">
+        <div className="absolute bottom-7 sm:bottom-3 left-2.5 sm:left-3 max-w-[calc(100%-1.25rem)] z-[400] bg-light-surface-container-lowest/95 border border-light-outline-variant rounded-md px-2.5 sm:px-3 py-1.5 text-body-sm text-light-on-surface-variant flex flex-wrap items-center gap-x-3 gap-y-1 pointer-events-none">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#221B19] inline-block" aria-hidden="true" />
             <span>{t('places.legendTables')}</span>

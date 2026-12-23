@@ -194,7 +194,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   return (
     <section
       aria-label="Featured neighborhood meetups"
-      className="relative w-full min-h-[700px] md:min-h-[690px] lg:min-h-[736px] overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-10 pb-12 md:pt-14 md:pb-16 flex flex-col justify-center"
+      className="relative w-full min-h-0 md:min-h-[690px] lg:min-h-[736px] overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-6 pb-10 md:pt-14 md:pb-16 flex flex-col justify-center"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -214,9 +214,9 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-light-surface via-light-surface/75 to-transparent"
       />
 
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin flex flex-col items-center">
         {/* Centered Kicker + Headline */}
-        <div className="flex flex-col items-center text-center gap-2.5 max-w-2xl mb-8 md:mb-10">
+        <div className="flex flex-col items-center text-center gap-2 max-w-2xl mb-6 md:mb-10">
           <p
             className="font-mono text-mono-sm text-white/95 tracking-wide"
             data-design-text-token="mono-sm"
@@ -224,7 +224,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             {t('hero.kicker')}
           </p>
           <h1
-            className="font-headline text-[36px] leading-[42px] md:text-[52px] md:leading-[58px] font-medium tracking-tight text-white text-balance"
+            className="font-headline text-[30px] leading-[36px] sm:text-[36px] sm:leading-[42px] md:text-[52px] md:leading-[58px] font-medium tracking-tight text-white text-balance"
             data-design-text-token="display-lg"
           >
             {t('hero.titleLine1')}
@@ -518,7 +518,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         ) : (
           /* Mobile Responsive Card View */
-          <div className="w-full max-w-[440px] min-h-[416px]">
+          <div className="w-full max-w-[360px] sm:max-w-[400px] min-w-0">
             <motion.article
               key={activeSlide.id}
               initial={prefersReducedMotion ? false : { opacity: 0.85, x: 12 }}
@@ -535,9 +535,9 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                     }
                   : undefined
               }
-              className="bg-white rounded-2xl p-2.5 shadow-[0_18px_45px_rgba(35,25,23,0.14)] flex flex-col justify-between gap-4 min-h-[416px] touch-pan-y select-none"
+              className="w-full min-w-0 bg-white rounded-2xl p-2 shadow-[0_18px_45px_rgba(35,25,23,0.14)] flex flex-col justify-between gap-3 touch-pan-y select-none overflow-hidden"
             >
-              <div className="aspect-[16/10] w-full rounded-xl overflow-hidden relative bg-light-surface-container shrink-0">
+              <div className="aspect-[16/9] w-full rounded-xl overflow-hidden relative bg-light-surface-container shrink-0">
                 <SafeImage
                   src={activeSlide.imageUrl}
                   alt={
@@ -546,36 +546,38 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                       : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`)
                   }
                   width={640}
-                  height={400}
+                  height={360}
                   eager
                   fallbackInitials={activeSlide.initials}
                   className="w-full h-full object-cover object-top pointer-events-none"
                 />
-                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent">
-                  <span className="font-label text-label-md text-white">{activeSlide.spotLabel}</span>
+                <div className="absolute inset-x-0 bottom-0 px-3 py-2.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
+                  <span className="block font-label text-[12px] leading-[16px] text-white truncate">
+                    {activeSlide.spotLabel}
+                  </span>
                 </div>
               </div>
 
-              <div className="px-3 pb-3 flex-1 flex flex-col justify-between gap-3">
-                <div className="flex flex-col gap-2">
-                  <h2 className="font-headline text-[24px] leading-[30px] font-medium text-[#231917] text-balance line-clamp-2 min-h-[60px]">
+              <div className="px-2.5 pb-1.5 flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <h2 className="font-headline text-[19px] leading-[25px] sm:text-[21px] sm:leading-[27px] font-medium text-[#231917] text-balance line-clamp-2 break-words">
                     {activeSlide.headline}
                   </h2>
-                  <p className="font-body text-body-md text-[#56423D] text-pretty line-clamp-3 min-h-[66px]">
+                  <p className="font-body text-[13.5px] leading-[19px] text-[#56423D] text-pretty line-clamp-3 break-words">
                     &ldquo;{activeSlide.quote}&rdquo;
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-3 pt-2 border-t border-light-outline-variant">
-                  <span className="font-body text-body-sm text-[#755F59] truncate">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant min-w-0">
+                  <span className="min-w-0 flex-1 font-body text-[12px] leading-[16px] text-[#755F59] truncate">
                     {activeSlide.author} · {activeSlide.neighborhood}
                   </span>
                   <button
                     type="button"
                     onClick={activeSlide.onAction}
-                    className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 -mr-1.5 rounded-full font-label text-label-md text-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+                    className="min-h-[40px] inline-flex items-center gap-1 px-2.5 py-1.5 -mr-1 rounded-full font-label text-[13px] font-semibold text-light-primary hover:bg-light-surface-container-low whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <span>View</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -583,9 +585,13 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           </div>
         )}
 
-        {/* Pagination Dots (44x44px hit areas), hidden when only 1 slide */}
+        {/* Pagination Dots (touch-friendly & safe on narrow phones), hidden when only 1 slide */}
         {total > 1 && (
-          <div className="mt-4 flex items-center justify-center gap-0.5" role="tablist" aria-label="Choose featured neighbor slide">
+          <div
+            className="mt-3 w-full max-w-full flex flex-wrap items-center justify-center gap-0.5"
+            role="tablist"
+            aria-label="Choose featured neighbor slide"
+          >
             {slides.map((slide, idx) => {
               const isCurrent = idx === safeActiveIndex;
               return (
@@ -597,13 +603,13 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   aria-selected={isCurrent}
                   aria-label={`Show slide ${idx + 1}: ${slide.author}`}
                   onClick={() => setActiveIndex(idx)}
-                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                  className="min-w-[30px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center p-1.5 sm:p-2 rounded-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 >
                   <span
                     aria-hidden="true"
                     className={`block h-2 rounded-full transition-all duration-200 ${
                       isCurrent
-                        ? 'w-7 bg-[#231917]'
+                        ? 'w-6 sm:w-7 bg-[#231917]'
                         : 'w-2 bg-[#231917]/35 hover:bg-[#231917]/55'
                     }`}
                   />
