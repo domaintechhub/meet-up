@@ -179,7 +179,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     category: place.category,
     locationAndTime: `${area}, ${city} · Suggested public place`,
     schedule: 'Suggested public place · not a hosted event',
-    scheduleIso: '',
+    scheduleIso: undefined,
     goingCount: 'Not a hosted event',
     goingNum: 0,
     capacity: 0,

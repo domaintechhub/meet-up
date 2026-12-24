@@ -273,11 +273,26 @@ function normalizeStoredNeighbor(raw: Neighbor): Neighbor {
   };
 }
 
+function toNullableTimestamptz(value?: string | null): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
 function normalizeStoredOpenTable(raw: OpenTable): OpenTable {
   const nowIso = raw.createdAtIso || new Date().toISOString();
+  const scheduleIso = raw.scheduleIso?.trim() || undefined;
+  const startsAt = raw.startsAt?.trim() || undefined;
+  const endsAt = raw.endsAt?.trim() || undefined;
   return {
     ...raw,
     id: raw.id || generateStableId('table'),
+    scheduleIso,
+    startsAt,
+    endsAt,
     imageUrl: sanitizeHttpUrl(raw.imageUrl) ?? raw.imageUrl,
     contactDetail: sanitizeHttpUrl(raw.contactDetail) ?? undefined,
     createdAtIso: nowIso,
@@ -553,10 +568,10 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     category: table.category,
     location_and_time: table.locationAndTime,
     schedule: table.schedule,
-    schedule_iso: table.scheduleIso ?? null,
-    starts_at: table.startsAt ?? table.scheduleIso ?? null,
-    ends_at: table.endsAt ?? null,
-    timezone: table.timezone ?? 'Africa/Nairobi',
+    schedule_iso: toNullableTimestamptz(table.scheduleIso),
+    starts_at: toNullableTimestamptz(table.startsAt) ?? toNullableTimestamptz(table.scheduleIso),
+    ends_at: toNullableTimestamptz(table.endsAt),
+    timezone: table.timezone?.trim() || 'Africa/Nairobi',
     going_count: table.goingCount,
     going_num: table.goingNum,
     capacity: table.capacity ?? null,
@@ -1496,7 +1511,10 @@ export async function updateOpenTable(
     if (updates.title !== undefined) payload.title = updates.title;
     if (updates.placeName !== undefined) payload.place_name = updates.placeName;
     if (updates.schedule !== undefined) payload.schedule = updates.schedule;
-    if (updates.scheduleIso !== undefined) payload.schedule_iso = updates.scheduleIso;
+    if (updates.scheduleIso !== undefined) {
+      payload.schedule_iso = toNullableTimestamptz(updates.scheduleIso);
+      payload.starts_at = toNullableTimestamptz(updates.scheduleIso);
+    }
     if (updates.description !== undefined) payload.description = updates.description;
     if (updates.capacity !== undefined) payload.capacity = updates.capacity;
     if (updates.status !== undefined) payload.status = updates.status;
