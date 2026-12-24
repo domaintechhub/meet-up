@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   animate,
   motion,
@@ -327,6 +328,18 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
     }
   }, [deckNeighbors.length, activeIndex]);
 
+  useEffect(() => {
+    if (!isSwitcherOpen && !isShareOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsSwitcherOpen(false);
+        setIsShareOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSwitcherOpen, isShareOpen]);
+
   const currentPerson = deckNeighbors[activeIndex] ?? null;
   const nextPerson =
     deckNeighbors.length > 1
@@ -520,63 +533,66 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
       </div>
 
       {/* Neighbor Switcher & Filter Bottom Sheet */}
-      {isSwitcherOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Browse neighbors and filter"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setIsSwitcherOpen(false);
-          }}
-          className="fixed inset-0 z-50 bg-[#231917]/75 backdrop-blur-sm flex items-end"
-        >
-          <div className="w-full max-h-[82dvh] bg-[#231917] text-[#FFF8F6] border-t border-[#DDC0BA]/20 rounded-t-3xl flex flex-col overflow-hidden">
-            <div className="w-10 h-1 rounded-full bg-[#DDC0BA]/35 mx-auto mt-3 shrink-0" />
-            <div className="px-5 py-3 flex items-center justify-between border-b border-[#DDC0BA]/15">
-              <div>
-                <h2 className="font-title text-title-md text-[#FFF8F6]">Neighbors nearby</h2>
-                <p className="font-mono text-mono-sm text-[#FADCD5]/70 tabular-nums">
-                  {neighbors.length} {neighbors.length === 1 ? 'person' : 'people'} showing
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {skippedIds.length > 0 && (
-                  <button
-                    type="button"
-                    data-no-glass="true"
-                    onClick={handleResetSkipped}
-                    className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/25 font-label text-label-sm cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Reset ({skippedIds.length})</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  data-no-glass="true"
-                  onClick={() => {
-                    setIsSwitcherOpen(false);
-                    onOpenPostModal();
-                  }}
-                  className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Post card</span>
-                </button>
-                <button
-                  type="button"
-                  data-no-glass="true"
-                  onClick={() => setIsSwitcherOpen(false)}
-                  aria-label="Close neighbors list"
-                  className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-5 h-5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
+      {isSwitcherOpen &&
+        (typeof document !== 'undefined' ? (
+          createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Browse neighbors and filter"
+              data-testid="mobile-browse-filter-sheet"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setIsSwitcherOpen(false);
+              }}
+              className="fixed inset-0 z-[70] bg-[#231917]/75 backdrop-blur-sm flex items-end"
+            >
+              <div className="w-full max-h-[85dvh] bg-[#231917] text-[#FFF8F6] border-t border-[#DDC0BA]/20 rounded-t-3xl flex flex-col overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <div className="w-10 h-1 rounded-full bg-[#DDC0BA]/35 mx-auto mt-3 shrink-0" />
+                <div className="px-5 py-3 flex items-center justify-between border-b border-[#DDC0BA]/15 shrink-0">
+                  <div>
+                    <h2 className="font-title text-title-md text-[#FFF8F6]">Neighbors nearby</h2>
+                    <p className="font-mono text-mono-sm text-[#FADCD5]/70 tabular-nums">
+                      {neighbors.length} {neighbors.length === 1 ? 'person' : 'people'} showing
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {skippedIds.length > 0 && (
+                      <button
+                        type="button"
+                        data-no-glass="true"
+                        onClick={handleResetSkipped}
+                        className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/25 font-label text-label-sm cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Reset ({skippedIds.length})</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => {
+                        setIsSwitcherOpen(false);
+                        onOpenPostModal();
+                      }}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" aria-hidden="true" />
+                      <span>Post card</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={() => setIsSwitcherOpen(false)}
+                      aria-label="Close neighbors list"
+                      className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-5 h-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
 
-            {/* Neighborhood & Free Today Filters */}
-            <div className="px-5 py-3 border-b border-[#DDC0BA]/15 flex items-center gap-2 overflow-x-auto">
+                {/* Neighborhood & Free Today Filters */}
+                <div className="px-5 py-3 border-b border-[#DDC0BA]/15 flex items-center gap-2 overflow-x-auto shrink-0">
               <button
                 type="button"
                 data-no-glass="true"
@@ -674,83 +690,90 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body,
+          )
+        ) : null)}
 
       {/* Share Bottom Sheet (Fallback when navigator.share unavailable) */}
-      {isShareOpen && currentPerson && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Share ${currentPerson.name}`}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setIsShareOpen(false);
-          }}
-          className="fixed inset-0 z-50 bg-[#231917]/75 backdrop-blur-sm flex items-end"
-        >
-          <div className="w-full bg-[#231917] text-[#FFF8F6] border-t border-[#DDC0BA]/20 rounded-t-3xl p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-title text-title-md text-[#FFF8F6]">
-                  Share {currentPerson.name}
-                </h2>
-                <p className="font-body text-body-sm text-[#FADCD5]/75">
-                  {getPersonHeadline(currentPerson)} · {currentPerson.neighborhood}
-                </p>
+      {isShareOpen &&
+        currentPerson &&
+        (typeof document !== 'undefined' ? (
+          createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Share ${currentPerson.name}`}
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setIsShareOpen(false);
+              }}
+              className="fixed inset-0 z-[70] bg-[#231917]/75 backdrop-blur-sm flex items-end"
+            >
+              <div className="w-full bg-[#231917] text-[#FFF8F6] border-t border-[#DDC0BA]/20 rounded-t-3xl p-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="font-title text-title-md text-[#FFF8F6]">
+                      Share {currentPerson.name}
+                    </h2>
+                    <p className="font-body text-body-sm text-[#FADCD5]/75">
+                      {getPersonHeadline(currentPerson)} · {currentPerson.neighborhood}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={() => setIsShareOpen(false)}
+                    aria-label="Close share sheet"
+                    className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-5 h-5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <a
+                    href={buildWhatsAppShareUrl({
+                      title: `Meet ${currentPerson.name} · ThirdPlace Kenya`,
+                      text: `${currentPerson.name} is free for ${getPersonHeadline(currentPerson)} (${currentPerson.nextTime}) in ${currentPerson.neighborhood}.`,
+                      url:
+                        typeof window !== 'undefined'
+                          ? `${window.location.origin}/people/${currentPerson.id}`
+                          : `https://thirdplace.ke/people/${currentPerson.id}`,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsShareOpen(false)}
+                    className="min-h-[48px] w-full rounded-2xl bg-light-tertiary text-light-on-tertiary font-label text-label-lg inline-flex items-center justify-center gap-2"
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <span>Share via WhatsApp</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={handleCopyShareLink}
+                    className="min-h-[48px] w-full rounded-2xl bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/20 font-label text-label-lg inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-4 h-4 text-[#6CE5D6]" aria-hidden="true" />
+                        <span>Link copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" aria-hidden="true" />
+                        <span>Copy profile link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={() => setIsShareOpen(false)}
-                aria-label="Close share sheet"
-                className="w-11 h-11 rounded-full bg-[#362825] text-[#FFF8F6] inline-flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-2.5">
-              <a
-                href={buildWhatsAppShareUrl({
-                  title: `Meet ${currentPerson.name} · ThirdPlace Kenya`,
-                  text: `${currentPerson.name} is free for ${getPersonHeadline(currentPerson)} (${currentPerson.nextTime}) in ${currentPerson.neighborhood}.`,
-                  url:
-                    typeof window !== 'undefined'
-                      ? `${window.location.origin}/people/${currentPerson.id}`
-                      : `https://thirdplace.ke/people/${currentPerson.id}`,
-                })}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsShareOpen(false)}
-                className="min-h-[48px] w-full rounded-2xl bg-light-tertiary text-light-on-tertiary font-label text-label-lg inline-flex items-center justify-center gap-2"
-              >
-                <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                <span>Share via WhatsApp</span>
-              </a>
-
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={handleCopyShareLink}
-                className="min-h-[48px] w-full rounded-2xl bg-[#362825] text-[#FFF8F6] border border-[#DDC0BA]/20 font-label text-label-lg inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-4 h-4 text-[#6CE5D6]" aria-hidden="true" />
-                    <span>Link copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" aria-hidden="true" />
-                    <span>Copy profile link</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </div>,
+            document.body,
+          )
+        ) : null)}
     </div>
   );
 };

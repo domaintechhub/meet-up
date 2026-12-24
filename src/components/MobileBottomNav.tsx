@@ -161,7 +161,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       pathname.startsWith('/activities')) &&
     !menuOpen;
   const isOpenTablesActive = pathname.startsWith('/tables') && !menuOpen;
-  const isMessagesActive = pathname.startsWith('/me') && !menuOpen;
+  const isMessagesActive =
+    (pathname.startsWith('/me') || pathname.startsWith('/messages')) && !menuOpen;
   const isSecondaryRoute =
     pathname.startsWith('/post') ||
     pathname.startsWith('/settings') ||
@@ -177,6 +178,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
   const navigateFromMenu = (path: string) => {
     setMenuOpen(false);
+    if (path === '/browse' && !pathname.startsWith('/browse')) {
+      navigate(path, { state: { from: `${pathname}${location.search}` } });
+      return;
+    }
     navigate(path);
   };
 
@@ -381,7 +386,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       badge: 0,
       onClick: () => {
         setMenuOpen(false);
-        navigate('/browse');
+        if (!pathname.startsWith('/browse')) {
+          navigate('/browse', { state: { from: `${pathname}${location.search}` } });
+        } else {
+          navigate('/browse');
+        }
       },
     },
     {

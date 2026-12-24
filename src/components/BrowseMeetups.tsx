@@ -379,11 +379,21 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   };
 
   const handleMobileBack = () => {
+    const fromState = (location.state as { from?: unknown } | null)?.from;
+    if (
+      typeof fromState === 'string' &&
+      fromState.startsWith('/') &&
+      !fromState.startsWith('//') &&
+      !fromState.startsWith('/browse')
+    ) {
+      navigate(fromState);
+      return;
+    }
     if (location.key !== 'default') {
       navigate(-1);
-    } else {
-      navigate('/');
+      return;
     }
+    navigate(location.search ? '/browse' : '/');
   };
 
   return (

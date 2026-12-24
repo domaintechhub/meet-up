@@ -59,8 +59,13 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
   const upcomingHostedTables = openTables.filter(
     (t) => !isOsmSuggestedPlace(t) && !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
   );
+  const liveCommunitySpots = openTables.filter(
+    (t) => !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
+  );
+  const displayedOpenTables =
+    upcomingHostedTables.length > 0 ? upcomingHostedTables : liveCommunitySpots;
   const firstNeighbor = safeNeighbors[0];
-  const firstOpenTable = upcomingHostedTables[0];
+  const firstOpenTable = displayedOpenTables[0];
   const systemReducedMotion = useReducedMotion();
   const [mqReducedMotion, setMqReducedMotion] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -437,7 +442,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
           </div>
 
           <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2">
-            {upcomingHostedTables.length === 0 ? (
+            {displayedOpenTables.length === 0 ? (
               <div className="w-full rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-4 flex items-center gap-4">
                 <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-light-surface-container">
                   <SafeImage
@@ -455,7 +460,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                 </div>
               </div>
             ) : (
-              upcomingHostedTables.slice(0, 5).map((table) => (
+              displayedOpenTables.slice(0, 5).map((table) => (
                 <button
                   key={table.id}
                   type="button"
@@ -476,13 +481,14 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
                     </div>
                     <div className="p-3.5 flex flex-col gap-1">
                       <span className="font-mono text-[12px] leading-[16px] text-light-tertiary truncate">
-                        {table.area}, {table.city} · {table.goingCount}
+                        {table.area}, {table.city} ·{' '}
+                        {isOsmSuggestedPlace(table) ? 'Suggested public place' : table.goingCount}
                       </span>
                       <h3 className="font-title text-title-md text-light-on-surface truncate">
                         {table.placeName}
                       </h3>
                       <p className="font-body text-body-sm text-light-on-surface-variant truncate">
-                        {table.title} · {table.schedule}
+                        {table.schedule ? `${table.title} · ${table.schedule}` : table.title}
                       </p>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Link,
+  Navigate,
   Route,
   Routes,
   useLocation,
@@ -2018,6 +2019,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/messages" element={<Navigate to="/me" replace />} />
         <Route
           path="/activities/:slug"
           element={

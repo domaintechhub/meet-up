@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, Compass, List, Map as MapIcon } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Compass, List, Map as MapIcon, Plus } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
 import type { GeolocationStatus, RequestLocationOptions } from '../hooks/useGeolocation';
@@ -806,21 +806,115 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     );
   }
 
+  if (isMobile && viewMode === 'map') {
+    return (
+      <>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          data-testid="mobile-tables-map-view"
+          className="flex-1 min-w-0 w-full flex flex-col bg-white focus:outline-none"
+        >
+          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-black/[0.08] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={() => setViewMode('list')}
+              aria-label="Back to Explore tables"
+              className="min-h-[44px] px-3 rounded-full bg-[#F2F2F0] text-[#222222] font-title text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] transition-transform"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Explore</span>
+            </button>
+
+            <div className="min-w-0 text-center flex-1">
+              <h1 className="font-title text-[16px] leading-[20px] font-semibold text-[#222222] truncate">
+                Map
+              </h1>
+              <p className="font-mono text-[11px] leading-[14px] text-[#717171] tabular-nums truncate">
+                {filteredTables.length} {filteredTables.length === 1 ? 'spot' : 'spots'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={handleHostCustom}
+              className="min-h-[44px] px-3.5 rounded-full bg-[#1B4D26] text-white font-title text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-[0.98] transition-transform"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>Host</span>
+            </button>
+          </header>
+
+          <div className="flex-1 px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] flex flex-col gap-3">
+            {filteredTables.length > 0 ? (
+              <Suspense
+                fallback={
+                  <div className="min-h-[380px] rounded-xl bg-light-surface-container-low border border-light-outline-variant flex items-center justify-center font-body text-body-md text-light-on-surface-variant">
+                    Loading Kenya map...
+                  </div>
+                }
+              >
+                <OpenTablesMap
+                  tables={filteredTables}
+                  joinedTableIds={joinedTableIds}
+                  waitlistTableIds={waitlistTableIds}
+                  onSelectPlace={handleOpenPlace}
+                  onToggleJoinTable={onToggleJoinTable}
+                  onToggleWaitlistTable={onToggleWaitlistTable}
+                  mapPlaces={placesSearch.results}
+                  savedPlaces={savedPlaces}
+                  focusedPlace={focusedMapPlace}
+                  isSearchingArea={placesSearch.state === 'loading'}
+                  onSearchArea={(center, searchRadiusKm) =>
+                    placesSearch.searchNear(center, {
+                      radiusKm: searchRadiusKm,
+                      categories: selectedCategory !== 'all' ? [selectedCategory] : undefined,
+                      areaLabel: 'this map area',
+                    })
+                  }
+                  onHostAtPlace={handleHostAtPlace}
+                  onToggleSavePlace={onToggleSavePlace}
+                />
+              </Suspense>
+            ) : (
+              <div className="rounded-2xl border border-black/[0.08] bg-[#F7F7F5] p-6 text-center flex flex-col items-center gap-3">
+                <p className="font-title text-[16px] font-semibold text-[#222222]">
+                  No spots match your current filters
+                </p>
+                <p className="font-body text-[14px] text-[#555555]">
+                  Return to Explore or clear filters to see open tables on the map.
+                </p>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={handleResetMobileFilters}
+                  className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-label text-label-md cursor-pointer"
+                >
+                  Reset filters
+                </button>
+              </div>
+            )}
+          </div>
+        </main>
+
+        <HostTableModal
+          isOpen={isHostModalOpen}
+          onClose={() => {
+            setIsHostModalOpen(false);
+            setHostInitialPlace(null);
+          }}
+          onAddTable={onAddTable}
+          initialPlace={hostInitialPlace}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
-        {isMobile && viewMode === 'map' && (
-          <div className="sticky top-0 z-30 bg-white border-b border-black/[0.08] px-4 py-2.5 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className="min-h-[40px] px-3.5 rounded-full bg-[#F2F2F0] text-[#222222] font-title text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <List className="w-4 h-4" aria-hidden="true" />
-              <span>Explore tables</span>
-            </button>
-          </div>
-        )}
         <OpenTablesJournalHero
           tables={effectiveTables}
           joinedTableIds={joinedTableIds}
