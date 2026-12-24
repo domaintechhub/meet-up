@@ -57,7 +57,7 @@ import type {
 } from '../../types';
 import { MeetupFollowupCard } from '../MeetupFollowupCard';
 import { SafeImage } from '../SafeImage';
-import { getMemberAvatarAlt } from '../../lib/placeInfo';
+import { getHonestPlaceDescription, getMemberAvatarAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
 
 type DesktopSection = 'chats' | 'tables' | 'posts' | 'invites' | 'saved';
 type ChatFilter = 'all' | 'unread' | 'favorites' | 'pending';
@@ -1452,7 +1452,9 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
                               </h2>
                             </Link>
                             <p className="text-[14px] text-[#6B7280]">
-                              {table.title} · Hosted by {table.hostName}
+                              {isOsmSuggestedPlace(table)
+                                ? 'Suggested public place · not a hosted event'
+                                : `${table.title} · Hosted by ${table.hostName}`}
                             </p>
                           </div>
 
@@ -1464,7 +1466,9 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
                                   id: table.id,
                                   title: `${table.title} at ${table.placeName}`,
                                   location: table.address,
-                                  description: `${table.description} Hosted by ${table.hostName}.`,
+                                  description: isOsmSuggestedPlace(table)
+                                    ? getHonestPlaceDescription(table)
+                                    : `${table.description} Hosted by ${table.hostName}.`,
                                   startIso: table.scheduleIso,
                                   durationMinutes: 90,
                                 })

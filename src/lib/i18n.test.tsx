@@ -82,7 +82,7 @@ describe('I13 Copy & i18n parity', () => {
     expect(screen.queryByText(/Something feel off/i)).not.toBeInTheDocument();
   });
 
-  it('keeps English Footer labels when partial Kiswahili was previously selected', () => {
+  it('renders Swahili Footer labels and updates html lang when Kiswahili is selected', () => {
     window.localStorage.setItem(STORAGE_KEYS.locale, JSON.stringify('sw'));
     render(
       <MemoryRouter>
@@ -92,8 +92,9 @@ describe('I13 Copy & i18n parity', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(translate('en', 'nav.browsePeople'))).toBeInTheDocument();
-    expect(screen.getByText(translate('en', 'nav.openTables'))).toBeInTheDocument();
-    expect(screen.getByText(translate('en', 'footer.signIn'))).toBeInTheDocument();
+    expect(screen.getByText(translate('sw', 'nav.browsePeople'))).toBeInTheDocument();
+    expect(screen.getByText(translate('sw', 'nav.openTables'))).toBeInTheDocument();
+    expect(screen.getByText(translate('sw', 'footer.signIn'))).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('sw');
   });
 });

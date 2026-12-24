@@ -192,6 +192,18 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   // Geolocation is requested strictly on explicit user click ("Find places near me").
 
   useEffect(() => {
+    if (geoStatus === 'denied' || geoStatus === 'unsupported' || geoStatus === 'error') {
+      setNearMeRequested(false);
+    }
+  }, [geoStatus]);
+
+  const isNearMeActive =
+    Boolean(safeUserCoords) &&
+    geoStatus !== 'denied' &&
+    geoStatus !== 'unsupported' &&
+    geoStatus !== 'error';
+
+  useEffect(() => {
     if (externalHostPlace) {
       setHostInitialPlace(externalHostPlace);
       setIsHostModalOpen(true);
@@ -701,20 +713,25 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   };
 
   const handleToggleNearMe = () => {
-    if (nearMeRequested) {
+    if (isNearMeActive || nearMeRequested) {
       setNearMeRequested(false);
       setDataSaverNearPrompt(false);
       setAutoExpandedNotice(null);
       lastAutoSearchKeyRef.current = null;
       autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
       placesSearch.reset();
+      if (safeUserCoords) {
+        onClearLocation?.();
+      }
       return;
     }
-    setNearMeRequested(true);
     setAutoExpandedNotice(null);
     lastAutoSearchKeyRef.current = null;
     autoExpandStateRef.current = { contextKey: '', initialRadius: null, maxTriedRadius: 0 };
-    if (!userCoords && onRequestLocation) {
+    if (safeUserCoords) {
+      setNearMeRequested(true);
+    } else if (onRequestLocation) {
+      setNearMeRequested(true);
       onRequestLocation({ silent: false });
     }
   };
@@ -779,7 +796,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
             selectedDate={selectedDate}
             joinedTableIds={joinedTableIds}
             favoriteTableIds={favoriteTableIds}
-            nearMeActive={nearMeRequested || Boolean(safeUserCoords)}
+            nearMeActive={isNearMeActive}
             onChangeSearchQuery={(q) => updateFilterParams({ q })}
             onChangeCity={(city) => updateFilterParams({ city })}
             onChangeCategory={(category) => updateFilterParams({ category })}
@@ -936,7 +953,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
               groupByLocation={groupByLocation}
               onlyOfficialContact={onlyOfficialContact}
               filterCounts={filterCounts}
-              nearMeActive={nearMeRequested || Boolean(safeUserCoords)}
+              nearMeActive={isNearMeActive}
               geoStatus={geoStatus}
               radiusKm={radiusKm}
               preferredArea={preferredArea}

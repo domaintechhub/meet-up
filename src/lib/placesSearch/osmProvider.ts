@@ -365,7 +365,11 @@ async function fetchOsmDemoPhoton(params: {
   return { rawCount: features.length, results };
 }
 
-const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter'] as const;
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+] as const;
 
 async function fetchOsmDemoOverpass(params: {
   near: Coordinates;

@@ -277,6 +277,31 @@ export function isOsmSuggestedPlace(table: {
   );
 }
 
+/** Ensures non-hosted OSM-imported rows never present themselves as hosted community events. */
+export function getHonestPlaceDescription(
+  table: {
+    id?: string;
+    placeSource?: string;
+    hostName?: string;
+    placeName?: string;
+    area?: string;
+    city?: string;
+    description?: string;
+  },
+  fallbackText?: string,
+): string {
+  const raw = (fallbackText ?? table.description ?? '').trim();
+  if (!isOsmSuggestedPlace(table)) return raw;
+  if (!raw || /hosted\s+(near\s+you|community|event|table)|open\s+community\s+table\s+hosted/i.test(raw)) {
+    const placeLabel = table.placeName?.trim() || 'this location';
+    const areaParts = [table.area?.trim(), table.city?.trim()].filter(Boolean).join(', ');
+    return areaParts
+      ? `Suggested public place at ${placeLabel} (${areaParts}) from OpenStreetMap. This is not a hosted event — check directly with the venue before visiting.`
+      : `Suggested public place at ${placeLabel} from OpenStreetMap. This is not a hosted event.`;
+  }
+  return raw;
+}
+
 /** Shared honesty disclosure for illustrative artwork shown across the product. */
 export const AI_IMAGERY_DISCLOSURE =
   'Scene images and default profile pictures on ThirdPlace Kenya are AI-generated illustrations, not photographs of real venues, people, or events. Only images that members upload themselves are real photographs.';

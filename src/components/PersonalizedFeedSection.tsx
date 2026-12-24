@@ -120,6 +120,68 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
     [feed.matchedTables],
   );
 
+  const nearbyStatusBanner = useMemo(() => {
+    if (!referenceCoords || dataSaver) return null;
+    if (placesSearch.state === 'loading') {
+      return (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-light-outline-variant bg-light-surface-container-low px-4 py-3 font-body text-body-sm text-light-on-surface-variant flex items-center gap-2.5"
+        >
+          <span
+            aria-hidden="true"
+            className="w-3.5 h-3.5 rounded-full border-2 border-light-primary/30 border-t-light-primary animate-spin shrink-0"
+          />
+          <span>{t('places.loading', { area: 'your area' })}</span>
+        </div>
+      );
+    }
+    if (placesSearch.state === 'error' || placesSearch.state === 'rateLimited') {
+      const msg =
+        placesSearch.state === 'rateLimited'
+          ? t('places.rateLimitedError')
+          : placesSearch.errorMessage || t('places.providerError');
+      return (
+        <div
+          role="alert"
+          className="rounded-xl border border-light-error/30 bg-light-error-container/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="font-body text-body-sm text-light-on-surface">{msg}</p>
+          <button
+            type="button"
+            data-no-glass="true"
+            onClick={() => placesSearch.retry()}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-primary cursor-pointer"
+          >
+            {t('places.retry')}
+          </button>
+        </div>
+      );
+    }
+    if (placesSearch.state === 'empty' || placesSearch.state === 'filtered-out') {
+      return (
+        <div
+          role="status"
+          className="rounded-xl border border-light-outline-variant bg-light-surface-container-low px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            {t('places.emptyMessage', { area: 'your area' })}
+          </p>
+          <button
+            type="button"
+            data-no-glass="true"
+            onClick={() => placesSearch.retry()}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-primary cursor-pointer"
+          >
+            {t('places.retry')}
+          </button>
+        </div>
+      );
+    }
+    return null;
+  }, [dataSaver, placesSearch, referenceCoords, t]);
+
   if (feed.matchedNeighbors.length === 0 && displayTables.length === 0) {
     if (syncLoading) {
       return (
@@ -179,6 +241,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
             </Link>
           </div>
         </div>
+        {nearbyStatusBanner && <div className="mt-3">{nearbyStatusBanner}</div>}
       </section>
     );
   }
@@ -230,6 +293,8 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
             </Link>
           </div>
         </div>
+
+        {nearbyStatusBanner}
 
         {feed.matchedNeighbors.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">

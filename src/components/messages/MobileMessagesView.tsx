@@ -58,7 +58,7 @@ import type {
 } from '../../types';
 import { MeetupFollowupCard } from '../MeetupFollowupCard';
 import { SafeImage } from '../SafeImage';
-import { getMemberAvatarAlt } from '../../lib/placeInfo';
+import { getHonestPlaceDescription, getMemberAvatarAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
 
 type ChatFilter = 'all' | 'unread' | 'favorites' | 'pending';
 type MobileSection = 'chats' | 'tables' | 'posts' | 'invites' | 'saved';
@@ -1319,7 +1319,9 @@ export const MobileMessagesView: React.FC<MobileMessagesViewProps> = ({
                       </h2>
                     </Link>
                     <p className="text-[14px] text-[#6B7280]">
-                      {table.title} · Hosted by {table.hostName}
+                      {isOsmSuggestedPlace(table)
+                        ? 'Suggested public place · not a hosted event'
+                        : `${table.title} · Hosted by ${table.hostName}`}
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F1F2F4]">
@@ -1330,7 +1332,9 @@ export const MobileMessagesView: React.FC<MobileMessagesViewProps> = ({
                           id: table.id,
                           title: `${table.title} at ${table.placeName}`,
                           location: table.address,
-                          description: `${table.description} Hosted by ${table.hostName}.`,
+                          description: isOsmSuggestedPlace(table)
+                            ? getHonestPlaceDescription(table)
+                            : `${table.description} Hosted by ${table.hostName}.`,
                           startIso: table.scheduleIso,
                           durationMinutes: 90,
                         })

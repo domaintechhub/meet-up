@@ -13,6 +13,7 @@ import {
   resolveReferenceCoords,
   setStoredPreferredArea,
 } from '../lib/geo';
+import { getHonestPlaceDescription, isOsmSuggestedPlace } from '../lib/placeInfo';
 import { useSearchTheme } from '../hooks/useSearchTheme';
 import { Coordinates, MeetupRequest } from '../types';
 import { BrowseRibbonHero } from './BrowseRibbonHero';
@@ -689,6 +690,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                   .toLowerCase();
                 const tableDimmed = Boolean(normalizedQuery) && !tableSearchable.includes(normalizedQuery);
 
+                const isSuggested = isOsmSuggestedPlace(table);
+                const honestDescription = getHonestPlaceDescription(table);
+
                 return (
                   <article
                     key={table.id}
@@ -702,29 +706,36 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                     }`}
                   >
                     <header className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
-                          <HighlightText text={table.title} query={searchQuery} />
+                          <HighlightText text={isSuggested ? table.placeName : table.title} query={searchQuery} />
                         </h3>
                         <p className="font-body text-body-sm text-light-on-surface-variant text-balance" data-design-text-token="body-sm">
-                          <HighlightText text={table.locationAndTime} query={searchQuery} />
+                          <HighlightText
+                            text={isSuggested ? `${table.area}, ${table.city}` : table.locationAndTime}
+                            query={searchQuery}
+                          />
                         </p>
                       </div>
                       <span
                         className="font-mono text-mono-sm text-light-tertiary bg-light-surface-container-low px-2.5 py-1 rounded-full shrink-0"
                         data-design-text-token="mono-sm"
                       >
-                        {table.goingCount}
+                        {isSuggested ? 'Public place' : table.goingCount}
                       </span>
                     </header>
                     <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
-                      <HighlightText text={table.description} query={searchQuery} />
+                      <HighlightText text={honestDescription} query={searchQuery} />
                     </p>
-                    {table.hostName && (
+                    {isSuggested ? (
+                      <p className="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">
+                        Suggested public place · not a hosted event
+                      </p>
+                    ) : table.hostName ? (
                       <p className="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">
                         Hosted by <HighlightText text={table.hostName} query={searchQuery} />
                       </p>
-                    )}
+                    ) : null}
                   </article>
                 );
               })}

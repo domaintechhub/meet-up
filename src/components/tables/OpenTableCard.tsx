@@ -11,6 +11,7 @@ import {
   formatContactMethodShort,
   formatKidsAllowedShort,
   formatPriceTierLabel,
+  getHonestPlaceDescription,
   getHonestVenueAlt,
   isOsmSuggestedPlace,
   sanitizeExternalUrl,
@@ -184,7 +185,7 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
           </div>
 
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
-            {place.whyVisit}
+            {getHonestPlaceDescription(place, place.whyVisit)}
           </p>
 
           <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
@@ -198,10 +199,18 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
                 <span className="line-clamp-1">{shortAddress}</span>
               </p>
             )}
-            <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
-              {formatKesFee(place.entryFeeKes, locale)}
-              {tierLabel ? ` · ${tierLabel}` : ''}
-            </p>
+            {isSuggestedPlace ? (
+              <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+                {place.entryFeeKes && place.entryFeeKes > 0
+                  ? `${formatKesFee(place.entryFeeKes, locale)}${tierLabel ? ` · ${tierLabel}` : ''}`
+                  : 'Suggested public place · confirm pricing onsite'}
+              </p>
+            ) : (
+              <p className="font-mono text-mono-sm text-light-tertiary tabular-nums">
+                {formatKesFee(place.entryFeeKes, locale)}
+                {tierLabel ? ` · ${tierLabel}` : ''}
+              </p>
+            )}
             {visitorMetaParts.length > 0 && (
               <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
                 {visitorMetaParts.join(' · ')}

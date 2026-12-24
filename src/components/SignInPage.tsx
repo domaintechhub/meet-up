@@ -517,7 +517,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     id="signin-email"
                     type="email"
                     autoComplete="email"
-                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMessage && !email.trim())}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -558,7 +559,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                       id="signin-password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
-                      required
+                      aria-required="true"
+                      aria-invalid={Boolean(errorMessage && !password)}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
@@ -670,7 +672,8 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     id="forgot-email"
                     type="email"
                     autoComplete="email"
-                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMessage)}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);

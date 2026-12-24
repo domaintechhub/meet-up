@@ -93,13 +93,6 @@ const EXCLUDED_LODGING_ONLY = new Set([
 
 function isOriginAllowedForPlaces(requestOrigin: string): boolean {
   if (!requestOrigin) return false;
-  const explicitPlacesOrigins = (Deno.env.get('PLACES_ALLOWED_ORIGIN') || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-  if (explicitPlacesOrigins.length > 0) {
-    return explicitPlacesOrigins.includes(requestOrigin);
-  }
 
   let parsedOrigin: URL;
   try {
@@ -107,6 +100,12 @@ function isOriginAllowedForPlaces(requestOrigin: string): boolean {
   } catch {
     return false;
   }
+
+  const explicitPlacesOrigins = (Deno.env.get('PLACES_ALLOWED_ORIGIN') || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (explicitPlacesOrigins.includes(requestOrigin)) return true;
 
   const adminAllowed = (Deno.env.get('ADMIN_ALLOWED_ORIGIN') || '')
     .split(',')
@@ -150,7 +149,9 @@ function buildCorsHeaders(req: Request): Record<string, string> {
 
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type, x-supabase-client-platform',
+    'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
   if (allowOrigin) {
@@ -549,19 +550,45 @@ async function searchOsmOverpass(params: {
   const radiusMeters = Math.round(Math.min(50, Math.max(1, params.radiusKm)) * 1000);
   const overpassQl = buildOverpassQuery(params.near, radiusMeters, params.categories);
 
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: {
-      'User-Agent': params.userAgent,
-      Referer: params.referer,
-      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-    },
-    body: `data=${encodeURIComponent(overpassQl)}`,
-    signal: AbortSignal.timeout(6000),
-  });
+  const overpassMirrors = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://lz4.overpass-api.de/api/interpreter',
+  ];
 
-  if (!res.ok) {
-    throw new Error(`Overpass responded with ${res.status}`);
+  let res: Response | null = null;
+  let lastStatus: number | null = null;
+  let lastError: unknown = null;
+
+  for (const endpoint of overpassMirrors) {
+    try {
+      const candidate = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'User-Agent': params.userAgent,
+          Referer: params.referer,
+          'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+        },
+        body: `data=${encodeURIComponent(overpassQl)}`,
+        signal: AbortSignal.timeout(5000),
+      });
+      if (candidate.ok) {
+        res = candidate;
+        break;
+      }
+      lastStatus = candidate.status;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  if (!res) {
+    if (lastStatus !== null) {
+      throw new Error(`Overpass responded with ${lastStatus}`);
+    }
+    throw lastError instanceof Error
+      ? lastError
+      : new Error('All Overpass endpoints are temporarily unavailable.');
   }
 
   const data = (await res.json()) as { elements?: Array<Record<string, unknown>> };
@@ -825,25 +852,33 @@ Deno.serve(async (req: Request) => {
                       ? ['museum', 'attraction']
                       : ['cafe', 'bakery', 'restaurant'];
           const seenIds = new Set<string>();
+          let lastNomErr: unknown = null;
           for (const term of fallbackTerms) {
-            const nomRes = await searchOsmNominatim({
-              query: term,
-              near,
-              radiusKm,
-              limit,
-              userAgent,
-              referer,
-              bounded: true,
-              allowBroadHangouts: true,
-            });
-            rawCount += nomRes.rawCount;
-            for (const p of nomRes.places) {
-              if (!seenIds.has(p.id)) {
-                seenIds.add(p.id);
-                places.push(p);
+            try {
+              const nomRes = await searchOsmNominatim({
+                query: term,
+                near,
+                radiusKm,
+                limit,
+                userAgent,
+                referer,
+                bounded: true,
+                allowBroadHangouts: true,
+              });
+              rawCount += nomRes.rawCount;
+              for (const p of nomRes.places) {
+                if (!seenIds.has(p.id)) {
+                  seenIds.add(p.id);
+                  places.push(p);
+                }
               }
+              if (places.length >= limit) break;
+            } catch (nomErr) {
+              lastNomErr = nomErr;
             }
-            if (places.length >= limit) break;
+          }
+          if (places.length === 0 && lastNomErr) {
+            throw lastNomErr;
           }
         }
       }

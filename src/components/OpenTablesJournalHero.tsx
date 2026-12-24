@@ -14,8 +14,28 @@ import {
 import { IMAGES } from '../assets/images';
 import { OpenTable } from '../data/neighbors';
 import { usePreferences } from '../contexts/AppPreferencesContext';
-import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt } from '../lib/placeInfo';
+import {
+  getHonestPlaceDescription,
+  getHonestVenueAlt,
+  isOsmSuggestedPlace,
+  aiIllustrationAlt,
+} from '../lib/placeInfo';
 import { SafeImage } from './SafeImage';
+
+function getCategoryFallbackImage(category?: string): string {
+  switch (category) {
+    case 'Parks & Trails':
+      return IMAGES.kenyaKaruraWalk;
+    case 'Lakeside & Coast':
+      return IMAGES.kenyaCoastDiani;
+    case 'Culture & Heritage':
+      return IMAGES.kenyaMuseumCourtyard;
+    case 'Markets & Music':
+      return IMAGES.placeK1Courtyard;
+    default:
+      return IMAGES.kenyaBaoCoffeeTable;
+  }
+}
 
 interface OpenTablesJournalHeroProps {
   tables: OpenTable[];
@@ -98,14 +118,14 @@ const JournalLeftPage: React.FC<{
           {place.title}
         </p>
         <p className="font-body text-[12px] leading-[18px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
-          {place.whyVisit}
+          {getHonestPlaceDescription(place, place.whyVisit)}
         </p>
       </div>
 
       {/* Bottom Scrapbook Card Note */}
-      <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-body text-[12px] leading-[16px] text-[#56423D] truncate">
+      <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-end justify-between gap-3">
+        <div className="min-w-0 flex flex-col gap-0.5">
+          <p className="font-body text-[12px] leading-[16px] text-[#56423D] text-pretty">
             {isOsmSuggestedPlace(place) ? (
               'Suggested public place · not a hosted event'
             ) : (
@@ -114,8 +134,10 @@ const JournalLeftPage: React.FC<{
               </>
             )}
           </p>
-          <p className="font-mono text-[12px] leading-[16px] text-[#755F59] truncate">
-            {place.entryInfo}
+          <p className="font-mono text-[11.5px] leading-[15px] text-[#755F59] text-pretty">
+            {isOsmSuggestedPlace(place) && (!place.entryFeeKes || place.entryFeeKes <= 0)
+              ? 'Open public venue · confirm pricing onsite'
+              : place.entryInfo}
           </p>
         </div>
         <span className="hidden md:inline-flex items-center gap-1 font-label text-label-sm text-light-primary shrink-0">
@@ -153,7 +175,7 @@ const JournalRightPage: React.FC<{
       />
 
       <SafeImage
-        src={place.imageUrl}
+        src={place.imageUrl || getCategoryFallbackImage(place.category)}
         alt={getHonestVenueAlt(place)}
         width={740}
         height={820}
@@ -390,7 +412,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             >
               <div className="relative aspect-[16/10] w-full bg-[#EFE5DA] overflow-hidden">
                 <SafeImage
-                  src={currentPlace.imageUrl}
+                  src={currentPlace.imageUrl || getCategoryFallbackImage(currentPlace.category)}
                   alt={getHonestVenueAlt(currentPlace)}
                   width={640}
                   height={400}
@@ -422,12 +444,12 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   {currentPlace.title}
                 </p>
                 <p className="font-body text-body-md text-[#56423D] line-clamp-3 text-pretty">
-                  {currentPlace.whyVisit}
+                  {getHonestPlaceDescription(currentPlace, currentPlace.whyVisit)}
                 </p>
                 <div className="pt-2.5 mt-1 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
-                  <span className="font-body text-[12px] text-[#56423D] truncate">
+                  <span className="font-body text-[12px] text-[#56423D] text-pretty">
                     {isOsmSuggestedPlace(currentPlace) ? (
-                      'Suggested public place'
+                      'Suggested public place · not a hosted event'
                     ) : (
                       <>
                         Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
@@ -666,9 +688,25 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           <button
             type="button"
             onClick={() => onToggleJoinTable(currentPlace.id)}
-            aria-label={isCurrentJoined ? `Seat saved at ${currentPlace.placeName}` : `Save seat at ${currentPlace.placeName}`}
+            aria-label={
+              isOsmSuggestedPlace(currentPlace)
+                ? isCurrentJoined
+                  ? `Place saved: ${currentPlace.placeName}`
+                  : `Save place: ${currentPlace.placeName}`
+                : isCurrentJoined
+                  ? `Seat saved at ${currentPlace.placeName}`
+                  : `Save seat at ${currentPlace.placeName}`
+            }
             aria-pressed={isCurrentJoined}
-            title={isCurrentJoined ? 'Seat saved' : 'Save my seat'}
+            title={
+              isOsmSuggestedPlace(currentPlace)
+                ? isCurrentJoined
+                  ? 'Place saved'
+                  : 'Save place'
+                : isCurrentJoined
+                  ? 'Seat saved'
+                  : 'Save my seat'
+            }
             className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-all duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
               isCurrentJoined
                 ? 'bg-light-tertiary text-white'

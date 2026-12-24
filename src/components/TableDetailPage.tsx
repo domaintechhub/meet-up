@@ -54,6 +54,7 @@ import {
   formatKidsAllowedDetail,
   formatPriceTierLabel,
   formatSafeEnvDetail,
+  getHonestPlaceDescription,
   getHonestVenueAlt,
   getMemberAvatarAlt,
   aiIllustrationAlt,
@@ -374,28 +375,50 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Users className="w-4 h-4 text-[#A3CE91] shrink-0" aria-hidden="true" />
                   <span>
-                    {isFull
-                      ? `Full (${displayGoing}/${capacity})`
-                      : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
+                    {isSuggestedPlace
+                      ? 'Suggested public place · not a hosted event'
+                      : isEnded
+                        ? 'Event ended'
+                        : isFull
+                          ? `Full (${displayGoing}/${capacity})`
+                          : `${displayGoing} going · ${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
                   </span>
                 </span>
-                <span aria-hidden="true" className="text-white/45">
-                  |
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-[#F2C94C] shrink-0" aria-hidden="true" />
-                  <span>
-                    {place.schedule} · {place.bestTime}
-                  </span>
-                </span>
+                {!isSuggestedPlace && (
+                  <>
+                    <span aria-hidden="true" className="text-white/45">
+                      |
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-[#F2C94C] shrink-0" aria-hidden="true" />
+                      <span>
+                        {place.schedule} · {place.bestTime}
+                      </span>
+                    </span>
+                  </>
+                )}
               </div>
 
               <p className="font-body text-[15px] sm:text-[16px] leading-[1.5] text-white/90 max-w-xl text-pretty">
-                {place.whyVisit}
+                {getHonestPlaceDescription(place, place.whyVisit)}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                {isFull ? (
+                {isSuggestedPlace ? (
+                  <button
+                    type="button"
+                    aria-pressed={isFavorite}
+                    onClick={() => onToggleFavoriteTable(place.id)}
+                    className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full font-label text-[14px] font-semibold shadow-md transition-colors cursor-pointer ${
+                      isFavorite
+                        ? 'bg-white text-[#1B4D26]'
+                        : 'bg-[#2E7D32] hover:bg-[#256629] text-white'
+                    }`}
+                  >
+                    <Heart className={`w-4 h-4 shrink-0 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
+                    <span>{isFavorite ? 'Place saved' : 'Save place'}</span>
+                  </button>
+                ) : isFull ? (
                   <button
                     type="button"
                     onClick={() => onToggleWaitlistTable(place.id)}
@@ -429,8 +452,16 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 <ShareButton
                   variant="hero"
                   align="left"
-                  title={`${place.title} at ${place.placeName} · ThirdPlace Kenya`}
-                  text={`Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`}
+                  title={
+                    isSuggestedPlace
+                      ? `${place.placeName} · ThirdPlace Kenya`
+                      : `${place.title} at ${place.placeName} · ThirdPlace Kenya`
+                  }
+                  text={
+                    isSuggestedPlace
+                      ? `Check out ${place.placeName} (${place.area}, ${place.city}) · suggested public place on ThirdPlace Kenya.`
+                      : `Join "${place.title}" at ${place.placeName} (${place.area}, ${place.city}) · ${place.schedule}.`
+                  }
                   onNotify={(msg) => onNotify(msg, 'info')}
                 />
               </div>
@@ -717,7 +748,9 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                           id: place.id,
                           title: `${place.title} at ${place.placeName}`,
                           location: place.address,
-                          description: `${place.description} Hosted by ${place.hostName}.`,
+                          description: isSuggestedPlace
+                            ? getHonestPlaceDescription(place)
+                            : `${place.description} Hosted by ${place.hostName}.`,
                           startIso: place.scheduleIso,
                           durationMinutes: 90,
                         })
@@ -792,7 +825,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
             </div>
 
             <p className="font-body text-[15px] leading-[1.6] text-light-on-surface-variant max-w-4xl text-pretty">
-              {place.whyVisit}
+              {getHonestPlaceDescription(place, place.whyVisit)}
             </p>
           </div>
 
@@ -830,8 +863,9 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     Entry &amp; ordering
                   </span>
                   <span className="font-body text-body-md text-light-on-surface mt-0.5 block">
-                    {formatKesFee(place.entryFeeKes, locale)}
-                    {priceTierLabel ? ` · ${priceTierLabel}` : ''} · {place.entryInfo}
+                    {isSuggestedPlace && (!place.entryFeeKes || place.entryFeeKes <= 0)
+                      ? 'Public venue · confirm admission and menu prices onsite'
+                      : `${formatKesFee(place.entryFeeKes, locale)}${priceTierLabel ? ` · ${priceTierLabel}` : ''} · ${place.entryInfo}`}
                   </span>
                 </div>
               </div>
@@ -944,7 +978,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                         </div>
                         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
                           {isSuggestedPlace
-                            ? place.description
+                            ? getHonestPlaceDescription(place)
                             : `${place.description} Hosted by ${place.hostName}.`}
                         </p>
                         <div className="flex flex-wrap gap-2 pt-1 mt-auto">
@@ -1374,7 +1408,9 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                                 {other.area} · {distanceLabel}
                               </p>
                               <p className="font-mono text-[12px] text-[#2E7D32] truncate tabular-nums">
-                                {other.schedule} · {goingCount} going · {otherSpots} left
+                                {isOsmSuggestedPlace(other)
+                                  ? 'Suggested public place · not a hosted event'
+                                  : `${other.schedule} · ${goingCount} going · ${otherSpots} left`}
                               </p>
                             </div>
                             <ChevronRight
@@ -1436,13 +1472,14 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                         Entry fee
                       </span>
                       <span className="font-body text-body-md font-medium text-light-on-surface block">
-                        {formatKesFee(place.entryFeeKes, locale)}
-                        {priceTierLabel ? ` · ${priceTierLabel}` : ''}
+                        {isSuggestedPlace && (!place.entryFeeKes || place.entryFeeKes <= 0)
+                          ? 'Confirm pricing onsite'
+                          : `${formatKesFee(place.entryFeeKes, locale)}${priceTierLabel ? ` · ${priceTierLabel}` : ''}`}
                       </span>
                       <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-                        Entry fee means venue admission. Free entry does not mean free food or drinks.
-                        Food, drinks, purchases, parking, transport, and other charges are separate;
-                        pricing tier is not an admission fee. Confirm current charges with the venue.
+                        {isSuggestedPlace
+                          ? 'Public venue imported from OpenStreetMap. Confirm admission, menu prices, and hours directly with the venue.'
+                          : 'Entry fee means venue admission. Free entry does not mean free food or drinks. Food, drinks, purchases, parking, transport, and other charges are separate; pricing tier is not an admission fee. Confirm current charges with the venue.'}
                       </p>
                     </div>
                   </div>
@@ -1453,10 +1490,12 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     </span>
                     <div className="min-w-0">
                       <span className="font-label text-label-sm text-light-on-surface-variant block">
-                        Host
+                        {isSuggestedPlace ? 'Listing type' : 'Host'}
                       </span>
                       <span className="font-body text-body-md font-medium text-light-on-surface block">
-                        {place.hostName}
+                        {isSuggestedPlace
+                          ? 'Suggested public place · not a hosted event'
+                          : place.hostName}
                       </span>
                     </div>
                   </div>
