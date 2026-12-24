@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Edit3, PauseCircle, Plus, Trash2, Upload } from 'lucide-react';
-import { compressProfilePhoto } from '../../lib/imageUpload';
+import { ACCEPTED_IMAGE_TYPES, compressProfilePhoto } from '../../lib/imageUpload';
 import { isValidEmail, normalizeKenyanPhone } from '../../lib/validation';
 import type { NeighborStatus } from '../../types';
 import { logCsvExportAdmin } from '../api/auditLog';
@@ -617,7 +617,7 @@ export const NeighborsPage: React.FC = () => {
                 <span>{uploadingPhoto ? 'Uploading...' : 'Upload photo'}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES}
                   disabled={uploadingPhoto}
                   onChange={(e) => void handlePhotoUpload(e.target.files?.[0])}
                   className="sr-only"

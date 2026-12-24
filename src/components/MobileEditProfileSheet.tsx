@@ -18,7 +18,6 @@ import {
   Music,
   PawPrint,
   Plus,
-  Sun,
   UserRound,
   Wand2,
   X,
@@ -28,11 +27,11 @@ import { KENYA_NEIGHBORHOODS } from '../data/neighbors';
 import {
   DECADE_OPTIONS,
   PROFILE_PROMPT_DEFINITIONS,
-  STAMP_DESTINATION_OPTIONS,
   type ProfileExtras,
   type ProfilePromptDefinition,
   type ProfilePromptKey,
 } from '../lib/profileDetails';
+import { ACCEPTED_IMAGE_TYPES } from '../lib/imageUpload';
 
 export interface MobileEditProfileInterestOption {
   id: string;
@@ -98,7 +97,6 @@ const PROMPT_ICONS: Record<ProfilePromptKey, React.ComponentType<{ className?: s
 type ActiveSheetEditor =
   | { type: 'prompt'; def: ProfilePromptDefinition }
   | { type: 'intro' }
-  | { type: 'stamp'; index: 0 | 1 }
   | { type: 'interests' }
   | { type: 'name' }
   | { type: 'spot' }
@@ -188,17 +186,6 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
     setEditor(null);
   };
 
-  const saveStamp = (index: 0 | 1, value: string) => {
-    const nextStamps: [string, string] = [extras.travelStamps[0], extras.travelStamps[1]];
-    nextStamps[index] = value.trim();
-    onUpdateExtras({ ...extras, travelStamps: nextStamps });
-    setEditor(null);
-  };
-
-  const toggleStampsVisible = () => {
-    onUpdateExtras({ ...extras, showTravelStamps: !extras.showTravelStamps });
-  };
-
   const openCardFieldEditor = (type: 'name' | 'spot' | 'contact') => {
     if (!cardDetails) return;
     if (type === 'name') setDraftValue(cardDetails.name);
@@ -215,7 +202,6 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
     setEditor(null);
   };
 
-  const displayStamps = extras.travelStamps;
   const interestSlots = [0, 1, 2];
 
   return (
@@ -288,7 +274,7 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES}
                   onChange={onPhotoChange}
                   className="hidden"
                 />
@@ -432,92 +418,6 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                 </div>
               )}
             </button>
-          </section>
-
-          {/* Divider */}
-          <hr className="my-7 border-t border-black/[0.08]" />
-
-          {/* My Travel Stamps Section */}
-          <section aria-labelledby="mobile-travel-stamps-heading">
-            <div className="flex items-center justify-between gap-4">
-              <h2
-                id="mobile-travel-stamps-heading"
-                className="font-title text-[22px] leading-[28px] font-semibold tracking-[-0.02em] text-[#222222]"
-              >
-                My travel stamps
-              </h2>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={extras.showTravelStamps}
-                aria-label="Show travel stamps on profile"
-                onClick={toggleStampsVisible}
-                className={`relative w-[52px] h-[32px] rounded-full transition-colors shrink-0 cursor-pointer ${
-                  extras.showTravelStamps ? 'bg-[#222222]' : 'bg-[#B0B0AC]'
-                }`}
-              >
-                <span
-                  className={`absolute top-[2px] left-[2px] w-[28px] h-[28px] rounded-full bg-white shadow-sm transition-transform ${
-                    extras.showTravelStamps ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-            <p className="mt-1.5 font-body text-[15px] leading-[21px] text-[#666666]">
-              Pick the stamps you want other people to see on your profile.
-            </p>
-
-            <div className={`mt-4 grid grid-cols-2 gap-3.5 transition-opacity ${extras.showTravelStamps ? 'opacity-100' : 'opacity-50'}`}>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftValue(displayStamps[0]);
-                  setEditor({ type: 'stamp', index: 0 });
-                }}
-                className="flex flex-col items-center gap-2 text-center cursor-pointer"
-              >
-                <span className="w-full aspect-[1.28/1] rounded-[18px] border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-3 active:bg-[#F7F7F5]">
-                  <Globe
-                    className={`w-10 h-10 ${displayStamps[0] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
-                    strokeWidth={1.35}
-                    aria-hidden="true"
-                  />
-                  {displayStamps[0] && (
-                    <span className="mt-1.5 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
-                      {displayStamps[0]}
-                    </span>
-                  )}
-                </span>
-                <span className="font-body text-[14px] text-[#666666] truncate max-w-full">
-                  {displayStamps[0] || 'Next destination'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftValue(displayStamps[1]);
-                  setEditor({ type: 'stamp', index: 1 });
-                }}
-                className="flex flex-col items-center gap-2 text-center cursor-pointer"
-              >
-                <span className="w-full aspect-[1.28/1] rounded-full border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-3 active:bg-[#F7F7F5]">
-                  <Sun
-                    className={`w-10 h-10 ${displayStamps[1] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
-                    strokeWidth={1.35}
-                    aria-hidden="true"
-                  />
-                  {displayStamps[1] && (
-                    <span className="mt-1.5 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
-                      {displayStamps[1]}
-                    </span>
-                  )}
-                </span>
-                <span className="font-body text-[14px] text-[#666666] truncate max-w-full">
-                  {displayStamps[1] || 'Next destination'}
-                </span>
-              </button>
-            </div>
           </section>
 
           {/* Divider */}
@@ -697,19 +597,17 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                   ? editor.def.label
                   : editor.type === 'intro'
                     ? 'About me'
-                    : editor.type === 'stamp'
-                      ? 'Pick a stamp'
-                      : editor.type === 'interests'
-                        ? 'My interests'
-                        : editor.type === 'name'
-                          ? 'Display name'
-                          : editor.type === 'spot'
-                            ? 'Favorite public spot'
-                            : editor.type === 'contact'
-                              ? 'Private reply contact'
-                              : editor.type === 'schedule'
-                                ? "When I'm free"
-                                : 'How profile info works'}
+                    : editor.type === 'interests'
+                      ? 'My interests'
+                      : editor.type === 'name'
+                        ? 'Display name'
+                        : editor.type === 'spot'
+                          ? 'Favorite public spot'
+                          : editor.type === 'contact'
+                            ? 'Private reply contact'
+                            : editor.type === 'schedule'
+                              ? "When I'm free"
+                              : 'How profile info works'}
               </h3>
               <button
                 type="button"
@@ -821,42 +719,6 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                 </div>
               )}
 
-              {editor.type === 'stamp' && (
-                <div className="flex flex-col gap-4">
-                  <p className="font-body text-[14px] text-[#666666]">
-                    Choose a favorite destination or neighborhood stamp to display on your profile.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {STAMP_DESTINATION_OPTIONS.map((place) => {
-                      const active = displayStamps[editor.index] === place;
-                      return (
-                        <button
-                          key={place}
-                          type="button"
-                          onClick={() => saveStamp(editor.index, place)}
-                          className={`min-h-[40px] px-3.5 rounded-full border font-body text-[14px] cursor-pointer ${
-                            active
-                              ? 'bg-[#222222] border-[#222222] text-white'
-                              : 'bg-white border-[#D4D4D0] text-[#222222]'
-                          }`}
-                        >
-                          {place}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex items-center justify-between gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => saveStamp(editor.index, '')}
-                      className="min-h-[44px] px-3 font-title text-[14px] font-semibold text-[#666666] underline underline-offset-2 cursor-pointer"
-                    >
-                      Remove stamp
-                    </button>
-                  </div>
-                </div>
-              )}
-
               {editor.type === 'interests' && (
                 <div className="flex flex-col gap-4">
                   <p className="font-body text-[14px] text-[#666666]">
@@ -936,7 +798,7 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
               {editor.type === 'learn-more' && (
                 <div className="flex flex-col gap-4 font-body text-[15px] leading-[22px] text-[#4D4D4D]">
                   <p>
-                    Only the profile prompts, intro, stamps, and interests you choose to fill in are shown to neighbors. Your private email or phone number is never public until you accept a meetup request.
+                    Only the profile prompts, intro, and interests you choose to fill in are shown to neighbors. Your private email or phone number is never public until you accept a meetup request.
                   </p>
                   <Link
                     to="/safety"

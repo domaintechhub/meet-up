@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Eye, RefreshCw, Search, Trash2, Upload } from 'lucide-react';
 import { Modal } from '../../components/Modal';
-import { compressProfilePhoto } from '../../lib/imageUpload';
+import { ACCEPTED_IMAGE_TYPES, compressProfilePhoto } from '../../lib/imageUpload';
 import { deleteMediaFiles, listAvatarsMedia, uploadMediaFile } from '../api/media';
 import { useAdminContext } from '../components/AdminRoute';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -157,7 +157,7 @@ export const MediaPage: React.FC = () => {
             <span>{uploading ? 'Converting to WebP...' : 'Upload image'}</span>
             <input
               type="file"
-              accept="image/*"
+              accept={ACCEPTED_IMAGE_TYPES}
               disabled={uploading}
               onChange={(e) => void handleUpload(e.target.files?.[0])}
               className="sr-only"

@@ -36,7 +36,7 @@ import {
   getNeighborhoodCoords,
   roundToApproximateCoords,
 } from '../lib/geo';
-import { compressProfilePhoto } from '../lib/imageUpload';
+import { ACCEPTED_IMAGE_TYPES, compressProfilePhoto } from '../lib/imageUpload';
 import {
   clearPostDraft,
   loadPostDraft,
@@ -1396,7 +1396,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                     <input
                       id="field-photo"
                       type="file"
-                      accept="image/*"
+                      accept={ACCEPTED_IMAGE_TYPES}
                       onChange={handlePhotoChange}
                       disabled={isCompressingPhoto}
                       aria-describedby={errors.photo ? 'field-photo-error' : 'field-photo-hint'}
@@ -1421,7 +1421,9 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                   </p>
                 ) : (
                   <p id="field-photo-hint" className="font-body text-body-sm text-light-on-surface-variant">
-                    Any uploaded image is converted to WebP (max 800px) in your browser before saving.
+                    {photoFile?.type === 'image/webp'
+                      ? `Converted to WebP (${Math.max(1, Math.round(photoFile.size / 1024))} KB) in your browser.`
+                      : 'Upload any photo format (JPG, PNG, HEIC, GIF, AVIF, BMP, etc.) — converted automatically to WebP inside your browser.'}
                   </p>
                 )}
               </div>

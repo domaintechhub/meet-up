@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Edit3, Plus, Trash2, Upload } from 'lucide-react';
-import { compressProfilePhoto } from '../../lib/imageUpload';
+import { ACCEPTED_IMAGE_TYPES, compressProfilePhoto } from '../../lib/imageUpload';
 import { validateOpenTableInput } from '../../lib/validation';
 import type {
   ContactMethodType,
@@ -759,7 +759,7 @@ export const TablesPage: React.FC = () => {
                 <span>{uploadingImage ? 'Uploading...' : 'Upload'}</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={ACCEPTED_IMAGE_TYPES}
                   disabled={uploadingImage}
                   onChange={(e) => void handleImageUpload(e.target.files?.[0])}
                   className="sr-only"

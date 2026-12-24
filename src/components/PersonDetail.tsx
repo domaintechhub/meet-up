@@ -27,7 +27,6 @@ import {
   Pencil,
   PlayCircle,
   ShieldBan,
-  Sun,
   Trash2,
   Wand2,
   X,
@@ -379,48 +378,6 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
               {person.fullBio}
             </p>
           </div>
-
-          {ownProfileExtras.showTravelStamps && (
-            <div>
-              <h3 className="font-title text-[18px] font-semibold text-[#222222]">
-                My travel stamps
-              </h3>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-full aspect-[1.28/1] rounded-[18px] border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-2">
-                    <Globe
-                      className={`w-9 h-9 ${ownProfileExtras.travelStamps[0] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
-                      strokeWidth={1.35}
-                    />
-                    {ownProfileExtras.travelStamps[0] && (
-                      <span className="mt-1 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
-                        {ownProfileExtras.travelStamps[0]}
-                      </span>
-                    )}
-                  </div>
-                  <span className="font-body text-[13px] text-[#666666]">
-                    {ownProfileExtras.travelStamps[0] || 'Next destination'}
-                  </span>
-                </div>
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-full aspect-[1.28/1] rounded-full border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-2">
-                    <Sun
-                      className={`w-9 h-9 ${ownProfileExtras.travelStamps[1] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
-                      strokeWidth={1.35}
-                    />
-                    {ownProfileExtras.travelStamps[1] && (
-                      <span className="mt-1 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
-                        {ownProfileExtras.travelStamps[1]}
-                      </span>
-                    )}
-                  </div>
-                  <span className="font-body text-[13px] text-[#666666]">
-                    {ownProfileExtras.travelStamps[1] || 'Next destination'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
 
           <div>
             <h3 className="font-title text-[18px] font-semibold text-[#222222]">My interests</h3>

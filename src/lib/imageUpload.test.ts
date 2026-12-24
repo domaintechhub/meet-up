@@ -121,4 +121,50 @@ describe('imageUpload WebP conversion', () => {
     const dataUrl = await uploadProfilePhoto(jpgBlob);
     expect(dataUrl.startsWith('data:image/webp;base64,')).toBe(true);
   });
+
+  it('accepts application/octet-stream files with image extensions or recognized image magic bytes', async () => {
+    const octetPng = new File([new Uint8Array([1, 2, 3])], 'photo.png', {
+      type: 'application/octet-stream',
+    });
+    const convertedExt = await compressProfilePhoto(octetPng, 800);
+    expect(convertedExt.type).toBe('image/webp');
+
+    const jpegHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const noNameJpeg = new Blob([jpegHeader], { type: '' });
+    const convertedMagic = await convertImageToWebp(noNameJpeg, 800);
+    expect(convertedMagic.type).toBe('image/webp');
+  });
+
+  it('falls back to heic-to decoder for HEIC photos when native decoding fails', async () => {
+    vi.doMock('heic-to/csp', () => ({
+      heicTo: vi.fn(async () => new Blob(['decoded-png'], { type: 'image/png' })),
+    }));
+
+    let loadAttempt = 0;
+    globalThis.Image = class MockHeicImage {
+      naturalWidth = 1200;
+      naturalHeight = 900;
+      width = 1200;
+      height = 900;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        loadAttempt += 1;
+        queueMicrotask(() => {
+          if (loadAttempt === 1) {
+            this.onerror?.();
+          } else {
+            this.onload?.();
+          }
+        });
+      }
+    } as unknown as typeof Image;
+
+    const heicFile = new File(['heic-bytes'], 'IMG_1038.HEIC', { type: 'image/heic' });
+    const converted = await compressProfilePhoto(heicFile, 800);
+    expect(converted.type).toBe('image/webp');
+    expect(loadAttempt).toBe(2);
+    vi.doUnmock('heic-to/csp');
+  });
 });
