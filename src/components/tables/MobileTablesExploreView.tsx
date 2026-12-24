@@ -54,15 +54,67 @@ interface CategoryPillDef {
   id: 'all' | PlaceCategory;
   label: string;
   Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  inactiveClass: string;
+  activeClass: string;
+  iconClass: string;
+  focusClass: string;
 }
 
 const CATEGORY_PILLS: CategoryPillDef[] = [
-  { id: 'all', label: 'All', Icon: Globe },
-  { id: 'Cafes & Chai', label: 'Cafes & Chai', Icon: Coffee },
-  { id: 'Parks & Trails', label: 'Parks & Trails', Icon: Trees },
-  { id: 'Lakeside & Coast', label: 'Lakeside & Coast', Icon: Waves },
-  { id: 'Markets & Music', label: 'Markets & Music', Icon: Music },
-  { id: 'Culture & Heritage', label: 'Culture & Heritage', Icon: Landmark },
+  {
+    id: 'all',
+    label: 'All',
+    Icon: Globe,
+    inactiveClass: 'bg-[#F3F4F6] border-[#D6D9DF] text-[#1F2937]',
+    activeClass: 'bg-[#1F2937] border-[#1F2937] text-white shadow-[0_3px_10px_rgba(31,41,55,0.22)]',
+    iconClass: 'text-[#4B5563]',
+    focusClass: 'focus-visible:ring-[#1F2937]',
+  },
+  {
+    id: 'Cafes & Chai',
+    label: 'Cafes & Chai',
+    Icon: Coffee,
+    inactiveClass: 'bg-[#FDF4E7] border-[#ECCFA6] text-[#7A3F10]',
+    activeClass: 'bg-[#92400E] border-[#92400E] text-white shadow-[0_3px_10px_rgba(146,64,14,0.24)]',
+    iconClass: 'text-[#B45B18]',
+    focusClass: 'focus-visible:ring-[#92400E]',
+  },
+  {
+    id: 'Parks & Trails',
+    label: 'Parks & Trails',
+    Icon: Trees,
+    inactiveClass: 'bg-[#EEF6F0] border-[#BDD9C4] text-[#1B4D26]',
+    activeClass: 'bg-[#1B4D26] border-[#1B4D26] text-white shadow-[0_3px_10px_rgba(27,77,38,0.24)]',
+    iconClass: 'text-[#2E7D32]',
+    focusClass: 'focus-visible:ring-[#1B4D26]',
+  },
+  {
+    id: 'Lakeside & Coast',
+    label: 'Lakeside & Coast',
+    Icon: Waves,
+    inactiveClass: 'bg-[#EBF6FA] border-[#B4DCE8] text-[#0C5268]',
+    activeClass: 'bg-[#0E647E] border-[#0E647E] text-white shadow-[0_3px_10px_rgba(14,100,126,0.24)]',
+    iconClass: 'text-[#0E7490]',
+    focusClass: 'focus-visible:ring-[#0E647E]',
+  },
+  {
+    id: 'Markets & Music',
+    label: 'Markets & Music',
+    Icon: Music,
+    inactiveClass: 'bg-[#FCF0F4] border-[#ECC2D1] text-[#831843]',
+    activeClass: 'bg-[#9D174D] border-[#9D174D] text-white shadow-[0_3px_10px_rgba(157,23,77,0.22)]',
+    iconClass: 'text-[#BE185D]',
+    focusClass: 'focus-visible:ring-[#9D174D]',
+  },
+  {
+    id: 'Culture & Heritage',
+    label: 'Culture & Heritage',
+    Icon: Landmark,
+    inactiveClass: 'bg-[#FAF1EE] border-[#E7C6BA] text-[#7C2D12]',
+    activeClass: 'bg-[#9A3412] border-[#9A3412] text-white shadow-[0_3px_10px_rgba(154,52,18,0.24)]',
+    iconClass: 'text-[#B44625]',
+    focusClass: 'focus-visible:ring-[#9A3412]',
+  },
 ];
 
 interface ExploreCardProps {
@@ -434,7 +486,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
           onWheel={handlePillsWheel}
           className="mt-3.5 w-full min-w-0 pl-5 scroll-pl-5 py-0.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto overscroll-x-contain touch-pan-x select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         >
-          {CATEGORY_PILLS.map(({ id, label, Icon }) => {
+          {CATEGORY_PILLS.map(({ id, label, Icon, inactiveClass, activeClass, iconClass, focusClass }) => {
             const active = selectedCategory === id;
             return (
               <button
@@ -450,15 +502,15 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                   }
                   onChangeCategory(id);
                 }}
-                className={`min-h-[40px] px-3.5 rounded-full inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[13px] transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-3.5 rounded-full border inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[13px] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${focusClass} ${
                   active
-                    ? 'bg-[#EFEFED] border border-[#C8C8C4] text-[#222222] font-semibold'
-                    : 'bg-white border border-[#E5E5E2] text-[#222222] font-medium shadow-[0_1px_4px_rgba(0,0,0,0.04)]'
+                    ? `${activeClass} font-semibold`
+                    : `${inactiveClass} font-medium shadow-[0_1px_3px_rgba(0,0,0,0.04)]`
                 }`}
               >
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#1B4D26]' : 'text-[#4D4D4D]'}`}
-                  strokeWidth={1.8}
+                  className={`w-4 h-4 shrink-0 ${active ? 'text-white' : iconClass}`}
+                  strokeWidth={1.9}
                   aria-hidden="true"
                 />
                 <span>{label}</span>
