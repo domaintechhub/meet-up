@@ -768,7 +768,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   if (isMobile && viewMode === 'list') {
     return (
       <>
-        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 w-full flex flex-col focus:outline-none">
           <MobileTablesExploreView
             tables={filteredTables}
             allTables={effectiveTables}

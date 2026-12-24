@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -118,29 +118,31 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
 
   return (
     <article
-      className={`flex flex-col gap-2 text-left ${
-        compactWidth ? 'w-[44vw] max-w-[205px] shrink-0 snap-start' : 'w-full min-w-0'
+      className={`flex flex-col gap-2.5 text-left ${
+        compactWidth
+          ? 'w-[44%] sm:w-[30%] max-w-[230px] shrink-0 snap-start'
+          : 'w-full min-w-0'
       }`}
     >
-      <div className="relative aspect-[1/0.96] w-full rounded-[18px] overflow-hidden bg-[#F2F2F0]">
+      <div className="relative aspect-[1/0.95] w-full rounded-[18px] overflow-hidden bg-[#F2F2F0]">
         <button
           type="button"
           data-no-glass="true"
           onClick={() => onOpenPlace(place)}
-          className="block w-full h-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1B4D26]"
+          className="block w-full h-full rounded-[18px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B4D26]"
         >
           <SafeImage
             src={place.imageUrl}
             alt={getHonestVenueAlt(place)}
             width={480}
-            height={460}
+            height={456}
             fallbackLabel={place.placeName}
             className="w-full h-full object-cover"
           />
         </button>
 
         {badgeLabel && (
-          <span className="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-52px)] truncate px-2.5 py-1 rounded-full bg-white/95 text-[#222222] font-title text-[11px] leading-[14px] font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
+          <span className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-56px)] truncate px-2.5 py-1 rounded-full bg-white/95 text-[#222222] font-title text-[11px] leading-[14px] font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
             {badgeLabel}
           </span>
         )}
@@ -154,7 +156,7 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
             e.stopPropagation();
             onToggleFavoriteTable(place.id);
           }}
-          className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+          className="absolute top-1.5 right-1.5 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/95 focus-visible:ring-offset-1 focus-visible:ring-offset-black/45"
         >
           <Heart
             className={`w-[22px] h-[22px] stroke-[2] ${
@@ -171,12 +173,12 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
         type="button"
         data-no-glass="true"
         onClick={() => onOpenPlace(place)}
-        className="text-left flex flex-col gap-0.5 min-w-0 cursor-pointer"
+        className="text-left flex flex-col gap-0.5 min-w-0 rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D26]"
       >
-        <h3 className="font-title text-[14px] leading-[18px] font-semibold text-[#222222] truncate">
+        <h3 className="font-title text-[14px] leading-[19px] font-semibold tracking-[-0.01em] text-[#222222] truncate">
           {place.placeName || place.title}
         </h3>
-        <p className="font-body text-[12px] leading-[16px] text-[#717171] truncate tabular-nums flex items-center gap-1">
+        <p className="font-body text-[12.5px] leading-[17px] text-[#717171] truncate tabular-nums flex items-center gap-1">
           <span className="truncate">{feeText}</span>
           <span aria-hidden="true">·</span>
           {showRating && trustSummary.avgRating !== null ? (
@@ -190,6 +192,80 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
         </p>
       </button>
     </article>
+  );
+};
+
+interface CityCarouselProps {
+  children: React.ReactNode;
+}
+
+const CityCarousel: React.FC<CityCarouselProps> = ({ children }) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const deltaX = e.clientX - dragRef.current.startX;
+    if (Math.abs(deltaX) > 6) {
+      dragRef.current.moved = true;
+    }
+    el.scrollLeft = dragRef.current.startScrollLeft - deltaX;
+  };
+
+  const handlePointerEnd = () => {
+    dragRef.current.active = false;
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      dragRef.current.moved = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft += e.deltaY;
+    }
+  };
+
+  return (
+    <div
+      ref={scrollRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerLeave={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onClickCapture={handleClickCapture}
+      onWheel={handleWheel}
+      className="w-full min-w-0 pl-5 scroll-pl-5 pb-1 flex flex-nowrap gap-3 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+    >
+      {children}
+      <div className="w-2 shrink-0" aria-hidden="true" />
+    </div>
   );
 };
 
@@ -224,6 +300,48 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
 }) => {
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [draftQuery, setDraftQuery] = useState(searchQuery);
+  const pillsScrollRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+
+  const handlePillsPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = pillsScrollRef.current;
+    if (!el) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+  };
+
+  const handlePillsPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const el = pillsScrollRef.current;
+    if (!el) return;
+    const deltaX = e.clientX - dragStateRef.current.startX;
+    if (Math.abs(deltaX) > 4) {
+      dragStateRef.current.moved = true;
+    }
+    el.scrollLeft = dragStateRef.current.startScrollLeft - deltaX;
+  };
+
+  const handlePillsPointerEnd = () => {
+    dragStateRef.current.active = false;
+  };
+
+  const handlePillsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = pillsScrollRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+      el.scrollLeft += e.deltaY;
+    }
+  };
 
   const cityCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -273,10 +391,10 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   };
 
   return (
-    <div className="min-h-dvh bg-[#FFFFFF] flex flex-col">
+    <div className="min-h-dvh w-full min-w-0 max-w-full bg-[#FFFFFF] flex flex-col">
       {/* Top Floating Search Pill + Category Chips */}
-      <header className="sticky top-0 z-30 bg-white/96 backdrop-blur-md border-b border-black/[0.06] px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2.5">
-        <div className="relative flex items-center">
+      <header className="sticky top-0 z-30 w-full min-w-0 bg-white/96 backdrop-blur-md border-b border-black/[0.06] pt-[max(14px,env(safe-area-inset-top))] pb-3">
+        <div className="relative flex items-center px-5">
           <button
             type="button"
             data-no-glass="true"
@@ -296,7 +414,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
               data-no-glass="true"
               onClick={onResetFilters}
               aria-label="Clear search filters"
-              className="absolute right-2 w-9 h-9 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center cursor-pointer"
+              className="absolute right-7 w-9 h-9 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -305,9 +423,16 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
 
         {/* Category Pills Row */}
         <div
+          ref={pillsScrollRef}
           role="tablist"
           aria-label="Table categories"
-          className="mt-3 -mx-4 px-4 py-0.5 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onPointerDown={handlePillsPointerDown}
+          onPointerMove={handlePillsPointerMove}
+          onPointerUp={handlePillsPointerEnd}
+          onPointerLeave={handlePillsPointerEnd}
+          onPointerCancel={handlePillsPointerEnd}
+          onWheel={handlePillsWheel}
+          className="mt-3.5 w-full min-w-0 pl-5 scroll-pl-5 py-0.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto overscroll-x-contain touch-pan-x select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         >
           {CATEGORY_PILLS.map(({ id, label, Icon }) => {
             const active = selectedCategory === id;
@@ -318,7 +443,13 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                 role="tab"
                 aria-selected={active}
                 data-no-glass="true"
-                onClick={() => onChangeCategory(id)}
+                onClick={() => {
+                  if (dragStateRef.current.moved) {
+                    dragStateRef.current.moved = false;
+                    return;
+                  }
+                  onChangeCategory(id);
+                }}
                 className={`min-h-[40px] px-3.5 rounded-full inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[13px] transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#EFEFED] border border-[#C8C8C4] text-[#222222] font-semibold'
@@ -334,13 +465,14 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
               </button>
             );
           })}
+          <div className="w-2.5 shrink-0" aria-hidden="true" />
         </div>
       </header>
 
       {/* Main Scrollable Discovery Feed */}
-      <div className="flex-1 px-4 pt-5 pb-[92px] flex flex-col gap-7">
+      <div className="flex-1 w-full min-w-0 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] flex flex-col gap-8">
         {tables.length === 0 ? (
-          <section className="py-14 flex flex-col items-center text-center gap-3">
+          <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
             <Search className="w-9 h-9 text-[#A8A8A4]" aria-hidden="true" />
             <h2 className="font-title text-[18px] font-semibold text-[#222222]">
               No matching tables found
@@ -357,7 +489,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
             </button>
           </section>
         ) : isFilteredGridMode ? (
-          <section className="flex flex-col gap-4">
+          <section className="px-5 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <button
@@ -377,7 +509,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+            <div className="grid grid-cols-2 gap-x-3.5 gap-y-6">
               {tables.map((place) => (
                 <ExploreTableCard
                   key={place.id}
@@ -393,8 +525,8 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
           </section>
         ) : (
           groupedByCity.map(({ city, items }, index) => (
-            <section key={city} aria-label={`Tables in ${city}`} className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
+            <section key={city} aria-label={`Tables in ${city}`} className="w-full min-w-0 flex flex-col gap-3.5">
+              <div className="px-5 flex items-center justify-between gap-3">
                 <h2 className="font-title text-[19px] leading-[24px] font-semibold tracking-[-0.015em] text-[#222222] truncate">
                   {getSectionHeading(city, index)}
                 </h2>
@@ -403,13 +535,13 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                   data-no-glass="true"
                   onClick={() => onChangeCity(city)}
                   aria-label={`See all tables in ${city}`}
-                  className="w-8 h-8 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4D26]"
                 >
                   <ArrowRight className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="-mx-4 px-4 pb-1 flex gap-3 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <CityCarousel>
                 {items.map((place) => (
                   <ExploreTableCard
                     key={place.id}
@@ -422,17 +554,17 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                     onToggleFavoriteTable={(id) => void onToggleFavoriteTable(id)}
                   />
                 ))}
-              </div>
+              </CityCarousel>
             </section>
           ))
         )}
 
         {/* Quiet Quick Actions Row at Bottom of Feed */}
-        <div className="pt-2 flex items-center justify-center gap-2.5">
+        <div className="px-5 pt-3 flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={onOpenMap}
-            className="min-h-[44px] px-4 rounded-full bg-[#222222] text-white inline-flex items-center gap-2 font-title text-[14px] font-semibold shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+            className="min-h-[44px] px-5 rounded-full bg-[#222222] text-white inline-flex items-center gap-2 font-title text-[14px] font-semibold shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
           >
             <MapIcon className="w-4 h-4" aria-hidden="true" />
             <span>Map</span>
@@ -440,7 +572,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
           <button
             type="button"
             onClick={onOpenHostModal}
-            className="min-h-[44px] px-4 rounded-full border border-[#D4D4D0] bg-white text-[#222222] inline-flex items-center gap-2 font-title text-[14px] font-semibold cursor-pointer active:scale-[0.98] transition-transform"
+            className="min-h-[44px] px-5 rounded-full border border-[#D4D4D0] bg-white text-[#222222] inline-flex items-center gap-2 font-title text-[14px] font-semibold cursor-pointer active:scale-[0.98] transition-transform"
           >
             <Plus className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
             <span>Host a table</span>
