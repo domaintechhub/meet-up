@@ -549,7 +549,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                         setShowRecoveryHint(false);
                         setStatusMessage(null);
                       }}
-                      className="font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-end px-1 font-label text-label-sm text-light-on-surface-variant underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -619,7 +619,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                               setErrorMessage(null);
                               setShowRecoveryHint(false);
                             }}
-                            className="inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                            className="min-h-[44px] px-1.5 inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
                           >
                             <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Reset password</span>
@@ -629,7 +629,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                             data-no-glass="true"
                             disabled={isResendingConfirmation}
                             onClick={() => void handleResendConfirmation()}
-                            className="inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                            className="min-h-[44px] px-1.5 inline-flex items-center gap-1 font-label text-label-sm underline underline-offset-4 hover:opacity-80 cursor-pointer"
                           >
                             <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>
@@ -641,11 +641,11 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     </div>
                   )}
 
-                  <p className="font-body text-body-sm text-light-on-surface-variant text-center">
-                    Don&apos;t have an account?{' '}
+                  <p className="font-body text-body-sm text-light-on-surface-variant text-center inline-flex flex-wrap items-center justify-center gap-x-1">
+                    <span>Don&apos;t have an account?</span>
                     <Link
                       to="/signup"
-                      className="font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                      className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-1.5 font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
                     >
                       Sign up
                     </Link>
@@ -712,7 +712,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                       setErrorMessage(null);
                       setStatusMessage(null);
                     }}
-                    className="font-label text-label-md text-light-on-surface underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 font-label text-label-md text-light-on-surface underline underline-offset-4 hover:text-light-tertiary cursor-pointer"
                   >
                     Back to sign in
                   </button>

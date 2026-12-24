@@ -80,7 +80,7 @@ const JournalLeftPage: React.FC<{
           onSelectPlace(place);
         }
       }}
-      className="relative w-full h-full bg-[#FAF4EB] text-[#231917] rounded-l-[16px] md:rounded-l-[22px] overflow-hidden p-4 sm:p-5 md:p-7 flex flex-col justify-between cursor-pointer select-none border-r border-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-light-primary"
+      className="relative w-full h-full min-h-[340px] md:min-h-[390px] lg:min-h-[420px] bg-[#FAF4EB] text-[#231917] rounded-l-[16px] md:rounded-l-[22px] overflow-hidden p-4 sm:p-5 md:p-6 lg:p-7 flex flex-col justify-between gap-3 cursor-pointer select-none border-r border-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-light-primary"
     >
       {/* Subtle lined-paper background pattern */}
       <div
@@ -94,30 +94,30 @@ const JournalLeftPage: React.FC<{
       />
 
       {/* Top Metadata & Category Stamp */}
-      <div className="relative z-[1] flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-1 min-w-0">
-          <span className="font-mono text-[12px] leading-[16px] uppercase tracking-wider text-light-tertiary truncate">
+      <div className="relative z-[1] flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
+        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+          <span className="font-mono text-[12px] leading-[16px] uppercase tracking-wider text-light-tertiary text-pretty break-words">
             {place.area}, {place.city}
           </span>
-          <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-[#6E5A54] tabular-nums">
-            {place.schedule}
+          <span className="font-mono text-[12px] leading-[17px] text-[#6E5A54] tabular-nums text-pretty">
+            {isOsmSuggestedPlace(place) ? 'Open public venue' : place.schedule}
           </span>
         </div>
 
-        <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md border border-[#DDC0BA] bg-white/80 font-mono text-[12px] leading-[16px] text-[#56423D] shrink-0">
+        <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md border border-[#DDC0BA] bg-white/80 font-mono text-[12px] leading-[16px] text-[#56423D] shrink-0">
           {place.category}
         </span>
       </div>
 
       {/* Main Journal Note */}
-      <div className="relative z-[1] flex flex-col gap-1.5 md:gap-2 my-auto py-2">
-        <h2 className="font-headline text-[20px] leading-[24px] sm:text-[24px] sm:leading-[28px] md:text-[28px] md:leading-[33px] font-medium text-[#231917] text-balance line-clamp-2">
+      <div className="relative z-[1] flex flex-col gap-1.5 md:gap-2 my-auto py-1">
+        <h2 className="font-headline text-[20px] leading-[24px] sm:text-[23px] sm:leading-[28px] md:text-[26px] md:leading-[31px] lg:text-[28px] lg:leading-[33px] font-medium text-[#231917] text-balance line-clamp-2">
           {place.placeName}
         </h2>
-        <p className="font-title text-[12px] md:text-[14px] font-semibold text-light-primary line-clamp-1">
+        <p className="font-title text-[12.5px] leading-[17px] md:text-[14px] md:leading-[19px] font-semibold text-light-primary text-pretty">
           {place.title}
         </p>
-        <p className="font-body text-[12px] leading-[18px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
+        <p className="font-body text-[12.5px] leading-[18px] sm:text-[13px] sm:leading-[19px] text-[#56423D] line-clamp-3 md:line-clamp-4 text-pretty">
           {getHonestPlaceDescription(place, place.whyVisit)}
         </p>
       </div>
@@ -125,7 +125,7 @@ const JournalLeftPage: React.FC<{
       {/* Bottom Scrapbook Card Note */}
       <div className="relative z-[1] pt-2.5 border-t border-[#DDC0BA]/80 flex items-end justify-between gap-3">
         <div className="min-w-0 flex flex-col gap-0.5">
-          <p className="font-body text-[12px] leading-[16px] text-[#56423D] text-pretty">
+          <p className="font-body text-[12px] leading-[17px] text-[#56423D] text-pretty">
             {isOsmSuggestedPlace(place) ? (
               'Suggested public place · not a hosted event'
             ) : (
@@ -134,9 +134,9 @@ const JournalLeftPage: React.FC<{
               </>
             )}
           </p>
-          <p className="font-mono text-[11.5px] leading-[15px] text-[#755F59] text-pretty">
+          <p className="font-mono text-[11.5px] leading-[16px] text-[#755F59] text-pretty">
             {isOsmSuggestedPlace(place) && (!place.entryFeeKes || place.entryFeeKes <= 0)
-              ? 'Open public venue · confirm pricing onsite'
+              ? 'Confirm pricing onsite'
               : place.entryInfo}
           </p>
         </div>
@@ -191,11 +191,11 @@ const JournalRightPage: React.FC<{
 
       {/* Bottom Scrim Overlay */}
       <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 md:p-6 bg-gradient-to-t from-black/80 via-black/40 to-transparent z-[2] flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-white/90 tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+          <span className="font-mono text-[12px] leading-[16px] md:text-mono-sm text-white/90 tabular-nums shrink-0">
             {isOsmSuggestedPlace(place) ? 'Public place' : `${displayGoing} going`}
           </span>
-          <span className="font-body text-[12px] leading-[16px] text-white/85 truncate hidden sm:inline">
+          <span className="font-body text-[12px] leading-[16px] text-white/85 text-pretty hidden sm:inline">
             {place.bestTime}
           </span>
         </div>
@@ -423,39 +423,48 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                 <div className="absolute top-3 right-3 bg-black/55 backdrop-blur-sm text-white px-2.5 py-1 rounded-md">
                   <span className="font-mono text-[12px] leading-[16px] tracking-wide">{currentPlace.category}</span>
                 </div>
-                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex items-center justify-between gap-2">
-                  <span className="font-mono text-[12px] leading-[16px] text-white/95 tabular-nums">
+                <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-mono text-[12px] leading-[16px] text-white/95 tabular-nums shrink-0">
                     {isOsmSuggestedPlace(currentPlace) ? 'Public place' : `${currentPlace.goingNum} going`}
                   </span>
-                  <span className="font-mono text-[12px] leading-[16px] text-white/85 truncate">
+                  <span className="font-mono text-[12px] leading-[16px] text-white/85 text-pretty">
                     {currentPlace.bestTime}
                   </span>
                 </div>
               </div>
 
               <div className="p-4 flex flex-col gap-2">
-                <span className="font-mono text-[12px] leading-[16px] text-light-tertiary truncate">
-                  {currentPlace.area}, {currentPlace.city} · {currentPlace.schedule}
+                <span className="font-mono text-[12px] leading-[17px] text-light-tertiary text-pretty">
+                  {currentPlace.area}, {currentPlace.city} ·{' '}
+                  {isOsmSuggestedPlace(currentPlace) ? 'Open public venue' : currentPlace.schedule}
                 </span>
                 <h2 className="font-headline text-[22px] leading-[27px] font-medium text-[#231917] text-balance">
                   {currentPlace.placeName}
                 </h2>
-                <p className="font-title text-[13px] font-semibold text-light-primary truncate">
+                <p className="font-title text-[13px] leading-[18px] font-semibold text-light-primary text-pretty">
                   {currentPlace.title}
                 </p>
                 <p className="font-body text-body-md text-[#56423D] line-clamp-3 text-pretty">
                   {getHonestPlaceDescription(currentPlace, currentPlace.whyVisit)}
                 </p>
-                <div className="pt-2.5 mt-1 border-t border-[#DDC0BA]/80 flex items-center justify-between gap-2">
-                  <span className="font-body text-[12px] text-[#56423D] text-pretty">
-                    {isOsmSuggestedPlace(currentPlace) ? (
-                      'Suggested public place · not a hosted event'
-                    ) : (
-                      <>
-                        Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
-                      </>
-                    )}
-                  </span>
+                <div className="pt-2.5 mt-1 border-t border-[#DDC0BA]/80 flex items-end justify-between gap-2">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="font-body text-[12px] leading-[17px] text-[#56423D] text-pretty">
+                      {isOsmSuggestedPlace(currentPlace) ? (
+                        'Suggested public place · not a hosted event'
+                      ) : (
+                        <>
+                          Hosted by <strong className="text-[#231917]">{currentPlace.hostName}</strong>
+                        </>
+                      )}
+                    </span>
+                    <span className="font-mono text-[11.5px] leading-[16px] text-[#755F59] text-pretty">
+                      {isOsmSuggestedPlace(currentPlace) &&
+                      (!currentPlace.entryFeeKes || currentPlace.entryFeeKes <= 0)
+                        ? 'Confirm pricing onsite'
+                        : currentPlace.entryInfo}
+                    </span>
+                  </div>
                   <span className="inline-flex items-center gap-1 font-label text-label-md text-light-primary shrink-0">
                     <span>Details</span>
                     <ArrowRight className="w-[15px] h-[15px]" aria-hidden="true" />
@@ -471,7 +480,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
           <div
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative w-[540px] md:w-[680px] lg:w-[740px] h-[320px] md:h-[380px] lg:h-[410px]"
+            className="relative w-full max-w-[600px] md:max-w-[700px] lg:max-w-[820px] min-h-[340px] md:min-h-[390px] lg:min-h-[420px]"
           >
             {/* Left Fanned Page Stack (Click to flip backward) */}
             {total > 1 && LEFT_STACK_OFFSETS.map((layer, idx) => {
@@ -544,11 +553,11 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             {/* Center Open Book Spread Stage with 3D Perspective */}
             <div className="relative z-30 w-full h-full [perspective:1800px] shadow-[0_28px_60px_rgba(18,12,10,0.55)] rounded-[16px] md:rounded-[22px]">
               {/* Static Base Spread */}
-              <div className="w-full h-full grid grid-cols-2 rounded-[16px] md:rounded-[22px] overflow-hidden">
+              <div className="w-full h-full grid grid-cols-2 items-stretch rounded-[16px] md:rounded-[22px] overflow-hidden">
                 <div className="w-full h-full overflow-hidden">
                   <JournalLeftPage place={staticLeftPlace} onSelectPlace={onSelectPlace} />
                 </div>
-                <div className="w-full h-full overflow-hidden">
+                <div className="relative w-full h-full min-h-[340px] md:min-h-[390px] lg:min-h-[420px] overflow-hidden">
                   <JournalRightPage
                     place={staticRightPlace}
                     onSelectPlace={onSelectPlace}

@@ -109,7 +109,7 @@ function buildCategoryCopy(place: PlaceResult, city: KenyanCity): {
         whyVisit: `Suggested public café spot at ${place.name} in ${areaText}. Not a hosted event. Check hours locally before meeting.`,
         description: `Suggested public meeting place at ${place.name} (${shortAddress}). Not affiliated with ThirdPlace Kenya and not a hosted event.`,
         highlights: ['Suggested public place', 'Tea, coffee & light bites', hoursHighlight],
-        entryInfo: 'Free entry · order your own cup at the counter',
+        entryInfo: 'Confirm pricing & menu onsite',
         priceTier: 'Common',
       };
     case 'Parks & Trails':

@@ -417,19 +417,31 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2 pt-1">
-                <div className="min-h-[44px] flex items-center gap-2.5">
-                  <input
-                    id="signup-age-18"
-                    type="checkbox"
-                    required
-                    checked={acceptedAge18}
-                    onChange={(e) => {
-                      setAcceptedAge18(e.target.checked);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    className="w-4 h-4 rounded border-light-outline accent-light-tertiary cursor-pointer shrink-0"
-                  />
+              <div className="flex flex-col gap-1 pt-1">
+                <div className="min-h-[44px] flex items-center gap-1">
+                  <span className="relative inline-flex items-center justify-center w-11 h-11 -ml-2.5 shrink-0">
+                    <input
+                      id="signup-age-18"
+                      type="checkbox"
+                      required
+                      checked={acceptedAge18}
+                      onChange={(e) => {
+                        setAcceptedAge18(e.target.checked);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none w-5 h-5 rounded border border-light-outline bg-white flex items-center justify-center transition-colors peer-checked:bg-light-tertiary peer-checked:border-light-tertiary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light-tertiary"
+                    >
+                      {acceptedAge18 && (
+                        <svg viewBox="0 0 12 10" className="w-3 h-3 text-white fill-none stroke-current stroke-2">
+                          <path d="M1 5l3.2 3.2L11 1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                  </span>
                   <label
                     htmlFor="signup-age-18"
                     className="font-body text-body-sm text-light-on-surface-variant cursor-pointer select-none"
@@ -438,18 +450,30 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   </label>
                 </div>
 
-                <div className="min-h-[44px] flex items-start gap-2.5">
-                  <input
-                    id="signup-terms"
-                    type="checkbox"
-                    required
-                    checked={acceptedTerms}
-                    onChange={(e) => {
-                      setAcceptedTerms(e.target.checked);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    className="w-4 h-4 mt-1 rounded border-light-outline accent-light-tertiary cursor-pointer shrink-0"
-                  />
+                <div className="min-h-[44px] flex items-start gap-1">
+                  <span className="relative inline-flex items-center justify-center w-11 h-11 -ml-2.5 -mt-1.5 shrink-0">
+                    <input
+                      id="signup-terms"
+                      type="checkbox"
+                      required
+                      checked={acceptedTerms}
+                      onChange={(e) => {
+                        setAcceptedTerms(e.target.checked);
+                        if (errorMessage) setErrorMessage(null);
+                      }}
+                      className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none w-5 h-5 rounded border border-light-outline bg-white flex items-center justify-center transition-colors peer-checked:bg-light-tertiary peer-checked:border-light-tertiary peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-light-tertiary"
+                    >
+                      {acceptedTerms && (
+                        <svg viewBox="0 0 12 10" className="w-3 h-3 text-white fill-none stroke-current stroke-2">
+                          <path d="M1 5l3.2 3.2L11 1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                  </span>
                   <label
                     htmlFor="signup-terms"
                     className="font-body text-body-sm text-light-on-surface-variant cursor-pointer select-none leading-relaxed"
@@ -457,14 +481,14 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     I accept the{' '}
                     <Link
                       to="/terms"
-                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary inline-flex items-center min-h-[44px] -my-2.5 py-1"
                     >
                       Terms &amp; Conditions
                     </Link>{' '}
                     and acknowledge the{' '}
                     <Link
                       to="/privacy"
-                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                      className="text-light-on-surface underline underline-offset-4 hover:text-light-tertiary inline-flex items-center min-h-[44px] -my-2.5 py-1"
                     >
                       Privacy Policy
                     </Link>
@@ -493,11 +517,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   </p>
                 )}
 
-                <p className="font-body text-body-sm text-light-on-surface-variant text-center">
-                  Do you have an account?{' '}
+                <p className="font-body text-body-sm text-light-on-surface-variant text-center inline-flex flex-wrap items-center justify-center gap-x-1">
+                  <span>Do you have an account?</span>
                   <Link
                     to="/login"
-                    className="font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
+                    className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-1.5 font-label text-light-on-surface underline underline-offset-4 hover:text-light-tertiary"
                   >
                     Sign in
                   </Link>

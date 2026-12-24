@@ -68,8 +68,8 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
 
   return (
     <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-4 md:p-5 flex flex-col gap-gutter-md">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
-        <div className="md:col-span-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-center">
+        <div className="lg:col-span-4 min-w-0">
           <label
             data-component-id="input-field-icon"
             data-component-type="input-field"
@@ -90,69 +90,71 @@ export const BrowseFilterBar: React.FC<BrowseFilterBarProps> = ({
                 value={searchQuery}
                 onChange={(e) => onChangeSearch(e.target.value)}
                 placeholder={t('browse.searchPlaceholder')}
-                className="w-full pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-outline border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
               />
             </div>
           </label>
         </div>
 
-        <div className="md:col-span-3">
-          <label className="sr-only font-label text-label-md" htmlFor="neighborhood-select" data-design-text-token="label-md">
-            Neighborhood
-          </label>
-          <select
-            id="neighborhood-select"
-            value={selectedNeighborhood}
-            onChange={(e) => onChangeNeighborhood(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
-          >
-            {NEIGHBORHOOD_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.value === 'all' ? t('browse.allNeighborhoods') : opt.label}
-              </option>
-            ))}
-          </select>
+        <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-gutter-md min-w-0">
+          <div className="min-w-0">
+            <label className="sr-only font-label text-label-md" htmlFor="neighborhood-select" data-design-text-token="label-md">
+              Neighborhood
+            </label>
+            <select
+              id="neighborhood-select"
+              value={selectedNeighborhood}
+              onChange={(e) => onChangeNeighborhood(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
+            >
+              {NEIGHBORHOOD_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.value === 'all' ? t('browse.allNeighborhoods') : opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <label className="sr-only" htmlFor="radius-select">
+              Distance radius
+            </label>
+            <select
+              id="radius-select"
+              aria-label="Distance radius"
+              value={radiusKm === null ? 'any' : String(radiusKm)}
+              onChange={(e) => {
+                const val = e.target.value;
+                onChangeRadius(val === 'any' ? null : Number(val));
+              }}
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
+            >
+              {RADIUS_OPTIONS.map((opt) => (
+                <option key={opt.label} value={opt.value === null ? 'any' : String(opt.value)}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <label className="sr-only" htmlFor="sort-select">
+              Sort neighbors
+            </label>
+            <select
+              id="sort-select"
+              value={sortBy}
+              onChange={(e) => onChangeSort(e.target.value as BrowseSortOption)}
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
+            >
+              <option value="soonest">{t('browse.sortSoonest')}</option>
+              <option value="nearest">{t('browse.sortNearest')}</option>
+              <option value="newest">{t('browse.sortNewest')}</option>
+            </select>
+          </div>
         </div>
 
-        <div className="md:col-span-2">
-          <label className="sr-only" htmlFor="radius-select">
-            Distance radius
-          </label>
-          <select
-            id="radius-select"
-            aria-label="Distance radius"
-            value={radiusKm === null ? 'any' : String(radiusKm)}
-            onChange={(e) => {
-              const val = e.target.value;
-              onChangeRadius(val === 'any' ? null : Number(val));
-            }}
-            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
-          >
-            {RADIUS_OPTIONS.map((opt) => (
-              <option key={opt.label} value={opt.value === null ? 'any' : String(opt.value)}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="md:col-span-2">
-          <label className="sr-only" htmlFor="sort-select">
-            Sort neighbors
-          </label>
-          <select
-            id="sort-select"
-            value={sortBy}
-            onChange={(e) => onChangeSort(e.target.value as BrowseSortOption)}
-            className="w-full px-3 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)] focus:outline-none font-body text-body-md transition-[border-color,box-shadow] duration-[var(--theme-transition-duration,250ms)] ease-in-out motion-reduce:transition-none"
-          >
-            <option value="soonest">{t('browse.sortSoonest')}</option>
-            <option value="nearest">{t('browse.sortNearest')}</option>
-            <option value="newest">{t('browse.sortNewest')}</option>
-          </select>
-        </div>
-
-        <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-2">
+        <div className="lg:col-span-12 flex flex-wrap items-center justify-between gap-2">
           <div
             className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 sm:flex-wrap sm:overflow-visible"
             role="group"

@@ -210,12 +210,12 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             >
               {AI_IMAGERY_DISCLOSURE}
             </p>
-            <p className="font-body text-[12px] text-white/55">
-              Privacy Policy &amp; Terms updated 22 Dec 2026.{' '}
+            <p className="font-body text-[12px] text-white/55 inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-1">
+              <span>Privacy Policy &amp; Terms updated 22 Dec 2026.</span>
               <button
                 type="button"
                 onClick={openConsentBanner}
-                className="underline underline-offset-2 text-white/80 hover:text-[#A3CE91] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 underline underline-offset-2 text-white/80 hover:text-[#A3CE91] cursor-pointer"
               >
                 Cookie settings
               </button>

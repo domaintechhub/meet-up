@@ -195,12 +195,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                   </span>
                 </span>
               </span>
-              <input
-                type="checkbox"
-                checked={draft.inAppEnabled}
-                onChange={(e) => updateDraft((prev) => ({ ...prev, inAppEnabled: e.target.checked }))}
-                className="w-5 h-5 accent-[#16361D] mt-0.5 shrink-0 cursor-pointer"
-              />
+              <span className="relative inline-flex items-center justify-center w-11 h-11 -mr-2 -my-2 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={draft.inAppEnabled}
+                  onChange={(e) => updateDraft((prev) => ({ ...prev, inAppEnabled: e.target.checked }))}
+                  className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none w-5 h-5 rounded border border-light-outline bg-white flex items-center justify-center transition-colors peer-checked:bg-[#16361D] peer-checked:border-[#16361D] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#16361D]"
+                >
+                  {draft.inAppEnabled && (
+                    <svg viewBox="0 0 12 10" className="w-3 h-3 text-white fill-none stroke-current stroke-2">
+                      <path d="M1 5l3.2 3.2L11 1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </span>
+              </span>
             </label>
 
             <label className="flex items-start justify-between gap-4 p-4 rounded-xl border border-light-outline-variant bg-light-surface-container-low cursor-pointer">
@@ -215,13 +227,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                   </span>
                 </span>
               </span>
-              <input
-                type="checkbox"
-                checked={draft.emailEnabled}
-                disabled={!isSignedIn}
-                onChange={(e) => updateDraft((prev) => ({ ...prev, emailEnabled: e.target.checked }))}
-                className="w-5 h-5 accent-[#16361D] mt-0.5 shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              />
+              <span className="relative inline-flex items-center justify-center w-11 h-11 -mr-2 -my-2 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={draft.emailEnabled}
+                  disabled={!isSignedIn}
+                  onChange={(e) => updateDraft((prev) => ({ ...prev, emailEnabled: e.target.checked }))}
+                  className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none w-5 h-5 rounded border border-light-outline bg-white flex items-center justify-center transition-colors peer-checked:bg-[#16361D] peer-checked:border-[#16361D] peer-disabled:opacity-50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#16361D]"
+                >
+                  {draft.emailEnabled && (
+                    <svg viewBox="0 0 12 10" className="w-3 h-3 text-white fill-none stroke-current stroke-2">
+                      <path d="M1 5l3.2 3.2L11 1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </span>
+              </span>
             </label>
           </div>
 
@@ -383,7 +407,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                       type="button"
                       onClick={() => void toggleFollowTarget('neighborhood', f.targetValue)}
                       aria-label={`Unfollow ${f.targetValue}`}
-                      className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center cursor-pointer"
+                      className="w-11 h-11 -my-2 -mr-2 rounded-full hover:bg-black/10 inline-flex items-center justify-center cursor-pointer"
                     >
                       <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -414,7 +438,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                       type="button"
                       onClick={() => void toggleFollowTarget('host', f.targetValue)}
                       aria-label={`Unfollow ${f.targetValue}`}
-                      className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center cursor-pointer"
+                      className="w-11 h-11 -my-2 -mr-2 rounded-full hover:bg-black/10 inline-flex items-center justify-center cursor-pointer"
                     >
                       <UserMinus className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -426,7 +450,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
 
           <Link
             to="/cities"
-            className="min-h-[40px] inline-flex items-center gap-2 font-label text-label-md text-light-primary hover:underline underline-offset-4"
+            className="min-h-[44px] inline-flex items-center gap-2 font-label text-label-md text-light-primary hover:underline underline-offset-4"
           >
             <Compass className="w-4 h-4" aria-hidden="true" />
             <span>Explore city chapters</span>
@@ -455,7 +479,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
             <button
               type="button"
               onClick={() => void markAllRead()}
-              className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container font-label text-label-md text-light-on-surface cursor-pointer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container font-label text-label-md text-light-on-surface cursor-pointer"
             >
               <CheckCheck className="w-4 h-4 text-light-primary" aria-hidden="true" />
               <span>{t('retention.markAllRead')}</span>
@@ -503,7 +527,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                         onClick={() => {
                           if (isUnread) void markRead(item.id);
                         }}
-                        className="min-h-[38px] inline-flex items-center px-3 py-1.5 rounded-md border border-light-outline-variant bg-white hover:border-light-primary font-label text-label-sm text-light-primary"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-3 py-1.5 rounded-md border border-light-outline-variant bg-white hover:border-light-primary font-label text-label-sm text-light-primary"
                       >
                         Open
                       </Link>
@@ -512,7 +536,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
                       <button
                         type="button"
                         onClick={() => void markRead(item.id)}
-                        className="min-h-[38px] px-3 py-1.5 rounded-md border border-light-outline-variant bg-white hover:bg-light-surface-container font-label text-label-sm text-light-on-surface cursor-pointer"
+                        className="min-h-[44px] px-3 py-1.5 rounded-md border border-light-outline-variant bg-white hover:bg-light-surface-container font-label text-label-sm text-light-on-surface cursor-pointer"
                       >
                         Mark read
                       </button>
