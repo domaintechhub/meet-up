@@ -1699,6 +1699,7 @@ export default function App() {
 
   const isMobilePeopleScreen = location.pathname === '/browse';
   const isMobileMessagesScreen = location.pathname.startsWith('/me');
+  const isMobileTablesScreen = location.pathname === '/tables';
   const isAdminRoute = location.pathname.startsWith('/admin');
   const ownProfilePath = useMemo(() => {
     const ownPost = neighbors.find((n) => n.isOwnPost);
@@ -1772,7 +1773,7 @@ export default function App() {
       </a>
       {!isAdminRoute && (
         <Header
-          hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen}
+          hideOnMobile={isMobilePeopleScreen || isMobileMessagesScreen || isMobileTablesScreen}
           isAdmin={effectiveIsAdmin}
           cartCount={cartCount}
           incomingPendingCount={incomingPendingCount}

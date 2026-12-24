@@ -1,0 +1,597 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Coffee,
+  Globe,
+  Heart,
+  Landmark,
+  LocateFixed,
+  Map as MapIcon,
+  Music,
+  Plus,
+  Search,
+  Star,
+  Trees,
+  Waves,
+  X,
+} from 'lucide-react';
+import { OpenTable, PlaceCategory } from '../../data/neighbors';
+import { useTrustSummary } from '../../hooks/useFollowupData';
+import { shouldShowAverageRating } from '../../lib/followupService';
+import { formatProximityLabel } from '../../lib/geo';
+import { formatKesFee } from '../../lib/i18n';
+import { usePreferences } from '../../contexts/AppPreferencesContext';
+import { getHonestVenueAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
+import { isTableEnded } from '../../lib/dates';
+import { SafeImage } from '../SafeImage';
+import { DATE_OPTIONS, DateFilterOption } from './OpenTablesFilterBar';
+
+interface MobileTablesExploreViewProps {
+  tables: OpenTable[];
+  allTables: OpenTable[];
+  distanceByTableId: Map<string, number | null>;
+  searchQuery: string;
+  selectedCity: string;
+  selectedCategory: 'all' | PlaceCategory;
+  selectedDate: DateFilterOption;
+  joinedTableIds: string[];
+  favoriteTableIds: string[];
+  nearMeActive: boolean;
+  onChangeSearchQuery: (q: string) => void;
+  onChangeCity: (city: string) => void;
+  onChangeCategory: (category: 'all' | PlaceCategory) => void;
+  onChangeDate: (date: DateFilterOption) => void;
+  onToggleNearMe?: () => void;
+  onResetFilters: () => void;
+  onOpenPlace: (place: OpenTable) => void;
+  onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onOpenMap: () => void;
+  onOpenHostModal: () => void;
+}
+
+interface CategoryPillDef {
+  id: 'all' | PlaceCategory;
+  label: string;
+  Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+}
+
+const CATEGORY_PILLS: CategoryPillDef[] = [
+  { id: 'all', label: 'All', Icon: Globe },
+  { id: 'Cafes & Chai', label: 'Cafes & Chai', Icon: Coffee },
+  { id: 'Parks & Trails', label: 'Parks & Trails', Icon: Trees },
+  { id: 'Lakeside & Coast', label: 'Lakeside & Coast', Icon: Waves },
+  { id: 'Markets & Music', label: 'Markets & Music', Icon: Music },
+  { id: 'Culture & Heritage', label: 'Culture & Heritage', Icon: Landmark },
+];
+
+interface ExploreCardProps {
+  place: OpenTable;
+  distanceKm: number | null;
+  isJoined: boolean;
+  isFavorite: boolean;
+  compactWidth?: boolean;
+  onOpenPlace: (place: OpenTable) => void;
+  onToggleFavoriteTable: (tableId: string) => void;
+}
+
+const ExploreTableCard: React.FC<ExploreCardProps> = ({
+  place,
+  distanceKm,
+  isJoined,
+  isFavorite,
+  compactWidth = false,
+  onOpenPlace,
+  onToggleFavoriteTable,
+}) => {
+  const { locale } = usePreferences();
+  const trustSummary = useTrustSummary('table', place.id);
+  const showRating = shouldShowAverageRating(trustSummary);
+  const isSuggested = isOsmSuggestedPlace(place);
+  const isEnded = !isSuggested && isTableEnded(place);
+
+  const badgeLabel = isJoined
+    ? 'Joined'
+    : isEnded
+      ? 'Ended'
+      : place.entryFeeKes === 0
+        ? 'Free entry'
+        : place.goingNum >= 4
+          ? 'Popular'
+          : !isSuggested
+            ? 'Open spot'
+            : null;
+
+  const feeText =
+    typeof place.entryFeeKes === 'number'
+      ? place.entryFeeKes === 0
+        ? 'Free entry'
+        : formatKesFee(place.entryFeeKes, locale)
+      : place.priceTier || place.area;
+
+  const secondaryMeta =
+    distanceKm !== null && Number.isFinite(distanceKm)
+      ? formatProximityLabel(distanceKm)
+      : place.goingNum > 0
+        ? `${place.goingNum} going`
+        : place.area;
+
+  return (
+    <article
+      className={`flex flex-col gap-2 text-left ${
+        compactWidth ? 'w-[44vw] max-w-[205px] shrink-0 snap-start' : 'w-full min-w-0'
+      }`}
+    >
+      <div className="relative aspect-[1/0.96] w-full rounded-[18px] overflow-hidden bg-[#F2F2F0]">
+        <button
+          type="button"
+          data-no-glass="true"
+          onClick={() => onOpenPlace(place)}
+          className="block w-full h-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1B4D26]"
+        >
+          <SafeImage
+            src={place.imageUrl}
+            alt={getHonestVenueAlt(place)}
+            width={480}
+            height={460}
+            fallbackLabel={place.placeName}
+            className="w-full h-full object-cover"
+          />
+        </button>
+
+        {badgeLabel && (
+          <span className="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-52px)] truncate px-2.5 py-1 rounded-full bg-white/95 text-[#222222] font-title text-[11px] leading-[14px] font-semibold shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
+            {badgeLabel}
+          </span>
+        )}
+
+        <button
+          type="button"
+          data-no-glass="true"
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? `Remove ${place.placeName} from saved` : `Save ${place.placeName}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavoriteTable(place.id);
+          }}
+          className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+        >
+          <Heart
+            className={`w-[22px] h-[22px] stroke-[2] ${
+              isFavorite
+                ? 'text-[#E11D48] fill-[#E11D48] drop-shadow-[0_1px_4px_rgba(0,0,0,0.35)]'
+                : 'text-white fill-black/30 drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]'
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        data-no-glass="true"
+        onClick={() => onOpenPlace(place)}
+        className="text-left flex flex-col gap-0.5 min-w-0 cursor-pointer"
+      >
+        <h3 className="font-title text-[14px] leading-[18px] font-semibold text-[#222222] truncate">
+          {place.placeName || place.title}
+        </h3>
+        <p className="font-body text-[12px] leading-[16px] text-[#717171] truncate tabular-nums flex items-center gap-1">
+          <span className="truncate">{feeText}</span>
+          <span aria-hidden="true">·</span>
+          {showRating && trustSummary.avgRating !== null ? (
+            <span className="inline-flex items-center gap-0.5 shrink-0">
+              <Star className="w-3 h-3 fill-[#717171] text-[#717171]" aria-hidden="true" />
+              <span>{trustSummary.avgRating.toFixed(1)}</span>
+            </span>
+          ) : (
+            <span className="truncate">{secondaryMeta}</span>
+          )}
+        </p>
+      </button>
+    </article>
+  );
+};
+
+function getSectionHeading(city: string, index: number): string {
+  if (index === 0) return `Explore ${city}`;
+  if (index % 3 === 1) return `Tables in ${city}`;
+  if (index % 3 === 2) return `Popular spots in ${city}`;
+  return `Meet up in ${city}`;
+}
+
+export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = ({
+  tables,
+  allTables,
+  distanceByTableId,
+  searchQuery,
+  selectedCity,
+  selectedCategory,
+  selectedDate,
+  joinedTableIds,
+  favoriteTableIds,
+  nearMeActive,
+  onChangeSearchQuery,
+  onChangeCity,
+  onChangeCategory,
+  onChangeDate,
+  onToggleNearMe,
+  onResetFilters,
+  onOpenPlace,
+  onToggleFavoriteTable,
+  onOpenMap,
+  onOpenHostModal,
+}) => {
+  const [searchSheetOpen, setSearchSheetOpen] = useState(false);
+  const [draftQuery, setDraftQuery] = useState(searchQuery);
+
+  const cityCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const table of allTables) {
+      map.set(table.city, (map.get(table.city) ?? 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [allTables]);
+
+  const groupedByCity = useMemo(() => {
+    const map = new Map<string, OpenTable[]>();
+    for (const table of tables) {
+      const existing = map.get(table.city);
+      if (existing) existing.push(table);
+      else map.set(table.city, [table]);
+    }
+    return Array.from(map.entries())
+      .map(([city, items]) => ({ city, items }))
+      .sort((a, b) => b.items.length - a.items.length);
+  }, [tables]);
+
+  const isFilteredGridMode =
+    selectedCity !== 'all' ||
+    searchQuery.trim().length > 0 ||
+    selectedDate !== 'all';
+
+  const searchSummary = useMemo(() => {
+    const parts: string[] = [];
+    if (searchQuery.trim()) parts.push(searchQuery.trim());
+    if (selectedCity !== 'all') parts.push(selectedCity);
+    if (selectedDate !== 'all') {
+      const dateObj = DATE_OPTIONS.find((d) => d.id === selectedDate);
+      if (dateObj) parts.push(dateObj.label);
+    }
+    return parts.join(' · ');
+  }, [searchQuery, selectedCity, selectedDate]);
+
+  const openSearchSheet = () => {
+    setDraftQuery(searchQuery);
+    setSearchSheetOpen(true);
+  };
+
+  const applySearchSheet = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    onChangeSearchQuery(draftQuery.trim());
+    setSearchSheetOpen(false);
+  };
+
+  return (
+    <div className="min-h-dvh bg-[#FFFFFF] flex flex-col">
+      {/* Top Floating Search Pill + Category Chips */}
+      <header className="sticky top-0 z-30 bg-white/96 backdrop-blur-md border-b border-black/[0.06] px-4 pt-[max(12px,env(safe-area-inset-top))] pb-2.5">
+        <div className="relative flex items-center">
+          <button
+            type="button"
+            data-no-glass="true"
+            onClick={openSearchSheet}
+            aria-label="Search open tables and places"
+            className="w-full h-[52px] rounded-full bg-white border border-black/[0.07] shadow-[0_6px_18px_rgba(0,0,0,0.08)] px-5 flex items-center justify-center gap-2.5 cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <Search className="w-[18px] h-[18px] text-[#222222] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span className="font-title text-[15px] leading-[20px] font-semibold text-[#222222] truncate max-w-[75%]">
+              {searchSummary || 'Start your search'}
+            </span>
+          </button>
+
+          {searchSummary && (
+            <button
+              type="button"
+              data-no-glass="true"
+              onClick={onResetFilters}
+              aria-label="Clear search filters"
+              className="absolute right-2 w-9 h-9 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {/* Category Pills Row */}
+        <div
+          role="tablist"
+          aria-label="Table categories"
+          className="mt-3 -mx-4 px-4 py-0.5 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {CATEGORY_PILLS.map(({ id, label, Icon }) => {
+            const active = selectedCategory === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-no-glass="true"
+                onClick={() => onChangeCategory(id)}
+                className={`min-h-[40px] px-3.5 rounded-full inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[13px] transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#EFEFED] border border-[#C8C8C4] text-[#222222] font-semibold'
+                    : 'bg-white border border-[#E5E5E2] text-[#222222] font-medium shadow-[0_1px_4px_rgba(0,0,0,0.04)]'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${active ? 'text-[#1B4D26]' : 'text-[#4D4D4D]'}`}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* Main Scrollable Discovery Feed */}
+      <div className="flex-1 px-4 pt-5 pb-[92px] flex flex-col gap-7">
+        {tables.length === 0 ? (
+          <section className="py-14 flex flex-col items-center text-center gap-3">
+            <Search className="w-9 h-9 text-[#A8A8A4]" aria-hidden="true" />
+            <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+              No matching tables found
+            </h2>
+            <p className="font-body text-[14px] text-[#717171] max-w-xs">
+              Try clearing your filters or pick another category to see open tables across Kenya.
+            </p>
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="mt-2 min-h-[44px] px-5 rounded-full bg-[#222222] text-white font-title text-[14px] font-semibold cursor-pointer"
+            >
+              Show all tables
+            </button>
+          </section>
+        ) : isFilteredGridMode ? (
+          <section className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={onResetFilters}
+                  aria-label="Back to all cities"
+                  className="w-9 h-9 -ml-1.5 rounded-full bg-[#F2F2F0] flex items-center justify-center text-[#222222] shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <h2 className="font-title text-[19px] font-semibold text-[#222222] truncate">
+                  {selectedCity !== 'all' ? `Tables in ${selectedCity}` : 'Search results'}
+                </h2>
+              </div>
+              <span className="font-body text-[13px] text-[#717171] tabular-nums shrink-0">
+                {tables.length} {tables.length === 1 ? 'spot' : 'spots'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5">
+              {tables.map((place) => (
+                <ExploreTableCard
+                  key={place.id}
+                  place={place}
+                  distanceKm={distanceByTableId.get(place.id) ?? null}
+                  isJoined={joinedTableIds.includes(place.id)}
+                  isFavorite={favoriteTableIds.includes(place.id)}
+                  onOpenPlace={onOpenPlace}
+                  onToggleFavoriteTable={(id) => void onToggleFavoriteTable(id)}
+                />
+              ))}
+            </div>
+          </section>
+        ) : (
+          groupedByCity.map(({ city, items }, index) => (
+            <section key={city} aria-label={`Tables in ${city}`} className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-title text-[19px] leading-[24px] font-semibold tracking-[-0.015em] text-[#222222] truncate">
+                  {getSectionHeading(city, index)}
+                </h2>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={() => onChangeCity(city)}
+                  aria-label={`See all tables in ${city}`}
+                  className="w-8 h-8 rounded-full bg-[#F2F2F0] text-[#222222] flex items-center justify-center shrink-0 active:scale-95 transition-transform cursor-pointer"
+                >
+                  <ArrowRight className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="-mx-4 px-4 pb-1 flex gap-3 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {items.map((place) => (
+                  <ExploreTableCard
+                    key={place.id}
+                    place={place}
+                    compactWidth
+                    distanceKm={distanceByTableId.get(place.id) ?? null}
+                    isJoined={joinedTableIds.includes(place.id)}
+                    isFavorite={favoriteTableIds.includes(place.id)}
+                    onOpenPlace={onOpenPlace}
+                    onToggleFavoriteTable={(id) => void onToggleFavoriteTable(id)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
+        )}
+
+        {/* Quiet Quick Actions Row at Bottom of Feed */}
+        <div className="pt-2 flex items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenMap}
+            className="min-h-[44px] px-4 rounded-full bg-[#222222] text-white inline-flex items-center gap-2 font-title text-[14px] font-semibold shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+          >
+            <MapIcon className="w-4 h-4" aria-hidden="true" />
+            <span>Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenHostModal}
+            className="min-h-[44px] px-4 rounded-full border border-[#D4D4D0] bg-white text-[#222222] inline-flex items-center gap-2 font-title text-[14px] font-semibold cursor-pointer active:scale-[0.98] transition-transform"
+          >
+            <Plus className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+            <span>Host a table</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Search & Filters Bottom Sheet */}
+      {searchSheetOpen && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/45 flex items-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search and filter open tables"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSearchSheetOpen(false);
+          }}
+        >
+          <form
+            onSubmit={applySearchSheet}
+            className="w-full max-h-[88vh] bg-white rounded-t-[28px] flex flex-col overflow-hidden shadow-2xl"
+          >
+            <div className="px-5 py-4 border-b border-black/[0.08] flex items-center justify-between">
+              <h2 className="font-title text-[17px] font-semibold text-[#222222]">
+                Search tables
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSearchSheetOpen(false)}
+                aria-label="Close search"
+                className="w-9 h-9 rounded-full bg-[#F2F2F0] flex items-center justify-center text-[#222222] cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-5">
+              <label className="relative block">
+                <Search
+                  className="w-4 h-4 text-[#717171] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={draftQuery}
+                  onChange={(e) => setDraftQuery(e.target.value)}
+                  placeholder="City, cafe, park, or table name"
+                  autoFocus
+                  className="w-full min-h-[48px] pl-10 pr-4 rounded-xl border border-[#C6C6C2] bg-white font-body text-[16px] text-[#222222] focus:border-[#222222] focus:outline-none"
+                />
+              </label>
+
+              {onToggleNearMe && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleNearMe();
+                    setSearchSheetOpen(false);
+                  }}
+                  className={`min-h-[46px] px-4 rounded-xl border inline-flex items-center justify-center gap-2 font-title text-[14px] font-semibold cursor-pointer ${
+                    nearMeActive
+                      ? 'bg-[#E8F5EC] border-[#1B4D26]/30 text-[#1B4D26]'
+                      : 'bg-white border-[#D4D4D0] text-[#222222]'
+                  }`}
+                >
+                  <LocateFixed className="w-4 h-4" aria-hidden="true" />
+                  <span>{nearMeActive ? 'Showing tables near you' : 'Find tables near me'}</span>
+                </button>
+              )}
+
+              <div className="flex flex-col gap-2">
+                <span className="font-title text-[14px] font-semibold text-[#222222]">When</span>
+                <div className="flex flex-wrap gap-2">
+                  {DATE_OPTIONS.map((opt) => {
+                    const active = selectedDate === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => onChangeDate(opt.id)}
+                        className={`min-h-[40px] px-3.5 rounded-full border font-body text-[14px] cursor-pointer ${
+                          active
+                            ? 'bg-[#222222] border-[#222222] text-white'
+                            : 'bg-white border-[#D4D4D0] text-[#222222]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="font-title text-[14px] font-semibold text-[#222222]">City</span>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onChangeCity('all')}
+                    className={`min-h-[38px] px-3.5 rounded-full border font-body text-[13px] cursor-pointer ${
+                      selectedCity === 'all'
+                        ? 'bg-[#222222] border-[#222222] text-white'
+                        : 'bg-white border-[#D4D4D0] text-[#222222]'
+                    }`}
+                  >
+                    All cities
+                  </button>
+                  {cityCounts.map(([city]) => {
+                    const active = selectedCity === city;
+                    return (
+                      <button
+                        key={city}
+                        type="button"
+                        onClick={() => onChangeCity(city)}
+                        className={`min-h-[38px] px-3.5 rounded-full border font-body text-[13px] cursor-pointer ${
+                          active
+                            ? 'bg-[#222222] border-[#222222] text-white'
+                            : 'bg-white border-[#D4D4D0] text-[#222222]'
+                        }`}
+                      >
+                        {city}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <footer className="px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] border-t border-black/[0.08] flex items-center justify-between gap-3 bg-white">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftQuery('');
+                  onResetFilters();
+                  setSearchSheetOpen(false);
+                }}
+                className="min-h-[44px] px-2 font-title text-[15px] font-semibold text-[#222222] underline underline-offset-2 cursor-pointer"
+              >
+                Clear all
+              </button>
+              <button
+                type="submit"
+                className="min-h-[48px] px-7 rounded-xl bg-[#222222] text-white font-title text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Search className="w-4 h-4" aria-hidden="true" />
+                <span>Search</span>
+              </button>
+            </footer>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

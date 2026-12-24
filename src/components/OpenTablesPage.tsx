@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Compass, List, Map as MapIcon } from 'lucide
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
 import type { GeolocationStatus, RequestLocationOptions } from '../hooks/useGeolocation';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { usePlacesSearch } from '../hooks/usePlacesSearch';
 import {
   isSameLocalDay,
@@ -49,6 +50,7 @@ import { OpenTablesJournalHero } from './OpenTablesJournalHero';
 import { PaginationControls } from './PaginationControls';
 import { HostTableModal } from './tables/HostTableModal';
 import { LocationPromptBar, ProximitySecondarySort } from './tables/LocationPromptBar';
+import { MobileTablesExploreView } from './tables/MobileTablesExploreView';
 import { OpenTableCard } from './tables/OpenTableCard';
 import {
   DATE_OPTIONS,
@@ -120,6 +122,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   onRequireHostAuth,
 }) => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [isHostModalOpen, setIsHostModalOpen] = useState(false);
@@ -748,9 +751,76 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
       placesSearch.state === 'empty' ||
       placesSearch.state === 'filtered-out');
 
+  const handleResetMobileFilters = () => {
+    updateFilterParams({
+      q: '',
+      city: 'all',
+      category: 'all',
+      date: 'all',
+      kids: 'all',
+      tier: 'all',
+      size: 'all',
+      contact: false,
+      radius: 'default',
+    });
+  };
+
+  if (isMobile && viewMode === 'list') {
+    return (
+      <>
+        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+          <MobileTablesExploreView
+            tables={filteredTables}
+            allTables={effectiveTables}
+            distanceByTableId={distanceByTableId}
+            searchQuery={searchQuery}
+            selectedCity={selectedCity}
+            selectedCategory={selectedCategory}
+            selectedDate={selectedDate}
+            joinedTableIds={joinedTableIds}
+            favoriteTableIds={favoriteTableIds}
+            nearMeActive={nearMeRequested || Boolean(safeUserCoords)}
+            onChangeSearchQuery={(q) => updateFilterParams({ q })}
+            onChangeCity={(city) => updateFilterParams({ city })}
+            onChangeCategory={(category) => updateFilterParams({ category })}
+            onChangeDate={(date) => updateFilterParams({ date })}
+            onToggleNearMe={onRequestLocation ? handleToggleNearMe : undefined}
+            onResetFilters={handleResetMobileFilters}
+            onOpenPlace={handleOpenPlace}
+            onToggleFavoriteTable={onToggleFavoriteTable}
+            onOpenMap={() => setViewMode('map')}
+            onOpenHostModal={handleHostCustom}
+          />
+        </main>
+
+        <HostTableModal
+          isOpen={isHostModalOpen}
+          onClose={() => {
+            setIsHostModalOpen(false);
+            setHostInitialPlace(null);
+          }}
+          onAddTable={onAddTable}
+          initialPlace={hostInitialPlace}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col focus:outline-none">
+        {isMobile && viewMode === 'map' && (
+          <div className="sticky top-0 z-30 bg-white border-b border-black/[0.08] px-4 py-2.5 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className="min-h-[40px] px-3.5 rounded-full bg-[#F2F2F0] text-[#222222] font-title text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <List className="w-4 h-4" aria-hidden="true" />
+              <span>Explore tables</span>
+            </button>
+          </div>
+        )}
         <OpenTablesJournalHero
           tables={effectiveTables}
           joinedTableIds={joinedTableIds}
