@@ -5,19 +5,31 @@ import {
   Award,
   BellPlus,
   BellRing,
+  BookOpen,
+  Briefcase,
+  Cake,
   Calendar,
   CalendarPlus,
   CheckCircle2,
+  Clock,
   Flag,
+  Globe,
+  GraduationCap,
   Heart,
+  Languages,
+  Lightbulb,
   Mail,
   MapPin,
   MessageCircle,
+  Music,
   PauseCircle,
+  PawPrint,
   Pencil,
   PlayCircle,
   ShieldBan,
+  Sun,
   Trash2,
+  Wand2,
   X,
 } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
@@ -46,6 +58,11 @@ import { downloadCalendarIcs } from '../lib/ics';
 import { isFollowingTarget } from '../lib/retentionService';
 import { isValidEmail, validateMeetupRequestInput } from '../lib/validation';
 import { getMemberAvatarAlt } from '../lib/placeInfo';
+import {
+  loadProfileExtras,
+  PROFILE_PROMPT_DEFINITIONS,
+  type ProfilePromptKey,
+} from '../lib/profileDetails';
 import { Coordinates, MeetupRequest } from '../types';
 import { ConfirmActionModal } from './ConfirmActionModal';
 import { MeetupChatPanel } from './MeetupChatPanel';
@@ -94,6 +111,10 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   const auth = useOptionalAuth();
   const { followups, reviews, reload: reloadFollowups } = useFollowupData();
   const { follows, toggleFollowTarget } = useRetentionData(auth?.user?.id);
+  const ownProfileExtras = useMemo(
+    () => (person.isOwnPost ? loadProfileExtras(person.id) : null),
+    [person.id, person.isOwnPost],
+  );
   const isFollowingHost = isFollowingTarget(follows, 'host', person.name);
   const [followBusy, setFollowBusy] = useState(false);
   const connectorIds = useConnectorUserIds();
@@ -254,12 +275,168 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
     }
   };
 
+  const promptIcons: Record<ProfilePromptKey, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
+    decade: Cake,
+    work: Briefcase,
+    dreamDestination: Globe,
+    pets: PawPrint,
+    school: GraduationCap,
+    favSong: Music,
+    funFact: Lightbulb,
+    spendTooMuchTime: Clock,
+    uselessSkill: Wand2,
+    obsessedWith: Heart,
+    languages: Languages,
+    biographyTitle: BookOpen,
+    whereILive: MapPin,
+  };
+  const filledOwnPrompts = ownProfileExtras
+    ? PROFILE_PROMPT_DEFINITIONS.filter((def) => {
+        const val =
+          def.key === 'whereILive'
+            ? person.neighborhood || ownProfileExtras.prompts.whereILive
+            : ownProfileExtras.prompts[def.key];
+        return Boolean(val && val.trim());
+      })
+    : [];
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
       className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-gutter-lg focus:outline-none"
     >
+      {/* Mobile Own Profile Summary matching Edit Profile Sheet aesthetic */}
+      {person.isOwnPost && ownProfileExtras && (
+        <section className="md:hidden -mx-4 -mt-6 px-5 pt-6 pb-6 bg-white border-b border-black/[0.08] flex flex-col gap-6">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="min-h-[44px] inline-flex items-center gap-1.5 -ml-2 px-2 font-label text-[15px] text-[#444444] cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              <span>Back</span>
+            </button>
+            <Link
+              to={`/post?edit=${encodeURIComponent(person.id)}`}
+              className="min-h-[40px] px-4 rounded-full bg-[#222222] text-white inline-flex items-center gap-1.5 font-title text-[14px] font-semibold"
+            >
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Edit Profile</span>
+            </Link>
+          </div>
+
+          <div className="flex flex-col items-center text-center">
+            <div className="w-[128px] h-[128px] rounded-full bg-[#EBEAE6] flex items-center justify-center overflow-hidden">
+              {person.avatarUrl ? (
+                <SafeImage
+                  src={person.avatarUrl}
+                  alt={getMemberAvatarAlt(person.name)}
+                  width={128}
+                  height={128}
+                  eager
+                  className="w-full h-full object-cover object-top"
+                />
+              ) : (
+                <span className="font-title text-[56px] leading-none font-semibold text-[#1B4D26]">
+                  {(person.name.trim()[0] || 'T').toUpperCase()}
+                </span>
+              )}
+            </div>
+            <h2 className="mt-4 font-title text-[24px] font-semibold text-[#222222]">
+              {person.name}
+            </h2>
+            <p className="mt-0.5 font-body text-[14px] text-[#666666]">
+              {person.neighborhood} · {computedMemberSince}
+            </p>
+          </div>
+
+          {filledOwnPrompts.length > 0 && (
+            <div className="divide-y divide-black/[0.08] border-t border-black/[0.08]">
+              {filledOwnPrompts.map((def) => {
+                const Icon = promptIcons[def.key];
+                const val =
+                  def.key === 'whereILive'
+                    ? person.neighborhood || ownProfileExtras.prompts.whereILive
+                    : ownProfileExtras.prompts[def.key];
+                return (
+                  <div key={def.key} className="py-3.5 flex items-center gap-3.5">
+                    <Icon className="w-5 h-5 text-[#222222] shrink-0" strokeWidth={1.6} />
+                    <div className="min-w-0">
+                      <p className="font-body text-[12px] text-[#717171]">{def.label}</p>
+                      <p className="font-body text-[15px] text-[#222222]">{val}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div>
+            <h3 className="font-title text-[18px] font-semibold text-[#222222]">About me</h3>
+            <p className="mt-1.5 font-body text-[15px] leading-[22px] text-[#4D4D4D]">
+              {person.fullBio}
+            </p>
+          </div>
+
+          {ownProfileExtras.showTravelStamps && (
+            <div>
+              <h3 className="font-title text-[18px] font-semibold text-[#222222]">
+                My travel stamps
+              </h3>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="flex flex-col items-center gap-1.5">
+                  <div className="w-full aspect-[1.28/1] rounded-[18px] border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-2">
+                    <Globe
+                      className={`w-9 h-9 ${ownProfileExtras.travelStamps[0] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
+                      strokeWidth={1.35}
+                    />
+                    {ownProfileExtras.travelStamps[0] && (
+                      <span className="mt-1 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
+                        {ownProfileExtras.travelStamps[0]}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-body text-[13px] text-[#666666]">
+                    {ownProfileExtras.travelStamps[0] || 'Next destination'}
+                  </span>
+                </div>
+                <div className="flex flex-col items-center gap-1.5">
+                  <div className="w-full aspect-[1.28/1] rounded-full border border-[#D4D4D0] bg-white flex flex-col items-center justify-center px-2">
+                    <Sun
+                      className={`w-9 h-9 ${ownProfileExtras.travelStamps[1] ? 'text-[#1B4D26]' : 'text-[#A8A8A4]'}`}
+                      strokeWidth={1.35}
+                    />
+                    {ownProfileExtras.travelStamps[1] && (
+                      <span className="mt-1 font-title text-[12px] font-semibold text-[#222222] truncate max-w-full">
+                        {ownProfileExtras.travelStamps[1]}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-body text-[13px] text-[#666666]">
+                    {ownProfileExtras.travelStamps[1] || 'Next destination'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <h3 className="font-title text-[18px] font-semibold text-[#222222]">My interests</h3>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {person.detailInterests.map((interest) => (
+                <span
+                  key={interest}
+                  className="px-3.5 py-1.5 rounded-full bg-[#F0F4ED] border border-[#C6DAB6] font-body text-[13px] text-[#1B4D26]"
+                >
+                  {interest}
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       {/* Back Navigation */}
       <div>
         <button

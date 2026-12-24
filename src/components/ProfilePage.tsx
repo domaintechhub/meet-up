@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -14,10 +14,27 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useOptionalAuth } from '../contexts/AuthContext';
+import { useIsMobile } from '../hooks/useIsMobile';
+import { compressProfilePhoto } from '../lib/imageUpload';
 import { getProfileInitials } from '../lib/profile';
+import {
+  loadProfileExtras,
+  saveProfileExtras,
+  type ProfileExtras,
+} from '../lib/profileDetails';
 import { supabase } from '../supabaseClient';
 import type { Neighbor } from '../types';
 import { ConfirmActionModal } from './ConfirmActionModal';
+import { MobileEditProfileSheet } from './MobileEditProfileSheet';
+
+const MOBILE_INTEREST_OPTIONS = [
+  { id: 'Coffee & chai', label: 'Coffee & chai' },
+  { id: 'Nature walks', label: 'Nature walks' },
+  { id: 'Board games & Bao', label: 'Board games & Bao' },
+  { id: 'Co-working', label: 'Co-working' },
+  { id: 'Books & film', label: 'Books & film' },
+  { id: 'Sketching', label: 'Sketching' },
+];
 
 interface ProfilePageProps {
   neighbors: Neighbor[];
@@ -34,9 +51,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onDeleteOwnPost,
   onNotify,
 }) => {
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
   const ownPosts = useMemo(() => neighbors.filter((n) => n.isOwnPost), [neighbors]);
+  const profileScopeId = ownPosts[0]?.id || user?.id || 'local';
+  const [profileExtras, setProfileExtras] = useState<ProfileExtras>(() =>
+    loadProfileExtras(profileScopeId),
+  );
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setProfileExtras(loadProfileExtras(profileScopeId));
+  }, [profileScopeId]);
 
   const metadataName =
     typeof user?.user_metadata?.full_name === 'string'
@@ -158,6 +187,188 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   };
 
   const initials = getProfileInitials(name || fallbackName);
+
+  const updateExtras = (next: ProfileExtras) => {
+    setProfileExtras(next);
+    saveProfileExtras(profileScopeId, next);
+    if (user?.id && user.id !== profileScopeId) {
+      saveProfileExtras(user.id, next);
+    }
+  };
+
+  const handleMobilePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsCompressingPhoto(true);
+    setPhotoError(undefined);
+    try {
+      const compressed = await compressProfilePhoto(file, 800);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read photo file.'));
+        reader.readAsDataURL(compressed);
+      });
+      updateExtras({ ...profileExtras, avatarDataUrl: dataUrl });
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Could not process image.');
+    } finally {
+      setIsCompressingPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const mobileBio = profileExtras.bioOverride ?? ownPosts[0]?.cardBio ?? '';
+  const mobileInterests =
+    profileExtras.interestsOverride ?? ownPosts[0]?.tags ?? ownPosts[0]?.detailInterests ?? [];
+  const mobileAvatarUrl = profileExtras.avatarDataUrl || ownPosts[0]?.avatarUrl;
+  const mobileNeighborhood =
+    profileExtras.prompts.whereILive || ownPosts[0]?.neighborhood || '';
+
+  if (isMobile) {
+    return (
+      <>
+        <MobileEditProfileSheet
+          title="Edit Profile"
+          displayName={name || fallbackName}
+          initials={initials}
+          avatarUrl={mobileAvatarUrl}
+          isCompressingPhoto={isCompressingPhoto}
+          photoError={photoError}
+          onPhotoChange={handleMobilePhotoChange}
+          onRemovePhoto={
+            profileExtras.avatarDataUrl
+              ? () => updateExtras({ ...profileExtras, avatarDataUrl: undefined })
+              : undefined
+          }
+          neighborhood={mobileNeighborhood}
+          onNeighborhoodChange={(value) =>
+            updateExtras({
+              ...profileExtras,
+              prompts: { ...profileExtras.prompts, whereILive: value },
+            })
+          }
+          bio={mobileBio}
+          onBioChange={(value) => updateExtras({ ...profileExtras, bioOverride: value })}
+          selectedInterests={mobileInterests}
+          interestOptions={MOBILE_INTEREST_OPTIONS}
+          onToggleInterest={(interestId) => {
+            const next = mobileInterests.includes(interestId)
+              ? mobileInterests.filter((item) => item !== interestId)
+              : [...mobileInterests, interestId];
+            updateExtras({ ...profileExtras, interestsOverride: next });
+          }}
+          extras={profileExtras}
+          onUpdateExtras={updateExtras}
+          cardDetails={{
+            showCardFields: true,
+            name,
+            onNameChange: (value) => {
+              setName(value);
+              setNameDirty(true);
+              setNameSaved(false);
+              if (nameError) setNameError(null);
+            },
+          }}
+          errorMessage={nameError || cardError}
+          statusMessage={nameSaved ? 'Your profile is saved.' : null}
+          saving={savingName}
+          doneLabel="Done"
+          onDone={() => {
+            saveProfileExtras(profileScopeId, profileExtras);
+            if (nameDirty && supabase) {
+              void handleSaveName({ preventDefault: () => {} } as React.FormEvent);
+            } else {
+              onNotify?.('Profile saved.', 'success');
+              navigate('/me');
+            }
+          }}
+          onClose={() => navigate('/me')}
+          footerExtras={
+            <section className="flex flex-col gap-3">
+              <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+                Account &amp; card
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to="/settings"
+                  className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl border border-[#D4D4D0] bg-white font-title text-[14px] text-[#222222]"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+                  <span>Settings</span>
+                </Link>
+                {ownPosts[0] ? (
+                  <>
+                    <Link
+                      to={`/post?edit=${encodeURIComponent(ownPosts[0].id)}`}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl border border-[#D4D4D0] bg-white font-title text-[14px] text-[#222222]"
+                    >
+                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                      <span>Edit card schedule</span>
+                    </Link>
+                    {onTogglePauseOwnPost && (
+                      <button
+                        type="button"
+                        disabled={busyCardId === ownPosts[0].id}
+                        onClick={() => void handleTogglePause(ownPosts[0])}
+                        className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl border border-[#D4D4D0] bg-white font-title text-[14px] text-[#222222] cursor-pointer"
+                      >
+                        {ownPosts[0].status === 'paused' ? (
+                          <PlayCircle className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+                        ) : (
+                          <PauseCircle className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+                        )}
+                        <span>{ownPosts[0].status === 'paused' ? 'Resume' : 'Pause'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(ownPosts[0]);
+                      }}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl border border-[#FFDAD6] bg-white font-title text-[14px] text-[#BA1A1A] cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <span>Delete profile</span>
+                    </button>
+                  </>
+                ) : (
+                  <Link
+                    to="/post"
+                    className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl border border-[#D4D4D0] bg-white font-title text-[14px] text-[#222222]"
+                  >
+                    <PlusCircle className="w-4 h-4 text-[#1B4D26]" aria-hidden="true" />
+                    <span>Create profile card</span>
+                  </Link>
+                )}
+              </div>
+            </section>
+          }
+        />
+
+        <ConfirmActionModal
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => {
+            if (!deleting) {
+              setDeleteTarget(null);
+              setDeleteError(null);
+            }
+          }}
+          onConfirm={handleConfirmDelete}
+          title="Delete this profile card?"
+          description={
+            deleteTarget
+              ? `This removes ${deleteTarget.name}'s public card from the directory and politely closes open requests tied to it. Your account stays active.`
+              : ''
+          }
+          confirmLabel="Delete card"
+          busy={deleting}
+          errorMessage={deleteError}
+        />
+      </>
+    );
+  }
 
   return (
     <main

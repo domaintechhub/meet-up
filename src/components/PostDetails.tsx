@@ -48,6 +48,8 @@ import {
   isValidKenyanPhoneOrEmail,
 } from '../lib/validation';
 import { getMemberAvatarAlt } from '../lib/placeInfo';
+import { useIsMobile } from '../hooks/useIsMobile';
+import { loadProfileExtras, saveProfileExtras, type ProfileExtras } from '../lib/profileDetails';
 import type {
   AvailabilityDayPart,
   AvailabilityDuration,
@@ -56,6 +58,7 @@ import type {
   AvailabilitySlotItem,
   NeighborAvailability,
 } from '../types';
+import { MobileEditProfileSheet } from './MobileEditProfileSheet';
 import { ShareButton } from './ShareButton';
 
 interface PostDetailsProps {
@@ -154,7 +157,22 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
 }) => {
   const { user } = useAuth();
   const userId = user?.id ?? null;
+  const isMobile = useIsMobile();
   const isEditing = Boolean(editingNeighbor);
+  const profileScopeId = editingNeighbor?.id || userId || 'local';
+  const [profileExtras, setProfileExtras] = useState<ProfileExtras>(() =>
+    loadProfileExtras(profileScopeId),
+  );
+  useEffect(() => {
+    setProfileExtras(loadProfileExtras(profileScopeId));
+  }, [profileScopeId]);
+  const handleUpdateExtras = (next: ProfileExtras) => {
+    setProfileExtras(next);
+    saveProfileExtras(profileScopeId, next);
+    if (userId && profileScopeId !== userId) {
+      saveProfileExtras(userId, next);
+    }
+  };
   const baseDayOptions = useMemo(() => getUpcomingDayOptions(7), []);
   const detectedTimezone = useMemo(() => getUserTimeZone(), []);
   const timezoneOptions = useMemo(
@@ -739,8 +757,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   const displayBio = bio.trim() || 'Tell neighbors what you would like to meet up for...';
   const displayTags = selectedInterests.length ? selectedInterests : ['Pick interests'];
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitForm = async () => {
     if (isSubmitting) return;
 
     const validationErrors = validate();
@@ -809,6 +826,13 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
           return;
         }
 
+        saveProfileExtras(editingNeighbor.id, {
+          ...profileExtras,
+          prompts: {
+            ...profileExtras.prompts,
+            ...(neighborhood ? { whereILive: neighborhood } : {}),
+          },
+        });
         setUpdatedCardId(editingNeighbor.id);
         setPublishedNeighborhood(neighborhood);
         setErrors({});
@@ -857,6 +881,22 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
       }
 
       clearPostDraft(userId);
+      saveProfileExtras(newNeighbor.id, {
+        ...profileExtras,
+        prompts: {
+          ...profileExtras.prompts,
+          ...(neighborhood ? { whereILive: neighborhood } : {}),
+        },
+      });
+      if (userId) {
+        saveProfileExtras(userId, {
+          ...profileExtras,
+          prompts: {
+            ...profileExtras.prompts,
+            ...(neighborhood ? { whereILive: neighborhood } : {}),
+          },
+        });
+      }
       setRestoredDraftNotice(false);
       setName(trimmedName);
       setPublishedNeighborhood(neighborhood);
@@ -877,6 +917,11 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitForm();
+  };
+
   const handleStartAnotherCard = () => {
     setPublishedCard(null);
     setPublishedNeighborhood(null);
@@ -892,6 +937,139 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
 
   const nameLength = name.trim().length;
   const bioLength = bio.trim().length;
+
+  const firstMobileError =
+    errors.submit ||
+    errors.name ||
+    errors.neighborhood ||
+    errors.bio ||
+    errors.interests ||
+    errors.schedule ||
+    errors.spot ||
+    errors.contact ||
+    null;
+
+  if (isMobile && !publishedCard && !updatedCardId) {
+    const mobileScheduleSlot = (
+      <div className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setAvailabilityMode('slots')}
+            className={`min-h-[44px] rounded-xl border font-title text-[14px] cursor-pointer ${
+              availabilityMode === 'slots'
+                ? 'bg-[#222222] border-[#222222] text-white'
+                : 'bg-white border-[#D4D4D0] text-[#222222]'
+            }`}
+          >
+            Specific times
+          </button>
+          <button
+            type="button"
+            onClick={() => setAvailabilityMode('flexible')}
+            className={`min-h-[44px] rounded-xl border font-title text-[14px] cursor-pointer ${
+              availabilityMode === 'flexible'
+                ? 'bg-[#222222] border-[#222222] text-white'
+                : 'bg-white border-[#D4D4D0] text-[#222222]'
+            }`}
+          >
+            Flexible
+          </button>
+        </div>
+        {availabilityMode === 'slots' && (
+          <div className="flex flex-col gap-2.5">
+            <select
+              value={primarySlot.dayKey}
+              onChange={(e) => updateSlotAt(0, { dayKey: e.target.value })}
+              aria-label="Open day"
+              className="w-full min-h-[46px] px-3 rounded-xl border border-[#C6C6C2] bg-white font-body text-[15px] text-[#222222]"
+            >
+              <option value="">Choose a day (next 7 days)</option>
+              {baseDayOptions.map((opt) => (
+                <option key={opt.key} value={opt.key}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={primarySlot.timeSlot}
+              onChange={(e) =>
+                updateSlotAt(0, { dayPart: 'exact', timeSlot: e.target.value })
+              }
+              aria-label="Open time slot"
+              className="w-full min-h-[46px] px-3 rounded-xl border border-[#C6C6C2] bg-white font-body text-[15px] text-[#222222]"
+            >
+              <option value="">Choose a time</option>
+              {TIME_SLOT_OPTIONS.map((slotOpt) => (
+                <option key={slotOpt.value} value={slotOpt.value}>
+                  {slotOpt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+    );
+
+    return (
+      <MobileEditProfileSheet
+        title="Edit Profile"
+        displayName={name || user?.user_metadata?.full_name || ''}
+        initials={initials}
+        avatarUrl={photoPreviewUrl}
+        isCompressingPhoto={isCompressingPhoto}
+        photoError={errors.photo}
+        onPhotoChange={handlePhotoChange}
+        onRemovePhoto={photoPreviewUrl ? clearPhotoSelection : undefined}
+        neighborhood={neighborhood}
+        onNeighborhoodChange={(value) => {
+          setNeighborhood(value);
+          if (errors.neighborhood) {
+            setErrors((prev) => ({ ...prev, neighborhood: undefined }));
+          }
+        }}
+        bio={bio}
+        onBioChange={(value) => {
+          setBio(value);
+          if (errors.bio) {
+            setErrors((prev) => ({ ...prev, bio: undefined }));
+          }
+        }}
+        selectedInterests={selectedInterests}
+        interestOptions={INTEREST_OPTIONS}
+        onToggleInterest={toggleInterest}
+        extras={profileExtras}
+        onUpdateExtras={handleUpdateExtras}
+        cardDetails={{
+          showCardFields: true,
+          name,
+          onNameChange: (value) => {
+            setName(value);
+            if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+          },
+          spot,
+          onSpotChange: (value) => {
+            setSpot(value);
+            if (errors.spot) setErrors((prev) => ({ ...prev, spot: undefined }));
+          },
+          contact,
+          onContactChange: (value) => {
+            setContact(value);
+            if (errors.contact) setErrors((prev) => ({ ...prev, contact: undefined }));
+          },
+          scheduleSummary: hasCompletePreviewSlot ? previewTimeLabel : 'Choose open days and times',
+          scheduleSlot: mobileScheduleSlot,
+        }}
+        errorMessage={firstMobileError}
+        saving={isSubmitting}
+        doneLabel="Done"
+        onDone={() => {
+          void submitForm();
+        }}
+        onClose={onBack}
+      />
+    );
+  }
 
   return (
     <main

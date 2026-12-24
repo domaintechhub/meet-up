@@ -31,6 +31,7 @@ export const STORAGE_KEYS = {
   notificationPrefs: 'thirdplace_notification_prefs_v1',
   follows: 'thirdplace_follows_v1',
   recreatedTables: 'thirdplace_recreated_nearby_tables_v1',
+  profileExtras: 'thirdplace_profile_extras_v1',
 } as const;
 
 export const STORAGE_KEY_PREFIXES = {
@@ -64,6 +65,7 @@ const USER_SESSION_STORAGE_KEYS: ReadonlyArray<string> = [
   STORAGE_KEYS.notifications,
   STORAGE_KEYS.notificationPrefs,
   STORAGE_KEYS.follows,
+  STORAGE_KEYS.profileExtras,
 ];
 
 function removeMatchingPrefixKeys(storage: Storage | undefined, prefix: string): void {
