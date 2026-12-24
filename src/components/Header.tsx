@@ -345,7 +345,7 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div
           ref={headerContainerRef}
-          className="relative max-w-[1280px] mx-auto px-4 md:px-page-margin h-13 md:h-16 flex items-center justify-between gap-2 md:gap-2 lg:gap-3 xl:gap-4"
+          className="relative max-w-[1280px] mx-auto px-4 md:px-4 lg:px-6 xl:px-page-margin h-13 md:h-16 flex items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr] xl:flex xl:justify-between gap-2 lg:gap-3 xl:gap-4"
         >
           <button
             type="button"
@@ -359,7 +359,7 @@ export const Header: React.FC<HeaderProps> = ({
               closeMenuImmediate();
               onNavigateHome();
             }}
-            className="inline-flex items-center gap-2 h-11 min-h-[44px] pl-1.5 pr-4 py-1 rounded-full border border-[#1B4D26]/20 bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.12)] text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
+            className="md:justify-self-start inline-flex items-center gap-2 h-11 md:h-12 min-h-[44px] pl-1.5 pr-3.5 lg:pr-4 py-1 rounded-full border border-[#1B4D26]/20 bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.12)] text-light-on-surface hover:bg-light-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary whitespace-nowrap shrink-0 cursor-pointer"
           >
             <img
               src="/icons/icon-192.png"
@@ -379,7 +379,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center justify-center shrink-0 p-0.5 rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-xs gap-0.5 xl:gap-1"
+            className="hidden md:flex md:justify-self-center items-center justify-center shrink-0 h-12 p-[1px] rounded-full border border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-xs gap-0 lg:gap-1"
           >
             <button
               type="button"
@@ -393,7 +393,7 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onNavigateHome();
               }}
-              className={`min-h-[44px] inline-flex items-center justify-center px-1.5 lg:px-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[44px] inline-flex items-center justify-center px-2.5 lg:px-2.5 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isHomeActive
                   ? 'text-light-primary bg-light-surface-container font-semibold'
                   : 'text-light-on-surface hover:text-light-primary hover:bg-light-surface-container/60'
@@ -454,7 +454,7 @@ export const Header: React.FC<HeaderProps> = ({
                       openDropdownFor(item.key);
                     }
                   }}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-0.5 xl:gap-1 px-1.5 lg:px-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-0.5 xl:gap-1 pl-2.5 pr-1.5 lg:pl-2.5 lg:pr-2 xl:px-3 py-1.5 rounded-full font-label text-[13px] leading-[18px] xl:text-label-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isOpen || item.isRouteActive
                       ? 'text-light-primary bg-light-surface-container font-semibold'
                       : 'text-light-on-surface hover:text-light-primary hover:bg-light-surface-container/60'
@@ -499,97 +499,143 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          <div className="flex items-center h-11 md:h-auto px-0.5 md:px-0 rounded-full md:rounded-none border border-[#1B4D26]/20 md:border-0 bg-light-surface-container-low/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none shadow-[0_4px_14px_rgba(23,33,25,0.12)] md:shadow-none gap-0 md:gap-1 xl:gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-no-glass="true"
-              onPointerEnter={(e) => {
-                if (canHover && e.pointerType === 'mouse') {
+          <div className="md:justify-self-end flex items-center gap-1 lg:gap-1.5 shrink-0">
+            <div className="flex items-center h-11 md:h-12 px-0.5 md:p-[1px] rounded-full border border-[#1B4D26]/20 md:border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md shadow-[0_4px_14px_rgba(23,33,25,0.12)] md:shadow-xs gap-0 shrink-0 xl:contents">
+              <button
+                type="button"
+                data-no-glass="true"
+                onPointerEnter={(e) => {
+                  if (canHover && e.pointerType === 'mouse') {
+                    closeMenuImmediate();
+                  }
+                }}
+                onClick={() => {
                   closeMenuImmediate();
-                }
-              }}
-              onClick={() => {
-                closeMenuImmediate();
-                onOpenSearch();
-              }}
-              aria-label="Quick search"
-              title="Quick search (⌘K)"
-              className="inline-flex min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] items-center justify-center rounded-full border-0 md:border md:border-light-outline-variant bg-transparent md:bg-light-surface-container-low/95 md:backdrop-blur-md text-light-on-surface hover:bg-light-surface-container/70 md:hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 md:shadow-xs"
-            >
-              <Search className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#16361D] md:text-light-primary" aria-hidden="true" />
-            </button>
-
-            <span aria-hidden="true" className="md:hidden h-5 w-px bg-[#1B4D26]/15 shrink-0" />
-
-            <button
-              ref={notifBtnRef}
-              type="button"
-              data-no-glass="true"
-              aria-expanded={isNotifOpen}
-              aria-haspopup="true"
-              aria-controls={isNotifOpen ? 'header-notifications-menu' : undefined}
-              aria-label={
-                unreadNotificationsCount > 0
-                  ? `${t('retention.notifications')} (${unreadNotificationsCount} unread)`
-                  : t('retention.notifications')
-              }
-              title={t('retention.notifications')}
-              onPointerEnter={(e) => {
-                if (canHover && e.pointerType === 'mouse') {
-                  cancelClose();
-                }
-              }}
-              onClick={() => {
-                cancelClose();
-                setActiveDropdown(null);
-                setIsMoreOpen(false);
-                setIsNotifOpen((prev) => !prev);
-              }}
-              className={`hidden md:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors cursor-pointer shrink-0 shadow-xs ${
-                isNotifOpen || unreadNotificationsCount > 0
-                  ? 'border-light-primary/40 bg-light-surface-container text-light-primary'
-                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
-              }`}
-            >
-              <Bell className="w-4 h-4" aria-hidden="true" />
-              {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-[18px] text-center tabular-nums">
-                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              data-no-glass="true"
-              onPointerEnter={(e) => {
-                if (canHover && e.pointerType === 'mouse') {
-                  closeMenuImmediate();
-                }
-              }}
-              onClick={() => {
-                closeMenuImmediate();
-                onOpenCart();
-              }}
-              aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
-              title="Your selected plans & likes"
-              className={`relative min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] inline-flex items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border-0 md:border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer md:shadow-xs ${
-                cartCount > 0
-                  ? 'bg-[#FDF2F8] md:border-[#EC4899]/40 text-[#BE185D] hover:bg-[#FCE7F3]'
-                  : 'bg-transparent md:bg-light-surface-container-low/95 md:backdrop-blur-md md:border-light-outline-variant text-[#16361D] md:text-light-on-surface hover:bg-light-surface-container/70 md:hover:bg-light-surface-container'
-              }`}
-            >
-              <ShoppingBag className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0" aria-hidden="true" />
-              <span
-                className={`${
-                  cartCount > 0
-                    ? 'inline-flex items-center justify-center bg-[#EC4899] text-white ring-2 ring-light-surface-container-low xl:ring-0'
-                    : 'hidden xl:inline-flex items-center justify-center bg-light-surface-container text-light-on-surface-variant'
-                } absolute -top-0.5 -right-0.5 md:-top-1 md:-right-1 xl:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[11px] xl:text-[12px] leading-[18px] text-center tabular-nums`}
+                  onOpenSearch();
+                }}
+                aria-label="Quick search"
+                title="Quick search (⌘K)"
+                className="xl:order-1 inline-flex min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] items-center justify-center rounded-full border-0 xl:border xl:border-light-outline-variant bg-transparent xl:bg-light-surface-container-low/95 xl:backdrop-blur-md text-light-on-surface hover:bg-light-surface-container/70 xl:hover:bg-light-surface-container transition-colors cursor-pointer shrink-0 xl:shadow-xs"
               >
-                {cartCount}
-              </span>
-            </button>
+                <Search className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#16361D] md:text-light-primary" aria-hidden="true" />
+              </button>
+
+              <span aria-hidden="true" className="md:hidden h-5 w-px bg-[#1B4D26]/15 shrink-0" />
+
+              <button
+                ref={notifBtnRef}
+                type="button"
+                data-no-glass="true"
+                aria-expanded={isNotifOpen}
+                aria-haspopup="true"
+                aria-controls={isNotifOpen ? 'header-notifications-menu' : undefined}
+                aria-label={
+                  unreadNotificationsCount > 0
+                    ? `${t('retention.notifications')} (${unreadNotificationsCount} unread)`
+                    : t('retention.notifications')
+                }
+                title={t('retention.notifications')}
+                onPointerEnter={(e) => {
+                  if (canHover && e.pointerType === 'mouse') {
+                    cancelClose();
+                  }
+                }}
+                onClick={() => {
+                  cancelClose();
+                  setActiveDropdown(null);
+                  setIsMoreOpen(false);
+                  setIsNotifOpen((prev) => !prev);
+                }}
+                className={`xl:order-2 hidden lg:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center rounded-full border-0 xl:border transition-colors cursor-pointer shrink-0 xl:shadow-xs ${
+                  isNotifOpen || unreadNotificationsCount > 0
+                    ? 'xl:border-light-primary/40 bg-light-surface-container text-light-primary'
+                    : 'xl:border-light-outline-variant bg-transparent xl:bg-light-surface-container-low/95 xl:backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
+                }`}
+              >
+                <Bell className="w-4 h-4" aria-hidden="true" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 xl:-top-1 xl:-right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-[18px] text-center tabular-nums">
+                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-no-glass="true"
+                onPointerEnter={(e) => {
+                  if (canHover && e.pointerType === 'mouse') {
+                    closeMenuImmediate();
+                  }
+                }}
+                onClick={() => {
+                  closeMenuImmediate();
+                  onOpenCart();
+                }}
+                aria-label={`Open meetup bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'} selected)`}
+                title="Your selected plans & likes"
+                className={`xl:order-3 relative min-h-[42px] min-w-[42px] md:min-h-[44px] md:min-w-[44px] inline-flex items-center justify-center xl:gap-1.5 px-2 xl:px-2.5 py-1.5 rounded-full border-0 xl:border font-label text-[13px] transition-colors whitespace-nowrap shrink-0 cursor-pointer xl:shadow-xs ${
+                  cartCount > 0
+                    ? 'bg-[#FDF2F8] xl:border-[#EC4899]/40 text-[#BE185D] hover:bg-[#FCE7F3]'
+                    : 'bg-transparent xl:bg-light-surface-container-low/95 xl:backdrop-blur-md xl:border-light-outline-variant text-[#16361D] md:text-light-on-surface hover:bg-light-surface-container/70 xl:hover:bg-light-surface-container'
+                }`}
+              >
+                <ShoppingBag className="w-[18px] h-[18px] md:w-4 md:h-4 shrink-0" aria-hidden="true" />
+                <span
+                  className={`${
+                    cartCount > 0
+                      ? 'inline-flex items-center justify-center bg-[#EC4899] text-white ring-2 ring-light-surface-container-low xl:ring-0'
+                      : 'hidden xl:inline-flex items-center justify-center bg-light-surface-container text-light-on-surface-variant'
+                  } absolute -top-0.5 -right-0.5 xl:static min-w-[18px] h-[18px] px-1 rounded-full font-mono text-[11px] xl:text-[12px] leading-[18px] text-center tabular-nums`}
+                >
+                  {cartCount}
+                </span>
+              </button>
+
+              <button
+                ref={moreBtnRef}
+                type="button"
+                data-no-glass="true"
+                aria-expanded={isMoreOpen}
+                aria-haspopup="true"
+                aria-controls={isMoreOpen ? 'header-more-menu' : undefined}
+                aria-label="Open menu and preferences"
+                onPointerEnter={(e) => {
+                  if (canHover && e.pointerType === 'mouse') {
+                    openMoreMenu(true);
+                  }
+                }}
+                onClick={() => {
+                  if (isMoreOpen && !moreOpenedByHoverRef.current) {
+                    closeMenuImmediate();
+                  } else {
+                    openMoreMenu(false);
+                  }
+                }}
+                className={`xl:order-5 hidden md:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center gap-1 xl:gap-1.5 xl:px-3 py-1.5 rounded-full border-0 xl:border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer xl:shadow-xs ${
+                  isMoreOpen || isMoreRouteActive
+                    ? 'xl:border-light-primary bg-light-surface-container text-light-primary'
+                    : 'xl:border-light-outline-variant bg-transparent xl:bg-light-surface-container-low/95 xl:backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
+                }`}
+              >
+                {isMoreOpen ? (
+                  <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Menu className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span className="hidden xl:inline">{locale === 'sw' ? 'Menyu' : 'Menu'}</span>
+                <ChevronDown
+                  className={`hidden xl:block w-3.5 h-3.5 transition-transform duration-150 ${isMoreOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+                {unreadNotificationsCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="lg:hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-light-primary ring-2 ring-light-surface-container-low"
+                  />
+                )}
+              </button>
+            </div>
 
             <button
               type="button"
@@ -602,52 +648,14 @@ export const Header: React.FC<HeaderProps> = ({
                 closeMenuImmediate();
                 onClickPostYourDetails();
               }}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2.5 lg:px-3 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+              className="xl:order-4 hidden md:inline-flex items-center justify-center gap-1.5 min-h-[44px] md:h-12 px-3 lg:px-3.5 xl:px-4 py-1.5 rounded-full bg-[#16361D] text-white hover:bg-[#1E4727] transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
             >
               <span className="font-label text-[13px] leading-[18px] xl:text-label-lg whitespace-nowrap">
                 <span className="lg:hidden">Post</span>
                 <span className="hidden lg:inline xl:hidden">{t('nav.postDetailsShort')}</span>
                 <span className="hidden xl:inline">{t('nav.postDetails')}</span>
               </span>
-              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-
-            <button
-              ref={moreBtnRef}
-              type="button"
-              data-no-glass="true"
-              aria-expanded={isMoreOpen}
-              aria-haspopup="true"
-              aria-controls={isMoreOpen ? 'header-more-menu' : undefined}
-              aria-label="Open menu and preferences"
-              onPointerEnter={(e) => {
-                if (canHover && e.pointerType === 'mouse') {
-                  openMoreMenu(true);
-                }
-              }}
-              onClick={() => {
-                if (isMoreOpen && !moreOpenedByHoverRef.current) {
-                  closeMenuImmediate();
-                } else {
-                  openMoreMenu(false);
-                }
-              }}
-              className={`hidden md:inline-flex min-h-[44px] items-center justify-center gap-1 xl:gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full border font-label text-[13px] leading-[18px] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs ${
-                isMoreOpen || isMoreRouteActive
-                  ? 'border-light-primary bg-light-surface-container text-light-primary'
-                  : 'border-light-outline-variant bg-light-surface-container-low/95 backdrop-blur-md text-light-on-surface hover:bg-light-surface-container'
-              }`}
-            >
-              {isMoreOpen ? (
-                <X className="w-4 h-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <Menu className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>{locale === 'sw' ? 'Menyu' : 'Menu'}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-150 ${isMoreOpen ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
+              <ArrowRight className="hidden xl:block w-4 h-4 shrink-0" aria-hidden="true" />
             </button>
           </div>
 
@@ -680,7 +688,7 @@ export const Header: React.FC<HeaderProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="hidden md:block absolute top-full right-4 lg:right-5 xl:right-page-margin pt-2.5 z-40 w-72"
+                className="hidden md:block absolute top-full right-4 lg:right-6 xl:right-page-margin pt-2.5 z-40 w-72"
               >
                 <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-2 flex flex-col gap-1">
                   <div className="px-3 py-1.5 font-mono text-[12px] leading-[16px] uppercase tracking-wider text-[#5A675D]">
@@ -769,6 +777,29 @@ export const Header: React.FC<HeaderProps> = ({
 
                   <div className="my-1 border-t border-black/10" />
 
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cancelClose();
+                      setActiveDropdown(null);
+                      setIsMoreOpen(false);
+                      setIsNotifOpen(true);
+                    }}
+                    className="lg:hidden w-full min-h-[44px] flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26] transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-3 min-w-0">
+                      <Bell className="w-4 h-4 shrink-0 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {locale === 'sw' ? 'Arifa' : 'Inbox & alerts'}
+                      </span>
+                    </span>
+                    {unreadNotificationsCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-light-primary text-light-on-primary font-mono text-[12px] leading-none tabular-nums shrink-0">
+                        {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
+                      </span>
+                    )}
+                  </button>
+
                   <Link
                     to="/settings"
                     onClick={closeMenuImmediate}
@@ -846,7 +877,7 @@ export const Header: React.FC<HeaderProps> = ({
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="hidden md:block absolute top-full right-4 lg:right-5 xl:right-page-margin pt-2.5 z-40 w-80 sm:w-96"
+                className="hidden md:block absolute top-full right-4 lg:right-6 xl:right-page-margin pt-2.5 z-40 w-80 sm:w-96"
               >
                 <div className="bg-white text-[#172119] rounded-2xl shadow-[0_26px_70px_rgba(0,0,0,0.3)] border border-black/10 p-3 flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2 px-1 pb-2 border-b border-black/10">
