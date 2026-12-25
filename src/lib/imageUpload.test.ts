@@ -4,6 +4,7 @@ import {
   compressProfilePhoto,
   convertImageToWebp,
   ensureWebpImage,
+  imageExtensionForMime,
   MAX_AVATAR_BYTES,
 } from './imageUpload';
 import { uploadProfilePhoto } from './dataService';
@@ -91,14 +92,37 @@ describe('imageUpload WebP conversion', () => {
     expect(attempt).toBe(2);
   });
 
-  it('throws an explicit error instead of falling back to JPEG if WebP encoding fails', async () => {
-    HTMLCanvasElement.prototype.toBlob = vi.fn((callback: BlobCallback) => {
-      callback(new Blob(['png-fallback'], { type: 'image/png' }));
+  it('falls back to JPEG (with white background) when WebP encoding is unsupported (e.g. iOS Safari)', async () => {
+    const fillRect = vi.fn();
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      drawImage: vi.fn(),
+      fillRect,
+      clearRect: vi.fn(),
+      fillStyle: '',
+    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+    HTMLCanvasElement.prototype.toBlob = vi.fn((callback: BlobCallback, type?: string) => {
+      if (type === 'image/webp') {
+        callback(new Blob(['png-fallback'], { type: 'image/png' }));
+        return;
+      }
+      callback(new Blob(['jpeg-bytes'], { type: type || 'image/jpeg' }));
     }) as unknown as typeof HTMLCanvasElement.prototype.toBlob;
 
-    await expect(
-      convertImageToWebp(new File(['img'], 'photo.jpg', { type: 'image/jpeg' })),
-    ).rejects.toThrow(/WebP image conversion is not supported/i);
+    const result = await convertImageToWebp(new File(['img'], 'photo.png', { type: 'image/png' }));
+    expect(result.type).toBe('image/jpeg');
+    expect(fillRect).toHaveBeenCalledTimes(1);
+    expect(imageExtensionForMime(result.type)).toBe('jpg');
+  });
+
+  it('falls back to PNG when neither WebP nor JPEG encoding is returned', async () => {
+    HTMLCanvasElement.prototype.toBlob = vi.fn((callback: BlobCallback) => {
+      callback(new Blob(['png-bytes'], { type: 'image/png' }));
+    }) as unknown as typeof HTMLCanvasElement.prototype.toBlob;
+
+    const result = await convertImageToWebp(new File(['img'], 'photo.bmp', { type: 'image/bmp' }));
+    expect(result.type).toBe('image/png');
+    expect(imageExtensionForMime(result.type)).toBe('png');
   });
 
   it('rejects non-image uploads', async () => {
@@ -133,6 +157,14 @@ describe('imageUpload WebP conversion', () => {
     const noNameJpeg = new Blob([jpegHeader], { type: '' });
     const convertedMagic = await convertImageToWebp(noNameJpeg, 800);
     expect(convertedMagic.type).toBe('image/webp');
+
+    const icoHeader = new Uint8Array([0x00, 0x00, 0x01, 0x00, 0x01, 0x00]);
+    const noNameIco = new Blob([icoHeader], { type: '' });
+    expect((await convertImageToWebp(noNameIco, 800)).type).toBe('image/webp');
+
+    const svgBytes = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    const noNameSvg = new Blob([svgBytes], { type: '' });
+    expect((await convertImageToWebp(noNameSvg, 800)).type).toBe('image/webp');
   });
 
   it('falls back to heic-to decoder for HEIC photos when native decoding fails', async () => {

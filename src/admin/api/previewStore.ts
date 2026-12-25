@@ -31,7 +31,7 @@ import {
   writeStoredOpenTables,
   writeWaitlistTableIds,
 } from '../../lib/dataService';
-import { ensureWebpImage } from '../../lib/imageUpload';
+import { ensureWebpImage, imageExtensionForMime } from '../../lib/imageUpload';
 import {
   getLocalFollows,
   getLocalNotifications,
@@ -1343,17 +1343,18 @@ export function previewListMedia(): AdminMediaFile[] {
 }
 
 export async function previewUploadMedia(blob: Blob, folder = 'admin'): Promise<AdminMediaFile> {
-  const webpBlob = await ensureWebpImage(blob, 1200);
+  const processedBlob = await ensureWebpImage(blob, 1200);
+  const mimeType = processedBlob.type || 'image/jpeg';
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'admin';
-  const name = `${generateAdminId('media')}.webp`;
+  const name = `${generateAdminId('media')}.${imageExtensionForMime(mimeType)}`;
   const path = `${cleanFolder}/${name}`;
   const nowIso = new Date().toISOString();
 
   let publicUrl: string;
   try {
-    publicUrl = await blobToDataUrl(webpBlob);
+    publicUrl = await blobToDataUrl(processedBlob);
   } catch {
-    publicUrl = URL.createObjectURL(webpBlob);
+    publicUrl = URL.createObjectURL(processedBlob);
   }
 
   const storedRecord: StoredMediaRecord = {
@@ -1362,14 +1363,14 @@ export async function previewUploadMedia(blob: Blob, folder = 'admin'): Promise<
     path,
     folder: cleanFolder,
     publicUrl,
-    sizeBytes: webpBlob.size,
-    mimeType: 'image/webp',
+    sizeBytes: processedBlob.size,
+    mimeType,
     createdAtIso: nowIso,
     updatedAtIso: nowIso,
   };
 
   writeStoredMediaRecords([storedRecord, ...readStoredMediaRecords().filter((m) => m.path !== path)]);
-  recordLocalAudit('upload_media', 'storage.objects', path, { sizeBytes: webpBlob.size });
+  recordLocalAudit('upload_media', 'storage.objects', path, { sizeBytes: processedBlob.size });
   emitLocalDataChanged();
 
   return {

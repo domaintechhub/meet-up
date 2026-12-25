@@ -16,7 +16,7 @@ import {
   withFreshTableStatus,
 } from './dates';
 import { roundToApproximateCoords } from './geo';
-import { ensureWebpImage } from './imageUpload';
+import { ensureWebpImage, imageExtensionForMime } from './imageUpload';
 import type { Locale } from './i18n';
 import {
   formatSupabaseMutationError,
@@ -2071,10 +2071,11 @@ export async function submitReport(
 export async function uploadProfilePhoto(photo: Blob): Promise<string> {
   if (isBackendEnabled() && supabase) {
     const user = await requireAuthenticatedUser({ requireVerified: true });
-    const webpPhoto = await ensureWebpImage(photo, 800);
-    const path = `${user.id}/${generateStableId()}.webp`;
-    const { error } = await supabase.storage.from('avatars').upload(path, webpPhoto, {
-      contentType: 'image/webp',
+    const processedPhoto = await ensureWebpImage(photo, 800);
+    const contentType = processedPhoto.type || 'image/jpeg';
+    const path = `${user.id}/${generateStableId()}.${imageExtensionForMime(contentType)}`;
+    const { error } = await supabase.storage.from('avatars').upload(path, processedPhoto, {
+      contentType,
       upsert: false,
     });
     if (error) {

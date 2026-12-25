@@ -1,5 +1,5 @@
 import type { AdminMediaFile } from '../types';
-import { ensureWebpImage } from '../../lib/imageUpload';
+import { ensureWebpImage, imageExtensionForMime } from '../../lib/imageUpload';
 import { supabase } from '../../supabaseClient';
 import {
   assertAdminPreviewAllowed,
@@ -123,13 +123,14 @@ export async function uploadMediaFile(blob: Blob, folder = 'admin'): Promise<Adm
     return previewUploadMedia(blob, folder);
   }
   const client = await requireAdminOrThrow();
-  const webpBlob = await ensureWebpImage(blob, 1200);
+  const processedBlob = await ensureWebpImage(blob, 1200);
+  const contentType = processedBlob.type || 'image/jpeg';
   const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'admin';
-  const fileName = `${generateAdminId('media')}.webp`;
+  const fileName = `${generateAdminId('media')}.${imageExtensionForMime(contentType)}`;
   const path = `${cleanFolder}/${fileName}`;
 
-  const { error } = await client.storage.from('avatars').upload(path, webpBlob, {
-    contentType: 'image/webp',
+  const { error } = await client.storage.from('avatars').upload(path, processedBlob, {
+    contentType,
     upsert: false,
   });
 
@@ -144,7 +145,7 @@ export async function uploadMediaFile(blob: Blob, folder = 'admin'): Promise<Adm
     action: 'upload_media',
     tableName: 'storage.objects',
     rowId: path,
-    details: { bucket: 'avatars', publicUrl, sizeBytes: webpBlob.size },
+    details: { bucket: 'avatars', publicUrl, sizeBytes: processedBlob.size },
   });
 
   const nowIso = new Date().toISOString();
@@ -154,8 +155,8 @@ export async function uploadMediaFile(blob: Blob, folder = 'admin'): Promise<Adm
     path,
     folder: cleanFolder,
     publicUrl,
-    sizeBytes: webpBlob.size,
-    mimeType: 'image/webp',
+    sizeBytes: processedBlob.size,
+    mimeType: contentType,
     createdAtIso: nowIso,
     updatedAtIso: nowIso,
     isOrphaned: true,

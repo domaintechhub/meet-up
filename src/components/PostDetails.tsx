@@ -1392,7 +1392,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors cursor-pointer font-label text-label-md">
                     <Camera className="w-4 h-4 text-light-primary" aria-hidden="true" />
-                    <span>{isCompressingPhoto ? 'Converting to WebP...' : photoPreviewUrl ? 'Change photo' : 'Upload photo'}</span>
+                    <span>{isCompressingPhoto ? 'Optimizing photo...' : photoPreviewUrl ? 'Change photo' : 'Upload photo'}</span>
                     <input
                       id="field-photo"
                       type="file"
@@ -1421,9 +1421,9 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                   </p>
                 ) : (
                   <p id="field-photo-hint" className="font-body text-body-sm text-light-on-surface-variant">
-                    {photoFile?.type === 'image/webp'
-                      ? `Converted to WebP (${Math.max(1, Math.round(photoFile.size / 1024))} KB) in your browser.`
-                      : 'Upload any photo format (JPG, PNG, HEIC, GIF, AVIF, BMP, etc.) — converted automatically to WebP inside your browser.'}
+                    {photoFile
+                      ? `Optimized as ${photoFile.type === 'image/webp' ? 'WebP' : photoFile.type === 'image/png' ? 'PNG' : 'JPEG'} (${Math.max(1, Math.round(photoFile.size / 1024))} KB) in your browser.`
+                      : 'Upload any photo format (JPG, PNG, HEIC, GIF, AVIF, BMP, TIFF, SVG, etc.) — optimized automatically inside your browser.'}
                   </p>
                 )}
               </div>

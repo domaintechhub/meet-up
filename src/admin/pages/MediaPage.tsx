@@ -154,7 +154,7 @@ export const MediaPage: React.FC = () => {
           </select>
           <label className="min-h-[44px] px-4 py-2 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg inline-flex items-center gap-2 cursor-pointer">
             <Upload className="w-4 h-4" aria-hidden="true" />
-            <span>{uploading ? 'Converting to WebP...' : 'Upload image'}</span>
+            <span>{uploading ? 'Optimizing photo...' : 'Upload image'}</span>
             <input
               type="file"
               accept={ACCEPTED_IMAGE_TYPES}

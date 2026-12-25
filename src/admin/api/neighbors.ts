@@ -12,7 +12,7 @@ import type {
   DbNeighborRow,
   PaginatedResult,
 } from '../types';
-import { ensureWebpImage } from '../../lib/imageUpload';
+import { ensureWebpImage, imageExtensionForMime } from '../../lib/imageUpload';
 import { supabase } from '../../supabaseClient';
 import {
   assertAdminPreviewAllowed,
@@ -308,11 +308,12 @@ export async function uploadAdminAvatar(blob: Blob, folder = 'admin'): Promise<s
     return (await previewUploadMedia(blob, folder)).publicUrl;
   }
   const client = await requireAdminOrThrow();
-  const webpBlob = await ensureWebpImage(blob, 1200);
-  const filePath = `${folder}/${generateAdminId('avatar')}.webp`;
+  const processedBlob = await ensureWebpImage(blob, 1200);
+  const contentType = processedBlob.type || 'image/jpeg';
+  const filePath = `${folder}/${generateAdminId('avatar')}.${imageExtensionForMime(contentType)}`;
 
-  const { error } = await client.storage.from('avatars').upload(filePath, webpBlob, {
-    contentType: 'image/webp',
+  const { error } = await client.storage.from('avatars').upload(filePath, processedBlob, {
+    contentType,
     upsert: false,
   });
 
