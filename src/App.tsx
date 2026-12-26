@@ -1877,69 +1877,75 @@ export default function App() {
         <Route
           path="/browse"
           element={
-            <BrowseMeetups
-              neighbors={visibleNeighbors}
-              openTables={visibleOpenTables}
-              syncIssue={syncIssue}
-              syncLoading={syncLoading}
-              onRetrySync={retrySync}
-              userCoords={userCoords}
-              geoStatus={geoStatus}
-              geoError={geoError}
-              favoritePersonIds={favoritePersonIds}
-              onToggleFavoritePerson={handleToggleFavoritePerson}
-              onRequestLocation={requestLocation}
-              onClearLocation={clearLocation}
-              isPostModalOpen={isPostModalOpen}
-              onOpenPostModal={() => setIsPostModalOpen(true)}
-              onClosePostModal={() => setIsPostModalOpen(false)}
-              onAddNeighbor={handleAddNeighbor}
-              onSelectNeighbor={handleSelectNeighbor}
-              onSendRequest={handleSendRequest}
-              onNotify={addToast}
-            />
+            <ProtectedRoute>
+              <BrowseMeetups
+                neighbors={visibleNeighbors}
+                openTables={visibleOpenTables}
+                syncIssue={syncIssue}
+                syncLoading={syncLoading}
+                onRetrySync={retrySync}
+                userCoords={userCoords}
+                geoStatus={geoStatus}
+                geoError={geoError}
+                favoritePersonIds={favoritePersonIds}
+                onToggleFavoritePerson={handleToggleFavoritePerson}
+                onRequestLocation={requestLocation}
+                onClearLocation={clearLocation}
+                isPostModalOpen={isPostModalOpen}
+                onOpenPostModal={() => setIsPostModalOpen(true)}
+                onClosePostModal={() => setIsPostModalOpen(false)}
+                onAddNeighbor={handleAddNeighbor}
+                onSelectNeighbor={handleSelectNeighbor}
+                onSendRequest={handleSendRequest}
+                onNotify={addToast}
+              />
+            </ProtectedRoute>
           }
         />
         <Route
           path="/people/:id"
           element={
-            <PersonDetailRoute
-              neighbors={neighbors}
-              userCoords={userCoords}
-              favoritePersonIds={favoritePersonIds}
-              blockedIds={blockedIds}
-              sentRequests={sentRequests}
-              onToggleFavoritePerson={handleToggleFavoritePerson}
-              onBlockPerson={handleBlockPerson}
-              onUnblockPerson={handleUnblockPerson}
-              onReportPerson={handleReportPerson}
-              onTogglePauseOwnPost={handleTogglePauseOwnPost}
-              onDeleteOwnPost={handleDeleteOwnPost}
-              onBack={() => navigateBrowse('all')}
-              onSendRequest={handleSendRequest}
-              onNotify={addToast}
-            />
+            <ProtectedRoute>
+              <PersonDetailRoute
+                neighbors={neighbors}
+                userCoords={userCoords}
+                favoritePersonIds={favoritePersonIds}
+                blockedIds={blockedIds}
+                sentRequests={sentRequests}
+                onToggleFavoritePerson={handleToggleFavoritePerson}
+                onBlockPerson={handleBlockPerson}
+                onUnblockPerson={handleUnblockPerson}
+                onReportPerson={handleReportPerson}
+                onTogglePauseOwnPost={handleTogglePauseOwnPost}
+                onDeleteOwnPost={handleDeleteOwnPost}
+                onBack={() => navigateBrowse('all')}
+                onSendRequest={handleSendRequest}
+                onNotify={addToast}
+              />
+            </ProtectedRoute>
           }
         />
         <Route
           path="/neighbors/:id"
           element={
-            <PersonDetailRoute
-              neighbors={neighbors}
-              userCoords={userCoords}
-              favoritePersonIds={favoritePersonIds}
-              blockedIds={blockedIds}
-              sentRequests={sentRequests}
-              onToggleFavoritePerson={handleToggleFavoritePerson}
-              onBlockPerson={handleBlockPerson}
-              onUnblockPerson={handleUnblockPerson}
-              onReportPerson={handleReportPerson}
-              onTogglePauseOwnPost={handleTogglePauseOwnPost}
-              onDeleteOwnPost={handleDeleteOwnPost}
-              onBack={() => navigateBrowse('all')}
-              onSendRequest={handleSendRequest}
-              onNotify={addToast}
-            />
+            <ProtectedRoute>
+              <PersonDetailRoute
+                neighbors={neighbors}
+                userCoords={userCoords}
+                favoritePersonIds={favoritePersonIds}
+                blockedIds={blockedIds}
+                sentRequests={sentRequests}
+                onToggleFavoritePerson={handleToggleFavoritePerson}
+                onBlockPerson={handleBlockPerson}
+                onUnblockPerson={handleUnblockPerson}
+                onReportPerson={handleReportPerson}
+                onTogglePauseOwnPost={handleTogglePauseOwnPost}
+                onDeleteOwnPost={handleDeleteOwnPost}
+                onBack={() => navigateBrowse('all')}
+                onSendRequest={handleSendRequest}
+                onNotify={addToast}
+              />
+            </ProtectedRoute>
           }
         />
         <Route

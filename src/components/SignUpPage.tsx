@@ -301,6 +301,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   </Link>
                   <Link
                     to="/browse"
+                    onClick={() => grantPreviewAuthSession()}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-lg"
                   >
                     Browse neighbors

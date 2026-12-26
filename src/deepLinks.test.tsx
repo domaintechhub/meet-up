@@ -7,6 +7,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { grantPreviewAuthSession } from './components/ProtectedRoute';
 import { AppPreferencesProvider } from './contexts/AppPreferencesContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { resolveSiteOrigin } from '../vite.config';
@@ -30,6 +31,7 @@ function renderAppAt(route: string) {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.scrollTo = vi.fn();
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -76,7 +78,14 @@ describe('I2 deep links, vercel.json, and share URLs', () => {
     );
   });
 
-  it('renders /browse directly while signed out', async () => {
+  it('redirects signed-out /browse visitors to sign in and renders /browse when signed in', async () => {
+    renderAppAt('/browse');
+    expect(
+      await screen.findByText(/Sign in to view the People page and neighbor profiles/i),
+    ).toBeInTheDocument();
+    cleanup();
+
+    grantPreviewAuthSession();
     renderAppAt('/browse');
     expect((await screen.findAllByText(/Browse people|Neighbors|Wanjiku/i)).length).toBeGreaterThan(0);
   });
@@ -92,7 +101,7 @@ describe('I2 deep links, vercel.json, and share URLs', () => {
     expect((await screen.findAllByText(/Karura Forest/i)).length).toBeGreaterThan(0);
   });
 
-  it('renders /people/<id> directly while signed out and opens shared WhatsApp link target', async () => {
+  it('redirects signed-out /people/<id> visitors to sign in and opens WhatsApp share target when signed in', async () => {
     window.localStorage.setItem(
       STORAGE_KEYS.neighbors,
       JSON.stringify([
@@ -123,6 +132,13 @@ describe('I2 deep links, vercel.json, and share URLs', () => {
         },
       ]),
     );
+    renderAppAt('/people/member-kilimani-1');
+    expect(
+      await screen.findByText(/Sign in to view the People page and neighbor profiles/i),
+    ).toBeInTheDocument();
+    cleanup();
+
+    grantPreviewAuthSession();
     renderAppAt('/people/member-kilimani-1');
     expect((await screen.findAllByText(/Kilimani Host/i)).length).toBeGreaterThan(0);
 

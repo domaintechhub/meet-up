@@ -94,6 +94,17 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
   const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
 
+  const searchParamsForRedirect = new URLSearchParams(location.search);
+  const requestedRedirect =
+    initialState?.from ?? searchParamsForRedirect.get('next') ?? searchParamsForRedirect.get('from');
+  const isPeopleRedirect = Boolean(
+    requestedRedirect &&
+      (requestedRedirect === '/browse' ||
+        requestedRedirect.startsWith('/browse?') ||
+        requestedRedirect.startsWith('/people/') ||
+        requestedRedirect.startsWith('/neighbors/')),
+  );
+
   useEffect(() => {
     const state = location.state as SignInLocationState | null;
     if (state?.email) {
@@ -384,6 +395,11 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                       ? 'Choose a new password'
                       : 'Sign in to your account'}
               </h1>
+              {isPeopleRedirect && mode === 'signin' && (
+                <p className="font-body text-body-md text-light-on-surface-variant">
+                  Sign in to view the People page and neighbor profiles.
+                </p>
+              )}
             </div>
 
             {!supabase ? (
@@ -418,7 +434,7 @@ export const SignInPage: React.FC<SignInPageProps> = ({ onNotify }) => {
                     onClick={() => grantPreviewAuthSession()}
                     className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md bg-light-tertiary text-light-on-tertiary hover:bg-light-tertiary-container font-label text-label-lg"
                   >
-                    Post your details
+                    {isPeopleRedirect ? 'Continue to People' : 'Post your details'}
                   </Link>
                   <Link
                     to="/me"
