@@ -1,24 +1,22 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BellRing, LocateFixed, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, BellRing, LocateFixed, Sparkles } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { useOptionalAuth } from '../contexts/AuthContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import type { GeolocationStatus } from '../hooks/useGeolocation';
 import { usePlacesSearch } from '../hooks/usePlacesSearch';
 import { useRetentionData } from '../hooks/useRetention';
-import { formatDistanceKm, haversineKm, resolveReferenceCoords } from '../lib/geo';
+import { haversineKm, resolveReferenceCoords } from '../lib/geo';
 import { mergeTablesWithNearbyRecreated, recreateNearbyOpenTables } from '../lib/nearbyOpenPlaces';
 import { isWithinKenyaBounds } from '../lib/placesSearch';
 import { buildPersonalizedFeed } from '../lib/retentionService';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
 import type { Coordinates } from '../types';
-import { SafeImage } from './SafeImage';
-import { getMemberAvatarAlt } from '../lib/placeInfo';
 import { OpenTableCard } from './tables/OpenTableCard';
 
 interface PersonalizedFeedSectionProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
   openTables: OpenTable[];
   syncLoading?: boolean;
   userCoords?: Coordinates | null;
@@ -27,7 +25,7 @@ interface PersonalizedFeedSectionProps {
   waitlistTableIds?: string[];
   favoriteTableIds?: string[];
   onRequestLocation?: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
   onToggleJoinTable?: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleWaitlistTable?: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleFavoriteTable?: (tableId: string) => Promise<boolean> | boolean | void;
@@ -35,7 +33,6 @@ interface PersonalizedFeedSectionProps {
 }
 
 export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = ({
-  neighbors,
   openTables,
   syncLoading = false,
   userCoords = null,
@@ -44,7 +41,6 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
   waitlistTableIds = [],
   favoriteTableIds = [],
   onRequestLocation,
-  onSelectNeighbor,
   onToggleJoinTable,
   onToggleWaitlistTable,
   onToggleFavoriteTable,
@@ -102,17 +98,18 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
     [openTables, recreatedNearby],
   );
 
+  // Home page never surfaces posts from the People page; show only Open Tables & Cities.
   const feed = useMemo(
     () =>
       buildPersonalizedFeed({
-        neighbors,
+        neighbors: [],
         openTables: mergedTables,
         follows,
         userCoords,
-        maxNeighbors: 3,
+        maxNeighbors: 0,
         maxTables: 3,
       }),
-    [follows, neighbors, mergedTables, userCoords],
+    [follows, mergedTables, userCoords],
   );
 
   const displayTables = useMemo(
@@ -182,7 +179,7 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
     return null;
   }, [dataSaver, placesSearch, referenceCoords, t]);
 
-  if (feed.matchedNeighbors.length === 0 && displayTables.length === 0) {
+  if (displayTables.length === 0) {
     if (syncLoading) {
       return (
         <section
@@ -260,7 +257,9 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
                 {userCoords
                   ? 'Closest to your current location'
                   : feed.usingFollows
-                    ? `Following ${[...feed.followedAreas, ...feed.followedHosts].slice(0, 3).join(' · ')}`
+                    ? feed.followedAreas.length > 0
+                      ? `Following ${feed.followedAreas.slice(0, 3).join(' · ')}`
+                      : 'Following your favorite areas'
                     : feed.preferredArea
                       ? `Near ${feed.preferredArea}`
                       : 'Follow neighborhoods to personalise this'}
@@ -295,51 +294,6 @@ export const PersonalizedFeedSection: React.FC<PersonalizedFeedSectionProps> = (
         </div>
 
         {nearbyStatusBanner}
-
-        {feed.matchedNeighbors.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {feed.matchedNeighbors.map((person) => {
-              const distKm = feed.neighborDistances[person.id];
-              return (
-                <button
-                  key={person.id}
-                  type="button"
-                  onClick={() => onSelectNeighbor(person)}
-                  className="text-left rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary p-3.5 flex flex-col gap-2.5 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-full overflow-hidden border border-light-outline-variant shrink-0">
-                      <SafeImage
-                        src={person.avatarUrl}
-                        alt={getMemberAvatarAlt(person.name)}
-                        width={80}
-                        height={80}
-                        fallbackInitials={person.name.slice(0, 2).toUpperCase()}
-                        className="w-full h-full object-cover object-top"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-title text-title-sm text-light-on-surface truncate">
-                        {person.name}
-                      </p>
-                      <p className="font-mono text-[12px] text-light-tertiary truncate">
-                        {person.neighborhood}
-                        {distKm !== undefined ? ` · ${formatDistanceKm(distKm, person.neighborhood)}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-                    {person.cardBio}
-                  </p>
-                  <span className="mt-auto inline-flex items-center gap-1 font-label text-label-sm text-light-primary">
-                    <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{person.nextTime}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {displayTables.length > 0 && (
           <div className="flex flex-col gap-3">

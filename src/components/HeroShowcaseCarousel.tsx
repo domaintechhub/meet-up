@@ -16,16 +16,26 @@ interface HeroShowcaseCarouselProps {
   onNavigateBrowse: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
+  slides?: CarouselSlide[];
+  kicker?: string;
+  titleLine1?: string;
+  titleLine2?: string;
+  primaryCtaLabel?: string;
+  onPrimaryCta?: () => void;
+  sectionLabel?: string;
+  slideAriaLabel?: string;
 }
 
-interface CarouselSlide {
+export interface CarouselSlide {
   id: string;
   headline: string;
   quote: string;
   author: string;
   neighborhood: string;
+  meta?: string;
   spotLabel: string;
   imageUrl?: string;
+  imageAlt?: string;
   initials?: string;
   ctaLabel: string;
   onAction: () => void;
@@ -59,6 +69,14 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
+  slides: customSlides,
+  kicker,
+  titleLine1,
+  titleLine2,
+  primaryCtaLabel,
+  onPrimaryCta,
+  sectionLabel,
+  slideAriaLabel,
 }) => {
   const { dataSaver } = usePreferences();
   const t = useT();
@@ -129,7 +147,14 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     onAction: onNavigatePost,
   };
 
-  const slides: CarouselSlide[] = activeSlides.length ? activeSlides : [invitationSlide];
+  const slides: CarouselSlide[] =
+    customSlides !== undefined
+      ? customSlides.length > 0
+        ? customSlides
+        : [invitationSlide]
+      : activeSlides.length
+        ? activeSlides
+        : [invitationSlide];
   const total = slides.length;
   const safeActiveIndex = activeIndex < total ? activeIndex : 0;
 
@@ -193,7 +218,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
 
   return (
     <section
-      aria-label="Featured neighborhood meetups"
+      aria-label={sectionLabel ?? 'Featured neighborhood meetups'}
       className="relative w-full min-h-0 md:min-h-[690px] lg:min-h-[736px] overflow-hidden bg-gradient-to-b from-[#1B4D26] via-[#2B6334] via-50% to-light-surface pt-6 pb-10 md:pt-14 md:pb-16 flex flex-col justify-center"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
@@ -221,15 +246,15 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
             className="font-mono text-mono-sm text-white/95 tracking-wide"
             data-design-text-token="mono-sm"
           >
-            {t('hero.kicker')}
+            {kicker ?? t('hero.kicker')}
           </p>
           <h1
             className="font-headline text-[30px] leading-[36px] sm:text-[36px] sm:leading-[42px] md:text-[52px] md:leading-[58px] font-medium tracking-tight text-white text-balance"
             data-design-text-token="display-lg"
           >
-            {t('hero.titleLine1')}
+            {titleLine1 ?? t('hero.titleLine1')}
             <br />
-            {t('hero.titleLine2')}
+            {titleLine2 ?? t('hero.titleLine2')}
           </h1>
         </div>
 
@@ -250,7 +275,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 </p>
                 <div className="flex flex-col gap-2">
                   <p className="font-body text-body-sm text-[#755F59] truncate">
-                    {activeSlide.author} · {activeSlide.neighborhood}
+                    {activeSlide.meta ?? `${activeSlide.author} · ${activeSlide.neighborhood}`}
                   </p>
                   <button
                     type="button"
@@ -268,9 +293,10 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
               <SafeImage
                 src={activeSlide.imageUrl}
                 alt={
-                  activeSlide.id.startsWith('open-table-')
+                  activeSlide.imageAlt ??
+                  (activeSlide.id.startsWith('open-table-')
                     ? getHonestVenueAlt({ placeName: activeSlide.spotLabel })
-                    : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`)
+                    : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`))
                 }
                 width={860}
                 height={640}
@@ -465,7 +491,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                           </p>
                           <div className="flex flex-col gap-2">
                             <p className="font-body text-body-sm text-[#755F59] truncate">
-                              {slide.author} · {slide.neighborhood}
+                              {slide.meta ?? `${slide.author} · ${slide.neighborhood}`}
                             </p>
                             {isActive && (
                               <button
@@ -490,11 +516,12 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                       <SafeImage
                         src={slide.imageUrl}
                         alt={
-                          slide.id.startsWith('open-table-')
+                          slide.imageAlt ??
+                          (slide.id.startsWith('open-table-')
                             ? getHonestVenueAlt({
                                 placeName: slide.spotLabel,
                               })
-                            : aiIllustrationAlt(`${slide.spotLabel} scene for ${slide.author}`)
+                            : aiIllustrationAlt(`${slide.spotLabel} scene for ${slide.author}`))
                         }
                         width={860}
                         height={640}
@@ -541,9 +568,10 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 <SafeImage
                   src={activeSlide.imageUrl}
                   alt={
-                    activeSlide.id.startsWith('open-table-')
+                    activeSlide.imageAlt ??
+                    (activeSlide.id.startsWith('open-table-')
                       ? getHonestVenueAlt({ placeName: activeSlide.spotLabel })
-                      : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`)
+                      : aiIllustrationAlt(`${activeSlide.spotLabel} scene for ${activeSlide.author}`))
                   }
                   width={640}
                   height={360}
@@ -569,7 +597,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant min-w-0">
                   <span className="min-w-0 flex-1 font-body text-[12px] leading-[16px] text-[#755F59] truncate">
-                    {activeSlide.author} · {activeSlide.neighborhood}
+                    {activeSlide.meta ?? `${activeSlide.author} · ${activeSlide.neighborhood}`}
                   </span>
                   <button
                     type="button"
@@ -590,7 +618,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
           <div
             className="mt-3 w-full max-w-full flex flex-wrap items-center justify-center gap-0.5"
             role="tablist"
-            aria-label="Choose featured neighbor slide"
+            aria-label={slideAriaLabel ?? 'Choose featured neighbor slide'}
           >
             {slides.map((slide, idx) => {
               const isCurrent = idx === safeActiveIndex;
@@ -623,11 +651,11 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         <div className="mt-4 flex items-center justify-center">
           <button
             type="button"
-            onClick={() => onNavigateBrowse()}
+            onClick={onPrimaryCta ?? (() => onNavigateBrowse())}
             className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer shadow-sm"
           >
             <span className="font-label text-label-lg" data-design-text-token="label-lg">
-              {t('hero.findMeetup')}
+              {primaryCtaLabel ?? t('hero.findMeetup')}
             </span>
             <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>

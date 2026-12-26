@@ -15,25 +15,25 @@ import { SafeImage } from './SafeImage';
 import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface HomeShowcaseSectionsProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
   openTables: OpenTable[];
   syncIssue?: boolean;
   syncLoading?: boolean;
   onRetrySync?: () => void;
-  onNavigateBrowse: (neighborhood?: string) => void;
+  onNavigateBrowse?: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
   onNavigatePost: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
 }
 
 const DESKTOP_WAYS_TO_HANG_OUT = [
   {
-    id: 'neighbors',
+    id: 'coffee-spots',
     Icon: Coffee,
-    title: 'Find neighbors',
-    description: 'See who has open coffee or chai hours nearby this week.',
+    title: 'Coffee & chai spots',
+    description: 'Find bright courtyard cafes and public spots listed across Kenyan cities.',
     imageUrl: IMAGES.kenyaChaiTable,
-    action: 'browse' as const,
+    action: 'cities' as const,
   },
   {
     id: 'tables',
@@ -47,9 +47,9 @@ const DESKTOP_WAYS_TO_HANG_OUT = [
     id: 'activities',
     Icon: Trees,
     title: 'Browse activities',
-    description: 'Forest walks, Bao boards, silent reading, and coworking.',
+    description: 'Forest walks, Bao boards, silent reading, and coworking tables.',
     imageUrl: IMAGES.kenyaKaruraWalk,
-    action: 'browse' as const,
+    action: 'tables' as const,
   },
   {
     id: 'local',
@@ -62,15 +62,12 @@ const DESKTOP_WAYS_TO_HANG_OUT = [
 ];
 
 export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
-  neighbors,
   openTables,
   syncIssue = false,
   syncLoading: _syncLoading = false,
   onRetrySync,
-  onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
-  onSelectNeighbor,
 }) => {
   const navigate = useNavigate();
   const systemReducedMotion = useReducedMotion();
@@ -92,13 +89,13 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-16 md:gap-24 pb-16 overflow-x-clip">
-      {syncIssue && neighbors.length === 0 && openTables.length === 0 && (
+      {syncIssue && openTables.length === 0 && (
         <div className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin pt-4">
           <div className="rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-title text-title-md text-light-on-surface">Having trouble loading live listings</p>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                We couldn&apos;t refresh member listings right now. Public neighborhood guides are still available below.
+                We couldn&apos;t refresh open tables right now. Public neighborhood guides are still available below.
               </p>
             </div>
             {onRetrySync ? (
@@ -115,12 +112,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       )}
 
       <SplitDeckSection
-        neighbors={neighbors}
+        openTables={openTables}
         prefersReducedMotion={prefersReducedMotion}
-        onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
-        onNavigatePost={onNavigatePost}
-        onSelectNeighbor={onSelectNeighbor}
       />
 
       {/* Desktop Ways to Hang Out Section */}
@@ -148,8 +142,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 data-no-glass="true"
                 onClick={() => {
                   if (fmt.action === 'tables') onNavigateOpenTables();
-                  else if (fmt.action === 'cities') navigate('/cities');
-                  else onNavigateBrowse();
+                  else navigate('/cities');
                 }}
                 className="group rounded-2xl overflow-hidden bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-left flex flex-col justify-between cursor-pointer transition-colors shadow-xs"
               >
@@ -180,28 +173,21 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       </section>
 
       <RhythmFanSection
-        neighbors={neighbors}
         openTables={openTables}
         prefersReducedMotion={prefersReducedMotion}
         onNavigateOpenTables={onNavigateOpenTables}
-        onNavigatePost={onNavigatePost}
-        onSelectNeighbor={onSelectNeighbor}
       />
 
       <NeighborsMarqueeAndBento
-        neighbors={neighbors}
+        openTables={openTables}
         prefersReducedMotion={prefersReducedMotion}
-        onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
-        onSelectNeighbor={onSelectNeighbor}
       />
 
       <ExploreAndFormatsSection
-        neighbors={neighbors}
+        openTables={openTables}
         prefersReducedMotion={prefersReducedMotion}
-        onNavigateBrowse={onNavigateBrowse}
         onNavigateOpenTables={onNavigateOpenTables}
-        onSelectNeighbor={onSelectNeighbor}
       />
 
       {/* Desktop Pick a Neighborhood Section */}
@@ -230,7 +216,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
               <button
                 key={hood}
                 type="button"
-                onClick={() => (citySlug ? navigate(`/cities/${citySlug}`) : onNavigateBrowse(hood))}
+                onClick={() => navigate(citySlug ? `/cities/${citySlug}` : '/cities')}
                 className="min-h-[56px] px-4 py-3 rounded-xl bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary text-left flex items-center justify-between gap-3 cursor-pointer transition-colors"
               >
                 <span className="font-title text-title-sm text-light-on-surface truncate">{hood}</span>

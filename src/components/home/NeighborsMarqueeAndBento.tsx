@@ -1,29 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 
 import { IMAGES } from '../../assets/images';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
-import { Neighbor } from '../../data/neighbors';
+import { CITY_GUIDES } from '../../data/menuPages';
+import { Neighbor, OpenTable } from '../../data/neighbors';
+import { isTableEnded } from '../../lib/dates';
+import { aiIllustrationAlt, getHonestVenueAlt } from '../../lib/placeInfo';
+import { isNonVenuePlaceholder } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
-import { aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
-import { BENTO_NOTES, FAN_CARDS, NEIGHBORHOOD_EXPLORE, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
+import { BENTO_NOTES, REVEAL_EASE, REVEAL_VIEWPORT } from './showcaseData';
 
 interface NeighborsMarqueeAndBentoProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
+  openTables?: OpenTable[];
   prefersReducedMotion: boolean;
-  onNavigateBrowse: (neighborhood?: string) => void;
+  onNavigateBrowse?: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
 }
 
 export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> = ({
-  neighbors,
+  openTables = [],
   prefersReducedMotion,
-  onNavigateBrowse,
   onNavigateOpenTables,
-  onSelectNeighbor,
 }) => {
+  const navigate = useNavigate();
   const { dataSaver } = usePreferences();
   const [bentoNoteIdx, setBentoNoteIdx] = useState(0);
   const marqueeSectionRef = useRef<HTMLElement | null>(null);
@@ -46,33 +50,48 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
   const shouldAnimateMarquee = !marqueeDisabled && isMarqueeVisible;
   const trackCopies = marqueeDisabled ? [0] : [0, 1];
 
+  const validTables = useMemo(
+    () => openTables.filter((t) => !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName)),
+    [openTables],
+  );
+
   const marqueeHalf = useMemo(() => {
-    if (neighbors.length > 0) {
-      return neighbors.slice(0, 12).map((p) => ({
-        id: `m-${p.id}`,
-        title: p.name.split(' ')[0],
-        sub: p.neighborhood,
-        imageUrl: p.avatarUrl || IMAGES.heroNairobiThirdplace,
-        person: p as Neighbor | null,
-      }));
-    }
-    return [...NEIGHBORHOOD_EXPLORE, ...FAN_CARDS.map((f) => ({ name: f.title, subtitle: f.subtitle, imageUrl: f.imageUrl }))].map(
-      (spot, idx) => ({
-        id: `spot-${idx}`,
-        title: spot.name,
-        sub: spot.subtitle,
-        imageUrl: spot.imageUrl,
-        person: null as Neighbor | null,
-      }),
-    );
-  }, [neighbors]);
+    const tableTiles = validTables.slice(0, 6).map((table) => ({
+      id: `tbl-${table.id}`,
+      title: table.placeName,
+      sub: table.area || table.city,
+      imageUrl: table.imageUrl || IMAGES.heroNairobiThirdplace,
+      alt: getHonestVenueAlt(table),
+      href: `/tables/${table.id}`,
+    }));
+    const cityTiles = CITY_GUIDES.slice(0, Math.max(6, 12 - tableTiles.length)).map((guide) => ({
+      id: `city-${guide.slug}`,
+      title: guide.neighborhood,
+      sub: guide.city,
+      imageUrl: guide.imageUrl || IMAGES.heroNairobiThirdplace,
+      alt: aiIllustrationAlt(`neighborhood scene for ${guide.neighborhood}`),
+      href: `/cities/${guide.slug}`,
+    }));
+    return [...tableTiles, ...cityTiles].slice(0, 12);
+  }, [validTables]);
 
   const reversedHalf = useMemo(() => [...marqueeHalf].reverse(), [marqueeHalf]);
-  const memberNotes = neighbors
-    .map((person) => person.cardBio.trim())
-    .filter(Boolean)
-    .slice(0, 4);
-  const displayedNotes = memberNotes.length > 0 ? memberNotes : BENTO_NOTES;
+
+  const displayedNotes = useMemo(() => {
+    const tableNotes = validTables
+      .map((table) => `${table.placeName} · ${table.title}`)
+      .filter((text) => text.trim().length > 4)
+      .slice(0, 2);
+    const cityNotes = CITY_GUIDES.slice(0, 2).map((guide) => `${guide.neighborhood}: ${guide.tagline}`);
+    const combined = [...tableNotes, ...cityNotes];
+    return combined.length > 0 ? combined : BENTO_NOTES;
+  }, [validTables]);
+
+  const bentoLeadImage =
+    validTables[0]?.imageUrl || CITY_GUIDES[0]?.imageUrl || IMAGES.kenyaChaiTable;
+  const bentoLeadAlt = validTables[0]
+    ? getHonestVenueAlt(validTables[0])
+    : aiIllustrationAlt('Kenyan chai and coffee meetup table');
 
   return (
     <>
@@ -101,16 +120,16 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     type="button"
                     data-no-glass="true"
                     tabIndex={dupIdx === 1 ? -1 : 0}
-                    onClick={() => (tile.person ? onSelectNeighbor(tile.person) : onNavigateBrowse())}
+                    onClick={() => navigate(tile.href)}
                     className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
                   >
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={aiIllustrationAlt(tile.title)}
+                        alt={tile.alt}
                         width={256}
                         height={256}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />
                     )}
                     <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/70 text-white font-mono text-[12px] leading-[16px] truncate text-left">
@@ -134,10 +153,10 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] text-light-on-surface text-balance"
             data-design-text-token="headline-lg"
           >
-            You will find yourself among neighbors
+            Tables &amp; cities built for real life
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            Step into a community where real Kenyan hangouts happen without feeds, algorithms, or swiping.
+            Step into open tables and neighborhood guides across Kenya without feeds, algorithms, or swiping.
           </p>
         </motion.div>
 
@@ -158,16 +177,16 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                     type="button"
                     data-no-glass="true"
                     tabIndex={dupIdx === 1 ? -1 : 0}
-                    onClick={() => (tile.person ? onSelectNeighbor(tile.person) : onNavigateBrowse())}
+                    onClick={() => navigate(tile.href)}
                     className="w-28 h-28 md:w-32 md:h-32 rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container shrink-0 relative group cursor-pointer shadow-sm"
                   >
                     {tile.imageUrl && (
                       <SafeImage
                         src={tile.imageUrl}
-                        alt={aiIllustrationAlt(tile.sub)}
+                        alt={tile.alt}
                         width={256}
                         height={256}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-200"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                       />
                     )}
                     <span className="absolute inset-x-0 bottom-0 px-2 py-1 bg-black/70 text-white font-mono text-[12px] leading-[16px] truncate text-left">
@@ -207,12 +226,8 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
           >
             <div className="flex items-center justify-center py-4">
               <SafeImage
-                src={neighbors[0]?.avatarUrl || IMAGES.kenyaChaiTable}
-                alt={
-                  neighbors[0]?.name
-                    ? getMemberAvatarAlt(neighbors[0].name)
-                    : aiIllustrationAlt('Kenyan chai and coffee meetup table')
-                }
+                src={bentoLeadImage}
+                alt={bentoLeadAlt}
                 width={288}
                 height={320}
                 className="w-36 h-40 object-cover rounded-xl shadow-xl border-2 border-white"
@@ -224,15 +239,15 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                   Connect, Meet, Share
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant">
-                  Pick a public spot, send one short intro note, and meet in real life.
+                  Pick a public table, save your seat, and meet in real life across Kenya.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => onNavigateBrowse()}
+                onClick={onNavigateOpenTables}
                 className="min-h-[44px] inline-flex items-center px-3 py-2 rounded-full font-label text-label-md text-light-primary whitespace-nowrap cursor-pointer"
               >
-                <span>Browse people</span>
+                <span>Open tables</span>
               </button>
             </div>
           </motion.div>
@@ -250,14 +265,14 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
                 Find your local area
               </h3>
               <p className="font-body text-body-md text-white/95">
-                Explore real neighbors + open tables across Kenyan communities. New meetups appear as members share them.
+                Explore Kenyan city guides and open tables across local neighborhoods. New tables appear as they are added.
               </p>
               <button
                 type="button"
-                onClick={() => onNavigateBrowse()}
+                onClick={() => navigate('/cities')}
                 className="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 -ml-3.5 rounded-full font-label text-label-md text-white w-fit cursor-pointer"
               >
-                <span>Browse neighborhoods</span>
+                <span>Browse cities</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
@@ -298,7 +313,7 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-mono-sm text-white/85">
-                {memberNotes.length > 0 ? 'Member stories' : 'Third-place moments'}
+                Tables &amp; city notes
               </span>
               <button
                 type="button"

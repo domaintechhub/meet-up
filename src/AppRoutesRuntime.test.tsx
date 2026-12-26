@@ -181,7 +181,7 @@ describe('Exhaustive runtime check across viewports, motion modes, and interacti
   it('exercises HomePage with SEED_NEIGHBORS and SEED_OPEN_TABLES on desktop & mobile', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     setupMatchMedia(true, false);
-    render(
+    const { container: desktopContainer } = render(
       <MemoryRouter initialEntries={['/']}>
         <ErrorBoundary name="app">
           <AppPreferencesProvider>
@@ -199,6 +199,9 @@ describe('Exhaustive runtime check across viewports, motion modes, and interacti
         </ErrorBoundary>
       </MemoryRouter>,
     );
+    for (const neighbor of SEED_NEIGHBORS) {
+      expect(desktopContainer.textContent).not.toContain(neighbor.name);
+    }
     fireEvent.click(screen.getByRole('button', { name: /Spread out/i }));
     fireEvent.click(screen.getByRole('button', { name: /Stack/i }));
     const navButtons = screen.getAllByRole('button', { name: /^Open tables$/i });
@@ -206,7 +209,7 @@ describe('Exhaustive runtime check across viewports, motion modes, and interacti
     cleanup();
 
     setupMatchMedia(false, false);
-    render(
+    const { container: mobileContainer } = render(
       <MemoryRouter initialEntries={['/']}>
         <ErrorBoundary name="app">
           <AppPreferencesProvider>
@@ -224,6 +227,9 @@ describe('Exhaustive runtime check across viewports, motion modes, and interacti
         </ErrorBoundary>
       </MemoryRouter>,
     );
+    for (const neighbor of SEED_NEIGHBORS) {
+      expect(mobileContainer.textContent).not.toContain(neighbor.name);
+    }
     expect(errSpy).not.toHaveBeenCalled();
   });
 

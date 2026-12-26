@@ -1,29 +1,32 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MotionValue, motion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
-import { Neighbor } from '../../data/neighbors';
+import { CITY_GUIDES } from '../../data/menuPages';
+import { Neighbor, OpenTable } from '../../data/neighbors';
+import { isTableEnded } from '../../lib/dates';
+import { aiIllustrationAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
+import { isNonVenuePlaceholder } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
-import { aiIllustrationAlt } from '../../lib/placeInfo';
 import { DECK_CARD_ACCENTS } from './showcaseData';
 
 interface SplitDeckSectionProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
+  openTables?: OpenTable[];
   prefersReducedMotion: boolean;
-  onNavigateBrowse: (neighborhood?: string) => void;
+  onNavigateBrowse?: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
-  onNavigatePost: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onNavigatePost?: () => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
 }
 
 export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
-  neighbors,
+  openTables = [],
   prefersReducedMotion,
-  onNavigateBrowse,
   onNavigateOpenTables,
-  onNavigatePost,
-  onSelectNeighbor,
 }) => {
+  const navigate = useNavigate();
   const [activeDeckIdx, setActiveDeckIdx] = useState(0);
   const splitSectionRef = useRef<HTMLElement | null>(null);
   const { scrollYProgress: splitRawProgress } = useScroll({
@@ -34,22 +37,35 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
   const splitCopyY = useTransform(splitSmooth, [0, 1], [36, -24]);
   const splitDeckSpread = useTransform(splitSmooth, [0, 0.5, 1], [-1, 0, 1]);
 
-  const renderedCards = neighbors.slice(0, 4).map((person, idx) => {
-    const name = (person.name || 'Neighbor').trim();
-    const shortName = name.split(/\s+/)[0] || name;
-    return {
-      id: person.id || `neighbor-${idx}`,
-      handle: name.startsWith('@') ? name : `@${shortName.toLowerCase()}`,
-      title:
-        (person.nextTime || '').trim() ||
-        (person.cardBio || '').trim().slice(0, 72) ||
-        name,
-      place: (person.defaultSpot || person.neighborhood || '').trim() || 'Neighborhood',
-      imageUrl: person.avatarUrl || IMAGES.heroNairobiThirdplace,
-      neighborId: person.id,
+  const renderedCards: DeckCardItem[] = useMemo(() => {
+    const validTables = openTables.filter(
+      (t) => !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
+    );
+    const hosted = validTables.filter((t) => !isOsmSuggestedPlace(t));
+    const sourceTables = hosted.length > 0 ? hosted : validTables;
+
+    if (sourceTables.length > 0) {
+      return sourceTables.slice(0, 4).map((table, idx) => ({
+        id: table.id || `table-${idx}`,
+        handle: `${table.city} · ${isOsmSuggestedPlace(table) ? 'Public spot' : 'Open table'}`,
+        title: (table.placeName || table.title || 'Open table').trim(),
+        place: [table.area, table.schedule].filter(Boolean).join(' · ') || table.city,
+        imageUrl: table.imageUrl || IMAGES.heroNairobiThirdplace,
+        href: `/tables/${table.id}`,
+        accent: DECK_CARD_ACCENTS[idx % DECK_CARD_ACCENTS.length],
+      }));
+    }
+
+    return CITY_GUIDES.slice(0, 4).map((guide, idx) => ({
+      id: `city-${guide.slug}`,
+      handle: `${guide.city} · City guide`,
+      title: guide.neighborhood,
+      place: guide.tagline,
+      imageUrl: guide.imageUrl || IMAGES.heroNairobiThirdplace,
+      href: `/cities/${guide.slug}`,
       accent: DECK_CARD_ACCENTS[idx % DECK_CARD_ACCENTS.length],
-    };
-  });
+    }));
+  }, [openTables]);
 
   return (
     <section
@@ -62,7 +78,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
           className="lg:col-span-5 flex flex-col gap-5"
         >
           <p className="font-mono text-mono-sm text-light-tertiary" data-design-text-token="mono-sm">
-            Neighborhood directory
+            Tables &amp; local cities
           </p>
           <h2
             className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] text-light-on-surface text-balance"
@@ -71,92 +87,62 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
             Meet, share chai, &amp; explore nearby.
           </h2>
           <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-md" data-design-text-token="body-lg">
-            A warm Kenyan directory where neighbors share when they are free for coffee, forest trails, Bao tables, and unhurried conversation.
+            Discover upcoming open tables and curated Kenyan city guides for coffee, forest trails, Bao nights, and relaxed conversation.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() => onNavigateBrowse()}
+              onClick={onNavigateOpenTables}
               className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span className="font-label text-label-lg">Browse neighbors</span>
+              <span className="font-label text-label-lg">Open tables</span>
             </button>
             <button
               type="button"
-              onClick={onNavigateOpenTables}
+              onClick={() => navigate('/cities')}
               className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span className="font-label text-label-lg">Open tables</span>
+              <span className="font-label text-label-lg">Explore cities</span>
               <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
             </button>
           </div>
         </motion.div>
 
         <div className="lg:col-span-7 flex items-center gap-3 md:gap-5">
-          {neighbors.length === 0 ? (
-            <div className="w-full rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch shadow-xs">
-              <div className="sm:col-span-5 min-h-[210px] bg-light-surface-container">
-                <SafeImage
-                  src={IMAGES.heroNairobiThirdplace}
-                  alt={aiIllustrationAlt('neighbors sharing coffee at an outdoor courtyard table')}
-                  width={560}
-                  height={420}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="sm:col-span-7 p-6 md:p-8 flex flex-col justify-center items-start text-left">
-                <p className="font-title text-title-lg text-light-on-surface">No real neighbors yet</p>
-                <p className="mt-2 font-body text-body-md text-light-on-surface-variant text-pretty">
-                  Be the first neighbor: share when you&apos;re free for coffee, walks, or conversation.
-                </p>
-                <button
-                  type="button"
-                  onClick={onNavigatePost}
-                  className="mt-4 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span className="font-label text-label-lg">Be the first</span>
-                </button>
-              </div>
-            </div>
-          ) : prefersReducedMotion ? (
+          {prefersReducedMotion ? (
             <div
               data-testid="split-deck-static-grid"
               className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
-              {renderedCards.map((card) => {
-                const target = neighbors.find((n) => n.id === card.neighborId);
-                return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    data-no-glass="true"
-                    onClick={() => {
-                      if (target) onSelectNeighbor(target);
-                    }}
-                    className="relative w-full h-[240px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-sm bg-light-surface-container"
-                  >
-                    <SafeImage
-                      src={card.imageUrl}
-                      alt={aiIllustrationAlt(card.title)}
-                      width={480}
-                      height={480}
-                      className="w-full h-full object-cover object-top"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-                      <span className="font-mono text-[12px] leading-[16px] text-white/90 block">
-                        {card.handle}
-                      </span>
-                      <span className="font-title text-title-md text-white block truncate">
-                        {card.title}
-                      </span>
-                      <span className="font-body text-body-sm text-white/90 block truncate">
-                        {card.place}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
+              {renderedCards.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  data-no-glass="true"
+                  onClick={() => navigate(card.href)}
+                  className="relative w-full h-[240px] rounded-2xl overflow-hidden border border-black/10 text-left cursor-pointer shadow-sm bg-light-surface-container"
+                >
+                  <SafeImage
+                    src={card.imageUrl}
+                    alt={aiIllustrationAlt(card.title)}
+                    width={480}
+                    height={480}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
+                    <span className="font-mono text-[12px] leading-[16px] text-white/90 block">
+                      {card.handle}
+                    </span>
+                    <span className="font-title text-title-md text-white block truncate">
+                      {card.title}
+                    </span>
+                    <span className="font-body text-body-sm text-white/90 block truncate">
+                      {card.place}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           ) : (
             <>
@@ -172,8 +158,7 @@ export const SplitDeckSection: React.FC<SplitDeckSectionProps> = ({
                       splitDeckSpread={splitDeckSpread}
                       onClick={() => {
                         if (offset === 0) {
-                          const target = neighbors.find((n) => n.id === card.neighborId);
-                          if (target) onSelectNeighbor(target);
+                          navigate(card.href);
                         } else {
                           setActiveDeckIdx(idx);
                         }
@@ -221,7 +206,7 @@ interface DeckCardItem {
   title: string;
   place: string;
   imageUrl: string;
-  neighborId: string;
+  href: string;
   accent: string;
 }
 
@@ -278,7 +263,7 @@ const ParallaxDeckCard: React.FC<ParallaxDeckCardProps> = ({
           alt={aiIllustrationAlt(card.title)}
           width={480}
           height={560}
-          className="w-full h-full object-cover object-top"
+          className="w-full h-full object-cover"
         />
         <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
           <span className="font-mono text-[12px] leading-[16px] text-white/95 block">{card.handle}</span>

@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { CITY_GUIDES } from '../data/menuPages';
+import { HeroShowcaseCarousel, type CarouselSlide } from './HeroShowcaseCarousel';
 import { SafeImage } from './SafeImage';
 import { aiIllustrationAlt } from '../lib/placeInfo';
 import {
@@ -16,6 +17,10 @@ import {
 interface CitiesPageProps {
   neighbors: Neighbor[];
   tables: OpenTable[];
+  onSelectNeighbor?: (person: Neighbor) => void;
+  onNavigateBrowse?: (neighborhood?: string) => void;
+  onNavigateOpenTables?: () => void;
+  onNavigatePost?: () => void;
 }
 
 const CITY_TABS = ['All', 'Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Thika', 'Nanyuki'] as const;
@@ -43,7 +48,15 @@ function countBySize(items: OpenTable[]): Record<VenueSizeTier, number> {
   return counts;
 }
 
-export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => {
+export const CitiesPage: React.FC<CitiesPageProps> = ({
+  neighbors,
+  tables,
+  onSelectNeighbor,
+  onNavigateBrowse,
+  onNavigateOpenTables,
+  onNavigatePost,
+}) => {
+  const navigate = useNavigate();
   const [selectedCity, setSelectedCity] = useState<(typeof CITY_TABS)[number]>('All');
 
   const allCityCards = useMemo<CityCardItem[]>(() => {
@@ -167,20 +180,103 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
       .slice(0, 6);
   }, [allCityCards, tables]);
 
+  const heroCitySlides = useMemo<CarouselSlide[]>(() => {
+    const source = filteredCards.length > 0 ? filteredCards : allCityCards;
+    let ordered = source;
+    if (selectedCity === 'All') {
+      const seenCities = new Set<string>();
+      const primary: CityCardItem[] = [];
+      const rest: CityCardItem[] = [];
+      for (const card of source) {
+        const cityKey = card.city.toLowerCase();
+        if (!seenCities.has(cityKey)) {
+          seenCities.add(cityKey);
+          primary.push(card);
+        } else {
+          rest.push(card);
+        }
+      }
+      ordered = [...primary, ...rest];
+    }
+
+    return ordered.slice(0, 9).map((card) => {
+      const areaName = card.title.includes('·')
+        ? card.title.split('·')[1].trim()
+        : card.city;
+      const neighborLabel = card.neighborsCount === 1 ? 'neighbor' : 'neighbors';
+      const placeLabel = card.matchedTables.length === 1 ? 'place' : 'places';
+      const counts = `${card.county} · ${card.neighborsCount} ${neighborLabel} · ${card.matchedTables.length} ${placeLabel}`;
+      return {
+        id: `city-slide-${card.key}`,
+        headline: card.title,
+        quote: card.tagline,
+        author: card.title,
+        neighborhood: card.city,
+        meta: counts,
+        spotLabel: card.footerSpots.slice(0, 2).join(' · ') || card.city,
+        imageUrl: card.imageUrl,
+        imageAlt: card.imageAlt,
+        initials: card.city.slice(0, 2).toUpperCase(),
+        ctaLabel: `Explore ${areaName}`,
+        onAction: () => navigate(card.to),
+      };
+    });
+  }, [allCityCards, filteredCards, navigate, selectedCity]);
+
+  const heroKicker = useMemo(() => {
+    const uniqueCities: string[] = [];
+    for (const card of allCityCards) {
+      if (!uniqueCities.includes(card.city)) {
+        uniqueCities.push(card.city);
+      }
+      if (uniqueCities.length === 5) break;
+    }
+    return uniqueCities.join(' · ') || 'Nairobi · Mombasa · Kisumu';
+  }, [allCityCards]);
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-10 focus:outline-none"
+      className="flex-1 w-full flex flex-col focus:outline-none"
     >
+      <HeroShowcaseCarousel
+        neighbors={neighbors}
+        openTables={tables}
+        slides={heroCitySlides}
+        kicker={heroKicker}
+        titleLine1="Kenyan cities."
+        titleLine2="Real neighborhoods."
+        primaryCtaLabel="Explore all cities"
+        onPrimaryCta={() => {
+          document.getElementById('city-directory')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+        sectionLabel="Featured Kenyan cities and neighborhoods"
+        slideAriaLabel="Choose featured city or neighborhood"
+        onSelectNeighbor={onSelectNeighbor ?? ((person) => navigate(`/people/${person.id}`))}
+        onNavigateBrowse={
+          onNavigateBrowse ??
+          ((neighborhood) =>
+            navigate(
+              neighborhood ? `/browse?neighborhood=${encodeURIComponent(neighborhood)}` : '/browse',
+            ))
+        }
+        onNavigateOpenTables={onNavigateOpenTables ?? (() => navigate('/tables'))}
+        onNavigatePost={onNavigatePost ?? (() => navigate('/post'))}
+      />
+
+      <div
+        id="city-directory"
+        className="w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-4 pb-12 md:pt-6 md:pb-16 flex flex-col gap-10"
+      >
       <section className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-6 md:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="flex flex-col gap-2 max-w-2xl">
           <p className="font-mono text-mono-sm text-light-tertiary">
             Nairobi · Mombasa · Kisumu · Nakuru · Eldoret · Thika · Nanyuki
           </p>
-          <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
+          <h2 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
             Kenyan Cities &amp; Neighborhoods
-          </h1>
+          </h2>
           <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
             Grouped by county, city, and neighborhood with live venue counts sorted from small cafes to large open-air spaces.
           </p>
@@ -350,6 +446,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({ neighbors, tables }) => 
           </div>
         </section>
       )}
+      </div>
     </main>
   );
 };

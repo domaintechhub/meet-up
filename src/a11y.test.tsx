@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { BrowseMeetups } from './components/BrowseMeetups';
+import { CitiesPage } from './components/CitiesPage';
 import { HomePage } from './components/HomePage';
 import { OpenTablesPage } from './components/OpenTablesPage';
 import { PostDetails } from './components/PostDetails';
@@ -113,9 +114,38 @@ describe('I12 accessibility, pagination, and deduplication checks', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('button', { name: /Find a meetup/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Real neighbors\. Real meetups\./i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /joyful Kenyan friends taking a selfie/i }),
+    ).toBeInTheDocument();
     const results = await axe(container);
     assertNoSeriousViolations(results, 'Home');
+  });
+
+  it('passes axe audit on CitiesPage with the moved hero header', async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/cities']}>
+        <AppPreferencesProvider>
+          <AuthProvider>
+            <CitiesPage
+              neighbors={TEST_NEIGHBORS}
+              tables={SEED_OPEN_TABLES}
+              onNavigateBrowse={vi.fn()}
+              onNavigateOpenTables={vi.fn()}
+              onNavigatePost={vi.fn()}
+              onSelectNeighbor={vi.fn()}
+            />
+          </AuthProvider>
+        </AppPreferencesProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('button', { name: /Explore all cities/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Kenyan cities\./i })).toBeInTheDocument();
+    const results = await axe(container);
+    assertNoSeriousViolations(results, 'CitiesPage');
   });
 
   it('passes axe audit on Browse and paginates neighbors at 12 per page', async () => {

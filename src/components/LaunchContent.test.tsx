@@ -63,7 +63,8 @@ describe('launch content safety', () => {
       />,
     );
     const output = container.textContent ?? '';
-    expect(output).toContain('No neighbors available yet');
+    expect(output).toContain('Cities & neighborhoods');
+    expect(output).not.toContain('No neighbors available yet');
     expect(output).toContain('No upcoming hosted open tables yet');
     for (const invented of [
       'Wanjiku Kamau',

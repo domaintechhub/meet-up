@@ -1,26 +1,27 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, useScroll, useSpring, useTransform } from 'motion/react';
-import { GalleryHorizontal, Layers, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, GalleryHorizontal, Layers, Sparkles } from 'lucide-react';
+import { CITY_GUIDES } from '../../data/menuPages';
 import { Neighbor, OpenTable } from '../../data/neighbors';
 import { isTableEnded } from '../../lib/dates';
-import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
-import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from '../../lib/validation';
+import { getHonestVenueAlt, isOsmSuggestedPlace, aiIllustrationAlt } from '../../lib/placeInfo';
+import { isNonVenuePlaceholder } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
 import {
   ACTIVITY_RHYTHMS,
   FAN_CARDS,
-  NEIGHBORHOOD_EXPLORE,
   REVEAL_EASE,
   REVEAL_VIEWPORT,
 } from './showcaseData';
 
 interface RhythmFanSectionProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
   openTables: OpenTable[];
   prefersReducedMotion: boolean;
   onNavigateOpenTables: () => void;
-  onNavigatePost: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onNavigatePost?: () => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
 }
 
 interface FanDisplayCard {
@@ -28,16 +29,30 @@ interface FanDisplayCard {
   placeName: string;
   schedule: string;
   imageUrl?: string;
+  href: string;
+}
+
+const ACTIVITY_KEYWORDS: Record<string, string[]> = {
+  Coffee: ['coffee', 'chai', 'kahawa', 'cafe', 'café', 'pour-over', 'roaster', 'espresso'],
+  Walks: ['walk', 'trail', 'karura', 'arboretum', 'park', 'forest', 'beach', 'lake', 'sunset', 'hiking'],
+  'Board games': ['bao', 'board', 'game', 'chess', 'scrabble', 'catan', 'market'],
+  'Co-working': ['co-work', 'cowork', 'laptop', 'wi-fi', 'wifi', 'work', 'study'],
+  Books: ['book', 'read', 'film', 'fiction', 'sketch', 'music', 'acoustic'],
+};
+
+function matchesActivity(text: string, activityId: string): boolean {
+  if (activityId === 'all') return true;
+  const keywords = ACTIVITY_KEYWORDS[activityId] || [activityId.toLowerCase()];
+  const haystack = text.toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw));
 }
 
 export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
-  neighbors,
   openTables,
   prefersReducedMotion,
   onNavigateOpenTables,
-  onNavigatePost,
-  onSelectNeighbor,
 }) => {
+  const navigate = useNavigate();
   const fanContainerRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress: fanRawProgress } = useScroll({
     target: fanContainerRef,
@@ -46,7 +61,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
   const fanProgress = useSpring(fanRawProgress, { stiffness: 100, damping: 24, mass: 0.3 });
   const [fanSpreadMode, setFanSpreadMode] = useState<'scroll' | 'spread' | 'stack'>('scroll');
   const [rhythmActivity, setRhythmActivity] = useState('all');
-  const [rhythmTab, setRhythmTab] = useState<'neighbors' | 'tables'>('neighbors');
+  const [rhythmTab, setRhythmTab] = useState<'tables' | 'cities'>('tables');
 
   const hostedUpcomingTables = useMemo(
     () =>
@@ -54,10 +69,6 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
         (t) => !isOsmSuggestedPlace(t) && !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
       ),
     [openTables],
-  );
-  const safeNeighbors = useMemo(
-    () => neighbors.filter((n) => !isPrivateHomeNeighbor(n)),
-    [neighbors],
   );
 
   const fanCards: FanDisplayCard[] = useMemo(() => {
@@ -67,6 +78,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
         placeName: table.placeName,
         schedule: table.schedule,
         imageUrl: table.imageUrl,
+        href: `/tables/${table.id}`,
       }));
     }
     return FAN_CARDS.map((card) => ({
@@ -74,19 +86,29 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
       placeName: card.title,
       schedule: card.subtitle,
       imageUrl: card.imageUrl,
+      href: '/cities',
     }));
   }, [hostedUpcomingTables]);
 
-  const filteredRhythmNeighbors = useMemo(() => {
-    if (rhythmActivity === 'all') return safeNeighbors.slice(0, 6);
-    const matched = safeNeighbors.filter((n) => n.topics.includes(rhythmActivity));
-    return matched.slice(0, 6);
-  }, [safeNeighbors, rhythmActivity]);
+  const filteredRhythmTables: OpenTable[] = useMemo(() => {
+    const matched = hostedUpcomingTables.filter((table) =>
+      matchesActivity(
+        `${table.title} ${table.placeName} ${table.description || ''} ${table.area} ${table.city}`,
+        rhythmActivity,
+      ),
+    );
+    return (matched.length > 0 ? matched : hostedUpcomingTables).slice(0, 6);
+  }, [hostedUpcomingTables, rhythmActivity]);
 
-  const filteredRhythmTables: OpenTable[] = useMemo(
-    () => hostedUpcomingTables.slice(0, 6),
-    [hostedUpcomingTables],
-  );
+  const filteredRhythmCities = useMemo(() => {
+    const matched = CITY_GUIDES.filter((guide) =>
+      matchesActivity(
+        `${guide.city} ${guide.neighborhood} ${guide.tagline} ${guide.description} ${guide.vibeNotes.join(' ')}`,
+        rhythmActivity,
+      ),
+    );
+    return (matched.length > 0 ? matched : CITY_GUIDES).slice(0, 6);
+  }, [rhythmActivity]);
 
   return (
     <section ref={fanContainerRef} className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-12">
@@ -107,7 +129,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                 key={card.id}
                 type="button"
                 data-no-glass="true"
-                onClick={onNavigateOpenTables}
+                onClick={() => navigate(card.href)}
                 aria-label={`${card.placeName} ${card.schedule}`}
                 className="relative w-[160px] sm:w-[175px] h-[200px] rounded-2xl overflow-hidden border-2 border-white shadow-md cursor-pointer text-left bg-light-surface-container-low"
               >
@@ -152,7 +174,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                   fixedX={spreadX}
                   fixedRotate={spreadRot}
                   zIndex={10 + idx}
-                  onClick={onNavigateOpenTables}
+                  onClick={() => navigate(card.href)}
                 />
               );
             })}
@@ -205,7 +227,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
             Our rhythm for real-world connection.
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            Filter by what you feel like doing this week, switch between 1-on-1 neighbors and open tables, and pick a spot that feels right.
+            Filter by what you feel like doing this week, switch between open tables and city guides, and pick a spot that feels right.
           </p>
 
           <div className="flex flex-wrap gap-2.5 pt-2">
@@ -217,10 +239,7 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
                   key={act.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => {
-                    setRhythmActivity(act.id);
-                    setRhythmTab('neighbors');
-                  }}
+                  onClick={() => setRhythmActivity(act.id)}
                   className={`min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-full border transition-colors duration-200 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary ${
                     active ? act.activeClass : act.inactiveClass
                   }`}
@@ -244,15 +263,6 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setRhythmTab('neighbors')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-md font-label text-label-md transition-colors cursor-pointer ${
-                  rhythmTab === 'neighbors' ? 'bg-white text-[#231917]' : 'text-white/85 hover:text-white'
-                }`}
-              >
-                <span>Neighbors</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setRhythmTab('tables')}
                 className={`min-h-[44px] px-3.5 py-2 rounded-md font-label text-label-md transition-colors cursor-pointer ${
                   rhythmTab === 'tables' ? 'bg-white text-[#231917]' : 'text-white/85 hover:text-white'
@@ -260,107 +270,93 @@ export const RhythmFanSection: React.FC<RhythmFanSectionProps> = ({
               >
                 <span>Open tables</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setRhythmTab('cities')}
+                className={`min-h-[44px] px-3.5 py-2 rounded-md font-label text-label-md transition-colors cursor-pointer ${
+                  rhythmTab === 'cities' ? 'bg-white text-[#231917]' : 'text-white/85 hover:text-white'
+                }`}
+              >
+                <span>Cities &amp; areas</span>
+              </button>
             </div>
             <button
               type="button"
-              onClick={onNavigatePost}
+              onClick={() => (rhythmTab === 'tables' ? onNavigateOpenTables() : navigate('/cities'))}
               className="min-h-[44px] inline-flex items-center gap-1 px-3 py-2 rounded-full font-label text-label-md text-white/95 hover:text-white cursor-pointer"
             >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Post details</span>
+              <span>{rhythmTab === 'tables' ? 'All tables' : 'All cities'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           <div className="p-4 md:p-5 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
-            {rhythmTab === 'neighbors' ? (
-              filteredRhythmNeighbors.length > 0 ? (
-                filteredRhythmNeighbors.map((person) => (
+            {rhythmTab === 'tables' ? (
+              filteredRhythmTables.length > 0 ? (
+                filteredRhythmTables.map((table) => (
                   <button
-                    key={person.id}
+                    key={table.id}
                     type="button"
                     data-no-glass="true"
-                    onClick={() => onSelectNeighbor(person)}
+                    onClick={() => navigate(`/tables/${table.id}`)}
                     className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
                   >
                     <SafeImage
-                      src={person.avatarUrl}
-                      alt={getMemberAvatarAlt(person.name)}
+                      src={table.imageUrl}
+                      alt={getHonestVenueAlt(table)}
                       width={420}
                       height={472}
-                      fallbackInitials={person.initials || person.name.slice(0, 2).toUpperCase()}
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                      fallbackLabel={table.placeName}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
-                      <p className="font-title text-label-lg text-white truncate">{person.name}</p>
-                      <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{person.neighborhood}</p>
+                      <p className="font-title text-label-lg text-white truncate">{table.placeName}</p>
+                      <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{table.goingCount}</p>
                     </div>
                   </button>
                 ))
               ) : (
-                NEIGHBORHOOD_EXPLORE.slice(0, 6).map((spot) => (
+                filteredRhythmCities.map((guide) => (
                   <button
-                    key={spot.name}
+                    key={guide.slug}
                     type="button"
                     data-no-glass="true"
-                    onClick={onNavigateOpenTables}
+                    onClick={() => navigate(`/cities/${guide.slug}`)}
                     className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
                   >
                     <SafeImage
-                      src={spot.imageUrl}
-                      alt={aiIllustrationAlt(`meetup guide scene for ${spot.name}`)}
+                      src={guide.imageUrl}
+                      alt={aiIllustrationAlt(`neighborhood guide scene for ${guide.neighborhood}`)}
                       width={420}
                       height={472}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-                      <p className="font-title text-label-lg text-white truncate">{spot.name}</p>
-                      <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">Public spot guide</p>
+                      <p className="font-title text-label-lg text-white truncate">{guide.neighborhood}</p>
+                      <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{guide.city} guide</p>
                     </div>
                   </button>
                 ))
               )
-            ) : filteredRhythmTables.length > 0 ? (
-              filteredRhythmTables.map((table) => (
-                <button
-                  key={table.id}
-                  type="button"
-                  data-no-glass="true"
-                  onClick={onNavigateOpenTables}
-                  className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
-                >
-                  <SafeImage
-                    src={table.imageUrl}
-                    alt={getHonestVenueAlt(table)}
-                    width={420}
-                    height={472}
-                    fallbackLabel={table.placeName}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
-                    <p className="font-title text-label-lg text-white truncate">{table.placeName}</p>
-                    <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{table.goingCount}</p>
-                  </div>
-                </button>
-              ))
             ) : (
-              FAN_CARDS.slice(0, 6).map((spot) => (
+              filteredRhythmCities.map((guide) => (
                 <button
-                  key={spot.id}
+                  key={guide.slug}
                   type="button"
                   data-no-glass="true"
-                  onClick={onNavigateOpenTables}
+                  onClick={() => navigate(`/cities/${guide.slug}`)}
                   className="group relative aspect-[4/4.5] rounded-xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low text-left cursor-pointer"
                 >
                   <SafeImage
-                    src={spot.imageUrl}
-                    alt={aiIllustrationAlt(spot.title)}
+                    src={guide.imageUrl}
+                    alt={aiIllustrationAlt(`neighborhood guide scene for ${guide.neighborhood}`)}
                     width={420}
                     height={472}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-                    <p className="font-title text-label-lg text-white truncate">{spot.title}</p>
-                    <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{spot.subtitle}</p>
+                    <p className="font-title text-label-lg text-white truncate">{guide.neighborhood}</p>
+                    <p className="font-mono text-[12px] leading-[16px] text-white/90 truncate">{guide.city} guide</p>
                   </div>
                 </button>
               ))

@@ -183,7 +183,7 @@ describe('I14: Retention basics (quiet hours, notifications, follows, 12h waitli
     await waitFor(() => {
       expect(screen.getByText(/For you & neighborhoods you follow/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(targetNeighbor.name)).toBeInTheDocument();
+    expect(screen.queryByText(targetNeighbor.name)).not.toBeInTheDocument();
   });
 
   it('promotes, claims, and passes 12-hour waitlist seat holds cleanly', async () => {

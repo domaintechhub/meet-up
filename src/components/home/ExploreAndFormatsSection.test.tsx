@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExploreAndFormatsSection } from './ExploreAndFormatsSection';
 import { AppPreferencesProvider } from '../../contexts/AppPreferencesContext';
@@ -43,9 +44,11 @@ describe('ExploreAndFormatsSection empty state', () => {
   it('renders without crashing when there are no neighbors yet', () => {
     expect(() =>
       render(
-        <AppPreferencesProvider>
-          <ExploreAndFormatsSection {...baseProps} neighbors={[]} />
-        </AppPreferencesProvider>,
+        <MemoryRouter>
+          <AppPreferencesProvider>
+            <ExploreAndFormatsSection {...baseProps} neighbors={[]} />
+          </AppPreferencesProvider>
+        </MemoryRouter>,
       ),
     ).not.toThrow();
   });

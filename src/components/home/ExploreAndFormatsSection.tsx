@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IMAGES } from '../../assets/images';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
-import { Neighbor } from '../../data/neighbors';
+import { CITY_GUIDES, getCitySlugByNeighborhood } from '../../data/menuPages';
+import { Neighbor, OpenTable } from '../../data/neighbors';
+import { isTableEnded } from '../../lib/dates';
+import { aiIllustrationAlt, getHonestVenueAlt } from '../../lib/placeInfo';
+import { isNonVenuePlaceholder } from '../../lib/validation';
 import { SafeImage } from '../SafeImage';
-import { aiIllustrationAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
 import {
   ACTIVITY_RHYTHMS,
   MEETUP_FORMATS,
@@ -15,23 +19,33 @@ import {
 } from './showcaseData';
 
 interface ExploreAndFormatsSectionProps {
-  neighbors: Neighbor[];
+  neighbors?: Neighbor[];
+  openTables?: OpenTable[];
   prefersReducedMotion: boolean;
-  onNavigateBrowse: (neighborhood?: string) => void;
+  onNavigateBrowse?: (neighborhood?: string) => void;
   onNavigateOpenTables: () => void;
-  onSelectNeighbor: (person: Neighbor) => void;
+  onSelectNeighbor?: (person: Neighbor) => void;
+}
+
+interface SpotlightItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  imageUrl: string;
+  alt: string;
+  href: string;
 }
 
 export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> = ({
-  neighbors,
+  openTables = [],
   prefersReducedMotion,
-  onNavigateBrowse,
   onNavigateOpenTables,
-  onSelectNeighbor,
 }) => {
+  const navigate = useNavigate();
   const { dataSaver } = usePreferences();
   const [exploreStartIdx, setExploreStartIdx] = useState(0);
-  const [spotlightNeighborIdx, setSpotlightNeighborIdx] = useState(0);
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
   const [selectedFormatId, setSelectedFormatId] = useState('open-table');
   const tickerRef = useRef<HTMLDivElement | null>(null);
   const [isTickerVisible, setIsTickerVisible] = useState(true);
@@ -61,11 +75,35 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
     return out;
   }, [exploreStartIdx]);
 
-  const spotlightNeighbor =
-    neighbors.length > 0 ? neighbors[spotlightNeighborIdx % neighbors.length] || neighbors[0] : null;
+  const spotlightItems: SpotlightItem[] = useMemo(() => {
+    const validTables = openTables.filter(
+      (t) => !isTableEnded(t) && !isNonVenuePlaceholder(t.placeName),
+    );
+    const tableItems: SpotlightItem[] = validTables.slice(0, 6).map((table) => ({
+      id: `tbl-${table.id}`,
+      title: table.placeName,
+      subtitle: [table.area, table.city].filter(Boolean).join(', '),
+      badge: table.schedule || 'Open table',
+      imageUrl: table.imageUrl || IMAGES.kenyaChaiTable,
+      alt: getHonestVenueAlt(table),
+      href: `/tables/${table.id}`,
+    }));
+    const cityItems: SpotlightItem[] = CITY_GUIDES.slice(0, 12).map((guide) => ({
+      id: `city-${guide.slug}`,
+      title: guide.neighborhood,
+      subtitle: guide.city,
+      badge: 'City guide',
+      imageUrl: guide.imageUrl || IMAGES.kenyaChaiTable,
+      alt: aiIllustrationAlt(`neighborhood guide scene for ${guide.neighborhood}`),
+      href: `/cities/${guide.slug}`,
+    }));
+    return [...tableItems, ...cityItems].slice(0, 12);
+  }, [openTables]);
+
+  const activeSpotlight =
+    spotlightItems.length > 0 ? spotlightItems[spotlightIdx % spotlightItems.length] : null;
 
   const surroundingMosaicItems = useMemo(() => {
-    if (neighbors.length === 0) return [];
     const storyImages = [
       IMAGES.kenyaChaiTable,
       IMAGES.kenyaCoastDiani,
@@ -80,16 +118,18 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
       IMAGES.kenyaAcousticCowork,
       IMAGES.kenyaHellsGateCycling,
     ];
+    if (spotlightItems.length === 0) return [];
     return storyImages.map((imageUrl, idx) => {
-      const person = neighbors[idx % neighbors.length];
+      const targetIdx = idx % spotlightItems.length;
+      const item = spotlightItems[targetIdx];
       return {
         key: `mosaic-${idx}`,
-        neighborIdx: idx % neighbors.length,
-        person,
+        targetIdx,
+        item,
         imageUrl,
       };
     });
-  }, [neighbors]);
+  }, [spotlightItems]);
 
   return (
     <>
@@ -132,7 +172,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               </button>
               <button
                 type="button"
-                onClick={() => onNavigateBrowse()}
+                onClick={() => navigate('/cities')}
                 className="ml-2 min-h-[44px] px-4 py-2 rounded-full bg-[#6635CC] text-white hover:bg-[#5528B5] font-label text-label-md cursor-pointer transition-colors whitespace-nowrap"
               >
                 <span>View all</span>
@@ -141,110 +181,113 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
           </motion.div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {visibleExplore.map((hood, idx) => (
-              <motion.button
-                key={hood.name}
-                type="button"
-                data-no-glass="true"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={REVEAL_VIEWPORT}
-                transition={{ duration: 0.45, delay: idx * 0.06, ease: REVEAL_EASE }}
-                onClick={() => onNavigateBrowse(hood.name)}
-                className="group text-left flex flex-col gap-2.5 cursor-pointer"
-              >
-                <div className="aspect-square rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
-                  <SafeImage
-                    src={hood.imageUrl}
-                    alt={aiIllustrationAlt(`a scene representing ${hood.name}`)}
-                    width={600}
-                    height={600}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-                <div>
-                  <h3 className="font-title text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
-                    {hood.name}
-                  </h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{hood.subtitle}</p>
-                </div>
-              </motion.button>
-            ))}
-          </div>
-        </div>
-
-        {spotlightNeighbor && (
-          <div className="relative py-6">
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 opacity-85">
-            {surroundingMosaicItems.map((tile) => {
-              const isSelected = tile.neighborIdx === spotlightNeighborIdx % neighbors.length;
+            {visibleExplore.map((hood, idx) => {
+              const citySlug = getCitySlugByNeighborhood(hood.name);
               return (
                 <motion.button
-                  key={tile.key}
+                  key={hood.name}
                   type="button"
                   data-no-glass="true"
-                  initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: isSelected ? 1 : 0.78, scale: isSelected ? 0.94 : 1 }}
-                  transition={{ duration: 0.25, ease: REVEAL_EASE }}
-                  onClick={() => setSpotlightNeighborIdx(tile.neighborIdx)}
-                  aria-label={`Spotlight ${tile.person.name}`}
-                  className={`aspect-square rounded-2xl overflow-hidden border cursor-pointer ${
-                    isSelected
-                      ? 'border-light-primary ring-2 ring-light-primary/40'
-                      : 'border-light-outline-variant hover:opacity-100'
-                  }`}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={REVEAL_VIEWPORT}
+                  transition={{ duration: 0.45, delay: idx * 0.06, ease: REVEAL_EASE }}
+                  onClick={() => navigate(citySlug ? `/cities/${citySlug}` : '/cities')}
+                  className="group text-left flex flex-col gap-2.5 cursor-pointer"
                 >
-                  <SafeImage
-                    src={tile.imageUrl}
-                    alt=""
-                    width={300}
-                    height={300}
-                    className="w-full h-full object-cover object-top"
-                  />
+                  <div className="aspect-square rounded-2xl overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+                    <SafeImage
+                      src={hood.imageUrl}
+                      alt={aiIllustrationAlt(`a scene representing ${hood.name}`)}
+                      width={600}
+                      height={600}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-title text-title-md text-light-on-surface group-hover:text-light-primary transition-colors">
+                      {hood.name}
+                    </h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{hood.subtitle}</p>
+                  </div>
                 </motion.button>
               );
             })}
           </div>
+        </div>
 
-          <div className="mt-6 md:mt-0 md:absolute md:inset-0 flex items-center justify-center pointer-events-none">
-            <motion.div
-              key={spotlightNeighbor.id}
-              initial={prefersReducedMotion ? false : { scale: 0.95, y: 8, opacity: 0.6 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              transition={{ duration: 0.32, ease: REVEAL_EASE }}
-              className="pointer-events-auto w-full max-w-[300px] sm:max-w-[320px] rounded-2xl overflow-hidden bg-light-primary text-white shadow-[0_28px_70px_rgba(35,25,23,0.32)] border-4 border-white"
-            >
-              <div className="relative aspect-[4/4.2] bg-light-surface-container">
-                <SafeImage
-                  src={spotlightNeighbor.avatarUrl}
-                  alt={getMemberAvatarAlt(spotlightNeighbor.name)}
-                  width={640}
-                  height={672}
-                  fallbackInitials={spotlightNeighbor.initials}
-                  className="w-full h-full object-cover object-top"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-
-                <div className="absolute top-3 left-3 bg-white/95 text-[#231917] px-2.5 py-1 rounded-full">
-                  <span className="font-mono text-[12px] leading-[16px] font-medium">{spotlightNeighbor.statusLabel}</span>
-                </div>
-
-                <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-title text-title-lg text-white truncate">{spotlightNeighbor.name}</p>
-                    <p className="font-mono text-mono-sm text-white/90 truncate">{spotlightNeighbor.neighborhood}</p>
-                  </div>
-                  <button
+        {activeSpotlight && (
+          <div className="relative py-6">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 opacity-85">
+              {surroundingMosaicItems.map((tile) => {
+                const isSelected = tile.targetIdx === spotlightIdx % spotlightItems.length;
+                return (
+                  <motion.button
+                    key={tile.key}
                     type="button"
-                    onClick={() => onSelectNeighbor(spotlightNeighbor)}
-                    className="min-h-[44px] px-4 py-2 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md shrink-0 cursor-pointer"
+                    data-no-glass="true"
+                    initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: isSelected ? 1 : 0.78, scale: isSelected ? 0.94 : 1 }}
+                    transition={{ duration: 0.25, ease: REVEAL_EASE }}
+                    onClick={() => setSpotlightIdx(tile.targetIdx)}
+                    aria-label={`Spotlight ${tile.item.title}`}
+                    className={`aspect-square rounded-2xl overflow-hidden border cursor-pointer ${
+                      isSelected
+                        ? 'border-light-primary ring-2 ring-light-primary/40'
+                        : 'border-light-outline-variant hover:opacity-100'
+                    }`}
                   >
-                    View
-                  </button>
+                    <SafeImage
+                      src={tile.imageUrl}
+                      alt=""
+                      width={300}
+                      height={300}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 md:mt-0 md:absolute md:inset-0 flex items-center justify-center pointer-events-none">
+              <motion.div
+                key={activeSpotlight.id}
+                initial={prefersReducedMotion ? false : { scale: 0.95, y: 8, opacity: 0.6 }}
+                animate={{ scale: 1, y: 0, opacity: 1 }}
+                transition={{ duration: 0.32, ease: REVEAL_EASE }}
+                className="pointer-events-auto w-full max-w-[300px] sm:max-w-[320px] rounded-2xl overflow-hidden bg-light-primary text-white shadow-[0_28px_70px_rgba(35,25,23,0.32)] border-4 border-white"
+              >
+                <div className="relative aspect-[4/4.2] bg-light-surface-container">
+                  <SafeImage
+                    src={activeSpotlight.imageUrl}
+                    alt={activeSpotlight.alt}
+                    width={640}
+                    height={672}
+                    fallbackLabel={activeSpotlight.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+                  <div className="absolute top-3 left-3 bg-white/95 text-[#231917] px-2.5 py-1 rounded-full">
+                    <span className="font-mono text-[12px] leading-[16px] font-medium">{activeSpotlight.badge}</span>
+                  </div>
+
+                  <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-title text-title-lg text-white truncate">{activeSpotlight.title}</p>
+                      <p className="font-mono text-mono-sm text-white/90 truncate">{activeSpotlight.subtitle}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(activeSpotlight.href)}
+                      className="min-h-[44px] px-4 py-2 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md shrink-0 cursor-pointer"
+                    >
+                      View
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          </div>
+              </motion.div>
+            </div>
           </div>
         )}
       </section>
@@ -262,7 +305,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
               Ways to meet
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Always free to browse and post. Choose a quick one-on-one coffee, an open group table, or a morning forest walk.
+              Always free to browse. Choose a quiet neighborhood cafe, an open group table, or a morning forest walk.
             </p>
           </motion.div>
 
@@ -280,7 +323,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                   onClick={() => {
                     setSelectedFormatId(fmt.id);
                     if (fmt.id === 'open-table') onNavigateOpenTables();
-                    else if (fmt.id === 'one-on-one') onNavigateBrowse();
+                    else navigate('/cities');
                   }}
                   className={`text-left rounded-2xl p-5 border transition-all duration-200 cursor-pointer flex flex-col justify-between gap-4 min-h-[190px] ${
                     isSelected
@@ -334,7 +377,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 {Array.from({ length: 4 }, (_, idx) => (
                   <div key={idx} className="flex items-center gap-8">
                     <span className="font-headline text-[30px] md:text-[38px] tracking-tight">
-                      Inspired by real neighbors
+                      Explore Kenya&apos;s third places
                     </span>
                     <span className="font-mono text-mono-sm uppercase tracking-wider opacity-80">
                       Coffee · Chai · Karura · Bao · Old Town · Lake Victoria
@@ -351,7 +394,7 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
                 <button
                   key={act.id}
                   type="button"
-                  onClick={() => onNavigateBrowse()}
+                  onClick={onNavigateOpenTables}
                   aria-label={act.label}
                   title={act.label}
                   className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full shadow-sm flex items-center justify-center hover:scale-105 transition-transform cursor-pointer ${act.iconPillClass}`}
@@ -372,31 +415,31 @@ export const ExploreAndFormatsSection: React.FC<ExploreAndFormatsSectionProps> =
             className="relative rounded-2xl overflow-hidden min-h-[340px] md:min-h-[400px] border border-light-outline-variant group"
           >
             <img
-              src={IMAGES.neighborKamau}
-              alt={aiIllustrationAlt('Kenyan neighbors meeting at a cafe table')}
+              src={CITY_GUIDES[0]?.imageUrl || IMAGES.kenyaChaiTable}
+              alt={aiIllustrationAlt('Kenyan city neighborhood cafes and courtyards')}
               width={1024}
               height={1024}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/15" />
             <div className="relative z-10 h-full min-h-[340px] md:min-h-[400px] p-6 md:p-8 flex flex-col justify-between text-white">
               <div>
                 <h3 className="font-headline text-[32px] leading-[36px] md:text-[38px] md:leading-[42px]">
-                  Meet new neighbors
+                  Explore cities &amp; areas
                 </h3>
                 <p className="font-body text-body-md text-white/90 mt-2 max-w-sm">
-                  Browse who is free across Nairobi, Mombasa, and Kisumu for coffee, chai, or walks.
+                  Discover neighborhood guides across Nairobi, Mombasa, Kisumu, and beyond.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => onNavigateBrowse()}
+                onClick={() => navigate('/cities')}
                 className="min-h-[44px] px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-md w-fit cursor-pointer transition-colors"
               >
-                Browse people
+                Explore cities
               </button>
             </div>
           </motion.div>

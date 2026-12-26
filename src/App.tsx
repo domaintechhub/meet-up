@@ -2079,7 +2079,16 @@ export default function App() {
         />
         <Route
           path="/cities"
-          element={<CitiesPage neighbors={visibleNeighbors} tables={visibleOpenTables} />}
+          element={
+            <CitiesPage
+              neighbors={visibleNeighbors}
+              tables={visibleOpenTables}
+              onSelectNeighbor={handleSelectNeighbor}
+              onNavigateBrowse={navigateBrowse}
+              onNavigateOpenTables={navigateOpenTables}
+              onNavigatePost={navigateMyDetails}
+            />
+          }
         />
         <Route
           path="/cities/:slug"
