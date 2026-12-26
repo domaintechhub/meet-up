@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CaptureProtection, isCaptureProtectedRoute } from './CaptureProtection';
 
 afterEach(() => {
@@ -50,43 +50,48 @@ describe('CaptureProtection', () => {
     expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
   });
 
-  it('obscures protected routes on blur, beforeprint, and PrintScreen, and blocks context menu outside inputs', () => {
-    render(
-      <MemoryRouter initialEntries={['/browse']}>
-        <CaptureProtection />
-        <div data-testid="page-text">Sensitive neighbor card</div>
-        <input data-testid="editable-input" />
-      </MemoryRouter>,
-    );
+  it('does not blank on normal blur, obscures on beforeprint and screenshot shortcuts, and blocks context menu outside inputs', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <MemoryRouter initialEntries={['/browse']}>
+          <CaptureProtection />
+          <div data-testid="page-text">Sensitive neighbor card</div>
+          <input data-testid="editable-input" />
+        </MemoryRouter>,
+      );
 
-    expect(document.documentElement.getAttribute('data-capture-protected')).toBe('true');
+      expect(document.documentElement.getAttribute('data-capture-protected')).toBe('true');
 
-    // Blur activates blank shield
-    fireEvent.blur(window);
-    expect(screen.getByTestId('capture-protection-shield')).toBeInTheDocument();
-    expect(document.documentElement.getAttribute('data-capture-obscured')).toBe('true');
+      // Normal window blur (e.g., iOS location prompt, picker, app switcher) must NOT black out the page
+      fireEvent.blur(window);
+      expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
+      expect(document.documentElement.getAttribute('data-capture-obscured')).toBeNull();
 
-    // Focus clears blank shield
-    fireEvent.focus(window);
-    expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
+      // beforeprint activates blank shield, afterprint clears it
+      fireEvent(window, new Event('beforeprint'));
+      expect(screen.getByTestId('capture-protection-shield')).toBeInTheDocument();
+      fireEvent(window, new Event('afterprint'));
+      expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
 
-    // beforeprint activates blank shield, afterprint clears it
-    fireEvent(window, new Event('beforeprint'));
-    expect(screen.getByTestId('capture-protection-shield')).toBeInTheDocument();
-    fireEvent(window, new Event('afterprint'));
-    expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
+      // PrintScreen triggers temporary blank shield and auto-clears
+      fireEvent.keyDown(window, { key: 'PrintScreen' });
+      expect(screen.getByTestId('capture-protection-shield')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(1700);
+      });
+      expect(screen.queryByTestId('capture-protection-shield')).not.toBeInTheDocument();
 
-    // PrintScreen triggers blank shield
-    fireEvent.keyDown(window, { key: 'PrintScreen' });
-    expect(screen.getByTestId('capture-protection-shield')).toBeInTheDocument();
+      // Context menu prevented on page content, allowed on editable input
+      const textEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      screen.getByTestId('page-text').dispatchEvent(textEvent);
+      expect(textEvent.defaultPrevented).toBe(true);
 
-    // Context menu prevented on page content, allowed on editable input
-    const textEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-    screen.getByTestId('page-text').dispatchEvent(textEvent);
-    expect(textEvent.defaultPrevented).toBe(true);
-
-    const inputEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-    screen.getByTestId('editable-input').dispatchEvent(inputEvent);
-    expect(inputEvent.defaultPrevented).toBe(false);
+      const inputEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      screen.getByTestId('editable-input').dispatchEvent(inputEvent);
+      expect(inputEvent.defaultPrevented).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

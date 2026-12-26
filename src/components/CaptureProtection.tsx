@@ -58,22 +58,6 @@ export const CaptureProtection: React.FC = () => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
 
-    if (!isProtected) {
-      root.removeAttribute('data-capture-protected');
-      root.removeAttribute('data-capture-obscured');
-      setIsObscured(false);
-      if (tempTimerRef.current !== null) {
-        window.clearTimeout(tempTimerRef.current);
-        tempTimerRef.current = null;
-      }
-      return;
-    }
-
-    root.setAttribute('data-capture-protected', 'true');
-    if (document.hidden) {
-      setIsObscured(true);
-    }
-
     const clearTempTimer = () => {
       if (tempTimerRef.current !== null) {
         window.clearTimeout(tempTimerRef.current);
@@ -81,58 +65,41 @@ export const CaptureProtection: React.FC = () => {
       }
     };
 
+    if (!isProtected) {
+      root.removeAttribute('data-capture-protected');
+      root.removeAttribute('data-capture-obscured');
+      setIsObscured(false);
+      clearTempTimer();
+      return;
+    }
+
+    root.setAttribute('data-capture-protected', 'true');
+    // Never blank the screen on route entry or passive blur/visibility events
+    // (on iOS Safari/PWA, location prompts, pickers, and system UI trigger blur).
+    setIsObscured(false);
+
     const triggerTempBlank = () => {
       clearTempTimer();
       setIsObscured(true);
       clearClipboardBestEffort();
       tempTimerRef.current = window.setTimeout(() => {
         tempTimerRef.current = null;
-        if (!document.hidden && document.hasFocus()) {
-          setIsObscured(false);
-        }
+        setIsObscured(false);
       }, TEMP_BLANK_DURATION_MS);
     };
 
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        setIsObscured(true);
-      } else if (tempTimerRef.current === null) {
-        setIsObscured(false);
-      }
-    };
-
-    const handleBlur = () => {
-      setIsObscured(true);
-    };
-
-    const handleFocus = () => {
-      if (!document.hidden && tempTimerRef.current === null) {
-        setIsObscured(false);
-      }
-    };
-
-    const handlePointerDown = () => {
-      if (!document.hidden && tempTimerRef.current === null) {
-        setIsObscured(false);
-      }
-    };
-
-    const handlePageHide = () => {
-      setIsObscured(true);
-    };
-
-    const handlePageShow = () => {
-      if (!document.hidden && tempTimerRef.current === null) {
-        setIsObscured(false);
-      }
-    };
-
     const handleBeforePrint = () => {
+      clearTempTimer();
       setIsObscured(true);
     };
 
     const handleAfterPrint = () => {
-      if (!document.hidden && tempTimerRef.current === null) {
+      clearTempTimer();
+      setIsObscured(false);
+    };
+
+    const handlePointerDown = () => {
+      if (tempTimerRef.current === null) {
         setIsObscured(false);
       }
     };
@@ -162,14 +129,9 @@ export const CaptureProtection: React.FC = () => {
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('blur', handleBlur);
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('pagehide', handlePageHide);
-    window.addEventListener('pageshow', handlePageShow);
     window.addEventListener('beforeprint', handleBeforePrint);
     window.addEventListener('afterprint', handleAfterPrint);
+    window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyEvent, true);
     window.addEventListener('keyup', handleKeyEvent, true);
     document.addEventListener('contextmenu', handleContextMenu, true);
@@ -179,14 +141,9 @@ export const CaptureProtection: React.FC = () => {
 
     return () => {
       clearTempTimer();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('blur', handleBlur);
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('pagehide', handlePageHide);
-      window.removeEventListener('pageshow', handlePageShow);
       window.removeEventListener('beforeprint', handleBeforePrint);
       window.removeEventListener('afterprint', handleAfterPrint);
+      window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyEvent, true);
       window.removeEventListener('keyup', handleKeyEvent, true);
       document.removeEventListener('contextmenu', handleContextMenu, true);

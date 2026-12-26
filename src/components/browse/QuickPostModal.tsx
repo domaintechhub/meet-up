@@ -141,8 +141,8 @@ export const QuickPostModal: React.FC<QuickPostModalProps> = ({
         }
         return undefined;
       case 'bio':
-        if (valBio.length < 20) {
-          return `Write at least 20 characters (${valBio.length}/20).`;
+        if (valBio.length < 8) {
+          return `Write at least 8 characters (${valBio.length}/8).`;
         }
         if (valBio.length > 280) {
           return `Keep intro under 280 characters (${valBio.length}/280).`;

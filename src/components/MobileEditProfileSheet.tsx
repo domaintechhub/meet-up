@@ -713,7 +713,7 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
               {editor.type === 'intro' && (
                 <div className="flex flex-col gap-3">
                   <p className="font-body text-[14px] text-[#666666]">
-                    Write something fun and punchy (at least 20 characters for a public card).
+                    Write something fun and punchy (at least 8 characters for a public card).
                   </p>
                   <textarea
                     rows={4}

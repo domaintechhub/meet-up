@@ -88,7 +88,7 @@ export function matchesAdvancedNeighborFilters(
     .join(' ');
   const prompts = getNeighborExtras(person);
 
-  if (filters.hasBio && (person.cardBio || person.fullBio || '').trim().length < 20) {
+  if (filters.hasBio && (person.cardBio || person.fullBio || '').trim().length < 8) {
     return false;
   }
   if (filters.hasPhoto && !person.avatarUrl?.trim()) {

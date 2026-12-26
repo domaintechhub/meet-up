@@ -151,7 +151,7 @@ describe('Modal focus trap and typing stability', () => {
       fireEvent.change(bioField, { target: { value: next } });
       await new Promise((r) => setTimeout(r, 0));
       expect(document.activeElement).toBe(bioField);
-      expect(screen.queryByText(/Write at least 20 characters/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Write at least 8 characters/i)).not.toBeInTheDocument();
     }
 
     expect(bioField.value).toBe('nonfdS');

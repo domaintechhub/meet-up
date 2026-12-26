@@ -608,8 +608,8 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
         }
         return undefined;
       case 'bio':
-        if (valBio.length < 20) {
-          return `Please write at least 20 characters (${valBio.length}/20).`;
+        if (valBio.length < 8) {
+          return `Please write at least 8 characters (${valBio.length}/8).`;
         }
         if (valBio.length > 280) {
           return `Please keep your intro under 280 characters (${valBio.length}/280).`;
