@@ -14,6 +14,7 @@ import { checkIsAdmin } from './admin/api/auth';
 import { resetCircuitBreaker, shouldRehydrateOnAuthChange } from './lib/supabaseResilient';
 import { adminVerifiedForUser } from './lib/adminVerified';
 import { AuthGateModal } from './components/AuthGateModal';
+import { CaptureProtection } from './components/CaptureProtection';
 import { ConsentBanner } from './components/ConsentBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
@@ -2146,6 +2147,7 @@ export default function App() {
     </div>
 
     <MobilePullToRefresh onRefresh={handleRefreshAll} disabled={isAdminRoute} />
+    <CaptureProtection />
     <OfflineIndicator />
     <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     <ConsentBanner />

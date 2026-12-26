@@ -713,5 +713,51 @@
   --theme-transition-duration: 250ms;
 }
 
+/* Best-effort capture, print, selection, and drag deterrence for non-Home / non-Tables routes */
+html[data-capture-protected="true"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
+html[data-capture-protected="true"] input,
+html[data-capture-protected="true"] textarea,
+html[data-capture-protected="true"] [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
 
+html[data-capture-protected="true"] img,
+html[data-capture-protected="true"] video,
+html[data-capture-protected="true"] picture,
+html[data-capture-protected="true"] canvas {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+html[data-capture-obscured="true"] body > *:not([data-capture-shield="true"]) {
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+html[data-capture-obscured="true"] body {
+  background: #000000 !important;
+}
+
+@media print {
+  html[data-capture-protected="true"] body > * {
+    display: none !important;
+  }
+
+  html[data-capture-protected="true"] body {
+    background: #000000 !important;
+  }
+
+  html[data-capture-protected="true"] body::before {
+    content: "";
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #000000;
+  }
+}
