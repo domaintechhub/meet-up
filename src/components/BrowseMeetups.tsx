@@ -20,6 +20,12 @@ import { BrowseRibbonHero } from './BrowseRibbonHero';
 import { PaginationControls } from './PaginationControls';
 import { BrowseFilterBar, BrowseSortOption } from './browse/BrowseFilterBar';
 import { HighlightText } from './browse/HighlightText';
+import {
+  type AdvancedNeighborFilters,
+  DEFAULT_ADVANCED_FILTERS,
+  matchesAdvancedNeighborFilters,
+  type MobileFiltersPayload,
+} from './browse/MobileApplyFiltersSheet';
 import { MobilePeopleView } from './browse/MobilePeopleView';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { QuickPostModal } from './browse/QuickPostModal';
@@ -102,6 +108,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   const hasReferenceLocation = Boolean(referenceCoords);
 
   const rawRadius = searchParams.get('radius');
+  const hasExplicitRadius = rawRadius !== null && rawRadius !== 'any';
   const radiusKm: number | null = useMemo(() => {
     if (rawRadius === 'any') return null;
     if (rawRadius) {
@@ -110,6 +117,32 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     }
     return hasReferenceLocation ? 10 : null;
   }, [rawRadius, hasReferenceLocation]);
+
+  const advancedFilters = useMemo<AdvancedNeighborFilters>(() => {
+    const rawMin = Number(searchParams.get('ageMin'));
+    const rawMax = Number(searchParams.get('ageMax'));
+    const ageMin =
+      Number.isFinite(rawMin) && rawMin >= 18 && rawMin <= 80
+        ? Math.round(rawMin)
+        : DEFAULT_ADVANCED_FILTERS.ageMin;
+    const ageMaxCandidate =
+      Number.isFinite(rawMax) && rawMax >= 18 && rawMax <= 80
+        ? Math.round(rawMax)
+        : DEFAULT_ADVANCED_FILTERS.ageMax;
+    const ageMax = Math.max(ageMin, ageMaxCandidate);
+
+    return {
+      ageMin,
+      ageMax,
+      includeNoAge: searchParams.get('includeNoAge') !== '0',
+      hasBio: searchParams.get('bio') === '1',
+      hasPhoto: searchParams.get('photo') === '1',
+      hasEducation: searchParams.get('edu') === '1',
+      hasPets: searchParams.get('pets') === '1',
+      hasWork: searchParams.get('work') === '1',
+      hasLanguages: searchParams.get('lang') === '1',
+    };
+  }, [searchParams]);
 
   const updateFilterParams = (
     updates: Partial<{
@@ -160,6 +193,56 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         next.set('radius', String(updates.radius));
       }
     }
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleApplyMobileFilters = (payload: MobileFiltersPayload) => {
+    const next = new URLSearchParams(searchParams);
+    if (payload.neighborhood && payload.neighborhood !== 'all') {
+      next.set('neighborhood', payload.neighborhood);
+    } else {
+      next.delete('neighborhood');
+    }
+    if (payload.freeTodayOnly) {
+      next.set('free', '1');
+    } else {
+      next.delete('free');
+    }
+    if (payload.topics.length > 0) {
+      next.set('topic', payload.topics.join(','));
+    } else {
+      next.delete('topic');
+    }
+    if (payload.radiusKm === null) {
+      next.delete('radius');
+    } else {
+      next.set('radius', String(payload.radiusKm));
+    }
+
+    const { advanced } = payload;
+    if (advanced.ageMin > 18) next.set('ageMin', String(advanced.ageMin));
+    else next.delete('ageMin');
+    if (advanced.ageMax < 80) next.set('ageMax', String(advanced.ageMax));
+    else next.delete('ageMax');
+    if (!advanced.includeNoAge && (advanced.ageMin > 18 || advanced.ageMax < 80)) {
+      next.set('includeNoAge', '0');
+    } else {
+      next.delete('includeNoAge');
+    }
+
+    if (advanced.hasBio) next.set('bio', '1');
+    else next.delete('bio');
+    if (advanced.hasPhoto) next.set('photo', '1');
+    else next.delete('photo');
+    if (advanced.hasEducation) next.set('edu', '1');
+    else next.delete('edu');
+    if (advanced.hasPets) next.set('pets', '1');
+    else next.delete('pets');
+    if (advanced.hasWork) next.set('work', '1');
+    else next.delete('work');
+    if (advanced.hasLanguages) next.set('lang', '1');
+    else next.delete('lang');
+
     setSearchParams(next, { replace: true });
   };
 
@@ -215,13 +298,24 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     });
   }, [neighbors, referenceCoords]);
 
+  const hasAdvancedFilters =
+    advancedFilters.ageMin > 18 ||
+    advancedFilters.ageMax < 80 ||
+    advancedFilters.hasBio ||
+    advancedFilters.hasPhoto ||
+    advancedFilters.hasEducation ||
+    advancedFilters.hasPets ||
+    advancedFilters.hasWork ||
+    advancedFilters.hasLanguages;
+
   const hasFilters =
     Boolean(searchQuery.trim()) ||
     selectedNeighborhood !== 'all' ||
     selectedTopics.length > 0 ||
     freeTodayOnly ||
     sortBy !== 'soonest' ||
-    rawRadius !== null;
+    rawRadius !== null ||
+    hasAdvancedFilters;
 
   const { themeStyle } = useSearchTheme(searchQuery, selectedTopics);
 
@@ -270,8 +364,21 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
       const matchesTopic =
         selectedTopics.length === 0 || selectedTopics.some((topic) => person.topics.includes(topic));
       const matchesFree = !freeTodayOnly || person.freeToday;
+      const matchesAdvanced = matchesAdvancedNeighborFilters(person, advancedFilters);
+      const matchesDistance =
+        !hasExplicitRadius ||
+        radiusKm === null ||
+        !hasReferenceLocation ||
+        (person.distanceKm !== null && person.distanceKm <= radiusKm);
 
-      if (matchesQuery && matchesNeighborhood && matchesTopic && matchesFree) {
+      if (
+        matchesQuery &&
+        matchesNeighborhood &&
+        matchesTopic &&
+        matchesFree &&
+        matchesAdvanced &&
+        matchesDistance
+      ) {
         matching.push(person);
       } else {
         nonMatching.push(person);
@@ -316,12 +423,23 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
     sortBy,
     hasFilters,
     hasReferenceLocation,
+    hasExplicitRadius,
     radiusKm,
+    advancedFilters,
   ]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedNeighborhood, rawTopicParam, freeTodayOnly, sortBy, radiusKm, preferredArea]);
+  }, [
+    searchQuery,
+    selectedNeighborhood,
+    rawTopicParam,
+    freeTodayOnly,
+    sortBy,
+    radiusKm,
+    preferredArea,
+    advancedFilters,
+  ]);
 
   const activeTotalCount = isGroupedByDistance ? nearYouNeighbors.length : displayNeighbors.length;
   const maxPage = Math.max(1, Math.ceil(activeTotalCount / BROWSE_PAGE_SIZE));
@@ -408,6 +526,11 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           onRetrySync={onRetrySync}
           selectedNeighborhood={selectedNeighborhood}
           freeTodayOnly={freeTodayOnly}
+          selectedTopics={selectedTopics}
+          radiusKm={radiusKm}
+          hasExplicitRadius={hasExplicitRadius}
+          hasReferenceLocation={hasReferenceLocation}
+          advancedFilters={advancedFilters}
           favoritePersonIds={favoritePersonIds}
           onBack={handleMobileBack}
           onSelectNeighbor={onSelectNeighbor}
@@ -415,6 +538,8 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           onSayHello={openHelloModal}
           onChangeNeighborhood={(neighborhood) => updateFilterParams({ neighborhood })}
           onToggleFreeToday={() => updateFilterParams({ free: !freeTodayOnly })}
+          onRequestLocation={onRequestLocation}
+          onApplyFilters={handleApplyMobileFilters}
           onResetFilters={resetFilters}
           onOpenPostModal={onOpenPostModal}
           onNotify={onNotify}

@@ -141,12 +141,50 @@ describe('Phase 1 mobile fixes', () => {
     expect(container.contains(sheet)).toBe(false);
     expect(sheet.className).toContain('z-[70]');
 
-    fireEvent.click(within(sheet).getByRole('button', { name: /Free today/i }));
-    expect(screen.getByTestId('location-probe').textContent).toBe('/browse?free=1');
+    expect(within(sheet).queryByRole('button', { name: 'All areas' })).not.toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: 'Kilimani' })).not.toBeInTheDocument();
 
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Kilimani' }));
-    expect(screen.getByTestId('location-probe').textContent).toBe(
-      '/browse?free=1&neighborhood=Kilimani',
+    const applyFiltersTrigger = within(sheet).getByTestId('open-apply-filters-btn');
+    expect(applyFiltersTrigger).toHaveTextContent('Apply filters');
+    fireEvent.click(applyFiltersTrigger);
+
+    const filtersSheet = screen.getByTestId('mobile-apply-filters-sheet');
+    expect(filtersSheet.parentElement).toBe(document.body);
+    expect(filtersSheet.className).toContain('z-[80]');
+
+    // Verify expected filter sections exist
+    expect(within(filtersSheet).getByLabelText('Location')).toBeInTheDocument();
+    expect(within(filtersSheet).getByLabelText('Max distance')).toBeInTheDocument();
+    expect(within(filtersSheet).getByText('Age range')).toBeInTheDocument();
+    expect(within(filtersSheet).getByRole('button', { name: /Free today only/i })).toBeInTheDocument();
+    expect(within(filtersSheet).getByRole('button', { name: /Has bio/i })).toBeInTheDocument();
+    expect(within(filtersSheet).getByRole('button', { name: /Education listed/i })).toBeInTheDocument();
+    expect(within(filtersSheet).getByRole('button', { name: /Has pets/i })).toBeInTheDocument();
+
+    // Pressing Escape closes the inner Apply filters sheet without closing the switcher sheet
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('mobile-apply-filters-sheet')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mobile-browse-filter-sheet')).toBeInTheDocument();
+
+    // Reopen, apply filters, and verify URL params update
+    fireEvent.click(within(sheet).getByTestId('open-apply-filters-btn'));
+    const reopenedFilters = screen.getByTestId('mobile-apply-filters-sheet');
+    fireEvent.change(within(reopenedFilters).getByLabelText('Location'), {
+      target: { value: 'Kilimani' },
+    });
+    fireEvent.click(within(reopenedFilters).getByRole('button', { name: /Free today only/i }));
+    fireEvent.click(within(reopenedFilters).getByRole('button', { name: /Has bio/i }));
+    fireEvent.click(within(reopenedFilters).getByRole('button', { name: /^Apply filters$/i }));
+
+    expect(screen.queryByTestId('mobile-apply-filters-sheet')).not.toBeInTheDocument();
+    const probeSearch = screen.getByTestId('location-probe').textContent ?? '';
+    expect(probeSearch.startsWith('/browse?')).toBe(true);
+    const params = new URLSearchParams(probeSearch.slice('/browse?'.length));
+    expect(params.get('neighborhood')).toBe('Kilimani');
+    expect(params.get('free')).toBe('1');
+    expect(params.get('bio')).toBe('1');
+    expect(within(sheet).getByTestId('open-apply-filters-btn')).toHaveTextContent(
+      'Apply filters (3)',
     );
 
     fireEvent.keyDown(window, { key: 'Escape' });

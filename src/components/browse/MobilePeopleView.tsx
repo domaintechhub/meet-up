@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronLeft,
-  Clock,
   Coffee,
   Copy,
   ExternalLink,
@@ -21,12 +20,20 @@ import {
   Plus,
   RotateCcw,
   Send,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { KENYA_NEIGHBORHOODS, Neighbor } from '../../data/neighbors';
+import { Neighbor } from '../../data/neighbors';
 import { buildWhatsAppShareUrl, canUseNativeShare, copyToClipboard } from '../../lib/share';
 import { SafeImage } from '../SafeImage';
 import { getMemberAvatarAlt } from '../../lib/placeInfo';
+import {
+  type AdvancedNeighborFilters,
+  countActiveMobileFilters,
+  DEFAULT_ADVANCED_FILTERS,
+  MobileApplyFiltersSheet,
+  type MobileFiltersPayload,
+} from './MobileApplyFiltersSheet';
 import { EnrichedNeighbor } from './NeighborCard';
 
 function getPersonHeadline(person: EnrichedNeighbor): string {
@@ -284,6 +291,11 @@ interface MobilePeopleViewProps {
   onRetrySync?: () => void;
   selectedNeighborhood: string;
   freeTodayOnly: boolean;
+  selectedTopics?: string[];
+  radiusKm?: number | null;
+  hasExplicitRadius?: boolean;
+  hasReferenceLocation?: boolean;
+  advancedFilters?: AdvancedNeighborFilters;
   favoritePersonIds: string[];
   onBack: () => void;
   onSelectNeighbor: (neighbor: Neighbor) => void;
@@ -291,6 +303,8 @@ interface MobilePeopleViewProps {
   onSayHello: (person: EnrichedNeighbor) => void;
   onChangeNeighborhood: (neighborhood: string) => void;
   onToggleFreeToday: () => void;
+  onRequestLocation?: () => void;
+  onApplyFilters?: (payload: MobileFiltersPayload) => void;
   onResetFilters: () => void;
   onOpenPostModal: () => void;
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
@@ -304,6 +318,11 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   onRetrySync,
   selectedNeighborhood,
   freeTodayOnly,
+  selectedTopics = [],
+  radiusKm = null,
+  hasExplicitRadius = false,
+  hasReferenceLocation = false,
+  advancedFilters = DEFAULT_ADVANCED_FILTERS,
   favoritePersonIds,
   onBack,
   onSelectNeighbor,
@@ -311,6 +330,8 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   onSayHello,
   onChangeNeighborhood,
   onToggleFreeToday,
+  onRequestLocation,
+  onApplyFilters,
   onResetFilters,
   onOpenPostModal,
   onNotify,
@@ -320,8 +341,22 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   const [cardNonce, setCardNonce] = useState(0);
   const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const activeFilterCount = useMemo(
+    () =>
+      countActiveMobileFilters({
+        selectedNeighborhood,
+        freeTodayOnly,
+        selectedTopics,
+        radiusKm,
+        hasExplicitRadius,
+        advanced: advancedFilters,
+      }),
+    [selectedNeighborhood, freeTodayOnly, selectedTopics, radiusKm, hasExplicitRadius, advancedFilters],
+  );
 
   const deckNeighbors = useMemo(
     () => neighbors.filter((person) => !skippedIds.includes(person.id)),
@@ -652,49 +687,25 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                   </div>
                 </div>
 
-                {/* Neighborhood & Free Today Filters */}
-                <div className="px-5 py-3 border-b border-[#DDC0BA]/15 flex items-center gap-2 overflow-x-auto shrink-0">
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={onToggleFreeToday}
-                className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
-                  freeTodayOnly
-                    ? 'bg-light-tertiary text-light-on-tertiary border-light-tertiary'
-                    : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Free today</span>
-              </button>
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={() => onChangeNeighborhood('all')}
-                className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
-                  selectedNeighborhood === 'all'
-                    ? 'bg-[#FFF8F6] text-[#231917] border-[#FFF8F6]'
-                    : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
-                }`}
-              >
-                All areas
-              </button>
-              {KENYA_NEIGHBORHOODS.map((hood) => (
-                <button
-                  key={hood}
-                  type="button"
-                  data-no-glass="true"
-                  onClick={() => onChangeNeighborhood(hood)}
-                  className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-label whitespace-nowrap shrink-0 cursor-pointer border ${
-                    selectedNeighborhood === hood
-                      ? 'bg-[#FFF8F6] text-[#231917] border-[#FFF8F6]'
-                      : 'bg-[#362825] text-[#FFF8F6]/85 border-[#DDC0BA]/20'
-                  }`}
-                >
-                  {hood}
-                </button>
-              ))}
-            </div>
+                {/* Single Apply Filters Button */}
+                <div className="px-5 py-3 border-b border-[#DDC0BA]/15 shrink-0">
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    data-testid="open-apply-filters-btn"
+                    onClick={() => setIsFiltersOpen(true)}
+                    className={`w-full min-h-[46px] px-4 py-2.5 rounded-full border inline-flex items-center justify-center gap-2 font-label text-[14px] font-medium cursor-pointer transition-colors ${
+                      activeFilterCount > 0
+                        ? 'bg-[#FFF8F6] text-[#231917] border-[#FFF8F6]'
+                        : 'bg-[#362825] text-[#FFF8F6] border-[#DDC0BA]/25'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                    <span>
+                      Apply filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+                    </span>
+                  </button>
+                </div>
 
             {/* Neighbors List */}
             <div className="overflow-y-auto px-4 py-3 flex flex-col gap-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -835,6 +846,27 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
             document.body,
           )
         ) : null)}
+      <MobileApplyFiltersSheet
+        isOpen={isFiltersOpen}
+        initialNeighborhood={selectedNeighborhood}
+        initialFreeToday={freeTodayOnly}
+        initialTopics={selectedTopics}
+        initialRadiusKm={hasExplicitRadius ? radiusKm : null}
+        initialAdvanced={advancedFilters}
+        hasReferenceLocation={hasReferenceLocation}
+        onRequestLocation={onRequestLocation}
+        onApply={(payload) => {
+          if (onApplyFilters) {
+            onApplyFilters(payload);
+          } else {
+            onChangeNeighborhood(payload.neighborhood);
+            if (payload.freeTodayOnly !== freeTodayOnly) {
+              onToggleFreeToday();
+            }
+          }
+        }}
+        onClose={() => setIsFiltersOpen(false)}
+      />
     </div>
   );
 };
