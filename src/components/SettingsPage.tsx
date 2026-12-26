@@ -10,7 +10,6 @@ import {
   MapPin,
   Moon,
   Save,
-  Trash2,
   UserMinus,
   Users,
 } from 'lucide-react';
@@ -572,32 +571,35 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
             <span>Export my data (JSON)</span>
           </button>
 
-          {deletionRequested ? (
-            <div className="rounded-lg border border-light-error/40 bg-light-error-container/40 px-4 py-2.5 font-body text-body-sm text-light-on-surface">
-              To complete permanent account deletion, email{' '}
-              <a
-                href={`mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
-                  'Account Deletion Request: ThirdPlace Kenya',
-                )}&body=${encodeURIComponent(
-                  `Please permanently delete my ThirdPlace Kenya account and associated records.\nAccount email: ${auth?.user?.email ?? '(not signed in)'}`,
-                )}`}
-                className="underline font-medium text-light-primary"
-              >
-                thirdplacecoffeeke@gmail.com
-              </a>
-              . We process verified deletion requests within 14 calendar days.
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setDeletionRequested(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md border border-light-error/40 bg-light-surface-container-lowest hover:bg-light-error-container/40 font-label text-label-md text-light-error cursor-pointer"
-            >
-              <Trash2 className="w-4 h-4" aria-hidden="true" />
-              <span>Request account deletion</span>
-            </button>
-          )}
+          <a
+            href={`mailto:thirdplacecoffeeke@gmail.com?subject=${encodeURIComponent(
+              'Account Deletion Request: ThirdPlace Kenya',
+            )}&body=${encodeURIComponent(
+              `Please permanently delete my ThirdPlace Kenya account and associated records.\nAccount email: ${auth?.user?.email ?? '(not signed in)'}`,
+            )}`}
+            onClick={() => setDeletionRequested(true)}
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-md border border-light-error/40 bg-light-surface-container-lowest hover:bg-light-error-container/40 font-label text-label-md text-light-error transition-colors"
+          >
+            <Mail className="w-4 h-4" aria-hidden="true" />
+            <span>Email us to delete account</span>
+          </a>
         </div>
+
+        <p className="font-body text-body-sm text-light-on-surface-variant">
+          You can remove your public neighbor card immediately in{' '}
+          <Link to="/me" className="underline text-light-primary">
+            My activity
+          </Link>
+          . Full account deletion requests sent to{' '}
+          <a
+            href="mailto:thirdplacecoffeeke@gmail.com"
+            className="underline font-medium text-light-on-surface"
+          >
+            thirdplacecoffeeke@gmail.com
+          </a>{' '}
+          are processed within 14 calendar days.
+          {deletionRequested ? ' Your email draft has been opened.' : ''}
+        </p>
       </section>
     </main>
   );

@@ -418,6 +418,18 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     <Heart className={`w-4 h-4 shrink-0 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
                     <span>{isFavorite ? 'Place saved' : 'Save place'}</span>
                   </button>
+                ) : isEnded ? (
+                  <>
+                    <span className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-full bg-white/15 border border-white/30 text-white font-label text-[14px] font-semibold">
+                      {place.status === 'cancelled' ? 'Event cancelled' : 'Event ended'}
+                    </span>
+                    <Link
+                      to="/tables"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#1B4D26] hover:bg-[#F3F8F1] font-label text-[14px] font-semibold shadow-md transition-colors"
+                    >
+                      <span>Browse upcoming tables</span>
+                    </Link>
+                  </>
                 ) : isFull ? (
                   <button
                     type="button"

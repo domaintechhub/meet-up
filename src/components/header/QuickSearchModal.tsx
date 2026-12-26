@@ -3,8 +3,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Coffee, Compass, MapPin, Search, Users, X } from 'lucide-react';
 import { CITY_GUIDES } from '../../data/menuPages';
 import { Neighbor, OpenTable } from '../../data/neighbors';
+import { useOptionalAuth } from '../../contexts/AuthContext';
 import { usePlacesSearch } from '../../hooks/usePlacesSearch';
+import { searchNeighborsLive } from '../../lib/dataService';
 import type { PlaceReportInput, PlaceResult } from '../../lib/placesSearch/types';
+import { isSupabaseConfigured } from '../../supabaseClient';
 import type { SavedPlaceRecord } from '../../types';
 import { SafeImage } from '../SafeImage';
 import { getHonestVenueAlt, getMemberAvatarAlt } from '../../lib/placeInfo';
@@ -46,6 +49,9 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   onReportPlace,
 }) => {
   const [query, setQuery] = useState('');
+  const [liveNeighbors, setLiveNeighbors] = useState<Neighbor[]>([]);
+  const [isSearchingLive, setIsSearchingLive] = useState(false);
+  const auth = useOptionalAuth();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -81,17 +87,58 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 
   const normalized = query.trim().toLowerCase();
 
+  useEffect(() => {
+    if (!isOpen || !isSupabaseConfigured || normalized.length < 2) {
+      setLiveNeighbors([]);
+      setIsSearchingLive(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearchingLive(true);
+    const timer = window.setTimeout(() => {
+      void searchNeighborsLive(query, auth?.user?.id)
+        .then((rows) => {
+          if (!cancelled) {
+            setLiveNeighbors(rows);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setLiveNeighbors([]);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsSearchingLive(false);
+          }
+        });
+    }, 200);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isOpen, normalized, query, auth?.user?.id]);
+
   const matchingNeighbors = useMemo(() => {
     if (!normalized) return neighbors.slice(0, 3);
-    return neighbors
-      .filter((person) =>
-        [person.name, person.neighborhood, person.cardBio, ...person.tags, ...person.topics]
-          .join(' ')
-          .toLowerCase()
-          .includes(normalized),
-      )
-      .slice(0, 4);
-  }, [neighbors, normalized]);
+    const localMatches = neighbors.filter((person) =>
+      [person.name, person.neighborhood, person.cardBio, ...person.tags, ...person.topics]
+        .join(' ')
+        .toLowerCase()
+        .includes(normalized),
+    );
+    const seen = new Set(localMatches.map((p) => p.id));
+    const merged = [...localMatches];
+    for (const remote of liveNeighbors) {
+      if (!seen.has(remote.id)) {
+        seen.add(remote.id);
+        merged.push(remote);
+      }
+    }
+    return merged.slice(0, 6);
+  }, [neighbors, liveNeighbors, normalized]);
 
   const matchingTables = useMemo(() => {
     if (!normalized) return openTables.slice(0, 3);
@@ -254,11 +301,16 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
                 </section>
               )}
 
-              {matchingNeighbors.length > 0 && (
+              {(matchingNeighbors.length > 0 || isSearchingLive) && (
                 <section className="flex flex-col gap-1.5">
                   <p className="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant flex items-center gap-1.5 px-1">
                     <Users className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
                     <span>Neighbors</span>
+                    {isSearchingLive && (
+                      <span className="ml-auto font-body text-[12px] normal-case tracking-normal text-light-on-surface-variant">
+                        Searching…
+                      </span>
+                    )}
                   </p>
                   {matchingNeighbors.map((person) => (
                     <button

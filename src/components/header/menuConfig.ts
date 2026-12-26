@@ -62,7 +62,7 @@ export function buildMenuConfig(handlers: {
               onNavigateActivityGuide('co-working'),
             ),
             link('p-books', 'Books & film', 'Real neighbor + meetup matches', () =>
-              onNavigateBrowse('all', 'Books'),
+              onNavigateActivityGuide('books-film'),
             ),
           ],
         },

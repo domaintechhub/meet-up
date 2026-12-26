@@ -22,7 +22,7 @@ const KNOWN_EXACT_ROUTES = new Set([
   '/admin',
 ]);
 
-const KNOWN_ACTIVITIES = new Set(['coffee', 'walks', 'board-games', 'co-working']);
+const KNOWN_ACTIVITIES = new Set(['coffee', 'walks', 'board-games', 'co-working', 'books-film']);
 const KNOWN_CITIES = new Set([
   'kilimani',
   'westlands',

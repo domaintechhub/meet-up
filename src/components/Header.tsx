@@ -9,6 +9,8 @@ import {
   ChevronDown,
   Clock,
   Languages,
+  LogIn,
+  LogOut,
   Menu,
   PenLine,
   Search,
@@ -855,6 +857,49 @@ export const Header: React.FC<HeaderProps> = ({
                         <span className="font-title text-[13px] font-semibold">Admin</span>
                       </span>
                       <span className="font-mono text-[12px] leading-[16px] text-[#5A675D]">Active</span>
+                    </Link>
+                  )}
+
+                  <div className="my-1 border-t border-black/10" />
+
+                  {auth?.user ? (
+                    <div className="flex flex-col gap-1">
+                      <div className="px-3 py-1 flex flex-col min-w-0">
+                        <span className="font-title text-[12px] font-semibold text-[#172119] truncate">
+                          {(auth.user.user_metadata?.full_name as string | undefined) || 'Signed in'}
+                        </span>
+                        {auth.user.email && (
+                          <span className="font-body text-[12px] text-[#5A675D] truncate">
+                            {auth.user.email}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          closeMenuImmediate();
+                          void auth.signOut().then(() => {
+                            navigate('/');
+                          });
+                        }}
+                        className="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-left text-[#8C3B1A] hover:bg-[#FDF2EE] transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span className="font-title text-[13px] font-semibold">
+                          {locale === 'sw' ? 'Toka' : 'Sign out'}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <Link
+                      to="/login"
+                      onClick={closeMenuImmediate}
+                      className="w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-xl text-left text-[#172119] hover:bg-[#F7F6F2] hover:text-[#1B4D26] transition-colors"
+                    >
+                      <LogIn className="w-4 h-4 shrink-0 text-[#2E7D32]" aria-hidden="true" />
+                      <span className="font-title text-[13px] font-semibold">
+                        {t('footer.signIn')}
+                      </span>
                     </Link>
                   )}
                 </div>

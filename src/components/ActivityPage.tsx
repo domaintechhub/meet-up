@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   ChevronRight,
   Clock,
   Coffee,
@@ -61,6 +62,8 @@ function getActivityIcon(slug: string) {
       return Dices;
     case 'co-working':
       return Laptop;
+    case 'books-film':
+      return BookOpen;
     default:
       return Coffee;
   }

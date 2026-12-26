@@ -11,6 +11,7 @@ import {
   Info,
   Lock,
   LogIn,
+  LogOut,
   Mail,
   Map,
   MapPin,
@@ -348,22 +349,39 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       active: pathname.startsWith('/terms'),
       onClick: () => navigateFromMenu('/terms'),
     },
-    {
-      id: 'signin',
-      label: t('footer.signIn'),
-      subtitle: 'Access your account & saved chats',
-      Icon: LogIn,
-      active: pathname.startsWith('/login') || pathname.startsWith('/signin'),
-      onClick: () => navigateFromMenu('/login'),
-    },
-    {
-      id: 'signup',
-      label: t('footer.signUp'),
-      subtitle: 'Create a free ThirdPlace account',
-      Icon: UserPlus,
-      active: pathname.startsWith('/signup'),
-      onClick: () => navigateFromMenu('/signup'),
-    },
+    ...(user
+      ? [
+          {
+            id: 'signout',
+            label: locale === 'sw' ? 'Toka' : 'Sign out',
+            subtitle: user.email || 'Sign out of this device',
+            Icon: LogOut,
+            onClick: () => {
+              setMenuOpen(false);
+              void auth?.signOut().then(() => {
+                navigate('/');
+              });
+            },
+          },
+        ]
+      : [
+          {
+            id: 'signin',
+            label: t('footer.signIn'),
+            subtitle: 'Access your account & saved chats',
+            Icon: LogIn,
+            active: pathname.startsWith('/login') || pathname.startsWith('/signin'),
+            onClick: () => navigateFromMenu('/login'),
+          },
+          {
+            id: 'signup',
+            label: t('footer.signUp'),
+            subtitle: 'Create a free ThirdPlace account',
+            Icon: UserPlus,
+            active: pathname.startsWith('/signup'),
+            onClick: () => navigateFromMenu('/signup'),
+          },
+        ]),
   ];
 
   const bottomTabs = [

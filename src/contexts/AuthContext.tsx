@@ -67,6 +67,7 @@ interface AuthContextValue {
   requireAuth: (options: RequireAuthOptions) => boolean;
   resendVerificationEmail: () => Promise<{ ok: boolean; message: string }>;
   refreshAuthSession: () => Promise<boolean>;
+  signOut: () => Promise<void>;
   peekPendingAction: () => StoredPendingAction | null;
   consumePendingAction: () => PendingAuthAction | null;
   clearPendingAction: () => void;
@@ -263,6 +264,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const signOut = useCallback(async (): Promise<void> => {
+    try {
+      if (supabase) {
+        await supabase.auth.signOut();
+      }
+    } finally {
+      clearUserSessionStorage();
+      clearPlacesMemoryCache();
+      clearPendingAction();
+      setSession(null);
+      setAuthGate(null);
+    }
+  }, [clearPendingAction]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -275,6 +290,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       requireAuth,
       resendVerificationEmail,
       refreshAuthSession,
+      signOut,
       peekPendingAction,
       consumePendingAction,
       clearPendingAction,
@@ -290,6 +306,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       requireAuth,
       resendVerificationEmail,
       refreshAuthSession,
+      signOut,
       peekPendingAction,
       consumePendingAction,
       clearPendingAction,

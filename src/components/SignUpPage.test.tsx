@@ -5,7 +5,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SignInPage } from './SignInPage';
-import { SignUpPage } from './SignUpPage';
+import { formatSignUpError, SignUpPage } from './SignUpPage';
+import { supabase } from '../supabaseClient';
 
 vi.mock('../supabaseClient', () => ({
   supabase: {
@@ -90,3 +91,61 @@ describe('Auth password accessibility', () => {
     );
   });
 });
+
+describe('SignUpPage date of birth and errors', () => {
+  it('maps database trigger and auth errors to friendly messages', () => {
+    expect(formatSignUpError('birth_date is required')).toMatch(/date of birth/i);
+    expect(formatSignUpError('User must be 18 or older')).toMatch(/18 or older/i);
+    expect(formatSignUpError('Database error saving new user')).toMatch(/date of birth/i);
+    expect(formatSignUpError('User already registered')).toMatch(/already exists/i);
+    expect(formatSignUpError('Email rate limit exceeded')).toMatch(/too many/i);
+  });
+
+  it('rejects underage DOB and sends birth_date metadata when 18+', async () => {
+    const signUpMock = vi.mocked(supabase!.auth.signUp);
+    signUpMock.mockReset();
+    signUpMock.mockResolvedValue({
+      data: { user: { id: 'u1', identities: [{}] }, session: null },
+      error: null,
+    } as never);
+
+    render(
+      <MemoryRouter initialEntries={['/signup']}>
+        <SignUpPage />
+      </MemoryRouter>,
+    );
+
+    const dobInput = screen.getByLabelText(/^Date of birth$/i);
+    expect(dobInput).toHaveAttribute('type', 'date');
+    expect(dobInput).toHaveAttribute('required');
+
+    fireEvent.change(screen.getByLabelText(/^Name$/i), { target: { value: 'Wanjiku' } });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), { target: { value: 'wanjiku@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'StrongPass123!' } });
+    fireEvent.change(screen.getByLabelText(/^Confirm password$/i), { target: { value: 'StrongPass123!' } });
+    fireEvent.click(screen.getByLabelText(/I confirm that I am 18 years of age or older/i));
+    fireEvent.click(screen.getByLabelText(/I accept the/i));
+
+    const recentYear = new Date().getUTCFullYear() - 12;
+    fireEvent.change(dobInput, { target: { value: `${recentYear}-06-15` } });
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/18 or older/i);
+    expect(signUpMock).not.toHaveBeenCalled();
+
+    fireEvent.change(dobInput, { target: { value: '1995-04-20' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/i }));
+
+    await vi.waitFor(() => expect(signUpMock).toHaveBeenCalledTimes(1));
+    expect(signUpMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          data: expect.objectContaining({
+            full_name: 'Wanjiku',
+            birth_date: '1995-04-20',
+          }),
+        }),
+      }),
+    );
+  });
+});
+

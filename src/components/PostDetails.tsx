@@ -1062,7 +1062,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
         }}
         errorMessage={firstMobileError}
         saving={isSubmitting}
-        doneLabel="Done"
+        doneLabel={isEditing ? 'Save changes' : 'Publish card'}
         onDone={() => {
           void submitForm();
         }}

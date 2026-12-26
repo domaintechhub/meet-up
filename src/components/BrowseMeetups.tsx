@@ -403,6 +403,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
         <MobilePeopleView
           neighbors={matchingNeighbors}
           allNeighborsCount={enrichedNeighbors.length}
+          syncLoading={syncLoading}
+          syncIssue={syncIssue}
+          onRetrySync={onRetrySync}
           selectedNeighborhood={selectedNeighborhood}
           freeTodayOnly={freeTodayOnly}
           favoritePersonIds={favoritePersonIds}

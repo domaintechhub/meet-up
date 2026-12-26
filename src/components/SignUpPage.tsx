@@ -10,11 +10,46 @@ import {
   storePendingInviteCode,
 } from '../lib/invitesService';
 import { getRequiredSiteUrl } from '../lib/appMode';
+import { maxAdultBirthDate, MIN_ACCOUNT_AGE, validateAdultBirthDate } from '../lib/ageCheck';
 import { isValidEmail } from '../lib/validation';
 import { aiIllustrationAlt } from '../lib/placeInfo';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
 import { grantPreviewAuthSession } from './ProtectedRoute';
+
+export function formatSignUpError(rawMessage: string): string {
+  const msg = (rawMessage || '').trim();
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('birth_date') || lower.includes('date of birth')) {
+    if (lower.includes('18') || lower.includes('adult') || lower.includes('older')) {
+      return `You must be ${MIN_ACCOUNT_AGE} or older to create a ThirdPlace account.`;
+    }
+    return 'Please enter a valid date of birth (YYYY-MM-DD).';
+  }
+  if (lower.includes('18 or older') || lower.includes('must be 18')) {
+    return `You must be ${MIN_ACCOUNT_AGE} or older to create a ThirdPlace account.`;
+  }
+  if (lower.includes('database error saving new user')) {
+    return 'We could not finish creating your account right now. Please check your date of birth and try again in a moment.';
+  }
+  if (lower.includes('already registered') || lower.includes('already exists') || lower.includes('email_exists')) {
+    return 'An account with this email already exists. Try signing in or resetting your password.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests')) {
+    return 'Too many sign-up attempts right now. Please wait a few minutes and try again.';
+  }
+  if (lower.includes('weak password') || lower.includes('password should')) {
+    return 'Please choose a stronger password with at least 10 characters.';
+  }
+  if (lower.includes('invalid email') || lower.includes('unable to validate email')) {
+    return 'Please enter a valid email address.';
+  }
+  if (lower.includes('network') || lower.includes('failed to fetch')) {
+    return 'Could not reach the server. Check your connection and try again.';
+  }
+  return msg || 'Unable to create account right now.';
+}
 
 interface SignUpPageProps {
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
@@ -37,6 +72,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [inviteDetails, setInviteDetails] = useState<InviteCode | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [birthDate, setBirthDate] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -75,6 +111,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
+    const dobCheck = validateAdultBirthDate(birthDate);
+    if (!dobCheck.ok || !dobCheck.birthDate) {
+      setErrorMessage(dobCheck.error ?? 'Please enter a valid date of birth.');
+      return;
+    }
     if (password.length < 10) {
       setErrorMessage('Password must be at least 10 characters.');
       return;
@@ -106,13 +147,14 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
           emailRedirectTo: `${getRequiredSiteUrl('email verification')}/login`,
           data: {
             full_name: trimmedName,
+            birth_date: dobCheck.birthDate,
             ...(activeInviteCode ? { invited_by_code: activeInviteCode } : {}),
           },
         },
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        setErrorMessage(formatSignUpError(error.message));
         return;
       }
 
@@ -149,7 +191,9 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
         },
       });
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Unable to create account right now.');
+      setErrorMessage(
+        formatSignUpError(err instanceof Error ? err.message : 'Unable to create account right now.'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -333,6 +377,36 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   placeholder="Your e-mail here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="signup-dob"
+                  className="font-label text-label-md text-light-on-surface"
+                >
+                  Date of birth
+                </label>
+                <input
+                  id="signup-dob"
+                  type="date"
+                  autoComplete="bday"
+                  required
+                  min="1900-01-01"
+                  max={maxAdultBirthDate()}
+                  aria-describedby="signup-dob-help"
+                  value={birthDate}
+                  onChange={(e) => {
+                    setBirthDate(e.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
+                />
+                <p
+                  id="signup-dob-help"
+                  className="font-body text-body-sm text-light-on-surface-variant"
+                >
+                  Used only to confirm you&apos;re 18+. Never shown publicly on your card.
+                </p>
               </div>
 
               <div className="flex flex-col gap-1">

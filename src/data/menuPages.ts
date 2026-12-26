@@ -136,6 +136,32 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     ],
     tableKeywords: ['co-working', 'coworking', 'laptop', 'cafes'],
   },
+  {
+    slug: 'books-film',
+    topic: 'Books',
+    label: 'Books & film',
+    title: 'Books, Film & Reading Tables',
+    kicker: 'Activity guide · Books & film',
+    subtitle: 'Silent reading hours, local book swaps, documentary chats, and post-screening chai.',
+    description:
+      'Bring whatever book is in your bag for an hour of quiet reading followed by relaxed conversation, or meet fellow cinema lovers to unpack Kenyan indie films, classics, and festivals.',
+    imageUrl: IMAGES.kenyaBookshopReading,
+    typicalDuration: '60–90 min',
+    typicalBudget: 'Free table (order tea or coffee)',
+    bestHours: '11:00 AM – 4:00 PM or Sat/Sun afternoons',
+    favoriteSpots: [
+      { name: 'Bookstop Yaya Centre', area: 'Kilimani, Nairobi', note: 'Independent bookshop & nearby courtyard cafes' },
+      { name: 'Nairobi National Museum Courtyard', area: 'Museum Hill, Nairobi', note: 'Calm lawns for reading & art-house chats' },
+      { name: 'Prestige Plaza Courtyard', area: 'Ngong Rd, Nairobi', note: 'Easy pre- and post-screening coffee meetup' },
+      { name: 'Alliance Française Garden', area: 'CBD, Nairobi', note: 'Film nights, cultural screenings & terrace tea' },
+    ],
+    etiquetteTips: [
+      'Silent reading tables usually start with 45 minutes of quiet reading before optional chat.',
+      'Bring a book you want to swap or just your current read — e-readers welcome too.',
+      'For film meetups, confirm whether the chat is spoiler-free or post-screening.',
+    ],
+    tableKeywords: ['book', 'read', 'reading', 'library', 'film', 'cinema', 'museum'],
+  },
 ];
 
 export const CITY_GUIDES: CityGuide[] = [

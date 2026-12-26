@@ -279,6 +279,9 @@ const SwipeablePersonCard: React.FC<SwipeablePersonCardProps> = ({
 interface MobilePeopleViewProps {
   neighbors: EnrichedNeighbor[];
   allNeighborsCount: number;
+  syncLoading?: boolean;
+  syncIssue?: boolean;
+  onRetrySync?: () => void;
   selectedNeighborhood: string;
   freeTodayOnly: boolean;
   favoritePersonIds: string[];
@@ -296,6 +299,9 @@ interface MobilePeopleViewProps {
 export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   neighbors,
   allNeighborsCount,
+  syncLoading = false,
+  syncIssue = false,
+  onRetrySync,
   selectedNeighborhood,
   freeTodayOnly,
   favoritePersonIds,
@@ -500,33 +506,88 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
           </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 gap-4 bg-[#2C201D]">
-            <p className="font-headline text-headline-md text-[#FFF8F6]">
-              {neighbors.length > 0 ? "You've seen everyone nearby" : 'No neighbors match'}
-            </p>
-            <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
-              {neighbors.length > 0
-                ? 'Bring back skipped neighbors to browse again, or check Open Tables.'
-                : 'Try clearing your neighborhood or availability filter to see everyone nearby.'}
-            </p>
-            {neighbors.length > 0 ? (
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={handleResetSkipped}
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                <span>Review skipped neighbors</span>
-              </button>
+            {allNeighborsCount === 0 && syncIssue ? (
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  Having trouble loading neighbors
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  We couldn&apos;t reach ThirdPlace right now. Please retry.
+                </p>
+                {onRetrySync && (
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={onRetrySync}
+                    className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                    <span>Retry</span>
+                  </button>
+                )}
+              </>
+            ) : allNeighborsCount === 0 && syncLoading ? (
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  Loading neighbors…
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  Fetching the latest neighbor cards nearby.
+                </p>
+              </>
+            ) : allNeighborsCount === 0 ? (
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  No neighbors yet
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  Be the first neighbor to share when you are free for coffee, walks, or conversation.
+                </p>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={onOpenPostModal}
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Post your card</span>
+                </button>
+              </>
+            ) : neighbors.length > 0 ? (
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  You&apos;ve seen everyone nearby
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  Bring back skipped neighbors to browse again, or check Open Tables.
+                </p>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={handleResetSkipped}
+                  className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                  <span>Review skipped neighbors</span>
+                </button>
+              </>
             ) : (
-              <button
-                type="button"
-                data-no-glass="true"
-                onClick={onResetFilters}
-                className="min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
-              >
-                Show all neighbors
-              </button>
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  No neighbors match
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  Try clearing your neighborhood or availability filter to see everyone nearby.
+                </p>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={onResetFilters}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+                >
+                  Show all neighbors
+                </button>
+              </>
             )}
           </div>
         )}

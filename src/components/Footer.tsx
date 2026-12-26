@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Coffee } from 'lucide-react';
 import { useT } from '../contexts/AppPreferencesContext';
+import { useOptionalAuth } from '../contexts/AuthContext';
 import { openConsentBanner } from '../lib/analyticsConsent';
 import { isDemoMode } from '../lib/appMode';
 import { AI_IMAGERY_DISCLOSURE } from '../lib/placeInfo';
@@ -22,6 +23,9 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
   const footerRef = useRef<HTMLElement | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const t = useT();
+  const auth = useOptionalAuth();
+  const navigate = useNavigate();
+  const isSignedIn = Boolean(auth?.user);
 
   const clearIdleTimer = useCallback(() => {
     if (idleTimerRef.current !== null) {
@@ -172,9 +176,15 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             <Link to="/me" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
               <span className="truncate">{t('nav.myActivity')}</span>
             </Link>
-            <Link to="/login" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
-              <span className="truncate">{t('footer.signIn')}</span>
-            </Link>
+            {isSignedIn ? (
+              <Link to="/settings" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+                <span className="truncate">{t('nav.settings')}</span>
+              </Link>
+            ) : (
+              <Link to="/login" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+                <span className="truncate">{t('footer.signIn')}</span>
+              </Link>
+            )}
             <Link to="/privacy" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
               <span className="truncate">Privacy</span>
             </Link>
@@ -193,9 +203,23 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             <Link to="/sitemap" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
               <span className="truncate">Sitemap</span>
             </Link>
-            <Link to="/signup" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
-              <span className="truncate">{t('footer.signUp')}</span>
-            </Link>
+            {isSignedIn ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void auth?.signOut().then(() => {
+                    navigate('/');
+                  });
+                }}
+                className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <span className="truncate">Sign out</span>
+              </button>
+            ) : (
+              <Link to="/signup" className="min-h-[44px] w-full px-2.5 py-2 rounded-lg inline-flex items-center justify-start sm:justify-center font-label text-label-md text-white/85 hover:text-[#A3CE91] hover:bg-white/5 transition-colors">
+                <span className="truncate">{t('footer.signUp')}</span>
+              </Link>
+            )}
           </nav>
         </div>
 

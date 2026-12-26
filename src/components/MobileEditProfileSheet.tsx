@@ -507,6 +507,26 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                     </span>
                   </button>
 
+                  {(() => {
+                    const hoodDef = PROFILE_PROMPT_DEFINITIONS.find((d) => d.key === 'whereILive');
+                    if (!hoodDef || !onNeighborhoodChange) return null;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => openPromptEditor(hoodDef)}
+                        className="w-full min-h-[60px] py-4 flex items-center gap-4 text-left active:bg-black/[0.03] cursor-pointer"
+                      >
+                        <MapPin className="w-[22px] h-[22px] text-[#222222] shrink-0" strokeWidth={1.6} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-body text-[12px] text-[#717171]">Neighborhood</span>
+                          <span className={`block font-body text-[16px] truncate ${neighborhood.trim() ? 'text-[#222222]' : 'text-[#8C3B1A]'}`}>
+                            {neighborhood.trim() || 'Required — choose your neighborhood'}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })()}
+
                   {cardDetails.scheduleSlot && (
                     <button
                       type="button"

@@ -245,7 +245,13 @@ function PostDetailsRoute({
 }: PostRouteProps) {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
-  const candidate = editId ? neighbors.find((n) => n.id === editId) ?? null : null;
+  const isExplicitNew = searchParams.get('new') === '1';
+  const ownCard = neighbors.find((n) => n.isOwnPost) ?? null;
+  const candidate = editId
+    ? neighbors.find((n) => n.id === editId) ?? null
+    : isExplicitNew
+      ? null
+      : ownCard;
   const editingNeighbor = candidate?.isOwnPost ? candidate : null;
   const editUnavailableMessage = editId && !editingNeighbor
     ? 'You can only edit your own neighbor card. Create a new card below or pick one of yours in My activity.'
@@ -1664,18 +1670,22 @@ export default function App() {
       ),
     [blockedIds, neighbors],
   );
-  const visibleOpenTables = useMemo(
+  const allTablesForDetail = useMemo(
     () =>
       allCombinedOpenTables
         .map((t) => withFreshTableStatus(t))
-        .filter(
-          (t) =>
-            t.status !== 'cancelled' &&
-            t.status !== 'archived' &&
-            !isNonVenuePlaceholder(t.placeName) &&
-            !isTableEnded(t),
-        ),
+        .filter((t) => !isNonVenuePlaceholder(t.placeName)),
     [allCombinedOpenTables],
+  );
+  const visibleOpenTables = useMemo(
+    () =>
+      allTablesForDetail.filter(
+        (t) =>
+          t.status !== 'cancelled' &&
+          t.status !== 'archived' &&
+          !isTableEnded(t),
+      ),
+    [allTablesForDetail],
   );
   const selectedJoinedTables = visibleOpenTables.filter((table) =>
     joinedTableIds.includes(table.id),
@@ -1963,7 +1973,7 @@ export default function App() {
           path="/tables/:id"
           element={
             <TableDetailPage
-              tables={visibleOpenTables}
+              tables={allTablesForDetail}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
               favoriteTableIds={favoriteTableIds}

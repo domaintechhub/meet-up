@@ -2325,3 +2325,52 @@ export function resetAllDemoData() {
     reports: [] as SafetyReport[],
   };
 }
+
+/**
+ * Live search against the public Supabase `neighbors` table.
+ * Sanitizes PostgREST filter characters and applies the same visibility/privacy guards as sync.
+ */
+export async function searchNeighborsLive(
+  query: string,
+  userId?: string | null,
+): Promise<Neighbor[]> {
+  const sanitized = query.trim().replace(/[(),.%*\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!sanitized || sanitized.length < 2) return [];
+  if (!isSupabaseConfigured || !supabase) return [];
+
+  const pattern = `*${sanitized}*`;
+  const client = supabase;
+  const res = await supabaseRequest<SupabaseReadResult>(
+    `search:neighbors:${sanitized.toLowerCase()}`,
+    (signal) =>
+      abortable(
+        client
+          .from('neighbors')
+          .select(NEIGHBOR_PUBLIC_COLUMNS)
+          .eq('status', 'active')
+          .or(
+            `name.ilike.${pattern},neighborhood.ilike.${pattern},card_bio.ilike.${pattern},default_spot.ilike.${pattern}`,
+          )
+          .order('created_at', { ascending: false })
+          .limit(8),
+        signal,
+      ) as PromiseLike<SupabaseReadResult>,
+  );
+
+  if (res.error || !Array.isArray(res.data)) {
+    return [];
+  }
+
+  const includeSamples = shouldIncludeSampleContent();
+  const mapped = res.data
+    .map((row) => mapRowToNeighbor(row as Record<string, unknown>, userId ?? null))
+    .filter(
+      (n) =>
+        !isUnwantedBrandArtifact(n) &&
+        (!isPrivateHomeNeighbor(n) || n.isOwnPost) &&
+        (includeSamples || !isSampleNeighbor(n)),
+    );
+
+  return stripUnauthorizedContacts(mapped, []);
+}
+
