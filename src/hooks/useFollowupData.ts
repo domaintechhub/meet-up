@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isBackendEnabled } from '../lib/dataService';
 import {
   computeTrustSummary,
@@ -9,55 +9,116 @@ import {
 } from '../lib/followupService';
 import type { MeetupFollowup, MeetupReview, TrustSummary } from '../types';
 
+interface FollowupStoreSnapshot {
+  followups: MeetupFollowup[];
+  reviews: MeetupReview[];
+  loading: boolean;
+}
+
+const listeners = new Set<() => void>();
+let inFlightPromise: Promise<void> | null = null;
+let hasFetchedRemote = false;
+let windowListenerBound = false;
+
+let snapshot: FollowupStoreSnapshot = {
+  followups: [],
+  reviews: [],
+  loading: false,
+};
+let initialized = false;
+
+function ensureInitialized() {
+  if (initialized) return;
+  initialized = true;
+  snapshot = {
+    followups: getLocalFollowups(),
+    reviews: getLocalReviews(),
+    loading: false,
+  };
+}
+
+function notifyListeners() {
+  listeners.forEach((listener) => listener());
+}
+
+async function reloadSharedFollowups(forceRemote = false): Promise<void> {
+  ensureInitialized();
+  if (!isBackendEnabled()) {
+    snapshot = {
+      followups: getLocalFollowups(),
+      reviews: getLocalReviews(),
+      loading: false,
+    };
+    notifyListeners();
+    return;
+  }
+
+  if (inFlightPromise) {
+    return inFlightPromise;
+  }
+  if (hasFetchedRemote && !forceRemote) {
+    return;
+  }
+
+  snapshot = { ...snapshot, loading: true };
+  notifyListeners();
+
+  inFlightPromise = fetchFollowupsAndReviews()
+    .then((data) => {
+      hasFetchedRemote = true;
+      snapshot = {
+        followups: data.followups,
+        reviews: data.reviews,
+        loading: false,
+      };
+    })
+    .catch(() => {
+      snapshot = { ...snapshot, loading: false };
+    })
+    .finally(() => {
+      inFlightPromise = null;
+      notifyListeners();
+    });
+
+  return inFlightPromise;
+}
+
+function bindSharedWindowListener() {
+  if (windowListenerBound || typeof window === 'undefined') return;
+  windowListenerBound = true;
+  window.addEventListener(FOLLOWUP_UPDATED_EVENT, () => {
+    void reloadSharedFollowups(true);
+  });
+}
+
 export function useFollowupData() {
-  const [followups, setFollowups] = useState<MeetupFollowup[]>(() => getLocalFollowups());
-  const [reviews, setReviews] = useState<MeetupReview[]>(() => getLocalReviews());
-  const [loading, setLoading] = useState(false);
-  const mountedRef = useRef(true);
+  ensureInitialized();
+  const [state, setState] = useState<FollowupStoreSnapshot>(() => snapshot);
 
   useEffect(() => {
-    mountedRef.current = true;
+    bindSharedWindowListener();
+    const handleChange = () => {
+      setState(snapshot);
+    };
+    listeners.add(handleChange);
+    // Sync in case store updated before mount effect ran.
+    setState(snapshot);
+    if (isBackendEnabled() && !hasFetchedRemote) {
+      void reloadSharedFollowups(false);
+    }
     return () => {
-      mountedRef.current = false;
+      listeners.delete(handleChange);
     };
   }, []);
 
-  const reload = useCallback(async () => {
-    if (!isBackendEnabled()) {
-      if (mountedRef.current) {
-        setFollowups(getLocalFollowups());
-        setReviews(getLocalReviews());
-      }
-      return;
-    }
-    if (mountedRef.current) {
-      setLoading(true);
-    }
-    try {
-      const data = await fetchFollowupsAndReviews();
-      if (!mountedRef.current) return;
-      setFollowups(data.followups);
-      setReviews(data.reviews);
-    } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-      }
-    }
-  }, []);
+  const reload = useCallback(() => reloadSharedFollowups(true), []);
 
-  useEffect(() => {
-    if (isBackendEnabled()) {
-      void reload();
-    }
-    if (typeof window === 'undefined') return;
-    const handler = () => {
-      void reload();
-    };
-    window.addEventListener(FOLLOWUP_UPDATED_EVENT, handler);
-    return () => window.removeEventListener(FOLLOWUP_UPDATED_EVENT, handler);
-  }, [reload]);
-
-  return { followups, reviews, loading, reload };
+  return {
+    followups: state.followups,
+    reviews: state.reviews,
+    loading: state.loading,
+    reload,
+  };
 }
 
 export function useTrustSummary(
@@ -65,5 +126,9 @@ export function useTrustSummary(
   targetId: string,
 ): TrustSummary {
   const { followups, reviews } = useFollowupData();
-  return computeTrustSummary(targetType, targetId, reviews, followups);
+  return useMemo(
+    () => computeTrustSummary(targetType, targetId, reviews, followups),
+    [targetType, targetId, reviews, followups],
+  );
 }
+

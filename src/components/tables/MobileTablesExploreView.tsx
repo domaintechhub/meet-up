@@ -17,8 +17,8 @@ import {
   X,
 } from 'lucide-react';
 import { OpenTable, PlaceCategory } from '../../data/neighbors';
-import { useTrustSummary } from '../../hooks/useFollowupData';
-import { shouldShowAverageRating } from '../../lib/followupService';
+import { useFollowupData } from '../../hooks/useFollowupData';
+import { computeTrustSummary, shouldShowAverageRating } from '../../lib/followupService';
 import { formatProximityLabel } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
 import { usePreferences } from '../../contexts/AppPreferencesContext';
@@ -120,6 +120,7 @@ const CATEGORY_PILLS: CategoryPillDef[] = [
 interface ExploreCardProps {
   place: OpenTable;
   distanceKm: number | null;
+  avgRating: number | null;
   isJoined: boolean;
   isFavorite: boolean;
   compactWidth?: boolean;
@@ -127,9 +128,10 @@ interface ExploreCardProps {
   onToggleFavoriteTable: (tableId: string) => void;
 }
 
-const ExploreTableCard: React.FC<ExploreCardProps> = ({
+const ExploreTableCard: React.FC<ExploreCardProps> = React.memo(({
   place,
   distanceKm,
+  avgRating,
   isJoined,
   isFavorite,
   compactWidth = false,
@@ -137,8 +139,6 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
   onToggleFavoriteTable,
 }) => {
   const { locale } = usePreferences();
-  const trustSummary = useTrustSummary('table', place.id);
-  const showRating = shouldShowAverageRating(trustSummary);
   const isSuggested = isOsmSuggestedPlace(place);
   const isEnded = !isSuggested && isTableEnded(place);
 
@@ -210,14 +210,20 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
           }}
           className="absolute top-1.5 right-1.5 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-white/95 focus-visible:ring-offset-1 focus-visible:ring-offset-black/45"
         >
-          <Heart
-            className={`w-[22px] h-[22px] stroke-[2] ${
-              isFavorite
-                ? 'text-[#E11D48] fill-[#E11D48] drop-shadow-[0_1px_4px_rgba(0,0,0,0.35)]'
-                : 'text-white fill-black/30 drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]'
+          <span
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+              isFavorite ? 'bg-white/95' : 'bg-black/30'
             }`}
-            aria-hidden="true"
-          />
+          >
+            <Heart
+              className={`w-[18px] h-[18px] stroke-[2] ${
+                isFavorite
+                  ? 'text-[#E11D48] fill-[#E11D48]'
+                  : 'text-white fill-transparent'
+              }`}
+              aria-hidden="true"
+            />
+          </span>
         </button>
       </div>
 
@@ -233,10 +239,10 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
         <p className="font-body text-[12.5px] leading-[17px] text-[#717171] truncate tabular-nums flex items-center gap-1">
           <span className="truncate">{feeText}</span>
           <span aria-hidden="true">·</span>
-          {showRating && trustSummary.avgRating !== null ? (
+          {avgRating !== null ? (
             <span className="inline-flex items-center gap-0.5 shrink-0">
               <Star className="w-3 h-3 fill-[#717171] text-[#717171]" aria-hidden="true" />
-              <span>{trustSummary.avgRating.toFixed(1)}</span>
+              <span>{avgRating.toFixed(1)}</span>
             </span>
           ) : (
             <span className="truncate">{secondaryMeta}</span>
@@ -245,7 +251,8 @@ const ExploreTableCard: React.FC<ExploreCardProps> = ({
       </button>
     </article>
   );
-};
+});
+ExploreTableCard.displayName = 'ExploreTableCard';
 
 interface CityCarouselProps {
   children: React.ReactNode;
@@ -296,6 +303,7 @@ const CityCarousel: React.FC<CityCarouselProps> = ({ children }) => {
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!e.shiftKey) return;
     const el = scrollRef.current;
     if (!el) return;
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
@@ -313,7 +321,7 @@ const CityCarousel: React.FC<CityCarouselProps> = ({ children }) => {
       onPointerCancel={handlePointerEnd}
       onClickCapture={handleClickCapture}
       onWheel={handleWheel}
-      className="w-full min-w-0 pl-5 scroll-pl-5 pb-1 flex flex-nowrap gap-3 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+      className="w-full min-w-0 pl-5 scroll-pl-5 pb-1 flex flex-nowrap gap-3 overflow-x-auto [touch-action:pan-x_pan-y_pinch-zoom] snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
     >
       {children}
       <div className="w-2 shrink-0" aria-hidden="true" />
@@ -388,12 +396,28 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   };
 
   const handlePillsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!e.shiftKey) return;
     const el = pillsScrollRef.current;
     if (!el) return;
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
       el.scrollLeft += e.deltaY;
     }
   };
+
+  const { followups, reviews } = useFollowupData();
+  const avgRatingByTableId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const table of tables) {
+      const summary = computeTrustSummary('table', table.id, reviews, followups);
+      if (shouldShowAverageRating(summary) && summary.avgRating !== null) {
+        map.set(table.id, summary.avgRating);
+      }
+    }
+    return map;
+  }, [tables, reviews, followups]);
+
+  const joinedTableSet = useMemo(() => new Set(joinedTableIds), [joinedTableIds]);
+  const favoriteTableSet = useMemo(() => new Set(favoriteTableIds), [favoriteTableIds]);
 
   const cityCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -445,7 +469,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   return (
     <div className="min-h-dvh w-full min-w-0 max-w-full bg-[#FFFFFF] flex flex-col">
       {/* Top Floating Search Pill + Category Chips */}
-      <header className="sticky top-0 z-30 w-full min-w-0 bg-white/96 backdrop-blur-md border-b border-black/[0.06] pt-[max(14px,env(safe-area-inset-top))] pb-3">
+      <header className="sticky top-0 z-30 w-full min-w-0 bg-white border-b border-black/[0.06] pt-[max(14px,env(safe-area-inset-top))] pb-3">
         <div className="relative flex items-center px-5">
           <button
             type="button"
@@ -484,7 +508,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
           onPointerLeave={handlePillsPointerEnd}
           onPointerCancel={handlePillsPointerEnd}
           onWheel={handlePillsWheel}
-          className="mt-3.5 w-full min-w-0 pl-5 scroll-pl-5 py-0.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto overscroll-x-contain touch-pan-x select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
+          className="mt-3.5 w-full min-w-0 pl-5 scroll-pl-5 py-0.5 flex flex-nowrap items-center gap-2.5 overflow-x-auto [touch-action:pan-x_pan-y_pinch-zoom] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-overflow-scrolling:touch]"
         >
           {CATEGORY_PILLS.map(({ id, label, Icon, inactiveClass, activeClass, iconClass, focusClass }) => {
             const active = selectedCategory === id;
@@ -567,17 +591,22 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                   key={place.id}
                   place={place}
                   distanceKm={distanceByTableId.get(place.id) ?? null}
-                  isJoined={joinedTableIds.includes(place.id)}
-                  isFavorite={favoriteTableIds.includes(place.id)}
+                  avgRating={avgRatingByTableId.get(place.id) ?? null}
+                  isJoined={joinedTableSet.has(place.id)}
+                  isFavorite={favoriteTableSet.has(place.id)}
                   onOpenPlace={onOpenPlace}
-                  onToggleFavoriteTable={(id) => void onToggleFavoriteTable(id)}
+                  onToggleFavoriteTable={onToggleFavoriteTable}
                 />
               ))}
             </div>
           </section>
         ) : (
           groupedByCity.map(({ city, items }, index) => (
-            <section key={city} aria-label={`Tables in ${city}`} className="w-full min-w-0 flex flex-col gap-3.5">
+            <section
+              key={city}
+              aria-label={`Tables in ${city}`}
+              className="w-full min-w-0 flex flex-col gap-3.5 [content-visibility:auto] [contain-intrinsic-size:auto_290px]"
+            >
               <div className="px-5 flex items-center justify-between gap-3">
                 <h2 className="font-title text-[19px] leading-[24px] font-semibold tracking-[-0.015em] text-[#222222] truncate">
                   {getSectionHeading(city, index)}
@@ -600,10 +629,11 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                     place={place}
                     compactWidth
                     distanceKm={distanceByTableId.get(place.id) ?? null}
-                    isJoined={joinedTableIds.includes(place.id)}
-                    isFavorite={favoriteTableIds.includes(place.id)}
+                    avgRating={avgRatingByTableId.get(place.id) ?? null}
+                    isJoined={joinedTableSet.has(place.id)}
+                    isFavorite={favoriteTableSet.has(place.id)}
                     onOpenPlace={onOpenPlace}
-                    onToggleFavoriteTable={(id) => void onToggleFavoriteTable(id)}
+                    onToggleFavoriteTable={onToggleFavoriteTable}
                   />
                 ))}
               </CityCarousel>

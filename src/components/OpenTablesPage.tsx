@@ -832,7 +832,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
           data-testid="mobile-tables-map-view"
           className="flex-1 min-w-0 w-full flex flex-col bg-white focus:outline-none"
         >
-          <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-black/[0.08] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3">
+          <header className="sticky top-0 z-30 bg-white border-b border-black/[0.08] px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 flex items-center justify-between gap-3">
             <button
               type="button"
               data-no-glass="true"

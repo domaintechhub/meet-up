@@ -105,6 +105,12 @@ export const MobilePullToRefresh: React.FC<MobilePullToRefreshProps> = ({
       const deltaY = touch.clientY - g.startY;
       const deltaX = touch.clientX - g.startX;
 
+      if (deltaY < -6) {
+        resetGesture();
+        setPullDistance(0);
+        return;
+      }
+
       if (deltaY <= 0) {
         g.distance = 0;
         setPullDistance(0);
