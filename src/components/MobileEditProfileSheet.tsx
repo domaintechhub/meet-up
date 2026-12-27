@@ -520,7 +520,7 @@ export const MobileEditProfileSheet: React.FC<MobileEditProfileSheetProps> = ({
                         <span className="min-w-0 flex-1">
                           <span className="block font-body text-[12px] text-[#717171]">Neighborhood</span>
                           <span className={`block font-body text-[16px] truncate ${neighborhood.trim() ? 'text-[#222222]' : 'text-[#8C3B1A]'}`}>
-                            {neighborhood.trim() || 'Required — choose your neighborhood'}
+                            {neighborhood.trim() || 'Required: choose your neighborhood'}
                           </span>
                         </span>
                       </button>

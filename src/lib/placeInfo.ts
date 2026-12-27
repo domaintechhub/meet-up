@@ -296,7 +296,7 @@ export function getHonestPlaceDescription(
     const placeLabel = table.placeName?.trim() || 'this location';
     const areaParts = [table.area?.trim(), table.city?.trim()].filter(Boolean).join(', ');
     return areaParts
-      ? `Suggested public place at ${placeLabel} (${areaParts}) from OpenStreetMap. This is not a hosted event — check directly with the venue before visiting.`
+      ? `Suggested public place at ${placeLabel} (${areaParts}) from OpenStreetMap. This is not a hosted event. Check directly with the venue before visiting.`
       : `Suggested public place at ${placeLabel} from OpenStreetMap. This is not a hosted event.`;
   }
   return raw;

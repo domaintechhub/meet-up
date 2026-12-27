@@ -1426,7 +1426,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
                   <p id="field-photo-hint" className="font-body text-body-sm text-light-on-surface-variant">
                     {photoFile
                       ? `Optimized as ${photoFile.type === 'image/webp' ? 'WebP' : photoFile.type === 'image/png' ? 'PNG' : 'JPEG'} (${Math.max(1, Math.round(photoFile.size / 1024))} KB) in your browser.`
-                      : 'Upload any photo format (JPG, PNG, HEIC, GIF, AVIF, BMP, TIFF, SVG, etc.) — optimized automatically inside your browser.'}
+                      : 'Upload any photo format (JPG, PNG, HEIC, GIF, AVIF, BMP, TIFF, SVG, etc.), optimized automatically inside your browser.'}
                   </p>
                 )}
               </div>

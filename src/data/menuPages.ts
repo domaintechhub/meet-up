@@ -157,7 +157,7 @@ export const ACTIVITY_GUIDES: ActivityGuide[] = [
     ],
     etiquetteTips: [
       'Silent reading tables usually start with 45 minutes of quiet reading before optional chat.',
-      'Bring a book you want to swap or just your current read — e-readers welcome too.',
+      'Bring a book you want to swap or just your current read. E-readers welcome too.',
       'For film meetups, confirm whether the chat is spoiler-free or post-screening.',
     ],
     tableKeywords: ['book', 'read', 'reading', 'library', 'film', 'cinema', 'museum'],

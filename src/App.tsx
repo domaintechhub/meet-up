@@ -1103,7 +1103,7 @@ export default function App() {
         }
       }
       if (table?.isOwnTable) {
-        addToast("You're hosting this table — your spot is already saved.", 'info');
+        addToast("You're hosting this table, so your spot is already saved.", 'info');
         return false;
       }
       if (
