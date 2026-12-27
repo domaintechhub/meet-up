@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -83,12 +83,13 @@ function getSpotThumbnail(spotName: string, fallbackUrl: string): string {
     return IMAGES.placeDungaKisumu;
   }
   if (key.includes('cafesserie') || key.includes('pallet')) return IMAGES.kenyaAcousticCowork;
+  if (key.includes('museum')) return IMAGES.kenyaMuseumCourtyard;
   if (key.includes('rift valley')) return IMAGES.kenyaRiftFlamingos;
   return fallbackUrl;
 }
 
 const EtiquetteCornerArt: React.FC<{ slug: string }> = ({ slug }) => {
-  if (slug === 'coffee' || slug === 'co-working') {
+  if (slug === 'coffee') {
     return (
       <svg
         aria-hidden="true"
@@ -172,12 +173,80 @@ const EtiquetteCornerArt: React.FC<{ slug: string }> = ({ slug }) => {
     );
   }
 
+  if (slug === 'co-working') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 150 130"
+        className="pointer-events-none absolute -bottom-1 -right-1 w-[136px] h-[118px] sm:w-[150px] sm:h-[126px] select-none"
+      >
+        {/* Soft leaf sprig behind laptop */}
+        <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '122px 104px' }}>
+          <path d="M118 96 C110 66 124 38 144 26 C140 54 134 76 118 96 Z" fill="#C9D7B6" opacity="0.68" />
+          <path d="M126 100 C130 78 142 64 150 58 C148 76 140 92 126 100 Z" fill="#B5C99E" opacity="0.58" />
+        </g>
+        {/* Open laptop screen */}
+        <rect x="40" y="54" width="66" height="44" rx="6" fill="#FAF2E4" stroke="#7B5D41" strokeWidth="2.2" />
+        <rect x="46" y="60" width="54" height="32" rx="2.5" fill="#E6EFE0" />
+        {/* Subtle note lines on screen */}
+        <line x1="52" y1="68" x2="82" y2="68" stroke="#6E8E63" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="52" y1="76" x2="92" y2="76" stroke="#A6BFA0" strokeWidth="2" strokeLinecap="round" />
+        <line x1="52" y1="84" x2="74" y2="84" stroke="#A6BFA0" strokeWidth="2" strokeLinecap="round" />
+        {/* Laptop base */}
+        <path d="M28 98 L118 98 L112 108 C110 110 107 111 104 111 L42 111 C39 111 36 110 34 108 Z" fill="#EBDAC2" stroke="#7B5D41" strokeWidth="2.1" strokeLinejoin="round" />
+        <rect x="64" y="102" width="18" height="3" rx="1.5" fill="#C5AB8C" />
+        {/* Small steaming kahawa cup beside laptop */}
+        <path d="M122 72 C119 65 125 60 122 52" stroke="#92755A" strokeWidth="1.8" strokeLinecap="round" fill="none" className="animate-steam-rise" />
+        <path d="M111 82 L133 82 C133 100 129 108 122 108 C115 108 111 100 111 82 Z" fill="#FAF2E4" stroke="#7B5D41" strokeWidth="2" />
+        <path d="M132 86 C139 86 139 98 131 100" fill="none" stroke="#7B5D41" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="122" cy="82" rx="11" ry="3" fill="#5E3A1E" stroke="#7B5D41" strokeWidth="1.6" />
+      </svg>
+    );
+  }
+
+  if (slug === 'books-film') {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 150 130"
+        className="pointer-events-none absolute -bottom-1 -right-1 w-[136px] h-[118px] sm:w-[150px] sm:h-[126px] select-none"
+      >
+        {/* Subtle leaf sprig behind books */}
+        <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '122px 104px' }}>
+          <path d="M116 94 C108 62 122 36 142 22 C138 50 132 74 116 94 Z" fill="#C9D7B6" opacity="0.68" />
+          <path d="M124 98 C128 76 140 60 148 54 C146 74 138 90 124 98 Z" fill="#B5C99E" opacity="0.58" />
+        </g>
+        {/* Bottom stacked hardcover */}
+        <rect x="34" y="92" width="84" height="18" rx="4" fill="#2A5833" stroke="#183A1F" strokeWidth="1.8" />
+        <rect x="40" y="96" width="72" height="10" rx="2" fill="#FAF2E4" />
+        <line x1="40" y1="101" x2="108" y2="101" stroke="#D9CCB5" strokeWidth="1.2" />
+        {/* Middle stacked book */}
+        <rect x="46" y="74" width="78" height="18" rx="4" fill="#C8935B" stroke="#7B5D41" strokeWidth="1.8" />
+        <rect x="52" y="78" width="66" height="10" rx="2" fill="#FCF6EB" />
+        <line x1="56" y1="83" x2="114" y2="83" stroke="#E0CFAF" strokeWidth="1.2" />
+        {/* Open top book */}
+        <path d="M84 72 C72 64 56 62 42 66 L42 40 C56 36 72 38 84 46 Z" fill="#FAF2E4" stroke="#7B5D41" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M84 72 C96 64 112 62 126 66 L126 40 C112 36 96 38 84 46 Z" fill="#F5EADB" stroke="#7B5D41" strokeWidth="2" strokeLinejoin="round" />
+        {/* Text lines */}
+        <path d="M51 48 Q64 46 76 50 M51 56 Q64 54 76 58" stroke="#A68C6E" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        <path d="M92 50 Q104 46 117 48 M92 58 Q104 54 117 56" stroke="#A68C6E" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        {/* Bookmark ribbon */}
+        <path d="M84 46 L84 82 L88 77 L92 82 L92 47" fill="#D49A3A" stroke="#8C5D18" strokeWidth="1.2" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 150 130"
-      className="pointer-events-none absolute bottom-1 right-2 w-[124px] h-[106px] select-none"
+      className="pointer-events-none absolute -bottom-1 right-1 w-[134px] h-[114px] select-none"
     >
+      {/* Subtle leaf sprig behind Bao board */}
+      <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '122px 100px' }}>
+        <path d="M118 92 C110 62 124 36 144 24 C140 52 134 74 118 92 Z" fill="#C9D7B6" opacity="0.65" />
+        <path d="M126 96 C130 74 142 60 150 54 C148 72 140 88 126 96 Z" fill="#B5C99E" opacity="0.55" />
+      </g>
       <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '80px 92px' }}>
         <rect
           x="38"
@@ -225,6 +294,13 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
 
   const guide = useMemo(() => getActivityBySlug(slug), [slug]);
+
+  useEffect(() => {
+    ACTIVITY_GUIDES.forEach((item) => {
+      const img = new Image();
+      img.src = item.imageUrl;
+    });
+  }, []);
 
   const referenceCoords = useMemo(
     () => resolveReferenceCoords(userCoords, getStoredPreferredArea()),
@@ -420,6 +496,46 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
                   <ellipse cx="36" cy="57" rx="24" ry="5" fill="#EDE0CC" stroke="#967456" strokeWidth="1.6" />
                 </g>
               )}
+              {guide.slug === 'walks' && (
+                <g transform="translate(18, 98)" className="animate-leaf-sway-gentle" style={{ transformOrigin: '36px 56px' }}>
+                  <path d="M36 58 C34 38 30 18 24 0" stroke="#4D7544" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+                  <path d="M33 44 C14 38 6 26 4 16 C18 18 28 30 33 44 Z" fill="#8DB87B" opacity="0.82" />
+                  <path d="M30 28 C48 20 58 10 60 0 C44 4 36 16 30 28 Z" fill="#6F9E5E" opacity="0.82" />
+                </g>
+              )}
+              {guide.slug === 'board-games' && (
+                <g transform="translate(8, 108) rotate(-8 34 26)">
+                  <rect x="8" y="8" width="52" height="36" rx="10" fill="#DEC09A" stroke="#8C6A4A" strokeWidth="2" />
+                  {[22, 34, 46].map((cx) => (
+                    <React.Fragment key={cx}>
+                      <circle cx={cx} cy="20" r="4.5" fill="#C7A277" />
+                      <circle cx={cx} cy="32" r="4.5" fill="#C7A277" />
+                    </React.Fragment>
+                  ))}
+                  <circle cx="22" cy="20" r="1.9" fill="#2A5833" />
+                  <circle cx="46" cy="32" r="1.9" fill="#2A5833" />
+                  <circle cx="34" cy="20" r="1.9" fill="#8C5630" />
+                </g>
+              )}
+              {guide.slug === 'co-working' && (
+                <g transform="translate(10, 108)">
+                  <rect x="12" y="10" width="44" height="30" rx="4" fill="#FCF5E9" stroke="#8C6A4A" strokeWidth="2" />
+                  <rect x="16" y="14" width="36" height="22" rx="2" fill="#E6EFE0" />
+                  <line x1="20" y1="21" x2="38" y2="21" stroke="#6E8E63" strokeWidth="1.8" strokeLinecap="round" />
+                  <line x1="20" y1="28" x2="44" y2="28" stroke="#A6BFA0" strokeWidth="1.6" strokeLinecap="round" />
+                  <path d="M4 40 L64 40 L59 47 L9 47 Z" fill="#EDE0CC" stroke="#8C6A4A" strokeWidth="1.8" strokeLinejoin="round" />
+                </g>
+              )}
+              {guide.slug === 'books-film' && (
+                <g transform="translate(10, 106)">
+                  <rect x="10" y="34" width="48" height="12" rx="3" fill="#2A5833" stroke="#183A1F" strokeWidth="1.6" />
+                  <rect x="14" y="37" width="40" height="6" rx="1.5" fill="#FAF2E4" />
+                  <rect x="16" y="21" width="44" height="13" rx="3" fill="#C8935B" stroke="#8C6A4A" strokeWidth="1.6" />
+                  <rect x="20" y="24" width="36" height="7" rx="1.5" fill="#FCF6EB" />
+                  <path d="M38 20 C31 15 22 14 14 17 L14 4 C22 1 31 2 38 7 Z" fill="#FAF2E4" stroke="#8C6A4A" strokeWidth="1.6" />
+                  <path d="M38 20 C45 15 54 14 62 17 L62 4 C54 1 45 2 38 7 Z" fill="#F5EADB" stroke="#8C6A4A" strokeWidth="1.6" />
+                </g>
+              )}
               <g className="animate-leaf-sway-gentle" style={{ transformOrigin: '80px 186px', animationDelay: '0.8s' }}>
                 <path d="M88 182 C52 178 24 196 10 206 C38 210 70 200 88 182 Z" fill="#5D8C48" opacity="0.82" />
               </g>
@@ -520,6 +636,8 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
                   height={720}
                   eager
                   fallbackLabel={guide.title}
+                  wrapperClassName="relative w-full h-full overflow-hidden bg-[#F1E8D9]"
+                  skeletonClassName="bg-[#EFE6D6] animate-pulse motion-reduce:animate-none"
                   className="w-full h-full object-cover object-center animate-photo-breathe"
                 />
                 {/* Sweeping left cream curve overlapping photo on desktop */}

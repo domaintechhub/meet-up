@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Coffee } from 'lucide-react';
 import { usePreferences } from '../contexts/AppPreferencesContext';
 import { sanitizeHttpUrl } from '../lib/validation';
@@ -11,6 +11,7 @@ interface SafeImageProps {
   eager?: boolean;
   className?: string;
   wrapperClassName?: string;
+  skeletonClassName?: string;
   fallbackInitials?: string;
   fallbackLabel?: string;
   draggable?: boolean;
@@ -25,12 +26,14 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   eager = false,
   className = 'w-full h-full object-cover',
   wrapperClassName = 'relative w-full h-full overflow-hidden bg-light-surface-container',
+  skeletonClassName = 'bg-light-surface-container-high animate-pulse motion-reduce:animate-none',
   fallbackInitials,
   fallbackLabel,
   draggable,
   lowPriority = false,
 }) => {
   const { dataSaver } = usePreferences();
+  const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
 
@@ -41,17 +44,26 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       : sanitizeHttpUrl(src) ?? undefined;
   const showFallback = !safeSrc || errored || dataSaver;
 
-  useEffect(() => {
-    setLoaded(false);
+  useLayoutEffect(() => {
     setErrored(false);
+    const img = imgRef.current;
+    setLoaded(Boolean(img && img.complete && img.naturalWidth > 0));
   }, [safeSrc]);
+
+  useLayoutEffect(() => {
+    if (showFallback) return;
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [safeSrc, showFallback]);
 
   return (
     <div className={wrapperClassName}>
       {!showFallback && !loaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-light-surface-container-high animate-pulse motion-reduce:animate-none"
+          className={`absolute inset-0 ${skeletonClassName}`}
         />
       )}
 
@@ -75,6 +87,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         </div>
       ) : (
         <img
+          ref={imgRef}
           src={safeSrc}
           alt={alt}
           width={width}
