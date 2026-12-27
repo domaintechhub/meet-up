@@ -202,6 +202,15 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
     setFormError(null);
 
     const areaLabel = hostArea.trim() || hostCity;
+    if (areaLabel.length > 120) {
+      setFormError('Area or neighborhood must be 120 characters or fewer.');
+      return;
+    }
+    const addressLabel = hostAddress.trim() || `${areaLabel}, ${hostCity}`;
+    if (addressLabel.length > 240) {
+      setFormError('Address must be 240 characters or fewer.');
+      return;
+    }
     const parsedFee = Number.parseInt(hostEntryFee, 10);
     const entryFeeKes = Number.isFinite(parsedFee) && parsedFee > 0 ? parsedFee : 0;
     const createdAtIso = new Date().toISOString();
@@ -210,6 +219,10 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       hostKidsAllowed === 'Yes' || hostKidsAllowed === 'Yes, with supervision + safety rules';
 
     const parsedCapacity = Number.parseInt(hostCapacity, 10);
+    if (hostCapacity.trim() !== '' && (!Number.isFinite(parsedCapacity) || parsedCapacity < 1 || parsedCapacity > 500)) {
+      setFormError('Estimated capacity must be between 1 and 500 people.');
+      return;
+    }
     const capacity = Number.isFinite(parsedCapacity) && parsedCapacity >= 2 ? parsedCapacity : 10;
     const venueSize: VenueSizeTier = capacity <= 15 ? 'small' : capacity <= 49 ? 'medium' : 'large';
     const capacityRange =
@@ -226,10 +239,10 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       city: hostCity,
       county: getCountyForCity(hostCity),
       area: areaLabel,
-      address: hostAddress.trim() || `${areaLabel}, ${hostCity}`,
+      address: addressLabel,
       coords: hostCoords ?? getNeighborhoodCoords(hostArea.trim() || hostCity),
       category: hostCategory,
-      locationAndTime: `${hostPlace.trim()}, ${areaLabel} • ${scheduleLabel}`,
+      locationAndTime: `${hostPlace.trim()}, ${areaLabel} • ${scheduleLabel}`.slice(0, 500),
       schedule: scheduleLabel,
       scheduleIso: startsAtIso,
       startsAt: startsAtIso,
@@ -242,7 +255,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
       capacityRange,
       entryFeeKes,
       description: hostDescription.trim(),
-      whyVisit: hostDescription.trim(),
+      whyVisit: hostDescription.trim().slice(0, 1000),
       highlights: [hostCategory, 'Open to newcomers', 'Public spot'],
       bestTime: scheduleLabel,
       entryInfo:
@@ -514,7 +527,7 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
           <input
             type="number"
             min={2}
-            max={1000}
+            max={500}
             value={hostCapacity}
             onChange={(e) => setHostCapacity(e.target.value)}
             placeholder="e.g. 12 for small, 30 for medium, 80 for large"

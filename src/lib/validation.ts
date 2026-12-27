@@ -271,6 +271,76 @@ export function formatSupabaseMutationError(err: unknown, fallback: string): str
     return 'Please sign in with a verified account to perform this action.';
   }
   if (raw.includes('chk_')) {
+    const constraintMessages: ReadonlyArray<[string, string]> = [
+      [
+        'chk_neighbors_card_bio_len',
+        'Your intro bio did not meet the required length. Try writing 20–280 characters and try again.',
+      ],
+      [
+        'chk_neighbors_full_bio_len',
+        'Your intro bio did not meet the required length. Try writing 20–280 characters and try again.',
+      ],
+      ['chk_neighbors_name_len', 'Your name must be between 2 and 80 characters.'],
+      ['chk_neighbors_neighborhood_len', 'Your neighborhood must be between 2 and 80 characters.'],
+      [
+        'chk_neighbors_default_spot_len',
+        'Your preferred public spot must be between 2 and 120 characters.',
+      ],
+      [
+        'chk_neighbors_availability_slots_max',
+        'Please pick up to 7 valid availability slots.',
+      ],
+      ['chk_neighbors_ends_after_starts', 'End time must be after start time.'],
+      ['chk_neighbor_contacts_email', 'Please enter a valid email address.'],
+      [
+        'chk_neighbor_contacts_phone',
+        'Please enter a valid Kenyan phone number (+254..., 07xx..., or 01xx...).',
+      ],
+      [
+        'chk_neighbor_contacts_at_least_one',
+        'Please provide an email address or Kenyan phone number.',
+      ],
+      ['chk_open_tables_title_len', 'Table title must be between 3 and 120 characters.'],
+      ['chk_open_tables_place_name_len', 'Place name must be between 2 and 120 characters.'],
+      ['chk_open_tables_description_len', 'Description must be between 10 and 2000 characters.'],
+      ['chk_open_tables_why_visit_len', 'Why-visit summary must be 1000 characters or fewer.'],
+      ['chk_open_tables_entry_fee', 'Entry fee must be 0 or greater.'],
+      ['chk_open_tables_capacity', 'Estimated capacity must be between 1 and 500 people.'],
+      ['chk_open_tables_price_tier', 'Price tier must be Cheap, Common, or High-end.'],
+      ['chk_open_tables_category', 'Please select a valid venue category.'],
+      [
+        'chk_open_tables_contact_detail_url',
+        'Website link must start with https:// or http://.',
+      ],
+      ['chk_open_tables_city_len', 'City must be between 1 and 120 characters.'],
+      ['chk_open_tables_area_len', 'Area must be between 1 and 120 characters.'],
+      ['chk_open_tables_address_len', 'Address must be between 1 and 240 characters.'],
+      [
+        'chk_open_tables_location_and_time_len',
+        'Location and time summary must be 500 characters or fewer.',
+      ],
+      ['chk_open_tables_schedule_len', 'Schedule must be between 1 and 240 characters.'],
+      ['chk_open_tables_host_name_len', 'Host name must be between 1 and 120 characters.'],
+      ['chk_open_tables_best_time_len', 'Best time must be 240 characters or fewer.'],
+      ['chk_open_tables_entry_info_len', 'Entry info must be 500 characters or fewer.'],
+      ['chk_open_tables_timezone_len', 'Timezone must be between 1 and 80 characters.'],
+      ['chk_open_tables_ends_after_starts', 'End time must be after start time.'],
+      ['chk_open_tables_place_source', 'Invalid place source.'],
+      ['chk_open_tables_status_values', 'Invalid table status.'],
+      ['chk_meetup_requests_note_len', 'Please write an intro note between 5 and 500 characters.'],
+      ['chk_meetup_requests_spot_len', 'Preferred spot must be between 2 and 120 characters.'],
+      ['chk_safety_reports_reason_len', 'Please select a valid reason (3–120 characters).'],
+      ['chk_safety_reports_note_len', 'Report details must be 1000 characters or fewer.'],
+      [
+        'chk_safety_reports_person_name_len',
+        'Reported person name did not meet the required length.',
+      ],
+    ];
+    for (const [constraint, message] of constraintMessages) {
+      if (raw.includes(constraint)) {
+        return message;
+      }
+    }
     return 'One or more fields did not meet the required format or length.';
   }
   return raw || fallback;

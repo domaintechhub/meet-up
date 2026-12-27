@@ -241,6 +241,12 @@ describe('formatSupabaseMutationError', () => {
       formatSupabaseMutationError({ message: 'new row violates row-level security policy' }, 'Fallback'),
     ).toBe('Please sign in with a verified account to perform this action.');
     expect(
+      formatSupabaseMutationError({ message: 'violates check constraint chk_neighbors_card_bio_len' }, 'Fallback'),
+    ).toBe('Your intro bio did not meet the required length. Try writing 20–280 characters and try again.');
+    expect(
+      formatSupabaseMutationError({ message: 'violates check constraint chk_open_tables_capacity' }, 'Fallback'),
+    ).toBe('Estimated capacity must be between 1 and 500 people.');
+    expect(
       formatSupabaseMutationError({ message: 'violates check constraint chk_description_len' }, 'Fallback'),
     ).toBe('One or more fields did not meet the required format or length.');
   });

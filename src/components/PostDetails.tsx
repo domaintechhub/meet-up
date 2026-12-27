@@ -635,6 +635,9 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
         if (valSpot && isDisallowedPrivateVenue(valSpot)) {
           return 'Please pick a public venue (café, park, or library), not a home or private address.';
         }
+        if (valSpot && (valSpot.length < 2 || valSpot.length > 120)) {
+          return 'Preferred public spot must be between 2 and 120 characters.';
+        }
         return undefined;
       }
       case 'contact': {
