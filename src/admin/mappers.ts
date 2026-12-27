@@ -202,7 +202,13 @@ export function mapAdminOpenTableToDbInsert(
     schedule_iso: input.scheduleIso?.trim() || null,
     going_count: input.goingCount.trim() || `${input.goingNum} going`,
     going_num: input.goingNum,
-    capacity: input.capacity ?? null,
+    capacity:
+      typeof input.capacity === 'number' &&
+      Number.isFinite(input.capacity) &&
+      input.capacity >= 1 &&
+      input.capacity <= 500
+        ? Math.round(input.capacity)
+        : null,
     entry_fee_kes: input.entryFeeKes ?? 0,
     image_url: input.imageUrl?.trim() || null,
     description: input.description.trim(),
@@ -242,7 +248,13 @@ export function mapAdminOpenTableToDbUpdate(
     schedule_iso: input.scheduleIso?.trim() || null,
     going_count: input.goingCount.trim() || `${input.goingNum} going`,
     going_num: input.goingNum,
-    capacity: input.capacity ?? null,
+    capacity:
+      typeof input.capacity === 'number' &&
+      Number.isFinite(input.capacity) &&
+      input.capacity >= 1 &&
+      input.capacity <= 500
+        ? Math.round(input.capacity)
+        : null,
     entry_fee_kes: input.entryFeeKes ?? 0,
     image_url: input.imageUrl?.trim() || null,
     description: input.description.trim(),

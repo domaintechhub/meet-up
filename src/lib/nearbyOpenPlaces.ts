@@ -182,7 +182,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     scheduleIso: undefined,
     goingCount: 'Not a hosted event',
     goingNum: 0,
-    capacity: 0,
+    capacity: undefined,
     entryFeeKes: 0,
     imageUrl: pickCategoryScene(place, seed),
     description: copy.description,

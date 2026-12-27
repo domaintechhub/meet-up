@@ -555,6 +555,13 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
   };
 }
 
+function normalizeTableCapacity(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  const rounded = Math.round(value);
+  if (rounded < 1 || rounded > 500) return null;
+  return rounded;
+}
+
 function mapOpenTableToRow(table: OpenTable, userId: string) {
   return {
     id: table.id,
@@ -574,7 +581,7 @@ function mapOpenTableToRow(table: OpenTable, userId: string) {
     timezone: table.timezone?.trim() || 'Africa/Nairobi',
     going_count: table.goingCount,
     going_num: table.goingNum,
-    capacity: table.capacity ?? null,
+    capacity: normalizeTableCapacity(table.capacity),
     entry_fee_kes: table.entryFeeKes ?? 0,
     image_url: sanitizeHttpUrl(table.imageUrl),
     description: table.description,
@@ -615,7 +622,7 @@ function mapRowToOpenTable(row: Record<string, unknown>, userId: string | null):
     timezone: typeof row.timezone === 'string' ? row.timezone : undefined,
     goingCount: String(row.going_count || '1 going'),
     goingNum: typeof row.going_num === 'number' ? row.going_num : 1,
-    capacity: typeof row.capacity === 'number' ? row.capacity : undefined,
+    capacity: normalizeTableCapacity(row.capacity) ?? undefined,
     entryFeeKes: typeof row.entry_fee_kes === 'number' ? row.entry_fee_kes : 0,
     imageUrl: typeof row.image_url === 'string' ? row.image_url : undefined,
     description: String(row.description || ''),
@@ -1516,7 +1523,7 @@ export async function updateOpenTable(
       payload.starts_at = toNullableTimestamptz(updates.scheduleIso);
     }
     if (updates.description !== undefined) payload.description = updates.description;
-    if (updates.capacity !== undefined) payload.capacity = updates.capacity;
+    if (updates.capacity !== undefined) payload.capacity = normalizeTableCapacity(updates.capacity);
     if (updates.status !== undefined) payload.status = updates.status;
 
     if (Object.keys(payload).length > 0) {

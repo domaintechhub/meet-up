@@ -88,6 +88,7 @@ describe('Automatic nearest recommendations & recreated open places', () => {
     expect(recreated.highlights.length).toBeGreaterThanOrEqual(3);
     expect(recreated.placeSource).toBe('osm');
     expect(recreated.placeSourceId).toBe('node/8801');
+    expect(recreated.capacity).toBeUndefined();
   });
 
   it('deduplicates places within 150m of existing tables and sorts recreated open places nearest-first', () => {
