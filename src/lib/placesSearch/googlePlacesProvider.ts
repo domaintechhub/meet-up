@@ -248,7 +248,7 @@ export const googlePlacesProvider: PlacesProvider = {
       throw new PlacesSearchError('OFFLINE', 'You appear to be offline. Reconnect to search places.');
     }
 
-    const placesLib = await waitForPlacesLibrary(8000, signal);
+    const placesLib = await waitForPlacesLibrary(12000, signal);
     const PlaceCtor = placesLib.Place;
     const maxResultCount = Math.min(20, Math.max(1, Math.round(limit)));
     const fallbackCategory = categories.length === 1 ? categories[0] : undefined;

@@ -198,7 +198,7 @@ function buildDemoOverpassQuery(
 
 const OVERPASS_TIMEOUT_MS = 5500;
 const NOMINATIM_TIMEOUT_MS = 5000;
-const PHOTON_TIMEOUT_MS = 4500;
+const PHOTON_TIMEOUT_MS = 7000;
 
 function createTimeoutSignal(
   userSignal?: AbortSignal,
@@ -766,6 +766,64 @@ async function fetchOsmPhotonAreaFallback(params: {
   return { rawCount: photonRes.rawCount, results: withinRadius };
 }
 
+function buildPhotonQueryCandidates(
+  rawQuery: string,
+  categories: PlaceCategory[],
+  near?: Coordinates,
+): string[] {
+  const candidates: string[] = [];
+  const push = (val: string) => {
+    const cleaned = val.replace(/\s+/g, ' ').trim();
+    if (cleaned.length >= 2 && !candidates.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
+      candidates.push(cleaned);
+    }
+  };
+
+  const trimmed = rawQuery.trim();
+  const inMatch = trimmed.match(/^(.+?)\s+in\s+(.+)$/i);
+  const categoryKeyword =
+    categories.length === 1
+      ? categories[0] === 'Parks & Trails'
+        ? 'park'
+        : categories[0] === 'Markets & Music'
+          ? 'market'
+          : categories[0] === 'Lakeside & Coast'
+            ? 'beach'
+            : categories[0] === 'Culture & Heritage'
+              ? 'museum'
+              : 'cafe'
+      : 'cafe';
+
+  if (inMatch) {
+    const topicPart = inMatch[1].trim();
+    const areaPart = inMatch[2].replace(/,\s*kenya$/i, '').trim();
+    const firstTopic = topicPart.split(/\s+/)[0]?.toLowerCase() || categoryKeyword;
+    const shortArea = areaPart.split(',')[0]?.trim() || areaPart;
+
+    if (areaPart) {
+      push(`${firstTopic === 'coffee' ? 'coffee' : categoryKeyword} ${shortArea}`);
+      if (firstTopic !== categoryKeyword) {
+        push(`${categoryKeyword} ${shortArea}`);
+      }
+      if (areaPart.toLowerCase() !== shortArea.toLowerCase()) {
+        push(`${categoryKeyword} ${areaPart}`);
+      }
+    }
+  } else {
+    push(trimmed);
+  }
+
+  if (near) {
+    push(categoryKeyword);
+  }
+
+  if (candidates.length === 0) {
+    push(trimmed);
+  }
+
+  return candidates.slice(0, 4);
+}
+
 async function searchDirectOsm(params: {
   query?: string;
   near?: Coordinates;
@@ -776,20 +834,63 @@ async function searchDirectOsm(params: {
 }): Promise<PlacesSearchResponse> {
   try {
     if (params.query) {
-      const res = await fetchOsmDemoPhoton({
-        query: params.query,
-        near: params.near,
-        limit: params.limit,
-        signal: params.signal,
-        allowBroadHangouts: true,
-      });
-      return {
-        results: res.results,
-        totalBeforeFilter: res.rawCount,
-        provider: 'osm',
-        attribution: OSM_ATTRIBUTION,
-        cached: false,
-      };
+      const candidates = buildPhotonQueryCandidates(params.query, params.categories, params.near);
+      const seenIds = new Set<string>();
+      const collected: PlaceResult[] = [];
+      let rawTotal = 0;
+      let lastQueryErr: unknown = null;
+
+      for (const candidate of candidates) {
+        try {
+          const res = await fetchOsmDemoPhoton({
+            query: candidate,
+            near: params.near,
+            limit: params.limit,
+            signal: params.signal,
+            allowBroadHangouts: true,
+          });
+          rawTotal += res.rawCount;
+          for (const place of res.results) {
+            if (seenIds.has(place.id)) continue;
+            if (
+              params.near &&
+              candidate === candidates[candidates.length - 1] &&
+              candidates.length > 1 &&
+              typeof place.distanceKm === 'number' &&
+              place.distanceKm > Math.max(params.radiusKm * 1.5, 18)
+            ) {
+              continue;
+            }
+            seenIds.add(place.id);
+            collected.push(place);
+          }
+          if (collected.length >= params.limit) break;
+          // If the first focused query already returned good results, avoid extra requests
+          if (collected.length >= 4) break;
+        } catch (err) {
+          if (
+            err instanceof PlacesSearchError &&
+            (err.code === 'ABORTED' || err.code === 'RATE_LIMITED')
+          ) {
+            throw err;
+          }
+          lastQueryErr = err;
+        }
+      }
+
+      if (collected.length > 0 || !params.near) {
+        if (collected.length === 0 && lastQueryErr) {
+          throw lastQueryErr;
+        }
+        return {
+          results: collected,
+          totalBeforeFilter: rawTotal,
+          provider: 'osm',
+          attribution: OSM_ATTRIBUTION,
+          cached: false,
+        };
+      }
+      // Fall through to nearby search pipeline when query returned nothing or errored and coords are available
     }
 
     if (params.near) {

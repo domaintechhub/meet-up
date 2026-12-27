@@ -23,12 +23,12 @@ interface CityPlaceDiscoveryProps {
 }
 
 const DISCOVERY_CATEGORIES: Array<{ id: 'all' | PlaceCategory; label: string; queryHint: string }> = [
-  { id: 'all', label: 'All places', queryHint: 'cafes coffee parks books' },
-  { id: 'Cafes & Chai', label: 'Coffee & chai', queryHint: 'coffee shop cafe chai' },
-  { id: 'Parks & Trails', label: 'Walks & parks', queryHint: 'park garden nature trail' },
-  { id: 'Markets & Music', label: 'Markets & arts', queryHint: 'market art gallery community center' },
-  { id: 'Culture & Heritage', label: 'Books & culture', queryHint: 'bookshop library museum' },
-  { id: 'Lakeside & Coast', label: 'Waterfront', queryHint: 'beach waterfront scenic' },
+  { id: 'all', label: 'All places', queryHint: 'cafe' },
+  { id: 'Cafes & Chai', label: 'Coffee & chai', queryHint: 'coffee' },
+  { id: 'Parks & Trails', label: 'Walks & parks', queryHint: 'park' },
+  { id: 'Markets & Music', label: 'Markets & arts', queryHint: 'market' },
+  { id: 'Culture & Heritage', label: 'Books & culture', queryHint: 'museum' },
+  { id: 'Lakeside & Coast', label: 'Waterfront', queryHint: 'beach' },
 ];
 
 export const CityPlaceDiscovery: React.FC<CityPlaceDiscoveryProps> = ({
@@ -80,7 +80,7 @@ export const CityPlaceDiscovery: React.FC<CityPlaceDiscoveryProps> = ({
       return;
     }
 
-    placesSearch.searchText(`coffee shop cafe park bookshop in ${areaText}`, {
+    placesSearch.searchText(`cafe in ${areaText}`, {
       near: coords,
       radiusKm: 12,
       limit: 18,
@@ -203,15 +203,16 @@ export const CityPlaceDiscovery: React.FC<CityPlaceDiscoveryProps> = ({
       {(placesSearch.state === 'error' || placesSearch.state === 'rateLimited') && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-amber-950"
+          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-amber-950"
         >
           <p className="font-body text-body-sm">
             {placesSearch.errorMessage || 'Could not load live places right now.'}
           </p>
           <button
             type="button"
+            data-no-glass="true"
             onClick={() => placesSearch.retry()}
-            className="min-h-[36px] px-3 py-1 rounded-md border border-amber-400 font-label text-label-sm cursor-pointer hover:bg-amber-100"
+            className="min-h-[36px] px-3.5 py-1 rounded-md border border-amber-400 font-label text-label-sm cursor-pointer hover:bg-amber-100"
           >
             Retry
           </button>
