@@ -15,6 +15,9 @@ export interface PlaceResult {
   website?: string;
   phone?: string;
   openingHours?: string;
+  rating?: number;
+  userRatingCount?: number;
+  googleMapsUri?: string;
   attribution: string;
   existingTablesCount?: number;
   existingTableIds?: string[];

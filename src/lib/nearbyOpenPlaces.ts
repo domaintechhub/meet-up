@@ -158,6 +158,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
   const area = (place.area || city).trim();
   const copy = buildCategoryCopy(place, city);
   const cleanWebsite = sanitizeHttpUrl(place.website);
+  const cleanGoogleMapsUri = sanitizeHttpUrl(place.googleMapsUri);
   const contactMethod =
     cleanWebsite
       ? 'Website + Phone'
@@ -167,6 +168,11 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
   const formattedHours = formatOpeningHoursHuman(place.openingHours);
   const bestTime = formattedHours || 'Confirm opening hours locally';
   const shortAddress = stripNominatimDisplayName(place.address, place.name) || `${area}, ${city}`;
+  const sourceLabel = place.source === 'google' ? 'Google Maps' : 'OpenStreetMap data';
+  const ratingHighlight =
+    typeof place.rating === 'number' && place.rating > 0
+      ? `${place.rating.toFixed(1)}★ (${place.userRatingCount ?? 0} reviews)`
+      : null;
 
   return {
     id: buildRecreatedOpenTableId(place),
@@ -187,7 +193,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     imageUrl: pickCategoryScene(place, seed),
     description: copy.description,
     whyVisit: copy.whyVisit,
-    highlights: copy.highlights,
+    highlights: ratingHighlight ? [...copy.highlights, ratingHighlight] : copy.highlights,
     bestTime,
     entryInfo: copy.entryInfo,
     hostName: 'Suggested public place',
@@ -197,8 +203,8 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     isSample: false,
     priceTier: copy.priceTier,
     contactMethod,
-    contactDetail: cleanWebsite || place.phone || '',
-    contactVerifyNote: `Suggested from OpenStreetMap data (${place.attribution}). Not affiliated with ThirdPlace Kenya. Confirm hours and details locally before visiting.`,
+    contactDetail: cleanWebsite || place.phone || cleanGoogleMapsUri || '',
+    contactVerifyNote: `Suggested from ${sourceLabel} (${place.attribution}). Not affiliated with ThirdPlace Kenya. Confirm hours and details locally before visiting.`,
     kidsAllowed: 'Likely, but unsupervised public; verify',
     familyFriendly: 'Likely',
     safeEnvironment: 'Verify; public space',

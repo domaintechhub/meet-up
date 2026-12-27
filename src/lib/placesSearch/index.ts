@@ -3,6 +3,10 @@ import {
   getCachedPlacesResponse,
   setCachedPlacesResponse,
 } from './cache';
+import {
+  googlePlacesProvider,
+  isGoogleMapsClientConfigured,
+} from './googlePlacesProvider';
 import { createEdgeBackedProvider, osmPlacesProvider } from './osmProvider';
 import {
   clampSearchOptions,
@@ -21,16 +25,22 @@ import {
 export * from './types';
 export * from './relevance';
 export { clearPlacesMemoryCache } from './cache';
+export { GOOGLE_MAPS_ATTRIBUTION, isGoogleMapsClientConfigured } from './googlePlacesProvider';
 
 export function getConfiguredPlacesProviderName(): PlaceSource {
-  const raw = String(import.meta.env.VITE_PLACES_PROVIDER || 'osm').toLowerCase().trim();
-  if (raw === 'google' || raw === 'mapbox') return raw;
+  const raw = String(import.meta.env.VITE_PLACES_PROVIDER || '').toLowerCase().trim();
+  if (raw === 'google' || raw === 'mapbox' || raw === 'osm') return raw;
+  if (isGoogleMapsClientConfigured()) return 'google';
   return 'osm';
 }
 
 export function getPlacesProvider(override?: PlaceSource): PlacesProvider {
   const chosen = override ?? getConfiguredPlacesProviderName();
-  if (chosen === 'google') return createEdgeBackedProvider('google');
+  if (chosen === 'google') {
+    return isGoogleMapsClientConfigured()
+      ? googlePlacesProvider
+      : createEdgeBackedProvider('google');
+  }
   if (chosen === 'mapbox') return createEdgeBackedProvider('mapbox');
   return osmPlacesProvider;
 }

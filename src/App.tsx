@@ -19,6 +19,7 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DevSetupRequiredScreen, MaintenanceScreen } from './components/AppStatusScreen';
 import { Footer } from './components/Footer';
+import { GoogleMapsBridge } from './components/GoogleMapsBridge';
 import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -1811,7 +1812,7 @@ export default function App() {
     !isAdminRoute && !isMobilePeopleScreen && !isMobileMessagesScreen;
 
   return (
-    <>
+    <GoogleMapsBridge>
     <div
       className={`min-h-dvh flex flex-col bg-light-surface text-light-on-surface overflow-x-clip ${
         needsMobileNavClearance
@@ -2125,10 +2126,14 @@ export default function App() {
             <CitiesPage
               neighbors={visibleNeighbors}
               tables={visibleOpenTables}
+              savedPlaces={savedPlaces}
               onSelectNeighbor={handleSelectNeighbor}
               onNavigateBrowse={navigateBrowse}
               onNavigateOpenTables={navigateOpenTables}
               onNavigatePost={navigateMyDetails}
+              onHostAtPlace={handleHostAtPlaceFromElsewhere}
+              onToggleSavePlace={handleToggleSavePlace}
+              onReportPlace={handleReportPlace}
             />
           }
         />
@@ -2138,6 +2143,7 @@ export default function App() {
             <CityDetailPage
               neighbors={visibleNeighbors}
               tables={visibleOpenTables}
+              savedPlaces={savedPlaces}
               userCoords={userCoords}
               joinedTableIds={joinedTableIds}
               waitlistTableIds={waitlistTableIds}
@@ -2149,6 +2155,9 @@ export default function App() {
               onToggleJoinTable={handleToggleJoinTable}
               onToggleWaitlistTable={handleToggleWaitlistTable}
               onToggleFavoriteTable={handleToggleFavoriteTable}
+              onHostAtPlace={handleHostAtPlaceFromElsewhere}
+              onToggleSavePlace={handleToggleSavePlace}
+              onReportPlace={handleReportPlace}
             />
           }
         />
@@ -2277,6 +2286,6 @@ export default function App() {
         />
       </>
     )}
-    </>
+    </GoogleMapsBridge>
   );
 }

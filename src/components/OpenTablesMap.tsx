@@ -26,9 +26,11 @@ import {
   isOsmSuggestedPlace,
   sanitizeExternalUrl,
 } from '../lib/placeInfo';
+import { isGoogleMapsClientConfigured } from '../lib/placesSearch/googlePlacesProvider';
 import type { PlaceResult } from '../lib/placesSearch/types';
 import { buildWhatsAppShareUrl } from '../lib/share';
 import type { Coordinates, SavedPlaceRecord } from '../types';
+import { GoogleOpenTablesMap } from './GoogleOpenTablesMap';
 
 interface OpenTablesMapProps {
   tables: OpenTable[];
@@ -50,7 +52,7 @@ interface OpenTablesMapProps {
 
 const KENYA_CENTER: [number, number] = [-1.2864, 36.8172];
 
-export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
+const LeafletOpenTablesMap: React.FC<OpenTablesMapProps> = ({
   tables,
   joinedTableIds,
   waitlistTableIds,
@@ -557,4 +559,11 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
       </aside>
     </div>
   );
+};
+
+export const OpenTablesMap: React.FC<OpenTablesMapProps> = (props) => {
+  if (isGoogleMapsClientConfigured()) {
+    return <GoogleOpenTablesMap {...props} />;
+  }
+  return <LeafletOpenTablesMap {...props} />;
 };

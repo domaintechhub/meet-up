@@ -8,6 +8,7 @@ import {
   Navigation,
   PlusCircle,
   Share2,
+  Star,
 } from 'lucide-react';
 import { useT } from '../../contexts/AppPreferencesContext';
 import { formatDistanceKm } from '../../lib/geo';
@@ -54,9 +55,11 @@ export const PlaceResultCard: React.FC<PlaceResultCardProps> = ({
 
   const openStatus = isPlaceOpenNow(place.openingHours);
   const safeWebsite = sanitizeExternalUrl(place.website);
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${place.coords.lat},${place.coords.lng}`,
-  )}`;
+  const mapsUrl =
+    sanitizeExternalUrl(place.googleMapsUri) ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${place.coords.lat},${place.coords.lng}`,
+    )}`;
   const whatsAppUrl = buildWhatsAppShareUrl({
     title: place.name,
     text: `${place.name} (${place.area}, ${place.city}) · found on ThirdPlace Kenya`,
@@ -129,6 +132,15 @@ export const PlaceResultCard: React.FC<PlaceResultCardProps> = ({
             {typeof place.distanceKm === 'number' && (
               <span className="font-mono text-mono-sm text-light-tertiary tabular-nums">
                 · {formatDistanceKm(place.distanceKm, place.city)}
+              </span>
+            )}
+            {typeof place.rating === 'number' && place.rating > 0 && (
+              <span className="inline-flex items-center gap-0.5 font-mono text-mono-sm text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full tabular-nums">
+                <Star className="w-3 h-3 fill-amber-500 text-amber-500" aria-hidden="true" />
+                <span>{place.rating.toFixed(1)}</span>
+                {typeof place.userRatingCount === 'number' && place.userRatingCount > 0 && (
+                  <span className="text-amber-700/80">({place.userRatingCount})</span>
+                )}
               </span>
             )}
           </p>

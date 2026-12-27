@@ -24,16 +24,19 @@ import {
 } from '../lib/geo';
 import { isFollowingTarget } from '../lib/retentionService';
 import { dedupeTableCardsForDisplay } from '../lib/tableImages';
-import { Coordinates } from '../types';
+import { Coordinates, SavedPlaceRecord } from '../types';
+import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
 import { EnrichedNeighbor, NeighborCard } from './browse/NeighborCard';
 import { HelloTarget, SayHelloModal } from './browse/SayHelloModal';
 import { SafeImage } from './SafeImage';
 import { aiIllustrationAlt } from '../lib/placeInfo';
 import { OpenTableCard } from './tables/OpenTableCard';
+import { CityPlaceDiscovery } from './CityPlaceDiscovery';
 
 interface CityDetailPageProps {
   neighbors: Neighbor[];
   tables: OpenTable[];
+  savedPlaces?: SavedPlaceRecord[];
   userCoords: Coordinates | null;
   joinedTableIds: string[];
   waitlistTableIds: string[];
@@ -45,11 +48,15 @@ interface CityDetailPageProps {
   onToggleJoinTable: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleWaitlistTable: (tableId: string) => Promise<boolean> | boolean | void;
   onToggleFavoriteTable: (tableId: string) => Promise<boolean> | boolean | void;
+  onHostAtPlace?: (place: PlaceResult) => void;
+  onToggleSavePlace?: (place: PlaceResult) => Promise<boolean> | boolean | void;
+  onReportPlace?: (input: PlaceReportInput) => Promise<boolean> | boolean | void;
 }
 
 export const CityDetailPage: React.FC<CityDetailPageProps> = ({
   neighbors,
   tables,
+  savedPlaces = [],
   userCoords,
   joinedTableIds,
   waitlistTableIds,
@@ -61,6 +68,9 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
   onToggleJoinTable,
   onToggleWaitlistTable,
   onToggleFavoriteTable,
+  onHostAtPlace,
+  onToggleSavePlace,
+  onReportPlace,
 }) => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -395,6 +405,24 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
             ))}
           </div>
         </section>
+      )}
+
+      {onHostAtPlace && onToggleSavePlace && (
+        <CityPlaceDiscovery
+          key={guide.slug}
+          defaultArea={
+            guide.neighborhood && guide.neighborhood !== guide.city
+              ? `${guide.neighborhood}, ${guide.city}`
+              : guide.city
+          }
+          cityLabel={guide.city}
+          heading={`More local places in ${guide.menuLabel}`}
+          existingTables={tables}
+          savedPlaces={savedPlaces}
+          onHostAtPlace={onHostAtPlace}
+          onToggleSavePlace={onToggleSavePlace}
+          onReportPlace={onReportPlace}
+        />
       )}
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

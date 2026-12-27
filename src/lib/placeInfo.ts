@@ -271,9 +271,11 @@ export function isOsmSuggestedPlace(table: {
   const id = (table.id ?? '').toLowerCase();
   return (
     source === 'osm' ||
+    source === 'google' ||
     host === 'local open table' ||
     host === 'suggested public place' ||
-    id.startsWith('nearby-osm-')
+    id.startsWith('nearby-osm-') ||
+    id.startsWith('nearby-google-')
   );
 }
 

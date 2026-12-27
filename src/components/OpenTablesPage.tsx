@@ -325,13 +325,14 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
     preferredArea,
   ]);
 
-  // Recreate real OpenTable cards from nearby map results so they appear directly in the grid
+  // Recreate real OpenTable cards from nearby/text map results so they appear directly in the grid.
+  // Keep Google Maps results strictly in-memory (do not persist them to localStorage).
   const baseNonRecreatedTables = useMemo(
     () => tables.filter((t) => !isRecreatedNearbyTableId(t.id)),
     [tables],
   );
   const recreatedFromSearch = useMemo(() => {
-    if (placesSearch.searchMode !== 'near' || placesSearch.results.length === 0) {
+    if (placesSearch.searchMode === 'idle' || placesSearch.results.length === 0) {
       return [] as OpenTable[];
     }
     return recreateNearbyOpenTables(placesSearch.results, baseNonRecreatedTables, referenceCoords);
@@ -339,7 +340,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
 
   useEffect(() => {
     if (recreatedFromSearch.length > 0 && onRegisterRecreatedTables) {
-      onRegisterRecreatedTables(recreatedFromSearch);
+      const persistable = recreatedFromSearch.filter((item) => item.placeSource !== 'google');
+      if (persistable.length > 0) {
+        onRegisterRecreatedTables(persistable);
+      }
     }
   }, [onRegisterRecreatedTables, recreatedFromSearch]);
 

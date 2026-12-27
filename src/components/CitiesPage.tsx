@@ -6,6 +6,8 @@ import { CITY_GUIDES } from '../data/menuPages';
 import { HeroShowcaseCarousel, type CarouselSlide } from './HeroShowcaseCarousel';
 import { SafeImage } from './SafeImage';
 import { aiIllustrationAlt } from '../lib/placeInfo';
+import type { PlaceReportInput, PlaceResult } from '../lib/placesSearch/types';
+import type { SavedPlaceRecord } from '../types';
 import {
   getCountyForCity,
   getVenueSizeInfo,
@@ -13,14 +15,19 @@ import {
   VENUE_SIZE_META,
   VenueSizeTier,
 } from '../lib/venueHierarchy';
+import { CityPlaceDiscovery } from './CityPlaceDiscovery';
 
 interface CitiesPageProps {
   neighbors: Neighbor[];
   tables: OpenTable[];
+  savedPlaces?: SavedPlaceRecord[];
   onSelectNeighbor?: (person: Neighbor) => void;
   onNavigateBrowse?: (neighborhood?: string) => void;
   onNavigateOpenTables?: () => void;
   onNavigatePost?: () => void;
+  onHostAtPlace?: (place: PlaceResult) => void;
+  onToggleSavePlace?: (place: PlaceResult) => Promise<boolean> | boolean | void;
+  onReportPlace?: (input: PlaceReportInput) => Promise<boolean> | boolean | void;
 }
 
 const CITY_TABS = ['All', 'Nairobi', 'Mombasa', 'Kisumu', 'Nakuru', 'Eldoret', 'Thika', 'Nanyuki'] as const;
@@ -51,10 +58,14 @@ function countBySize(items: OpenTable[]): Record<VenueSizeTier, number> {
 export const CitiesPage: React.FC<CitiesPageProps> = ({
   neighbors,
   tables,
+  savedPlaces = [],
   onSelectNeighbor,
   onNavigateBrowse,
   onNavigateOpenTables,
   onNavigatePost,
+  onHostAtPlace,
+  onToggleSavePlace,
+  onReportPlace,
 }) => {
   const navigate = useNavigate();
   const [selectedCity, setSelectedCity] = useState<(typeof CITY_TABS)[number]>('All');
@@ -300,6 +311,19 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({
           ))}
         </div>
       </section>
+
+      {onHostAtPlace && onToggleSavePlace && (
+        <CityPlaceDiscovery
+          defaultArea={selectedCity === 'All' ? 'Eastleigh, Nairobi' : selectedCity}
+          cityLabel={selectedCity === 'All' ? 'Nairobi' : selectedCity}
+          heading="Discover more local places across Kenya"
+          existingTables={tables}
+          savedPlaces={savedPlaces}
+          onHostAtPlace={onHostAtPlace}
+          onToggleSavePlace={onToggleSavePlace}
+          onReportPlace={onReportPlace}
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 -mt-4">
         <p className="font-mono text-[12px] text-light-on-surface-variant">
