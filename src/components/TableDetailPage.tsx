@@ -418,6 +418,11 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     <Heart className={`w-4 h-4 shrink-0 ${isFavorite ? 'fill-current' : ''}`} aria-hidden="true" />
                     <span>{isFavorite ? 'Place saved' : 'Save place'}</span>
                   </button>
+                ) : place.isOwnTable ? (
+                  <span className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#1B4D26] font-label text-[14px] font-semibold shadow-md">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>You&apos;re hosting</span>
+                  </span>
                 ) : isEnded ? (
                   <>
                     <span className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-full bg-white/15 border border-white/30 text-white font-label text-[14px] font-semibold">
@@ -715,7 +720,12 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                 />
 
                 {!isSuggestedPlace && (
-                  isEnded ? (
+                  place.isOwnTable ? (
+                    <span className="min-h-[42px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full border border-[#2E7D32] bg-[#E4EFDC] text-[#1B4D26] font-label text-[14px] font-semibold">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>You&apos;re hosting</span>
+                    </span>
+                  ) : isEnded ? (
                     <span className="min-h-[42px] inline-flex items-center justify-center px-5 py-2 rounded-full border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-[14px] font-semibold">
                       Event ended
                     </span>

@@ -877,9 +877,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   tables={filteredTables}
                   joinedTableIds={joinedTableIds}
                   waitlistTableIds={waitlistTableIds}
+                  favoriteTableIds={favoriteTableIds}
                   onSelectPlace={handleOpenPlace}
                   onToggleJoinTable={onToggleJoinTable}
                   onToggleWaitlistTable={onToggleWaitlistTable}
+                  onToggleFavoriteTable={onToggleFavoriteTable}
                   mapPlaces={placesSearch.results}
                   savedPlaces={savedPlaces}
                   focusedPlace={focusedMapPlace}
@@ -935,8 +937,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
         <OpenTablesJournalHero
           tables={effectiveTables}
           joinedTableIds={joinedTableIds}
+          favoriteTableIds={favoriteTableIds}
           onSelectPlace={handleOpenPlace}
           onToggleJoinTable={onToggleJoinTable}
+          onToggleFavoriteTable={onToggleFavoriteTable}
           onOpenHostModal={handleHostCustom}
         />
 
@@ -1088,9 +1092,11 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                     tables={filteredTables}
                     joinedTableIds={joinedTableIds}
                     waitlistTableIds={waitlistTableIds}
+                    favoriteTableIds={favoriteTableIds}
                     onSelectPlace={handleOpenPlace}
                     onToggleJoinTable={onToggleJoinTable}
                     onToggleWaitlistTable={onToggleWaitlistTable}
+                    onToggleFavoriteTable={onToggleFavoriteTable}
                     mapPlaces={placesSearch.results}
                     savedPlaces={savedPlaces}
                     focusedPlace={focusedMapPlace}

@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Pause,
   Play,
   Plus,
@@ -40,8 +41,10 @@ function getCategoryFallbackImage(category?: string): string {
 interface OpenTablesJournalHeroProps {
   tables: OpenTable[];
   joinedTableIds: string[];
+  favoriteTableIds?: string[];
   onSelectPlace: (place: OpenTable) => void;
   onToggleJoinTable: (tableId: string) => void;
+  onToggleFavoriteTable?: (tableId: string) => void;
   onOpenHostModal: () => void;
 }
 
@@ -210,8 +213,10 @@ const JournalRightPage: React.FC<{
 export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   tables,
   joinedTableIds,
+  favoriteTableIds = [],
   onSelectPlace,
   onToggleJoinTable,
+  onToggleFavoriteTable,
   onOpenHostModal,
 }) => {
   const { dataSaver } = usePreferences();
@@ -343,7 +348,11 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   }
 
   const currentPlace = tables[safeIndex];
-  const isCurrentJoined = joinedTableIds.includes(currentPlace.id);
+  const isCurrentSuggested = isOsmSuggestedPlace(currentPlace);
+  const isCurrentJoined = isCurrentSuggested
+    ? favoriteTableIds.includes(currentPlace.id)
+    : joinedTableIds.includes(currentPlace.id);
+  const isCurrentOwnTable = Boolean(currentPlace.isOwnTable && !isCurrentSuggested);
 
   const staticLeftIndex = flipState
     ? flipState.direction === 'next'
@@ -694,36 +703,56 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             <BookOpen className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => onToggleJoinTable(currentPlace.id)}
-            aria-label={
-              isOsmSuggestedPlace(currentPlace)
-                ? isCurrentJoined
-                  ? `Place saved: ${currentPlace.placeName}`
-                  : `Save place: ${currentPlace.placeName}`
-                : isCurrentJoined
-                  ? `Seat saved at ${currentPlace.placeName}`
-                  : `Save seat at ${currentPlace.placeName}`
-            }
-            aria-pressed={isCurrentJoined}
-            title={
-              isOsmSuggestedPlace(currentPlace)
-                ? isCurrentJoined
-                  ? 'Place saved'
-                  : 'Save place'
-                : isCurrentJoined
-                  ? 'Seat saved'
-                  : 'Save my seat'
-            }
-            className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-all duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-              isCurrentJoined
-                ? 'bg-light-tertiary text-white'
-                : 'bg-white/95 hover:bg-white text-[#231917]'
-            }`}
-          >
-            {isCurrentJoined ? <Check className="w-5 h-5" aria-hidden="true" /> : <Armchair className="w-5 h-5" aria-hidden="true" />}
-          </button>
+          {isCurrentOwnTable ? (
+            <span
+              title="You're hosting this table"
+              className="min-h-[44px] px-4 rounded-full bg-white/95 text-[#1B4D26] shadow-lg inline-flex items-center gap-1.5 font-label text-label-md"
+            >
+              <Check className="w-4 h-4" aria-hidden="true" />
+              <span>Hosting</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                isCurrentSuggested && onToggleFavoriteTable
+                  ? onToggleFavoriteTable(currentPlace.id)
+                  : onToggleJoinTable(currentPlace.id)
+              }
+              aria-label={
+                isCurrentSuggested
+                  ? isCurrentJoined
+                    ? `Place saved: ${currentPlace.placeName}`
+                    : `Save place: ${currentPlace.placeName}`
+                  : isCurrentJoined
+                    ? `Seat saved at ${currentPlace.placeName}`
+                    : `Save seat at ${currentPlace.placeName}`
+              }
+              aria-pressed={isCurrentJoined}
+              title={
+                isCurrentSuggested
+                  ? isCurrentJoined
+                    ? 'Place saved'
+                    : 'Save place'
+                  : isCurrentJoined
+                    ? 'Seat saved'
+                    : 'Save my seat'
+              }
+              className={`w-11 h-11 rounded-full shadow-lg flex items-center justify-center transition-all duration-state-change hover:scale-105 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                isCurrentJoined
+                  ? 'bg-light-tertiary text-white'
+                  : 'bg-white/95 hover:bg-white text-[#231917]'
+              }`}
+            >
+              {isCurrentSuggested ? (
+                <Heart className={`w-5 h-5 ${isCurrentJoined ? 'fill-current' : ''}`} aria-hidden="true" />
+              ) : isCurrentJoined ? (
+                <Check className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Armchair className="w-5 h-5" aria-hidden="true" />
+              )}
+            </button>
+          )}
 
           <button
             type="button"

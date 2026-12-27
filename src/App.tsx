@@ -46,6 +46,7 @@ import {
   mergeTablesWithNearbyRecreated,
 } from './lib/nearbyOpenPlaces';
 import { emitMessagesUpdated } from './lib/messagesService';
+import { isOsmSuggestedPlace } from './lib/placeInfo';
 import { RETENTION_UPDATED_EVENT } from './lib/retentionService';
 import { installGlobalTactileFeedback } from './lib/tactileFeedback';
 import { isNonVenuePlaceholder, isPrivateHomeNeighbor } from './lib/validation';
@@ -1070,6 +1071,41 @@ export default function App() {
 
   const handleToggleJoinTable = useCallback(
     async (tableId: string): Promise<boolean> => {
+      const table = allCombinedOpenTables.find((t) => t.id === tableId);
+      if (table && isOsmSuggestedPlace(table)) {
+        if (
+          !requireAuth({
+            actionLabel: 'save this place',
+            pendingAction: { type: 'toggle_favorite_table', tableId },
+          })
+        ) {
+          return false;
+        }
+        try {
+          if (!favoriteTableIds.includes(tableId)) {
+            await ensureRecreatedTablePersistedIfNeeded(tableId);
+          }
+          const { ids, isFavorite } = await dataService.toggleFavoriteTable(tableId);
+          setFavoriteTableIds(ids);
+          addToast(
+            isFavorite
+              ? `Saved ${table.placeName} to My activity.`
+              : `Removed ${table.placeName} from saved.`,
+            isFavorite ? 'success' : 'info',
+          );
+          return true;
+        } catch (err) {
+          addToast(
+            err instanceof Error ? err.message : 'Could not update saved places.',
+            'error',
+          );
+          return false;
+        }
+      }
+      if (table?.isOwnTable) {
+        addToast("You're hosting this table — your spot is already saved.", 'info');
+        return false;
+      }
       if (
         !requireAuth({
           actionLabel: 'save a seat at this open table',
@@ -1079,7 +1115,6 @@ export default function App() {
         return false;
       }
       try {
-        const table = allCombinedOpenTables.find((t) => t.id === tableId);
         await ensureRecreatedTablePersistedIfNeeded(tableId);
         const { ids, joined, waitlisted } = await dataService.toggleJoinTable(tableId);
         setJoinedTableIds(ids);
@@ -1106,11 +1141,19 @@ export default function App() {
         return false;
       }
     },
-    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, requireAuth],
+    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, favoriteTableIds, requireAuth],
   );
 
   const handleToggleWaitlistTable = useCallback(
     async (tableId: string): Promise<boolean> => {
+      const table = allCombinedOpenTables.find((t) => t.id === tableId);
+      if (table && isOsmSuggestedPlace(table)) {
+        return handleToggleJoinTable(tableId);
+      }
+      if (table?.isOwnTable) {
+        addToast("You're hosting this table, so you don't need the waitlist.", 'info');
+        return false;
+      }
       if (
         !requireAuth({
           actionLabel: 'update your waitlist status',
@@ -1120,7 +1163,6 @@ export default function App() {
         return false;
       }
       try {
-        const table = allCombinedOpenTables.find((t) => t.id === tableId);
         await ensureRecreatedTablePersistedIfNeeded(tableId);
         const { ids, waitlisted } = await dataService.toggleWaitlistTable(tableId);
         setWaitlistTableIds(ids);
@@ -1141,7 +1183,7 @@ export default function App() {
         return false;
       }
     },
-    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, requireAuth],
+    [addToast, allCombinedOpenTables, ensureRecreatedTablePersistedIfNeeded, handleToggleJoinTable, requireAuth],
   );
 
   const handleToggleFavoritePerson = useCallback(

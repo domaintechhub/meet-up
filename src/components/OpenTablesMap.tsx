@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Compass,
   ExternalLink,
+  Heart,
   MapPin,
   Navigation,
   PlusCircle,
@@ -22,6 +23,7 @@ import {
   formatDomainLabel,
   formatKidsAllowedShort,
   formatPriceTierLabel,
+  isOsmSuggestedPlace,
   sanitizeExternalUrl,
 } from '../lib/placeInfo';
 import type { PlaceResult } from '../lib/placesSearch/types';
@@ -32,9 +34,11 @@ interface OpenTablesMapProps {
   tables: OpenTable[];
   joinedTableIds: string[];
   waitlistTableIds: string[];
+  favoriteTableIds?: string[];
   onSelectPlace: (place: OpenTable) => void;
   onToggleJoinTable: (tableId: string) => void;
   onToggleWaitlistTable: (tableId: string) => void;
+  onToggleFavoriteTable?: (tableId: string) => void;
   mapPlaces?: PlaceResult[];
   savedPlaces?: SavedPlaceRecord[];
   focusedPlace?: PlaceResult | null;
@@ -50,9 +54,11 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
   tables,
   joinedTableIds,
   waitlistTableIds,
+  favoriteTableIds = [],
   onSelectPlace,
   onToggleJoinTable,
   onToggleWaitlistTable,
+  onToggleFavoriteTable,
   mapPlaces = [],
   savedPlaces = [],
   focusedPlace = null,
@@ -232,12 +238,15 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
     onSearchArea({ lat: center.lat, lng: center.lng }, radiusKm);
   };
 
+  const isSelectedSuggested = selectedTable ? isOsmSuggestedPlace(selectedTable) : false;
+  const isSelectedOwnTable = Boolean(selectedTable?.isOwnTable && !isSelectedSuggested);
+  const isSelectedFavorite = selectedTable ? favoriteTableIds.includes(selectedTable.id) : false;
   const isJoined = selectedTable ? joinedTableIds.includes(selectedTable.id) : false;
   const isWaitlisted = selectedTable ? waitlistTableIds.includes(selectedTable.id) : false;
   const displayGoing = selectedTable?.goingNum ?? 0;
   const capacity = selectedTable?.capacity ?? 10;
   const spotsLeft = Math.max(0, capacity - displayGoing);
-  const isFull = spotsLeft === 0 && !isJoined;
+  const isFull = !isSelectedSuggested && spotsLeft === 0 && !isJoined;
   const officialUrl = selectedTable ? sanitizeExternalUrl(selectedTable.contactDetail) : null;
   const kidsSummary = selectedTable ? formatKidsAllowedShort(selectedTable.kidsAllowed) : null;
   const tierSummary = selectedTable ? formatPriceTierLabel(selectedTable.priceTier) : null;
@@ -482,7 +491,33 @@ export const OpenTablesMap: React.FC<OpenTablesMapProps> = ({
                 Open table details
               </button>
 
-              {isFull ? (
+              {isSelectedSuggested ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onToggleFavoriteTable
+                      ? onToggleFavoriteTable(selectedTable.id)
+                      : onToggleJoinTable(selectedTable.id)
+                  }
+                  aria-pressed={isSelectedFavorite}
+                  className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border font-label text-label-lg cursor-pointer ${
+                    isSelectedFavorite
+                      ? 'bg-light-surface-container-low text-light-tertiary border-light-tertiary'
+                      : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${isSelectedFavorite ? 'fill-current' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{isSelectedFavorite ? 'Place saved' : 'Save place'}</span>
+                </button>
+              ) : isSelectedOwnTable ? (
+                <span className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md border border-light-tertiary bg-light-surface-container-low text-light-tertiary font-label text-label-lg">
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                  <span>You&apos;re hosting</span>
+                </span>
+              ) : isFull ? (
                 <button
                   type="button"
                   onClick={() => onToggleWaitlistTable(selectedTable.id)}

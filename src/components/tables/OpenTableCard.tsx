@@ -267,6 +267,11 @@ export const OpenTableCard: React.FC<OpenTableCardProps> = ({
               {isFavorite ? 'Place saved' : 'Save place'}
             </span>
           </button>
+        ) : place.isOwnTable ? (
+          <span className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md border border-light-tertiary bg-light-surface-container-low text-light-tertiary font-label text-label-md whitespace-nowrap shrink-0">
+            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            <span>You&apos;re hosting</span>
+          </span>
         ) : isEnded ? (
           <span className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap shrink-0">
             Event ended
