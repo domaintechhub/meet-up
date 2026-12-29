@@ -137,12 +137,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
       className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col gap-8 focus:outline-none"
     >
       <header className="flex flex-col gap-1.5 max-w-2xl">
-        <p className="font-mono text-mono-sm text-light-tertiary">Preferences &amp; Alerts</p>
+        <p className="font-mono text-mono-sm text-light-tertiary">{t('settings.kicker')}</p>
         <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">
           {t('retention.settingsTitle')}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-          Control how you hear about open table waitlists, weekly neighborhood digests, and quiet hours in Nairobi time (EAT, UTC+3).
+          {t('settings.subtitle')}
         </p>
       </header>
 
@@ -171,7 +171,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onNotify }) => {
           >
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-title text-title-lg text-light-on-surface">
-              Delivery channels &amp; digest
+              {t('settings.deliveryHeading')}
             </h2>
             {quietNow && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-300 font-label text-label-sm">

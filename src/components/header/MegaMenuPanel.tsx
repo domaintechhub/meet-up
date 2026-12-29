@@ -32,6 +32,9 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
   onHoverItem,
 }) => {
   const resolvedWidth = activeDropdown ? panelWidth || getPanelWidth(activeDropdown) : 0;
+  const [failedUrls, setFailedUrls] = React.useState<Record<string, boolean>>({});
+  const previewUrl = activePreviewItem?.imageUrl.trim() || '';
+  const showPreviewImage = !dataSaver && Boolean(previewUrl) && !failedUrls[previewUrl];
 
   return (
     <AnimatePresence>
@@ -134,16 +137,19 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                 }}
                 className="group relative w-[184px] lg:w-[220px] min-h-[200px] self-stretch rounded-xl overflow-hidden bg-[#172119] shrink-0 text-left cursor-pointer border border-black/10"
               >
-                {!dataSaver && activePreviewItem.imageUrl.trim() ? (
+                {showPreviewImage && activePreviewItem ? (
                   <AnimatePresence mode="wait">
                     <motion.img
-                      key={activePreviewItem.imageUrl}
-                      src={activePreviewItem.imageUrl}
+                      key={previewUrl}
+                      src={previewUrl}
                       alt={aiIllustrationAlt(`preview for ${activePreviewItem.previewTitle}`)}
                       width={450}
                       height={380}
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
+                      onError={() =>
+                        setFailedUrls((prev) => ({ ...prev, [previewUrl]: true }))
+                      }
                       initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.03 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={prefersReducedMotion ? undefined : { opacity: 0.45 }}
@@ -152,7 +158,7 @@ export const MegaMenuPanel: React.FC<MegaMenuPanelProps> = ({
                     />
                   </AnimatePresence>
                 ) : (
-                  <div className="w-full h-full bg-[#243226]" aria-hidden="true" />
+                  <div className="w-full h-full bg-gradient-to-br from-[#243226] via-[#1B4D26] to-[#141A15]" aria-hidden="true" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2 text-white">

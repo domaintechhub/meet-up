@@ -4,7 +4,7 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'mo
 import { ArrowRight, ChevronRight, Coffee, MapPin, Trees, Users } from 'lucide-react';
 
 import { IMAGES } from '../assets/images';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { CITY_GUIDES, getCitySlugByNeighborhood } from '../data/menuPages';
 import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
 import { isTableEnded } from '../lib/dates';
@@ -76,6 +76,7 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const { dataSaver } = usePreferences();
+  const t = useT();
   const prefersReducedMotion = Boolean(systemReducedMotion) || mqReducedMotion || dataSaver;
   const revealViewport = { once: true, amount: 0.12 } as const;
   const revealEase = [0.22, 1, 0.36, 1] as const;
@@ -106,9 +107,9 @@ export const MobileHomeView: React.FC<MobileHomeViewProps> = ({
         <section ref={explodeRef} className="flex flex-col gap-5">
           <div className="rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-4">
             <div className="flex flex-col gap-1">
-              <p className="font-mono text-mono-sm text-light-tertiary">How a card works</p>
+              <p className="font-mono text-mono-sm text-light-tertiary">{t('home.howCardWorks')}</p>
               <h2 className="font-headline text-[26px] leading-[32px] text-light-on-surface text-balance">
-                Three simple layers to meet up safely.
+                {t('home.threeLayersTitle')}
               </h2>
             </div>
 

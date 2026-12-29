@@ -166,13 +166,17 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
   const initialSlotObj = computedSlots[0];
   const initialSlot = initialSlotObj?.slot || computedNextTime;
   const initialSlotIso = initialSlotObj?.iso || person.nextTimeIso;
-  const initialSpot = person.favoriteSpots[0]?.name || person.defaultSpot;
+  const initialSpot = person.favoriteSpots[0]?.name || person.defaultSpot || '';
+  const buildIntroNote = (personFirstName: string, neighborhood: string, spot: string, slot: string) =>
+    spot.trim()
+      ? `Jambo ${personFirstName}, I'm nearby in ${neighborhood} and would love to meet at ${spot} (${slot}) if you're still free!`
+      : `Jambo ${personFirstName}, I'm nearby in ${neighborhood} and would love to meet up (${slot}) if you're still free!`;
 
   const [selectedSlot, setSelectedSlot] = useState(initialSlot);
   const [selectedSlotIso, setSelectedSlotIso] = useState(initialSlotIso);
   const [selectedSpot, setSelectedSpot] = useState(initialSpot);
   const [introNote, setIntroNote] = useState(
-    `Jambo ${firstName}, I'm nearby in ${person.neighborhood} and would love to meet at ${initialSpot} (${initialSlot}) if you're still free!`,
+    buildIntroNote(firstName, person.neighborhood, initialSpot, initialSlot),
   );
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
@@ -197,21 +201,19 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
     lastPersonIdRef.current = person.id;
     const slotObj = computedSlots[0];
     const slot = slotObj?.slot || computedNextTime;
-    const spot = person.favoriteSpots[0]?.name || person.defaultSpot;
+    const spot = person.favoriteSpots[0]?.name || person.defaultSpot || '';
     setSelectedSlot(slot);
     setSelectedSlotIso(slotObj?.iso || person.nextTimeIso);
     setSelectedSpot(spot);
     setIntroNote(
-      `Jambo ${person.name.split(' ')[0]}, I'm nearby in ${person.neighborhood} and would love to meet at ${spot} (${slot}) if you're still free!`,
+      buildIntroNote(person.name.split(' ')[0], person.neighborhood, spot, slot),
     );
     setIsConfirmOpen(false);
     setLastSentRequest(null);
   }, [person, computedSlots, computedNextTime]);
 
   const updateDefaultNote = (slot: string, spot: string) => {
-    setIntroNote(
-      `Jambo ${firstName}, I'm nearby in ${person.neighborhood} and would love to meet at ${spot} (${slot}) if you're still free!`,
-    );
+    setIntroNote(buildIntroNote(firstName, person.neighborhood, spot, slot));
   };
 
   const handleSelectSlot = (slot: string, iso?: string) => {
@@ -714,32 +716,34 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
             </section>
 
             {/* Preferred Spots */}
-            <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-gutter-md">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
-                  Favorite local spots
-                </h2>
-                <MapPin className="w-5 h-5 text-light-primary" aria-hidden="true" />
-              </div>
-              <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                Easy public places around {person.neighborhood}.
-              </p>
-              <ul className="flex flex-col gap-gutter-sm">
-                {person.favoriteSpots.map((spot) => (
-                  <li
-                    key={spot.name}
-                    className="p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5"
-                  >
-                    <span className="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
-                      {spot.name}
-                    </span>
-                    <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
-                      {spot.address}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            {person.favoriteSpots.length > 0 && (
+              <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-gutter-md">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                    Favorite local spots
+                  </h2>
+                  <MapPin className="w-5 h-5 text-light-primary" aria-hidden="true" />
+                </div>
+                <p className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  Easy public places around {person.neighborhood}.
+                </p>
+                <ul className="flex flex-col gap-gutter-sm">
+                  {person.favoriteSpots.map((spot) => (
+                    <li
+                      key={spot.name}
+                      className="p-3 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-0.5"
+                    >
+                      <span className="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+                        {spot.name}
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                        {spot.address}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
           <TrustAndReviewsSection
@@ -883,19 +887,31 @@ export const PersonDetail: React.FC<PersonDetailProps> = ({
                   <span className="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">
                     Preferred spot
                   </span>
-                  <select
-                    id="spot-select"
-                    value={selectedSpot}
-                    onChange={(e) => handleChangeSpot(e.target.value)}
-                    disabled={!canSendRequest}
-                    className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-60"
-                  >
-                    {person.favoriteSpots.map((spot) => (
-                      <option key={spot.name} value={spot.name}>
-                        {spot.name}
-                      </option>
-                    ))}
-                  </select>
+                  {person.favoriteSpots.length > 0 ? (
+                    <select
+                      id="spot-select"
+                      value={selectedSpot}
+                      onChange={(e) => handleChangeSpot(e.target.value)}
+                      disabled={!canSendRequest}
+                      className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-60"
+                    >
+                      {person.favoriteSpots.map((spot) => (
+                        <option key={spot.name} value={spot.name}>
+                          {spot.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      id="spot-select"
+                      type="text"
+                      value={selectedSpot}
+                      onChange={(e) => handleChangeSpot(e.target.value)}
+                      disabled={!canSendRequest}
+                      placeholder={`Suggest a public spot in ${person.neighborhood}`}
+                      className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md disabled:opacity-60"
+                    />
+                  )}
                 </label>
 
                 <label className="flex flex-col gap-1.5">

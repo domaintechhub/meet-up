@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Calendar, PlusCircle, Sun } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { KENYA_NEIGHBORHOODS, MeetupRequest, Neighbor, OpenTable } from '../data/neighbors';
 import { isNeighborFreeToday, isTableFreeTodayUpcoming } from '../lib/dates';
 import {
@@ -49,6 +50,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
   onToggleFavoriteTable,
 }) => {
   const navigate = useNavigate();
+  const t = useT();
   const [selectedNeighborhood, setSelectedNeighborhood] = useState('all');
   const [helloTarget, setHelloTarget] = useState<HelloTarget | null>(null);
 
@@ -127,13 +129,13 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
         <div className="flex flex-col gap-2.5 max-w-2xl">
           <p className="font-mono text-mono-sm text-light-tertiary inline-flex items-center gap-2">
             <Sun className="w-4 h-4 text-light-primary" aria-hidden="true" />
-            <span>{todayLabel} · Same-day meetups</span>
+            <span>{todayLabel} · {t('freeToday.kickerSuffix')}</span>
           </p>
           <h1 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
-            Who is free today
+            {t('freeToday.title')}
           </h1>
           <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-            Neighbors and open tables with open hours today across Kenya. Send a quick note to meet for afternoon chai, a walk, or a co-working hour.
+            {t('freeToday.subtitle')}
           </p>
         </div>
 
@@ -143,13 +145,13 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
             className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors font-label text-label-lg"
           >
             <PlusCircle className="w-4 h-4" aria-hidden="true" />
-            <span>Post your hours today</span>
+            <span>{t('freeToday.postHours')}</span>
           </Link>
           <Link
             to="/browse"
             className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors font-label text-label-md"
           >
-            <span>Full week directory</span>
+            <span>{t('freeToday.fullWeekDirectory')}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
@@ -165,7 +167,7 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
               : 'bg-light-surface-container-lowest text-light-on-surface-variant border-light-outline-variant hover:border-light-primary'
           }`}
         >
-          All neighborhoods
+          {t('browse.allNeighborhoods')}
         </button>
         {KENYA_NEIGHBORHOODS.map((hood) => (
           <button
@@ -224,10 +226,10 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
               <Calendar className="w-5 h-5 text-light-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <h3 className="font-title text-title-md text-light-on-surface">
-                  No open slots in {selectedNeighborhood} today
+                  {t('freeToday.emptyTodayTitle', { area: selectedNeighborhood })}
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-                  Check all neighborhoods or browse upcoming slots later this week.
+                  {t('freeToday.emptyTodayBody')}
                 </p>
               </div>
             </div>
@@ -238,14 +240,14 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
                   onClick={() => setSelectedNeighborhood('all')}
                   className="min-h-[44px] px-4 py-2 rounded-md border border-light-outline-variant bg-light-surface-container-low font-label text-label-md cursor-pointer"
                 >
-                  Show all areas
+                  {t('freeToday.showAllAreas')}
                 </button>
               )}
               <Link
                 to="/browse"
                 className="min-h-[44px] inline-flex items-center px-4 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md"
               >
-                Browse week
+                {t('freeToday.browseWeek')}
               </Link>
             </div>
           </div>
@@ -256,10 +258,10 @@ export const FreeTodayPage: React.FC<FreeTodayPageProps> = ({
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Flexible schedules · ask anytime ({flexibleNeighbors.length})
+              {t('freeToday.flexibleHeading', { count: flexibleNeighbors.length })}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Neighbors who are open to spontaneous plans today or later this week.
+              {t('freeToday.flexibleSubtitle')}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">

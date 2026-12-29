@@ -341,7 +341,7 @@ export const Header: React.FC<HeaderProps> = ({
             scheduleClose();
           }
         }}
-        className={`sticky top-0 md:sticky md:top-0 z-30 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 md:py-0 bg-transparent border-b-0 text-light-on-surface transition-colors duration-200 ${
+        className={`sticky top-0 md:sticky md:top-0 z-30 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 md:py-0 bg-light-surface-container-lowest/95 backdrop-blur-md border-b border-light-outline-variant/60 text-light-on-surface transition-colors duration-200 ${
           hideOnMobile ? 'hidden md:block' : ''
         }`}
       >

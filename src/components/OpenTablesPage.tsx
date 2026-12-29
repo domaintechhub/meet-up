@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronRight, Compass, List, Map as MapIcon, Plus } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Coffee, Compass, List, Map as MapIcon, Plus, RefreshCw, WifiOff } from 'lucide-react';
 import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { OpenTable, PlaceCategory } from '../data/neighbors';
 import type { GeolocationStatus, RequestLocationOptions } from '../hooks/useGeolocation';
@@ -97,6 +97,9 @@ interface OpenTablesPageProps {
   onToggleSavePlace?: (place: PlaceResult) => Promise<boolean> | boolean | void;
   onReportPlace?: (input: PlaceReportInput) => Promise<boolean> | boolean | void;
   onRequireHostAuth?: (place: PlaceResult) => boolean;
+  syncIssue?: boolean;
+  syncLoading?: boolean;
+  onRetrySync?: () => void;
 }
 
 export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
@@ -120,6 +123,9 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
   onToggleSavePlace,
   onReportPlace,
   onRequireHostAuth,
+  syncIssue = false,
+  syncLoading = false,
+  onRetrySync,
 }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -801,6 +807,10 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
             joinedTableIds={joinedTableIds}
             favoriteTableIds={favoriteTableIds}
             nearMeActive={isNearMeActive}
+            hasActiveFilters={hasFilters}
+            syncIssue={syncIssue}
+            syncLoading={syncLoading}
+            onRetrySync={onRetrySync}
             onChangeSearchQuery={(q) => updateFilterParams({ q })}
             onChangeCity={(city) => updateFilterParams({ city })}
             onChangeCategory={(category) => updateFilterParams({ category })}
@@ -901,6 +911,70 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   onToggleSavePlace={onToggleSavePlace}
                 />
               </Suspense>
+            ) : syncLoading && effectiveTables.length === 0 ? (
+              <div className="rounded-2xl border border-black/[0.08] bg-[#F7F7F5] p-6 text-center flex flex-col items-center gap-3">
+                <RefreshCw className="w-7 h-7 text-[#1B4D26] animate-spin" aria-hidden="true" />
+                <p className="font-title text-[16px] font-semibold text-[#222222]">
+                  Loading open tables…
+                </p>
+                <p className="font-body text-[14px] text-[#555555]">
+                  Checking public meetups and cafes across Kenya.
+                </p>
+              </div>
+            ) : syncIssue && effectiveTables.length === 0 ? (
+              <div className="rounded-2xl border border-black/[0.08] bg-[#F7F7F5] p-6 text-center flex flex-col items-center gap-3">
+                <WifiOff className="w-8 h-8 text-[#8B4513]" aria-hidden="true" />
+                <p className="font-title text-[16px] font-semibold text-[#222222]">
+                  Having trouble loading tables
+                </p>
+                <p className="font-body text-[14px] text-[#555555]">
+                  {hasFilters
+                    ? "We couldn't reach ThirdPlace right now. Retry loading tables, or clear your filters."
+                    : "We couldn't reach ThirdPlace right now. Check your connection and retry."}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  {onRetrySync && (
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={onRetrySync}
+                      className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-label text-label-md inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      data-no-glass="true"
+                      onClick={handleResetMobileFilters}
+                      className="min-h-[44px] px-5 rounded-full border border-[#D4D4D0] bg-white text-[#222222] font-label text-label-md cursor-pointer"
+                    >
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : !hasFilters && effectiveTables.length === 0 ? (
+              <div className="rounded-2xl border border-black/[0.08] bg-[#F7F7F5] p-6 text-center flex flex-col items-center gap-3">
+                <Coffee className="w-8 h-8 text-[#1B4D26]" aria-hidden="true" />
+                <p className="font-title text-[16px] font-semibold text-[#222222]">
+                  No open tables yet
+                </p>
+                <p className="font-body text-[14px] text-[#555555]">
+                  No public meetups are listed right now. Host the first table at a local cafe or park.
+                </p>
+                <button
+                  type="button"
+                  data-no-glass="true"
+                  onClick={handleHostCustom}
+                  className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-label text-label-md inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>Host a table</span>
+                </button>
+              </div>
             ) : (
               <div className="rounded-2xl border border-black/[0.08] bg-[#F7F7F5] p-6 text-center flex flex-col items-center gap-3">
                 <p className="font-title text-[16px] font-semibold text-[#222222]">
@@ -915,7 +989,7 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   onClick={handleResetMobileFilters}
                   className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-label text-label-md cursor-pointer"
                 >
-                  Reset filters
+                  Clear filters
                 </button>
               </div>
             )}
@@ -1396,7 +1470,80 @@ export const OpenTablesPage: React.FC<OpenTablesPageProps> = ({
                   />
                 </div>
               )
-            ) : placesSearch.state === 'loading' ? null : (
+            ) : placesSearch.state === 'loading' ? null : syncLoading && effectiveTables.length === 0 ? (
+              <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
+                <RefreshCw className="w-8 h-8 text-light-primary animate-spin" aria-hidden="true" />
+                <div className="flex flex-col gap-1 max-w-md">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                    Loading open tables…
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    Checking public meetups and cafes across Kenya.
+                  </p>
+                </div>
+              </div>
+            ) : syncIssue && effectiveTables.length === 0 ? (
+              <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
+                <WifiOff className="w-9 h-9 text-light-outline" aria-hidden="true" />
+                <div className="flex flex-col gap-1 max-w-md">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                    Having trouble loading tables
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    {hasFilters
+                      ? "We couldn't reach ThirdPlace right now. Retry loading tables, or clear your filters."
+                      : "We couldn't reach ThirdPlace right now. Check your connection and retry."}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  {onRetrySync && (
+                    <button
+                      type="button"
+                      onClick={onRetrySync}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+                    >
+                      <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                      <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                        Retry
+                      </span>
+                    </button>
+                  )}
+                  {hasFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                    >
+                      <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                        Reset filters
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : !hasFilters && effectiveTables.length === 0 ? (
+              <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
+                <Coffee className="w-9 h-9 text-light-primary" aria-hidden="true" />
+                <div className="flex flex-col gap-1 max-w-md">
+                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                    No open tables yet
+                  </h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    No public meetups are listed right now. Search the real map below or host the first Kenyan spot.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleHostCustom}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                    Host a table
+                  </span>
+                </button>
+              </div>
+            ) : (
               <div className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-8 text-center flex flex-col items-center gap-gutter-md">
                 <Compass className="w-9 h-9 text-light-outline" aria-hidden="true" />
                 <div className="flex flex-col gap-1 max-w-md">

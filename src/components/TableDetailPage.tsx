@@ -1374,7 +1374,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                                   {person.neighborhood} · {distanceLabel}
                                 </p>
                                 <p className="font-mono text-[12px] text-[#2E7D32] truncate">
-                                  {person.defaultSpot} · {liveNextTime}
+                                  {person.defaultSpot ? `${person.defaultSpot} · ` : ''}{liveNextTime}
                                 </p>
                               </div>
 

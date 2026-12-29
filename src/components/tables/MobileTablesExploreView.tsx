@@ -10,10 +10,12 @@ import {
   Map as MapIcon,
   Music,
   Plus,
+  RefreshCw,
   Search,
   Star,
   Trees,
   Waves,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { OpenTable, PlaceCategory } from '../../data/neighbors';
@@ -21,7 +23,7 @@ import { useFollowupData } from '../../hooks/useFollowupData';
 import { computeTrustSummary, shouldShowAverageRating } from '../../lib/followupService';
 import { formatProximityLabel } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
-import { usePreferences } from '../../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { getHonestVenueAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
 import { isTableEnded } from '../../lib/dates';
 import { SafeImage } from '../SafeImage';
@@ -38,6 +40,10 @@ interface MobileTablesExploreViewProps {
   joinedTableIds: string[];
   favoriteTableIds: string[];
   nearMeActive: boolean;
+  hasActiveFilters?: boolean;
+  syncIssue?: boolean;
+  syncLoading?: boolean;
+  onRetrySync?: () => void;
   onChangeSearchQuery: (q: string) => void;
   onChangeCity: (city: string) => void;
   onChangeCategory: (category: 'all' | PlaceCategory) => void;
@@ -347,6 +353,10 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   joinedTableIds,
   favoriteTableIds,
   nearMeActive,
+  hasActiveFilters,
+  syncIssue = false,
+  syncLoading = false,
+  onRetrySync,
   onChangeSearchQuery,
   onChangeCity,
   onChangeCategory,
@@ -358,6 +368,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   onOpenMap,
   onOpenHostModal,
 }) => {
+  const t = useT();
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [draftQuery, setDraftQuery] = useState(searchQuery);
   const pillsScrollRef = useRef<HTMLDivElement>(null);
@@ -443,6 +454,14 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
     selectedCity !== 'all' ||
     searchQuery.trim().length > 0 ||
     selectedDate !== 'all';
+
+  const effectiveHasFilters =
+    hasActiveFilters ??
+    (selectedCity !== 'all' ||
+      selectedCategory !== 'all' ||
+      selectedDate !== 'all' ||
+      searchQuery.trim().length > 0 ||
+      nearMeActive);
 
   const searchSummary = useMemo(() => {
     const parts: string[] = [];
@@ -548,22 +567,83 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
       {/* Main Scrollable Discovery Feed */}
       <div className="flex-1 w-full min-w-0 pt-6 pb-[calc(96px+env(safe-area-inset-bottom))] flex flex-col gap-8">
         {tables.length === 0 ? (
-          <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
-            <Search className="w-9 h-9 text-[#A8A8A4]" aria-hidden="true" />
-            <h2 className="font-title text-[18px] font-semibold text-[#222222]">
-              No matching tables found
-            </h2>
-            <p className="font-body text-[14px] text-[#717171] max-w-xs">
-              Try clearing your filters or pick another category to see open tables across Kenya.
-            </p>
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="mt-2 min-h-[44px] px-5 rounded-full bg-[#222222] text-white font-title text-[14px] font-semibold cursor-pointer"
-            >
-              Show all tables
-            </button>
-          </section>
+          syncLoading && allTables.length === 0 ? (
+            <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
+              <RefreshCw className="w-8 h-8 text-[#1B4D26] animate-spin" aria-hidden="true" />
+              <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+                {t('tables.loadingTitle')}
+              </h2>
+              <p className="font-body text-[14px] text-[#717171] max-w-xs">
+                {t('tables.loadingBody')}
+              </p>
+            </section>
+          ) : syncIssue && allTables.length === 0 ? (
+            <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
+              <WifiOff className="w-9 h-9 text-[#8B4513]" aria-hidden="true" />
+              <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+                {t('tables.errorTitle')}
+              </h2>
+              <p className="font-body text-[14px] text-[#717171] max-w-xs">
+                {effectiveHasFilters ? t('tables.errorBodyFiltered') : t('tables.errorBody')}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+                {onRetrySync && (
+                  <button
+                    type="button"
+                    onClick={onRetrySync}
+                    className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-title text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('places.retry')}</span>
+                  </button>
+                )}
+                {effectiveHasFilters && (
+                  <button
+                    type="button"
+                    onClick={onResetFilters}
+                    className="min-h-[44px] px-5 rounded-full border border-[#D4D4D0] bg-white text-[#222222] font-title text-[14px] font-semibold cursor-pointer"
+                  >
+                    {t('browse.clearFilters')}
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : !effectiveHasFilters && allTables.length === 0 ? (
+            <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
+              <Coffee className="w-9 h-9 text-[#1B4D26]" aria-hidden="true" />
+              <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+                {t('tables.emptyTitle')}
+              </h2>
+              <p className="font-body text-[14px] text-[#717171] max-w-xs">
+                {t('tables.emptyBody')}
+              </p>
+              <button
+                type="button"
+                onClick={onOpenHostModal}
+                className="mt-2 min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-title text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{t('tables.hostTable')}</span>
+              </button>
+            </section>
+          ) : (
+            <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
+              <Search className="w-9 h-9 text-[#A8A8A4]" aria-hidden="true" />
+              <h2 className="font-title text-[18px] font-semibold text-[#222222]">
+                {t('tables.noMatchTitle')}
+              </h2>
+              <p className="font-body text-[14px] text-[#717171] max-w-xs">
+                {t('tables.noMatchBody')}
+              </p>
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="mt-2 min-h-[44px] px-5 rounded-full bg-[#222222] text-white font-title text-[14px] font-semibold cursor-pointer"
+              >
+                {t('browse.clearFilters')}
+              </button>
+            </section>
+          )
         ) : isFilteredGridMode ? (
           <section className="px-5 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">

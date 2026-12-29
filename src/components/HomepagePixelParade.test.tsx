@@ -80,8 +80,13 @@ describe('HomepagePixelParade', () => {
 
     render(<HomepagePixelParade />);
 
+    expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
+    const showBtn = screen.getByRole('button', { name: 'Show animated characters' });
+    expect(showBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(showBtn);
+
     const canvas = screen.getByTestId('homepage-pixel-parade');
-    expect(canvas).toHaveClass('pointer-events-none', 'fixed', 'bottom-0', 'z-40', 'motion-reduce:hidden');
+    expect(canvas).toHaveClass('pointer-events-none', 'fixed', 'bottom-0', 'z-0', 'motion-reduce:hidden');
     expect(fakeCtx.imageSmoothingEnabled).toBe(false);
 
     const toggleBtn = screen.getByRole('button', { name: 'Hide animated characters' });
@@ -89,8 +94,7 @@ describe('HomepagePixelParade', () => {
     fireEvent.click(toggleBtn);
     expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
 
-    const showBtn = screen.getByRole('button', { name: 'Show animated characters' });
-    fireEvent.click(showBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'Show animated characters' }));
     expect(screen.getByTestId('homepage-pixel-parade')).toBeInTheDocument();
   });
 
@@ -112,7 +116,8 @@ describe('HomepagePixelParade', () => {
         </AppPreferencesProvider>
       </MemoryRouter>,
     );
-    expect(screen.getByTestId('homepage-pixel-parade')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show animated characters' })).toBeInTheDocument();
+    expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
     unmount();
 
     render(
@@ -124,6 +129,7 @@ describe('HomepagePixelParade', () => {
         </AppPreferencesProvider>
       </MemoryRouter>,
     );
+    expect(screen.queryByRole('button', { name: /animated characters/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId('homepage-pixel-parade')).not.toBeInTheDocument();
   });
 
@@ -205,6 +211,7 @@ describe('HomepagePixelParade', () => {
       fakeCtx as unknown as CanvasRenderingContext2D,
     );
 
+    window.localStorage.setItem('thirdplace_homepage_parade_enabled', 'true');
     render(<HomepagePixelParade />);
     expect(rafQueue.length).toBeGreaterThan(0);
     rafQueue[0](performance.now() + 16);
@@ -274,6 +281,7 @@ describe('HomepagePixelParade', () => {
       ({ top: 589, bottom: 655, height: 66, left: 12, right: 363, width: 351 }) as DOMRect;
     document.body.appendChild(mobileNav);
 
+    window.localStorage.setItem('thirdplace_homepage_parade_enabled', 'true');
     const { unmount } = render(<HomepagePixelParade />);
     const canvas = screen.getByTestId('homepage-pixel-parade');
     expect(canvas.className).toContain('h-[calc(164px+env(safe-area-inset-bottom))]');

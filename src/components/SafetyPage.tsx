@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Mail, ShieldAlert } from 'lucide-react';
 import { IMAGES } from '../assets/images';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { aiIllustrationAlt } from '../lib/placeInfo';
 
 interface SafetyBand {
@@ -162,6 +162,7 @@ export const SafetyPage: React.FC = () => {
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const { dataSaver } = usePreferences();
+  const t = useT();
 
   const [activeBandIdx, setActiveBandIdx] = useState<number>(0);
   const [expandedBandId, setExpandedBandId] = useState<string | null>(null);
@@ -229,13 +230,13 @@ export const SafetyPage: React.FC = () => {
               to="/contact"
               className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#39251F] text-white hover:bg-[#4F352C] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
-              Report issue
+              {t('safety.reportIssue')}
             </Link>
             <Link
               to="/tables"
               className="min-h-[40px] inline-flex items-center justify-center px-4 sm:px-5 py-1.5 rounded-full bg-[#773D45] text-white hover:bg-[#5E2E35] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
-              Safe venues
+              {t('safety.safeVenues')}
             </Link>
           </div>
         </div>
@@ -244,16 +245,16 @@ export const SafetyPage: React.FC = () => {
         <div className="mt-7 md:mt-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <p className="font-mono text-mono-sm text-[#5A3E33]">
-              ThirdPlace Kenya · Safety Policy
+              {t('safety.kicker')}
             </p>
             <h1
               className="mt-1 font-title font-semibold tracking-[-0.03em] text-[#39251F] text-balance"
               style={{ fontSize: 'clamp(2rem, 4vw, 3.25rem)', lineHeight: 1.05 }}
             >
-              Meet safely across Kenya
+              {t('safety.title')}
             </h1>
             <p className="mt-2 font-body text-body-sm text-[#5A3E33] max-w-xl">
-              Background scenes are AI-generated illustrations, not photographs of specific venues.
+              {t('safety.disclaimer')}
             </p>
           </div>
 

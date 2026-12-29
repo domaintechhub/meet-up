@@ -13,6 +13,7 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { useOptionalAuth } from '../contexts/AuthContext';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { compressProfilePhoto } from '../lib/imageUpload';
@@ -52,6 +53,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   onNotify,
 }) => {
   const navigate = useNavigate();
+  const t = useT();
   const isMobile = useIsMobile();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
@@ -382,14 +384,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           className="inline-flex items-center gap-1.5 self-start min-h-[36px] font-label text-label-md text-light-primary hover:underline underline-offset-4"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to activity</span>
+          <span>{t('profile.backToActivity')}</span>
         </Link>
-        <p className="font-mono text-mono-sm text-light-tertiary">My profile</p>
+        <p className="font-mono text-mono-sm text-light-tertiary">{t('profile.kicker')}</p>
         <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">
-          Manage your profile
+          {t('profile.title')}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-          Update your account name, edit your public neighbor card, pause it, or delete it.
+          {t('profile.subtitle')}
         </p>
       </header>
 

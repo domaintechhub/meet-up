@@ -55,27 +55,28 @@ function mockFineHover(matches: boolean) {
 }
 
 describe('Header', () => {
-  it('renders with a colorless background, no white bottom line, and sticky desktop positioning', () => {
+  it('renders with a solid blurred background, bottom border, and sticky desktop positioning', () => {
     renderHeader();
     const header = screen.getByRole('banner');
-    expect(header.className).toContain('bg-transparent');
-    expect(header.className).toContain('border-b-0');
+    expect(header.className).toContain('bg-light-surface-container-lowest/95');
+    expect(header.className).toContain('backdrop-blur-md');
+    expect(header.className).toContain('border-b');
     expect(header.className).toContain('sticky');
     expect(header.className).toContain('top-0');
     expect(header.className).toContain('md:sticky');
     expect(header.className).toContain('md:top-0');
-    expect(header.className).not.toContain('bg-light-surface-container-lowest');
-    expect(header.className).not.toContain('border-light-outline-variant');
+    expect(header.className).not.toContain('bg-transparent');
   });
 
-  it('keeps the menu words visible and sticky while scrolling with no white background', () => {
+  it('keeps the menu words visible and sticky with a readable surface while scrolling', () => {
     renderHeader();
     const header = screen.getByRole('banner');
 
     Object.defineProperty(window, 'scrollY', { value: 240, writable: true, configurable: true });
     fireEvent.scroll(window);
 
-    expect(header.className).toContain('bg-transparent');
+    expect(header.className).toContain('bg-light-surface-container-lowest/95');
+    expect(header.className).toContain('backdrop-blur-md');
     expect(header.className).toContain('md:sticky');
     expect(header.className).not.toContain('-translate-y-full');
     expect(header.className).not.toContain('opacity-0');
