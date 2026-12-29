@@ -348,14 +348,14 @@ function getInitialReducedMotion(): boolean {
 }
 
 function getInitialUserToggle(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   try {
     const saved = window.localStorage.getItem(PREF_STORAGE_KEY);
-    if (saved === 'false') return false;
+    if (saved === 'true') return true;
   } catch {
     // ignore storage access issues
   }
-  return true;
+  return false;
 }
 
 export const HomepagePixelParade: React.FC = () => {
@@ -1614,7 +1614,7 @@ export const HomepagePixelParade: React.FC = () => {
           ref={canvasRef}
           aria-hidden="true"
           data-testid="homepage-pixel-parade"
-          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[calc(164px+env(safe-area-inset-bottom))] md:h-[112px] z-40"
+          className="motion-reduce:hidden pointer-events-none fixed bottom-0 left-0 w-full h-[calc(164px+env(safe-area-inset-bottom))] md:h-[112px] z-0"
         />
       )}
 
@@ -1625,7 +1625,7 @@ export const HomepagePixelParade: React.FC = () => {
         aria-pressed={isOverlayActive}
         aria-label={isOverlayActive ? 'Hide animated characters' : 'Show animated characters'}
         title={isOverlayActive ? 'Hide animated characters' : 'Show animated characters'}
-        className="motion-reduce:hidden fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-3 md:right-3 z-[41] w-11 h-11 rounded-full bg-[#141A15]/75 hover:bg-[#141A15]/90 text-white border border-white/20 backdrop-blur-sm shadow-sm inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+        className="motion-reduce:hidden fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-3 md:right-3 z-20 w-11 h-11 rounded-full bg-[#141A15]/75 hover:bg-[#141A15]/90 text-white border border-white/20 backdrop-blur-sm shadow-sm inline-flex items-center justify-center transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
       >
         {isOverlayActive ? (
           <EyeOff className="w-4 h-4" aria-hidden="true" />

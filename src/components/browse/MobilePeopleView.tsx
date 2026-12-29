@@ -306,6 +306,7 @@ interface MobilePeopleViewProps {
   onRequestLocation?: () => void;
   onApplyFilters?: (payload: MobileFiltersPayload) => void;
   onResetFilters: () => void;
+  hasFilters?: boolean;
   onOpenPostModal: () => void;
   onNotify?: (message: string, variant?: 'success' | 'info') => void;
 }
@@ -333,6 +334,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
   onRequestLocation,
   onApplyFilters,
   onResetFilters,
+  hasFilters = false,
   onOpenPostModal,
   onNotify,
 }) => {
@@ -357,6 +359,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
       }),
     [selectedNeighborhood, freeTodayOnly, selectedTopics, radiusKm, hasExplicitRadius, advancedFilters],
   );
+  const hasAnyActiveFilter = hasFilters || activeFilterCount > 0;
 
   const deckNeighbors = useMemo(
     () => neighbors.filter((person) => !skippedIds.includes(person.id)),
@@ -606,7 +609,7 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                   <span>Review skipped neighbors</span>
                 </button>
               </>
-            ) : (
+            ) : hasAnyActiveFilter ? (
               <>
                 <p className="font-headline text-headline-md text-[#FFF8F6]">
                   No neighbors match
@@ -617,11 +620,49 @@ export const MobilePeopleView: React.FC<MobilePeopleViewProps> = ({
                 <button
                   type="button"
                   data-no-glass="true"
-                  onClick={onResetFilters}
+                  onClick={() => {
+                    setSkippedIds([]);
+                    setActiveIndex(0);
+                    onResetFilters();
+                  }}
                   className="min-h-[44px] px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
                 >
                   Show all neighbors
                 </button>
+              </>
+            ) : (
+              <>
+                <p className="font-headline text-headline-md text-[#FFF8F6]">
+                  No neighbors visible right now
+                </p>
+                <p className="font-body text-body-md text-[#FADCD5]/80 max-w-xs">
+                  Refresh to load the latest neighbor cards nearby, or post your own card.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={() => {
+                      setSkippedIds([]);
+                      setActiveIndex(0);
+                      onResetFilters();
+                      onRetrySync?.();
+                    }}
+                    className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                    <span>Show all neighbors</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-no-glass="true"
+                    onClick={onOpenPostModal}
+                    className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#DDC0BA]/35 text-[#FFF8F6] font-label text-label-lg cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Post your card</span>
+                  </button>
+                </div>
               </>
             )}
           </div>

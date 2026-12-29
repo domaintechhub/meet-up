@@ -2225,7 +2225,7 @@ export default function App() {
         </Routes>
       </Suspense>
 
-      {!isAdminRoute && <Footer hideOnMobile={true} />}
+      {!isAdminRoute && <Footer />}
     </div>
 
     <MobilePullToRefresh onRefresh={handleRefreshAll} disabled={isAdminRoute} />

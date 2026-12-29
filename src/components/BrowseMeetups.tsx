@@ -460,9 +460,13 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
   };
 
   const resetFilters = () => {
+    const hadFilters = hasFilters;
     setSearchParams({}, { replace: true });
     setShowElsewhere(false);
     setCurrentPage(1);
+    if (!hadFilters) {
+      onRetrySync?.();
+    }
   };
 
   const scrollToDirectory = () => {
@@ -541,6 +545,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
           onRequestLocation={onRequestLocation}
           onApplyFilters={handleApplyMobileFilters}
           onResetFilters={resetFilters}
+          hasFilters={hasFilters}
           onOpenPostModal={onOpenPostModal}
           onNotify={onNotify}
         />
@@ -768,27 +773,103 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                 className="bg-light-surface-container-low border border-light-outline-variant rounded-lg p-10 text-center flex flex-col items-center gap-gutter-md"
               >
                 <UserSearch className="w-9 h-9 text-light-outline" aria-hidden="true" />
-                <div className="flex flex-col gap-1 max-w-md">
-                  <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
-                    No neighbors match those filters
-                  </h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
-                    Try clearing a topic or expanding your neighborhood, or post your own details to start a meetup.
-                  </p>
-                </div>
-                <button
-                  id="empty-clear-btn"
-                  type="button"
-                  onClick={resetFilters}
-                  data-component-id="button-secondary"
-                  data-component-type="button"
-                  data-component-variant="secondary"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
-                >
-                  <span className="font-label text-label-lg" data-design-text-token="label-lg">
-                    Reset all filters
-                  </span>
-                </button>
+                {hasFilters ? (
+                  <>
+                    <div className="flex flex-col gap-1 max-w-md">
+                      <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                        No neighbors match those filters
+                      </h2>
+                      <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                        Try clearing a topic or expanding your neighborhood, or post your own details to start a meetup.
+                      </p>
+                    </div>
+                    <button
+                      id="empty-clear-btn"
+                      type="button"
+                      onClick={resetFilters}
+                      data-component-id="button-secondary"
+                      data-component-type="button"
+                      data-component-variant="secondary"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                    >
+                      <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                        Reset all filters
+                      </span>
+                    </button>
+                  </>
+                ) : syncIssue ? (
+                  <>
+                    <div className="flex flex-col gap-1 max-w-md">
+                      <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                        {t('browse.loadErrorTitle')}
+                      </h2>
+                      <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                        {t('browse.loadErrorBody')}
+                      </p>
+                    </div>
+                    {onRetrySync && (
+                      <button
+                        id="empty-clear-btn"
+                        type="button"
+                        onClick={onRetrySync}
+                        data-component-id="button-secondary"
+                        data-component-type="button"
+                        data-component-variant="secondary"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                      >
+                        <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                          Retry
+                        </span>
+                      </button>
+                    )}
+                  </>
+                ) : syncLoading ? (
+                  <div className="flex flex-col gap-1 max-w-md">
+                    <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                      {t('browse.loadingTitle')}
+                    </h2>
+                    <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                      {t('browse.loadingBody')}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-col gap-1 max-w-md">
+                      <h2 className="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+                        {t('browse.emptyTitle')}
+                      </h2>
+                      <p className="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                        {t('browse.emptyBody')}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      {onRetrySync && (
+                        <button
+                          id="empty-clear-btn"
+                          type="button"
+                          onClick={onRetrySync}
+                          data-component-id="button-secondary"
+                          data-component-type="button"
+                          data-component-variant="secondary"
+                          className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+                        >
+                          <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                            Show all neighbors
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={onOpenPostModal}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-light-primary text-light-on-primary hover:opacity-95 transition-opacity cursor-pointer"
+                      >
+                        <span className="font-label text-label-lg" data-design-text-token="label-lg">
+                          Post your details
+                        </span>
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </section>

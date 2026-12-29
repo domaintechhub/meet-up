@@ -203,7 +203,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
     <main
       id="main-content"
       tabIndex={-1}
-      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-12 md:pt-10 md:pb-16 flex flex-col justify-center gap-4 focus:outline-none"
+      className="flex-1 w-full max-w-[1280px] mx-auto px-4 md:px-page-margin pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-10 md:pb-16 flex flex-col justify-center gap-4 focus:outline-none"
     >
       <div>
         <Link
@@ -250,7 +250,7 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
           </div>
         </aside>
 
-        <section className="lg:col-span-7 px-6 pt-8 pb-4 sm:px-12 sm:pt-11 sm:pb-5 flex flex-col justify-between gap-6">
+        <section className="lg:col-span-7 px-6 pt-8 pb-6 sm:px-12 sm:pt-11 sm:pb-8 flex flex-col justify-between gap-6">
           <div className="w-full max-w-[400px] mx-auto flex flex-col gap-7">
             <div className="text-center flex flex-col gap-1.5">
               <p className="lg:hidden font-label text-label-md text-light-tertiary">

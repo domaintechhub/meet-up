@@ -131,11 +131,11 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
           setIsFocused(false);
         }
       }}
-      className={`relative overflow-hidden mt-auto w-full shrink-0 border-t border-[#222B23] bg-[#141A15] text-white pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 ${
+      className={`relative z-10 overflow-hidden mt-auto w-full shrink-0 border-t border-[#222B23] bg-[#141A15] text-white pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0 ${
         hideOnMobile ? 'hidden md:block' : ''
       }`}
     >
-      <div className="relative z-0 max-w-[1280px] mx-auto px-4 md:px-page-margin py-7 flex flex-col gap-6">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 md:px-page-margin py-7 flex flex-col gap-6">
         <div className="flex flex-col gap-5 border-b border-white/10 pb-5">
           <div className="flex items-center justify-between gap-4">
             <Link
@@ -147,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
                 <span className="font-headline text-[21px] leading-[24px] tracking-tight text-white">
                   ThirdPlace
                 </span>
-                <span className="font-body text-[12px] leading-[16px] text-white/65">
+                <span className="font-body text-[12px] leading-[16px] text-white/80">
                   {t('footer.motto')}
                 </span>
               </div>
@@ -225,21 +225,21 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-gutter-md text-center sm:text-left">
           <div className="flex flex-col gap-1">
-            <p className="font-body text-body-sm text-white/65" data-design-text-token="body-sm">
+            <p className="font-body text-body-sm text-white/80" data-design-text-token="body-sm">
               {t('footer.tagline')}
             </p>
             <p
               data-testid="ai-imagery-disclosure"
-              className="font-body text-[12px] leading-relaxed text-white/55 max-w-xl"
+              className="font-body text-[12px] leading-relaxed text-white/75 max-w-xl"
             >
               {AI_IMAGERY_DISCLOSURE}
             </p>
-            <p className="font-body text-[12px] text-white/55 inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-1">
+            <p className="font-body text-[12px] text-white/75 inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-1">
               <span>Privacy Policy &amp; Terms updated 22 Dec 2026.</span>
               <button
                 type="button"
                 onClick={openConsentBanner}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 underline underline-offset-2 text-white/80 hover:text-[#A3CE91] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center px-2 underline underline-offset-2 text-white/90 hover:text-[#A3CE91] cursor-pointer"
               >
                 Cookie settings
               </button>
@@ -247,7 +247,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <p className="font-mono text-mono-sm text-white/65" data-design-text-token="mono-sm">
+            <p className="font-mono text-mono-sm text-white/80" data-design-text-token="mono-sm">
               {t('footer.cities')}
             </p>
 
@@ -298,7 +298,7 @@ export const Footer: React.FC<FooterProps> = ({ hideOnMobile = false, onResetDem
             ? { transform: `translate3d(0, ${scrollShift * 0.4}px, 0)` }
             : undefined
         }
-        className={`pointer-events-none absolute inset-0 z-10 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-opacity motion-reduce:duration-150 ${
+        className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-opacity motion-reduce:duration-150 ${
           isJungleCleared
             ? 'opacity-0 scale-[1.03]'
             : 'opacity-100 scale-100'
