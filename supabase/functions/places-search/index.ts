@@ -125,6 +125,9 @@ function isOriginAllowedForPlaces(requestOrigin: string): boolean {
     } catch { /* invalid SITE_URL */ }
   }
 
+  // Also allow the explicit production domain if SITE_url is set
+  if (parsedOrigin.hostname === 'thirdplacecoffee.online') return true;
+
   // Allow localhost, private LAN dev IPs (mobile testing), Vercel previews, and AI Studio run.app previews
   if (
     /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/i.test(
