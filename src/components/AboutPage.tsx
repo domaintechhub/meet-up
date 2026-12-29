@@ -13,6 +13,7 @@ import {
 } from './about/AboutGraphics';
 import { isValidEmail } from '../lib/validation';
 import { aiIllustrationAlt } from '../lib/placeInfo';
+import { trackKeyEvent } from '../lib/analyticsConsent';
 
 interface HighlightCard {
   id: string;
@@ -330,6 +331,10 @@ export const AboutPage: React.FC = () => {
       subject,
     )}&body=${encodeURIComponent(body)}`;
 
+    trackKeyEvent('generate_lead', {
+      form_name: 'about_inquiry',
+      topic,
+    });
     setSubmittedDraft({
       mailtoHref,
       summaryText: `${subject}\n\n${body}`,

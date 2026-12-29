@@ -13,6 +13,7 @@ import { getRequiredSiteUrl } from '../lib/appMode';
 import { maxAdultBirthDate, MIN_ACCOUNT_AGE, validateAdultBirthDate } from '../lib/ageCheck';
 import { isValidEmail } from '../lib/validation';
 import { aiIllustrationAlt } from '../lib/placeInfo';
+import { trackKeyEvent } from '../lib/analyticsConsent';
 import { supabase } from '../supabaseClient';
 import type { InviteCode } from '../types';
 import { grantPreviewAuthSession } from './ProtectedRoute';
@@ -187,6 +188,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
         );
         return;
       }
+
+      trackKeyEvent('sign_up', {
+        method: 'email',
+        has_invite: Boolean(activeInviteCode),
+      });
 
       if (data.session) {
         let targetRoute = returnTo ?? '/post';

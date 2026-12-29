@@ -137,7 +137,7 @@ const POLICY_CARDS: PolicyCard[] = [
         id: 'google-analytics',
         label: 'Google LLC (opt-in only)',
         summary:
-          'Google Tag Manager (container GTM-KFH77B5S) and Google Analytics 4 (measurement ID G-MDJCEGSXER), operated by Google LLC, are blocked by default and load ONLY after you click "Accept analytics" on the consent banner. They measure aggregate page views and scroll activity.',
+          'Google Tag Manager (container GTM-KFH77B5S) and Google Analytics 4 (measurement ID G-MDJCEGSXER), operated by Google LLC, are blocked by default and load ONLY after you click "Accept analytics" on the consent banner. They measure aggregate page views, scroll activity, and anonymized key events (such as sign-ups, neighbor card posts, table joins, meetup requests, and contact form submissions) without sending names, emails, or message text.',
       },
       {
         id: 'maps-osm',

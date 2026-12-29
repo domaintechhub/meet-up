@@ -7,6 +7,7 @@ import { IMAGES } from '../assets/images';
 import { SafeImage } from './SafeImage';
 import { isValidEmail } from '../lib/validation';
 import { aiIllustrationAlt } from '../lib/placeInfo';
+import { trackKeyEvent } from '../lib/analyticsConsent';
 import {
   AsteriskMedallionSvg,
   DiamondClusterBadgeSvg,
@@ -253,6 +254,10 @@ export const ContactPage: React.FC = () => {
         }),
       });
       if (response.ok) {
+        trackKeyEvent('generate_lead', {
+          form_name: 'contact',
+          topic,
+        });
         setSubmittedOk(true);
         setPreparedMailto(null);
         setFullName('');

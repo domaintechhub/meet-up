@@ -35,7 +35,7 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { useUnreadMessagesCount } from './hooks/useMessages';
 import { configuredSiteUrl, shouldShowMaintenanceScreen } from './lib/appMode';
 import * as dataService from './lib/dataService';
-import { loadGtmIfConsented } from './lib/analyticsConsent';
+import { loadGtmIfConsented, trackKeyEvent } from './lib/analyticsConsent';
 import { isTableEnded, withFreshTableStatus } from './lib/dates';
 import {
   clearPendingInviteCode,
@@ -913,6 +913,9 @@ export default function App() {
       try {
         const nextNeighbors = await dataService.createNeighbor(newNeighbor);
         setNeighbors(nextNeighbors);
+        trackKeyEvent('post_neighbor_card', {
+          has_photo: Boolean(newNeighbor.avatarUrl && !newNeighbor.avatarUrl.startsWith('data:')),
+        });
         addToast(`Published ${newNeighbor.name}'s card to ${newNeighbor.neighborhood}.`);
         return true;
       } catch (err) {
@@ -950,6 +953,7 @@ export default function App() {
       try {
         const nextSent = await dataService.sendMeetupRequest(request);
         setSentRequests(nextSent);
+        trackKeyEvent('send_meetup_request', { source: 'web' });
         addToast(`Meetup request sent to ${request.personName}.`);
         return true;
       } catch (err) {
@@ -1120,6 +1124,11 @@ export default function App() {
         const { ids, joined, waitlisted } = await dataService.toggleJoinTable(tableId);
         setJoinedTableIds(ids);
         setWaitlistTableIds(dataService.getWaitlistTableIds());
+        if (joined && !waitlisted) {
+          trackKeyEvent('join_table', {
+            ...(table?.category ? { category: table.category } : {}),
+          });
+        }
         if (table) {
           if (waitlisted) {
             addToast(
@@ -1377,6 +1386,9 @@ export default function App() {
         const { ids } = await dataService.toggleJoinTable(newTable.id);
         setOpenTables(updatedTables);
         setJoinedTableIds(ids);
+        trackKeyEvent('host_table', {
+          category: newTable.category,
+        });
         addToast(`Published open table at ${newTable.placeName}.`);
         return true;
       } catch (err) {

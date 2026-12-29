@@ -90,3 +90,47 @@ export function openConsentBanner(): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(OPEN_CONSENT_BANNER_EVENT));
 }
+
+export type KeyEventName =
+  | 'sign_up'
+  | 'post_neighbor_card'
+  | 'host_table'
+  | 'join_table'
+  | 'send_meetup_request'
+  | 'generate_lead';
+
+export const KEY_EVENTS: readonly KeyEventName[] = [
+  'sign_up',
+  'post_neighbor_card',
+  'host_table',
+  'join_table',
+  'send_meetup_request',
+  'generate_lead',
+] as const;
+
+export function trackKeyEvent(
+  eventName: KeyEventName,
+  params?: Record<string, string | number | boolean>,
+): boolean {
+  if (typeof window === 'undefined') return false;
+  if (getAnalyticsConsent() !== 'accepted') return false;
+  if (!loadGtmIfConsented()) return false;
+
+  window.dataLayer = window.dataLayer || [];
+  const payload: Record<string, string | number | boolean> = {
+    event: eventName,
+  };
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (
+        typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean'
+      ) {
+        payload[key] = value;
+      }
+    }
+  }
+  window.dataLayer.push(payload);
+  return true;
+}
