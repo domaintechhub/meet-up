@@ -2181,7 +2181,7 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
+        <Route path="/settings" element={<ProtectedRoute><SettingsPage onNotify={addToast} /></ProtectedRoute>} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/safety" element={<SafetyPage />} />
