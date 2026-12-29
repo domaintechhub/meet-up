@@ -747,7 +747,43 @@ export interface SyncAllFromSupabaseOptions {
 let syncAllInFlight: Promise<SupabaseHydrationSnapshot | null> | null = null;
 let lastSyncFinishedAt = 0;
 let lastSyncSnapshot: SupabaseHydrationSnapshot | null = null;
+let syncedNeighborsStore: Neighbor[] | null = null;
+let neighborsSyncVersion = 0;
+const neighborsStoreListeners = new Set<(neighbors: Neighbor[]) => void>();
 const SYNC_MIN_INTERVAL_MS = 3000;
+
+export function subscribeNeighbors(listener: (neighbors: Neighbor[]) => void): () => void {
+  neighborsStoreListeners.add(listener);
+  return () => {
+    neighborsStoreListeners.delete(listener);
+  };
+}
+
+function emitNeighborsStore(items: Neighbor[]): void {
+  for (const listener of neighborsStoreListeners) {
+    listener(items);
+  }
+}
+
+function setSyncedNeighbors(items: Neighbor[]): Neighbor[] {
+  const deleted = new Set(getDeletedNeighborIds());
+  const includeSamples = shouldIncludeSampleContent();
+  const normalized = dedupeById(items.map(normalizeStoredNeighbor)).filter(
+    (n) => !deleted.has(n.id) && (includeSamples || !isSampleNeighbor(n)) && !isPrivateHomeNeighbor(n),
+  );
+  syncedNeighborsStore = normalized;
+  if (lastSyncSnapshot) {
+    lastSyncSnapshot = { ...lastSyncSnapshot, neighbors: normalized };
+  }
+  return normalized;
+}
+
+export function clearSyncedNeighborsStore(): void {
+  syncedNeighborsStore = null;
+  lastSyncSnapshot = null;
+  lastSyncFinishedAt = 0;
+  neighborsSyncVersion += 1;
+}
 
 export async function syncAllFromSupabase(options: SyncAllFromSupabaseOptions = {}): Promise<SupabaseHydrationSnapshot | null> {
   if (!supabase || !isSupabaseConfigured) return null;
@@ -798,35 +834,30 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
 
   const client = supabase;
 
-  const [neighborsRes, tablesRes] = (await Promise.all([
-    needNeighbors
-      ? supabaseRequest<SupabaseReadResult>('sync:neighbors', (signal) =>
-          abortable(
-            client.from('neighbors').select(NEIGHBOR_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
-            signal,
-          ) as PromiseLike<SupabaseReadResult>,
-        )
-      : Promise.resolve({ data: null, error: null }),
-    needOpenTables
-      ? supabaseRequest<SupabaseReadResult>('sync:open_tables', (signal) =>
-          abortable(
-            client.from('open_tables').select(OPEN_TABLE_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
-            signal,
-          ) as PromiseLike<SupabaseReadResult>,
-        )
-      : Promise.resolve({ data: null, error: null }),
-  ])) as [SupabaseReadResult, SupabaseReadResult];
+  const syncVersionAtStart = neighborsSyncVersion;
 
-  let neighbors = getNeighbors();
-  if (!neighborsRes.error && Array.isArray(neighborsRes.data)) {
-    const mappedNeighbors = neighborsRes.data.map((row) =>
+  const commitSyncedNeighbors = (items: Neighbor[], requestsForContacts: MeetupRequest[]): Neighbor[] => {
+    const stripped = stripUnauthorizedContacts(items, requestsForContacts);
+    if (syncVersionAtStart !== neighborsSyncVersion) {
+      return getNeighbors();
+    }
+    const stored = setSyncedNeighbors(stripped);
+    emitNeighborsStore(stored);
+    return stored;
+  };
+
+  const applyNeighborsReadResult = (res: SupabaseReadResult): Neighbor[] | null => {
+    if (res.error || !Array.isArray(res.data)) return null;
+    if (syncVersionAtStart !== neighborsSyncVersion) return getNeighbors();
+
+    const mappedNeighbors = res.data.map((row) =>
       mapRowToNeighbor(row as Record<string, unknown>, userId),
     );
     const unwantedOwnNeighbors = mappedNeighbors.filter(
       (n) => n.isOwnPost && isUnwantedBrandArtifact(n),
     );
     if (unwantedOwnNeighbors.length > 0 && userId) {
-      void supabase
+      void supabase!
         .from('neighbors')
         .delete()
         .in(
@@ -842,10 +873,50 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
     writeStorage(STORAGE_KEYS.neighbors, ownRemote);
     const includeSamples = shouldIncludeSampleContent();
     const realRemoteNeighbors = remoteNeighbors.filter((n) => includeSamples || !isSampleNeighbor(n));
-    neighbors = dedupeById([
+    const fullSyncedNeighbors = dedupeById([
       ...realRemoteNeighbors,
       ...(includeSamples ? getSeedNeighbors() : []),
     ]);
+    return commitSyncedNeighbors(
+      fullSyncedNeighbors,
+      userId ? [...getSentRequests(), ...getIncomingRequests()] : [],
+    );
+  };
+
+  let neighbors = getNeighbors();
+  let neighborsUpdatedFromRemote = false;
+
+  const [neighborsRes, tablesRes] = (await Promise.all([
+    needNeighbors
+      ? supabaseRequest<SupabaseReadResult>('sync:neighbors', (signal) =>
+          abortable(
+            client.from('neighbors').select(NEIGHBOR_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
+            signal,
+          ) as PromiseLike<SupabaseReadResult>,
+        ).then((res) => {
+          const applied = applyNeighborsReadResult(res);
+          if (applied !== null) {
+            neighbors = applied;
+            neighborsUpdatedFromRemote = true;
+          }
+          return res;
+        })
+      : Promise.resolve({ data: null, error: null }),
+    needOpenTables
+      ? supabaseRequest<SupabaseReadResult>('sync:open_tables', (signal) =>
+          abortable(
+            client.from('open_tables').select(OPEN_TABLE_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
+            signal,
+          ) as PromiseLike<SupabaseReadResult>,
+        )
+      : Promise.resolve({ data: null, error: null }),
+  ])) as [SupabaseReadResult, SupabaseReadResult];
+
+  if (!neighborsUpdatedFromRemote && !neighborsRes.error && Array.isArray(neighborsRes.data)) {
+    const applied = applyNeighborsReadResult(neighborsRes);
+    if (applied !== null) {
+      neighbors = applied;
+    }
   }
 
   let openTables = getOpenTables();
@@ -872,8 +943,10 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
     writeStorage(STORAGE_KEYS.blockedIds, []);
     writeStorage(STORAGE_KEYS.reports, []);
 
+    const signedOutNeighbors = commitSyncedNeighbors(neighbors, []);
+
     return {
-      neighbors: stripUnauthorizedContacts(neighbors, []),
+      neighbors: signedOutNeighbors,
       openTables,
       joinedTableIds: [],
       waitlistTableIds: [],
@@ -1003,10 +1076,12 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
     });
 
     const ownWithContacts = neighbors.filter((n) => n.isOwnPost);
-    writeStorage(STORAGE_KEYS.neighbors, ownWithContacts);
+    if (syncVersionAtStart === neighborsSyncVersion) {
+      writeStorage(STORAGE_KEYS.neighbors, ownWithContacts);
+    }
   }
 
-  neighbors = stripUnauthorizedContacts(neighbors, [...sentRequests, ...incomingRequests]);
+  neighbors = commitSyncedNeighbors(neighbors, [...sentRequests, ...incomingRequests]);
 
   let favoritePersonIds = getFavoritePersonIds();
   let favoriteTableIds = getFavoriteTableIds();
@@ -1082,8 +1157,9 @@ export function getNeighbors(): Neighbor[] {
   const stored = readStoredNeighbors().filter(
     (n) => (includeSamples || !isSampleNeighbor(n)) && !isPrivateHomeNeighbor(n),
   );
+  const synced = syncedNeighborsStore ?? [];
   const samples = includeSamples ? getSeedNeighbors() : [];
-  const all = dedupeById([...stored, ...samples]).filter(
+  const all = dedupeById([...stored, ...synced, ...samples]).filter(
     (n) => !deleted.has(n.id) && (includeSamples || !isSampleNeighbor(n)) && !isPrivateHomeNeighbor(n),
   );
   return stripUnauthorizedContacts(all, [...getSentRequests(), ...getIncomingRequests()]);
@@ -1100,7 +1176,7 @@ export async function createNeighbor(neighbor: Neighbor): Promise<Neighbor[]> {
     const user = await requireAuthenticatedUser({ requireVerified: true });
     const { error: neighborError } = await supabase
       .from('neighbors')
-      .upsert(mapNeighborToRow(record, user.id), { onConflict: 'id' });
+      .upsert(mapNeighborToRow(record, user.id), { onConflict: 'user_id' });
     if (neighborError) {
       throw new Error(
         formatSupabaseMutationError(neighborError, 'Could not publish your neighbor card.'),
@@ -1126,14 +1202,23 @@ export async function createNeighbor(neighbor: Neighbor): Promise<Neighbor[]> {
     record.userId = user.id;
   }
 
-  const nextStored = [record, ...readStoredNeighbors().filter((n) => n.id !== record.id)];
+  const replacesOwnRecord = (n: Neighbor) =>
+    n.id === record.id || Boolean(record.userId && n.isOwnPost && n.userId === record.userId);
+  const nextStored = [record, ...readStoredNeighbors().filter((n) => !replacesOwnRecord(n))];
   writeStoredNeighbors(nextStored);
   const deleted = getDeletedNeighborIds();
   if (deleted.includes(record.id)) {
     writeDeletedNeighborIds(deleted.filter((id) => id !== record.id));
   }
+  neighborsSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedNeighborsStore !== null) {
+    setSyncedNeighbors([record, ...syncedNeighborsStore.filter((n) => !replacesOwnRecord(n))]);
+  }
+  const nextNeighbors = getNeighbors();
+  emitNeighborsStore(nextNeighbors);
   emitLocalDataChanged();
-  return getNeighbors();
+  return nextNeighbors;
 }
 
 export type NeighborUpdateFields = Partial<
@@ -1318,8 +1403,21 @@ export async function updateNeighbor(
     nextStored = seedMatch ? [{ ...seedMatch, ...normalizedUpdates }, ...stored] : stored;
   }
   writeStoredNeighbors(nextStored);
+  neighborsSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedNeighborsStore !== null) {
+    const existsInSynced = syncedNeighborsStore.some((n) => n.id === personId);
+    const nextSynced = existsInSynced
+      ? syncedNeighborsStore.map((n) => (n.id === personId ? { ...n, ...normalizedUpdates } : n))
+      : nextStored.find((n) => n.id === personId)
+        ? [nextStored.find((n) => n.id === personId)!, ...syncedNeighborsStore]
+        : syncedNeighborsStore;
+    setSyncedNeighbors(nextSynced);
+  }
+  const nextNeighbors = getNeighbors();
+  emitNeighborsStore(nextNeighbors);
   emitLocalDataChanged();
-  return getNeighbors();
+  return nextNeighbors;
 }
 
 export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
@@ -1437,6 +1535,16 @@ export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
 
   const nextStored = readStoredNeighbors().filter((n) => n.id !== personId);
   writeStoredNeighbors(nextStored);
+  neighborsSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedNeighborsStore !== null) {
+    setSyncedNeighbors(syncedNeighborsStore.filter((n) => n.id !== personId));
+  } else if (lastSyncSnapshot) {
+    lastSyncSnapshot = {
+      ...lastSyncSnapshot,
+      neighbors: lastSyncSnapshot.neighbors.filter((n) => n.id !== personId),
+    };
+  }
 
   // Cancel any pending or accepted requests tied to this card and revoke cached contact access
   const nextIncoming = getIncomingRequests().map((r) =>
@@ -1457,8 +1565,10 @@ export async function deleteNeighbor(personId: string): Promise<Neighbor[]> {
     writeDeletedNeighborIds([...getDeletedNeighborIds(), personId]);
   }
   lockLocalConversationsForPerson(personId);
+  const nextNeighbors = getNeighbors();
+  emitNeighborsStore(nextNeighbors);
   emitLocalDataChanged();
-  return getNeighbors();
+  return nextNeighbors;
 }
 
 // ---------------------------------------------------------------------------
@@ -2317,9 +2427,12 @@ export function setAcceptedPlacesPrivacyNotice(): void {
 
 export function resetAllDemoData() {
   clearAllDemoStorage();
+  clearSyncedNeighborsStore();
+  const nextNeighbors = getNeighbors();
+  emitNeighborsStore(nextNeighbors);
   emitLocalDataChanged();
   return {
-    neighbors: getNeighbors(),
+    neighbors: nextNeighbors,
     openTables: getOpenTables(),
     joinedTableIds: [] as string[],
     waitlistTableIds: [] as string[],

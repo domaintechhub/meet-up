@@ -366,6 +366,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    return dataService.subscribeNeighbors((nextNeighbors) => {
+      setNeighbors(nextNeighbors);
+    });
+  }, []);
+
+  useEffect(() => {
     if (!dataService.isBackendEnabled() || !supabase) return;
     let cancelled = false;
     let pendingOnVisible = false;
