@@ -258,7 +258,20 @@ export function stripNominatimDisplayName(raw?: string | null, placeName?: strin
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  return text;
+  // Deduplicate repeated segments like "Popo Road, Popo Road, Nairobi"
+  const seen = new Set<string>();
+  const deduped = text
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => {
+      if (!part) return false;
+      const key = part.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+  return deduped.length > 0 ? deduped.join(', ') : text;
 }
 
 export function isOsmSuggestedPlace(table: {
