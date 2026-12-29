@@ -2022,6 +2022,9 @@ export default function App() {
               onToggleSavePlace={handleToggleSavePlace}
               onReportPlace={handleReportPlace}
               onRequireHostAuth={handleRequireHostAuth}
+              syncIssue={syncIssue}
+              syncLoading={syncLoading}
+              onRetrySync={retrySync}
             />
           }
         />

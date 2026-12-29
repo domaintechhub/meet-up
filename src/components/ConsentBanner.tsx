@@ -38,7 +38,7 @@ export const ConsentBanner: React.FC = () => {
     <div
       role="region"
       aria-label="Analytics and cookie preferences"
-      className="fixed bottom-4 left-4 right-4 z-[90] mx-auto max-w-[780px] rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest/98 backdrop-blur shadow-[0_14px_38px_rgba(20,26,21,0.18)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      className="fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.875rem)] md:bottom-4 left-4 right-4 z-[44] md:z-[90] mx-auto max-w-[780px] max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] overflow-y-auto rounded-2xl border border-light-outline-variant bg-light-surface-container-lowest/98 backdrop-blur shadow-[0_14px_38px_rgba(20,26,21,0.18)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
     >
       <div className="flex items-start gap-3 min-w-0">
         <ShieldCheck className="w-5 h-5 text-light-primary shrink-0 mt-0.5" aria-hidden="true" />
