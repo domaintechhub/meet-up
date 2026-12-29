@@ -508,20 +508,14 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   }}
                   className={`hidden sm:block absolute inset-y-0 left-0 w-1/2 rounded-l-[20px] overflow-hidden border border-black/15 shadow-lg transition-transform duration-200 hover:-translate-x-1 cursor-pointer bg-[#ECE3D6] ${layer.brightness}`}
                 >
-                  {stackPlace.imageUrl ? (
-                    <img
-                      src={stackPlace.imageUrl}
-                      alt=""
-                      width={370}
-                      height={410}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover opacity-80"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#ECE3D6]" />
-                  )}
+                  <SafeImage
+                    src={stackPlace.imageUrl || getCategoryFallbackImage(stackPlace.category)}
+                    alt=""
+                    width={370}
+                    height={410}
+                    fallbackLabel={stackPlace.placeName}
+                    className="w-full h-full object-cover opacity-80"
+                  />
                 </button>
               );
             })}
@@ -542,20 +536,14 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
                   }}
                   className={`hidden sm:block absolute inset-y-0 right-0 w-1/2 rounded-r-[20px] overflow-hidden border border-black/15 shadow-lg transition-transform duration-200 hover:translate-x-1 cursor-pointer bg-[#ECE3D6] ${layer.brightness}`}
                 >
-                  {stackPlace.imageUrl ? (
-                    <img
-                      src={stackPlace.imageUrl}
-                      alt=""
-                      width={370}
-                      height={410}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-[#ECE3D6]" />
-                  )}
+                  <SafeImage
+                    src={stackPlace.imageUrl || getCategoryFallbackImage(stackPlace.category)}
+                    alt=""
+                    width={370}
+                    height={410}
+                    fallbackLabel={stackPlace.placeName}
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               );
             })}

@@ -77,7 +77,13 @@ describe('AboutPage editorial showcase', () => {
     expect(container.textContent).not.toMatch(/Sam Garvin|Garvin Promotion|Ryan Mitchell/i);
 
     fireEvent.click(screen.getByRole('button', { name: /Send inquiry/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/at least 2 characters/i);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/at least 2 characters/i);
+    expect(alert).toHaveTextContent(/valid email/i);
+    expect(alert).toHaveTextContent(/at least 10 characters/i);
+    expect(screen.getByLabelText(/Name \*/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Email \*/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Message \*/i)).toHaveAttribute('aria-invalid', 'true');
 
     fireEvent.change(screen.getByLabelText(/Name \*/i), { target: { value: 'Nairobi Neighbor' } });
     fireEvent.change(screen.getByLabelText(/Email \*/i), { target: { value: 'neighbor@example.com' } });

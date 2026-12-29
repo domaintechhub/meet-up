@@ -247,10 +247,24 @@ export const AboutPage: React.FC = () => {
   const [topic, setTopic] = useState('General question');
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'name' | 'email' | 'message', string>>
+  >({});
   const [submittedDraft, setSubmittedDraft] = useState<{
     mailtoHref: string;
     summaryText: string;
   } | null>(null);
+
+  const clearFieldError = (field: 'name' | 'email' | 'message') => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      const remaining = Object.values(next).filter((m): m is string => Boolean(m));
+      setFormError(remaining.length > 0 ? remaining.join(' ') : null);
+      return next;
+    });
+  };
   const [copiedNotice, setCopiedNotice] = useState(false);
 
   const activeStep = JOURNEY_STEPS[activeStepIdx] ?? JOURNEY_STEPS[0];
@@ -279,6 +293,7 @@ export const AboutPage: React.FC = () => {
     setTopic('General question');
     setMessage('');
     setFormError(null);
+    setFieldErrors({});
     setSubmittedDraft(null);
     setCopiedNotice(false);
   };
@@ -289,19 +304,25 @@ export const AboutPage: React.FC = () => {
     const cleanEmail = senderEmail.trim();
     const cleanMessage = message.trim();
 
+    const nextErrors: Partial<Record<'name' | 'email' | 'message', string>> = {};
     if (cleanName.length < 2) {
-      setFormError('Please enter your name (at least 2 characters).');
-      return;
+      nextErrors.name = 'Please enter your name (at least 2 characters).';
     }
     if (!isValidEmail(cleanEmail)) {
-      setFormError('Please enter a valid email address.');
-      return;
+      nextErrors.email = 'Please enter a valid email address.';
     }
     if (cleanMessage.length < 10) {
-      setFormError('Please include a brief note (at least 10 characters).');
+      nextErrors.message = 'Please include a brief note (at least 10 characters).';
+    }
+
+    const errorList = Object.values(nextErrors).filter((m): m is string => Boolean(m));
+    if (errorList.length > 0) {
+      setFieldErrors(nextErrors);
+      setFormError(errorList.join(' '));
       return;
     }
 
+    setFieldErrors({});
     setFormError(null);
     const subject = `[ThirdPlace Kenya About] ${topic} from ${cleanName}`;
     const body = `Name: ${cleanName}\nReply Email: ${cleanEmail}\nTopic: ${topic}\n\n${cleanMessage}`;
@@ -1023,11 +1044,21 @@ export const AboutPage: React.FC = () => {
                       id="about-inquiry-name"
                       type="text"
                       required
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'about-inquiry-name-error' : undefined}
                       value={senderName}
-                      onChange={(e) => setSenderName(e.target.value)}
+                      onChange={(e) => {
+                        setSenderName(e.target.value);
+                        clearFieldError('name');
+                      }}
                       placeholder="Your name"
                       className="w-full min-h-[42px] border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none"
                     />
+                    {fieldErrors.name && (
+                      <p id="about-inquiry-name-error" className="mt-1 font-body text-body-sm text-[#773D45]">
+                        {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -1041,11 +1072,21 @@ export const AboutPage: React.FC = () => {
                       id="about-inquiry-email"
                       type="email"
                       required
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'about-inquiry-email-error' : undefined}
                       value={senderEmail}
-                      onChange={(e) => setSenderEmail(e.target.value)}
+                      onChange={(e) => {
+                        setSenderEmail(e.target.value);
+                        clearFieldError('email');
+                      }}
                       placeholder="you@example.com"
                       className="w-full min-h-[42px] border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none"
                     />
+                    {fieldErrors.email && (
+                      <p id="about-inquiry-email-error" className="mt-1 font-body text-body-sm text-[#773D45]">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -1079,11 +1120,21 @@ export const AboutPage: React.FC = () => {
                       id="about-inquiry-message"
                       rows={3}
                       required
+                      aria-invalid={Boolean(fieldErrors.message)}
+                      aria-describedby={fieldErrors.message ? 'about-inquiry-message-error' : undefined}
                       value={message}
-                      onChange={(e) => setMessage(e.target.value)}
+                      onChange={(e) => {
+                        setMessage(e.target.value);
+                        clearFieldError('message');
+                      }}
                       placeholder="How can we help?"
                       className="w-full border-b border-[#39251F]/25 focus:border-[#81543C] bg-transparent py-2 font-body text-body-md text-[#39251F] focus:outline-none resize-y"
                     />
+                    {fieldErrors.message && (
+                      <p id="about-inquiry-message-error" className="mt-1 font-body text-body-sm text-[#773D45]">
+                        {fieldErrors.message}
+                      </p>
+                    )}
                   </div>
 
                   {formError && (

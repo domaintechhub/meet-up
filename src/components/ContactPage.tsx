@@ -159,6 +159,20 @@ export const ContactPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedOk, setSubmittedOk] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'name' | 'email' | 'details', string>>
+  >({});
+
+  const clearFieldError = (field: 'name' | 'email' | 'details') => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      const remaining = Object.values(next).filter((m): m is string => Boolean(m));
+      setFormError(remaining.length > 0 ? remaining.join(' ') : null);
+      return next;
+    });
+  };
   const [preparedMailto, setPreparedMailto] = useState<{
     href: string;
     gmailHref: string;
@@ -187,19 +201,26 @@ export const ContactPage: React.FC = () => {
     const cleanEmail = email.trim();
     const cleanDetails = details.trim();
 
+    const nextErrors: Partial<Record<'name' | 'email' | 'details', string>> = {};
     if (cleanName.length < 2) {
-      setFormError('Please enter your name (at least 2 characters).');
-      return;
+      nextErrors.name = 'Please enter your name (at least 2 characters).';
     }
     if (!isValidEmail(cleanEmail)) {
-      setFormError('Please enter your valid account email address.');
-      return;
+      nextErrors.email = 'Please enter your valid account email address.';
     }
     if (cleanDetails.length < 10) {
-      setFormError('Please describe the relevant page and what happened (at least 10 characters).');
+      nextErrors.details =
+        'Please describe the relevant page and what happened (at least 10 characters).';
+    }
+
+    const errorList = Object.values(nextErrors).filter((m): m is string => Boolean(m));
+    if (errorList.length > 0) {
+      setFieldErrors(nextErrors);
+      setFormError(errorList.join(' '));
       return;
     }
 
+    setFieldErrors({});
     setFormError(null);
     setSubmittedOk(false);
 
@@ -907,11 +928,21 @@ export const ContactPage: React.FC = () => {
                       type="text"
                       autoComplete="name"
                       required
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'contact-name-error' : undefined}
                       value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        clearFieldError('name');
+                      }}
                       placeholder="Your name"
                       className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none"
                     />
+                    {fieldErrors.name && (
+                      <p id="contact-name-error" className="mt-1 font-body text-body-sm text-[#F4B8BE]">
+                        {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -927,11 +958,21 @@ export const ContactPage: React.FC = () => {
                       type="email"
                       autoComplete="email"
                       required
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? 'contact-email-error' : undefined}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearFieldError('email');
+                      }}
                       placeholder="you@example.com"
                       className="w-full min-h-[44px] border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none"
                     />
+                    {fieldErrors.email && (
+                      <p id="contact-email-error" className="mt-1 font-body text-body-sm text-[#F4B8BE]">
+                        {fieldErrors.email}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -967,11 +1008,21 @@ export const ContactPage: React.FC = () => {
                       name="details"
                       rows={3}
                       required
+                      aria-invalid={Boolean(fieldErrors.details)}
+                      aria-describedby={fieldErrors.details ? 'contact-details-error' : undefined}
                       value={details}
-                      onChange={(e) => setDetails(e.target.value)}
+                      onChange={(e) => {
+                        setDetails(e.target.value);
+                        clearFieldError('details');
+                      }}
                       placeholder="Share the page and how we can help..."
                       className="w-full border-b border-[#E9DDC9]/30 focus:border-[#E9DDC9] bg-transparent py-2 font-body text-body-md text-white placeholder:text-[#C8CCB0]/55 focus:outline-none resize-y"
                     />
+                    {fieldErrors.details && (
+                      <p id="contact-details-error" className="mt-1 font-body text-body-sm text-[#F4B8BE]">
+                        {fieldErrors.details}
+                      </p>
+                    )}
                   </div>
 
                   <p className="font-body text-body-sm text-[#C8CCB0]">

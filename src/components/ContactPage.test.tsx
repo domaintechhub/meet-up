@@ -74,7 +74,13 @@ describe('ContactPage editorial flow and interactions', () => {
     renderContact();
 
     fireEvent.click(screen.getByRole('button', { name: /Send message/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 2 characters/i);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/at least 2 characters/i);
+    expect(alert).toHaveTextContent(/valid account email/i);
+    expect(alert).toHaveTextContent(/at least 10 characters/i);
+    expect(screen.getByLabelText(/First & Last Name/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Account Email/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/Relevant page & what happened/i)).toHaveAttribute('aria-invalid', 'true');
 
     fireEvent.change(screen.getByLabelText(/First & Last Name/i), {
       target: { value: 'Nairobi Member' },

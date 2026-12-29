@@ -147,5 +147,28 @@ describe('SignUpPage date of birth and errors', () => {
       }),
     );
   });
+
+  it('reports unchecked terms checkbox error concurrently even when password is invalid', async () => {
+    render(
+      <MemoryRouter initialEntries={['/signup']}>
+        <SignUpPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/^Name$/i), { target: { value: 'Wanjiku' } });
+    fireEvent.change(screen.getByLabelText(/^E-mail$/i), { target: { value: 'wanjiku@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Date of birth$/i), { target: { value: '1995-04-20' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'short' } });
+    fireEvent.change(screen.getByLabelText(/^Confirm password$/i), { target: { value: 'short' } });
+    fireEvent.click(screen.getByLabelText(/I confirm that I am 18 years of age or older/i));
+    // Intentionally leave Terms unchecked
+
+    fireEvent.click(screen.getByRole('button', { name: /^Create$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at least 10 characters/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Terms & Conditions/i);
+    expect(screen.getByLabelText(/^Password$/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/I accept the/i)).toHaveAttribute('aria-invalid', 'true');
+  });
 });
 

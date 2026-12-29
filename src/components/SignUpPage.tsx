@@ -82,7 +82,22 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<'name' | 'email' | 'birthDate' | 'password' | 'confirmPassword' | 'age18' | 'terms', string>>
+  >({});
   const [welcomeImgFailed, setWelcomeImgFailed] = useState(false);
+
+  const clearFieldError = (
+    field: 'name' | 'email' | 'birthDate' | 'password' | 'confirmPassword' | 'age18' | 'terms',
+  ) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (errorMessage) setErrorMessage(null);
+  };
 
   useEffect(() => {
     if (!activeInviteCode) return;
@@ -103,40 +118,48 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
 
+    const nextErrors: Partial<
+      Record<'name' | 'email' | 'birthDate' | 'password' | 'confirmPassword' | 'age18' | 'terms', string>
+    > = {};
+
     if (!trimmedName) {
-      setErrorMessage('Please enter your name.');
-      return;
+      nextErrors.name = 'Please enter your name.';
     }
     if (!isValidEmail(trimmedEmail)) {
-      setErrorMessage('Please enter a valid email address.');
-      return;
+      nextErrors.email = 'Please enter a valid email address.';
     }
     const dobCheck = validateAdultBirthDate(birthDate);
     if (!dobCheck.ok || !dobCheck.birthDate) {
-      setErrorMessage(dobCheck.error ?? 'Please enter a valid date of birth.');
-      return;
+      nextErrors.birthDate = dobCheck.error ?? 'Please enter a valid date of birth.';
     }
     if (password.length < 10) {
-      setErrorMessage('Password must be at least 10 characters.');
-      return;
+      nextErrors.password = 'Password must be at least 10 characters.';
     }
     if (password !== confirmPassword) {
-      setErrorMessage('Passwords do not match.');
-      return;
+      nextErrors.confirmPassword = 'Passwords do not match.';
     }
     if (!acceptedAge18) {
-      setErrorMessage('You must confirm you are 18 years or older to create an account.');
-      return;
+      nextErrors.age18 = 'You must confirm you are 18 years or older to create an account.';
     }
     if (!acceptedTerms) {
-      setErrorMessage('Please accept the Terms & Conditions and acknowledge the Privacy Policy to continue.');
+      nextErrors.terms =
+        'Please accept the Terms & Conditions and acknowledge the Privacy Policy to continue.';
+    }
+
+    const errorList = Object.values(nextErrors).filter((msg): msg is string => Boolean(msg));
+    if (errorList.length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMessage(errorList.join(' '));
       return;
     }
+
     if (!supabase) {
+      setFieldErrors({});
       setErrorMessage('Sign-up is currently unavailable. Please try again later.');
       return;
     }
 
+    setFieldErrors({});
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
@@ -349,13 +372,20 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   autoComplete="name"
                   required
                   value={name}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? 'signup-name-error' : undefined}
                   onChange={(e) => {
                     setName(e.target.value);
-                    if (errorMessage) setErrorMessage(null);
+                    clearFieldError('name');
                   }}
                   placeholder="Your name here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
+                {fieldErrors.name && (
+                  <p id="signup-name-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1">
@@ -371,13 +401,20 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   autoComplete="email"
                   required
                   value={email}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'signup-email-error' : undefined}
                   onChange={(e) => {
                     setEmail(e.target.value);
-                    if (errorMessage) setErrorMessage(null);
+                    clearFieldError('email');
                   }}
                   placeholder="Your e-mail here"
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
+                {fieldErrors.email && (
+                  <p id="signup-email-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1">
@@ -394,14 +431,22 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                   required
                   min="1900-01-01"
                   max={maxAdultBirthDate()}
-                  aria-describedby="signup-dob-help"
+                  aria-invalid={Boolean(fieldErrors.birthDate)}
+                  aria-describedby={
+                    fieldErrors.birthDate ? 'signup-dob-error signup-dob-help' : 'signup-dob-help'
+                  }
                   value={birthDate}
                   onChange={(e) => {
                     setBirthDate(e.target.value);
-                    if (errorMessage) setErrorMessage(null);
+                    clearFieldError('birthDate');
                   }}
                   className="w-full min-h-[44px] px-0 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
                 />
+                {fieldErrors.birthDate && (
+                  <p id="signup-dob-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.birthDate}
+                  </p>
+                )}
                 <p
                   id="signup-dob-help"
                   className="font-body text-body-sm text-light-on-surface-variant"
@@ -425,9 +470,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     required
                     minLength={10}
                     value={password}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    aria-describedby={fieldErrors.password ? 'signup-password-error' : undefined}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
+                      clearFieldError('password');
                     }}
                     placeholder="Your password here"
                     className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
@@ -448,6 +495,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     )}
                   </button>
                 </div>
+                {fieldErrors.password && (
+                  <p id="signup-password-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.password}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1">
@@ -465,9 +517,13 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     required
                     minLength={10}
                     value={confirmPassword}
+                    aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                    aria-describedby={
+                      fieldErrors.confirmPassword ? 'signup-confirm-password-error' : undefined
+                    }
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
-                      if (errorMessage) setErrorMessage(null);
+                      clearFieldError('confirmPassword');
                     }}
                     placeholder="Confirm password here"
                     className="w-full min-h-[44px] pl-0 pr-12 py-2 bg-transparent border-0 border-b border-light-outline-variant text-light-on-surface placeholder:text-light-outline/65 focus:border-light-tertiary focus:outline-none font-body text-body-md transition-colors"
@@ -490,6 +546,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     )}
                   </button>
                 </div>
+                {fieldErrors.confirmPassword && (
+                  <p id="signup-confirm-password-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.confirmPassword}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-1 pt-1">
@@ -500,9 +561,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                       type="checkbox"
                       required
                       checked={acceptedAge18}
+                      aria-invalid={Boolean(fieldErrors.age18)}
+                      aria-describedby={fieldErrors.age18 ? 'signup-age-18-error' : undefined}
                       onChange={(e) => {
                         setAcceptedAge18(e.target.checked);
-                        if (errorMessage) setErrorMessage(null);
+                        clearFieldError('age18');
                       }}
                       className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer"
                     />
@@ -524,6 +587,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     I confirm that I am 18 years of age or older.
                   </label>
                 </div>
+                {fieldErrors.age18 && (
+                  <p id="signup-age-18-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.age18}
+                  </p>
+                )}
 
                 <div className="min-h-[44px] flex items-start gap-1">
                   <span className="relative inline-flex items-center justify-center w-11 h-11 -ml-2.5 -mt-1.5 shrink-0">
@@ -532,9 +600,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                       type="checkbox"
                       required
                       checked={acceptedTerms}
+                      aria-invalid={Boolean(fieldErrors.terms)}
+                      aria-describedby={fieldErrors.terms ? 'signup-terms-error' : undefined}
                       onChange={(e) => {
                         setAcceptedTerms(e.target.checked);
-                        if (errorMessage) setErrorMessage(null);
+                        clearFieldError('terms');
                       }}
                       className="peer absolute inset-0 w-11 h-11 opacity-0 cursor-pointer"
                     />
@@ -570,6 +640,11 @@ export const SignUpPage: React.FC<SignUpPageProps> = ({ onNotify }) => {
                     .
                   </label>
                 </div>
+                {fieldErrors.terms && (
+                  <p id="signup-terms-error" className="font-body text-body-sm text-light-error">
+                    {fieldErrors.terms}
+                  </p>
+                )}
               </div>
 
               <div className="pt-2 flex flex-col items-center gap-3">

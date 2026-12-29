@@ -224,13 +224,13 @@ export const NeighborsMarqueeAndBento: React.FC<NeighborsMarqueeAndBentoProps> =
             transition={{ duration: 0.55, ease: REVEAL_EASE }}
             className="md:col-span-6 bg-light-surface-container-low border border-light-outline-variant rounded-2xl p-6 md:p-8 flex flex-col justify-between gap-6"
           >
-            <div className="flex items-center justify-center py-4">
+            <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-light-outline-variant/60 bg-light-surface-container shadow-sm">
               <SafeImage
                 src={bentoLeadImage}
                 alt={bentoLeadAlt}
-                width={288}
-                height={320}
-                className="w-36 h-40 object-cover rounded-xl shadow-xl border-2 border-white"
+                width={640}
+                height={400}
+                className="w-full h-full object-cover"
               />
             </div>
             <div className="flex items-end justify-between gap-4">
