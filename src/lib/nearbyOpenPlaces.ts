@@ -208,7 +208,7 @@ export function recreateOpenPlaceFromPlaceResult(place: PlaceResult): OpenTable 
     kidsAllowed: 'Likely, but unsupervised public; verify',
     familyFriendly: 'Likely',
     safeEnvironment: 'Verify; public space',
-    kidsVerifyNote: 'Public neighborhood spot. Confirm seating and family suitability on arrival.',
+    kidsVerifyNote: 'Public neighborhood spot. Confirm seating and friendly or couples suitability on arrival.',
     placeSource: place.source,
     placeSourceId: place.id,
   };

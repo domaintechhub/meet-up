@@ -80,9 +80,9 @@ const SHORT_CATEGORY_LABELS: Record<'all' | PlaceCategory, string> = {
 };
 
 export const KIDS_FILTER_OPTIONS: Array<{ id: KidsFilterOption; label: string }> = [
-  { id: 'all', label: 'All ages' },
-  { id: 'kids-yes', label: 'Kids ok' },
-  { id: 'family-friendly', label: 'Family' },
+  { id: 'all', label: 'All vibes' },
+  { id: 'kids-yes', label: 'Meetups' },
+  { id: 'family-friendly', label: 'Friendly & couples' },
   { id: 'clear-rules', label: 'Clear rules' },
 ];
 
@@ -402,7 +402,7 @@ export const OpenTablesFilterBar: React.FC<OpenTablesFilterBarProps> = ({
         >
           <div className="min-w-0">
             <label className="sr-only" htmlFor="kids-filter-select">
-              Kids and family environment
+              Meetups, friendly and couples environment
             </label>
             <select
               id="kids-filter-select"

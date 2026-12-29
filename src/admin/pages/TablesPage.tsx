@@ -434,7 +434,7 @@ export const TablesPage: React.FC = () => {
       <div>
         <h1 className="font-headline text-headline-lg text-light-on-surface">Open Tables & Places</h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          Manage all open tables, places, pricing, kid-friendly verification tags, and status.
+          Manage all open tables, places, pricing, meetup, friendly &amp; couples tags, and status.
         </p>
       </div>
 
@@ -844,7 +844,7 @@ export const TablesPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block font-label text-label-md mb-1">Kids Allowed</label>
+              <label className="block font-label text-label-md mb-1">Meetups Welcome</label>
               <select
                 value={form.kidsAllowed ?? ''}
                 onChange={(e) =>
@@ -871,7 +871,7 @@ export const TablesPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-label text-label-md mb-1">Family Friendly</label>
+              <label className="block font-label text-label-md mb-1">Friendly &amp; Couples</label>
               <select
                 value={form.familyFriendly ?? ''}
                 onChange={(e) =>

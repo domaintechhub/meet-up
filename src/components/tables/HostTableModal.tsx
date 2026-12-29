@@ -541,18 +541,18 @@ export const HostTableModal: React.FC<HostTableModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label className="flex flex-col gap-1.5">
             <span className="font-label text-label-md text-light-on-surface">
-              Kids &amp; family access
+              Meetups, friendly &amp; couples
             </span>
             <select
               value={hostKidsAllowed}
               onChange={(e) => setHostKidsAllowed(e.target.value as KidsAllowedStatus)}
               className="w-full px-3.5 py-2.5 rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none font-body text-body-md"
             >
-              <option value="Yes">Yes (Kids welcome)</option>
+              <option value="Yes">Yes (Meetups, friendly &amp; couples welcome)</option>
               <option value="Yes, with supervision + safety rules">
-                Yes (With adult supervision)
+                Yes (Follow venue guidelines)
               </option>
-              <option value="Likely">Likely kid-friendly</option>
+              <option value="Likely">Likely friendly &amp; couples-friendly</option>
               <option value="Verify">Confirm on arrival</option>
             </select>
           </label>

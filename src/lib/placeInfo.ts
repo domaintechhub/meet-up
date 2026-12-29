@@ -50,15 +50,15 @@ export function formatKidsAllowedShort(status?: KidsAllowedStatus): string | nul
   if (!status) return null;
   switch (status) {
     case 'Yes':
-      return 'Kids welcome';
+      return 'Meetups & friendly';
     case 'Yes, with supervision + safety rules':
-      return 'Kids welcome (supervision)';
+      return 'Meetups (venue rules)';
     case 'Likely':
-      return 'Likely kid-friendly';
+      return 'Likely friendly & couples';
     case 'Likely, but unsupervised public; verify':
       return 'Public place';
     case 'Verify':
-      return 'Verify kids policy';
+      return 'Verify meetup vibe';
   }
 }
 
@@ -66,33 +66,33 @@ export function formatKidsAllowedDetail(status?: KidsAllowedStatus): string {
   if (!status) return 'Check current venue policy on arrival';
   switch (status) {
     case 'Yes':
-      return 'Yes, children are generally welcome';
+      return 'Yes, well-suited for meetups and small groups';
     case 'Yes, with supervision + safety rules':
-      return 'Yes, with adult supervision and safety rules';
+      return 'Yes, with venue rules and host coordination';
     case 'Likely':
-      return 'Likely welcome (confirm age rules before visiting)';
+      return 'Likely welcoming for meetups (confirm seating before visiting)';
     case 'Likely, but unsupervised public; verify':
-      return 'Open public place (supervise children)';
+      return 'Open public place (coordinate meeting spot ahead)';
     case 'Verify':
-      return 'Confirm kids policy locally before visiting';
+      return 'Confirm meetup suitability locally before visiting';
   }
 }
 
 export function formatFamilyEnvDetail(status?: FamilyFriendlyStatus): string {
-  if (!status) return 'Confirm family seating or facilities ahead of visit';
+  if (!status) return 'Confirm friendly or couples seating ahead of visit';
   switch (status) {
     case 'Yes':
-      return 'Yes, well-suited for families';
+      return 'Yes, welcoming for friendly hangouts and couples';
     case 'Yes (family); verify':
-      return 'Family-oriented venue (confirm seating or kids rules)';
+      return 'Welcoming for friendly hangouts & couples (confirm seating)';
     case 'Likely':
-      return 'Likely comfortable for families';
+      return 'Likely comfortable for friendly meetups and couples';
     case 'Likely (with supervision)':
-      return 'Likely suitable with adult supervision';
+      return 'Likely suitable with light coordination';
     case 'Limited':
       return 'Limited seating or informal street setup';
     case 'Verify':
-      return 'Confirm family suitability before heading out';
+      return 'Confirm friendly & couples suitability before heading out';
   }
 }
 

@@ -488,7 +488,7 @@ export const GoogleOpenTablesMap: React.FC<GoogleOpenTablesMapProps> = ({
                 <div className="pt-2.5 border-t border-light-outline-variant/60 flex flex-col gap-1 font-body text-body-sm text-light-on-surface-variant">
                   {kidsSummary && (
                     <p>
-                      <span className="text-light-on-surface font-medium">Family:</span> {kidsSummary}
+                      <span className="text-light-on-surface font-medium">Meetups &amp; couples:</span> {kidsSummary}
                     </p>
                   )}
                   {contactSummary && (

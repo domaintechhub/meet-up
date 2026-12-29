@@ -936,7 +936,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
             {(
               [
                 { id: 'expect' as const, label: 'What to expect', Icon: Star },
-                { id: 'kids' as const, label: 'Kids & family', Icon: Users },
+                { id: 'kids' as const, label: 'Meetups, friendly & couples', Icon: Users },
                 { id: 'contact' as const, label: 'Contact & verification', Icon: ShieldCheck },
                 {
                   id: 'nearby' as const,
@@ -1019,12 +1019,12 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
 
                     {/* Right Stacked Summary Cards */}
                     <div className="md:col-span-5 flex flex-col gap-4">
-                      {/* Kids, Family & Environment Card */}
+                      {/* Meetups, Friendly & Couples Card */}
                       <div className="rounded-2xl bg-light-surface-container-low border border-[#EFE3D7] p-4 flex flex-col gap-3">
                         <div className="flex items-center gap-2">
                           <Users className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
                           <h3 className="font-title text-title-sm text-light-on-surface">
-                            Kids, family &amp; environment
+                            Meetups, friendly &amp; couples
                           </h3>
                         </div>
 
@@ -1047,7 +1047,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                             <div className="w-24 h-24 rounded-xl overflow-hidden border border-[#E5D7C8] shrink-0">
                               <SafeImage
                                 src={kidsCardThumb}
-                                alt={aiIllustrationAlt('a family-friendly table setting')}
+                                alt={aiIllustrationAlt('a meetup, friendly and couples table setting')}
                                 width={192}
                                 height={192}
                                 className="w-full h-full object-cover"
@@ -1058,7 +1058,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
 
                         <p className="font-body text-[12px] leading-[1.45] text-light-on-surface-variant">
                           {place.kidsVerifyNote ||
-                            'Details are community-compiled. Confirm current age rules or opening conditions before travelling.'}
+                            'Details are community-compiled. Confirm seating, atmosphere, or opening conditions before travelling.'}
                         </p>
                       </div>
 
@@ -1196,18 +1196,18 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     <div className="flex items-center gap-2.5">
                       <Users className="w-5 h-5 text-[#2E7D32] shrink-0" aria-hidden="true" />
                       <h3 className="font-title text-title-md text-light-on-surface">
-                        Kids, family &amp; environment details
+                        Meetups, friendly &amp; couples details
                       </h3>
                     </div>
                     <dl className="divide-y divide-light-outline-variant/70 text-body-md font-body">
                       <div className="py-3 first:pt-0 flex flex-col sm:flex-row sm:justify-between gap-1">
-                        <dt className="text-light-on-surface-variant">Kids allowed</dt>
+                        <dt className="text-light-on-surface-variant">Meetups welcome</dt>
                         <dd className="text-light-on-surface font-medium sm:text-right">
                           {formatKidsAllowedDetail(place.kidsAllowed)}
                         </dd>
                       </div>
                       <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
-                        <dt className="text-light-on-surface-variant">Family setting</dt>
+                        <dt className="text-light-on-surface-variant">Friendly &amp; couples setting</dt>
                         <dd className="text-light-on-surface font-medium sm:text-right">
                           {formatFamilyEnvDetail(place.familyFriendly)}
                         </dd>
@@ -1221,7 +1221,7 @@ export const TableDetailPage: React.FC<TableDetailPageProps> = ({
                     </dl>
                     <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
                       {place.kidsVerifyNote ||
-                        'Details are community-compiled. Confirm current age rules or opening conditions before travelling.'}
+                        'Details are community-compiled. Confirm seating, atmosphere, or opening conditions before travelling.'}
                     </p>
                   </div>
                   <MeetSafelyCard />
