@@ -48,6 +48,19 @@
       ]
     },
     {
+      "source": "/94766866501f481887e7b673f9e71637.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
       "source": "/.well-known/ard.json",
       "headers": [
         {
