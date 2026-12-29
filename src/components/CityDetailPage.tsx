@@ -282,14 +282,14 @@ export const CityDetailPage: React.FC<CityDetailPageProps> = ({
             <div className="flex flex-col gap-0.5">
               <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
-                <span>Best meetup hours</span>
+                <span>{t('cities.bestHours')}</span>
               </span>
               <span className="font-body text-body-md text-light-on-surface">{guide.bestHours}</span>
             </div>
             <div className="flex flex-col gap-0.5">
               <span className="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1.5">
                 <Navigation className="w-3.5 h-3.5 text-light-primary" aria-hidden="true" />
-                <span>Getting there</span>
+                <span>{t('cities.gettingThere')}</span>
               </span>
               <span className="font-body text-body-md text-light-on-surface">{guide.gettingAround}</span>
             </div>

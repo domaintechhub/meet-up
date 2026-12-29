@@ -39,7 +39,7 @@ import { EnrichedNeighbor } from './NeighborCard';
 function getPersonHeadline(person: EnrichedNeighbor): string {
   if (person.tags.length >= 2) return `${person.tags[0]} & ${person.tags[1]}`;
   if (person.tags.length === 1) return person.tags[0];
-  return person.defaultSpot;
+  return person.defaultSpot || person.neighborhood;
 }
 
 interface SwipeablePersonCardProps {

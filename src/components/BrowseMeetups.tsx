@@ -550,9 +550,9 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             syncIssue ? (
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
-                  <h1 className="font-headline text-headline-lg text-light-on-surface">Having trouble loading data</h1>
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">{t('browse.loadErrorTitle')}</h1>
                   <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-                    We couldn&apos;t reach ThirdPlace right now. Please retry.
+                    {t('browse.loadErrorBody')}
                   </p>
                   {onRetrySync ? (
                     <button
@@ -560,7 +560,7 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
                       onClick={onRetrySync}
                       className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer"
                     >
-                      <span className="font-label text-label-lg">Retry</span>
+                      <span className="font-label text-label-lg">{t('places.retry')}</span>
                     </button>
                   ) : null}
                 </div>
@@ -568,24 +568,24 @@ export const BrowseMeetups: React.FC<BrowseMeetupsProps> = ({
             ) : syncLoading ? (
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
-                  <h1 className="font-headline text-headline-lg text-light-on-surface">Browse neighbors</h1>
-                  <p className="font-body text-body-md text-light-on-surface-variant">Loading neighbors…</p>
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">{t('browse.loadingTitle')}</h1>
+                  <p className="font-body text-body-md text-light-on-surface-variant">{t('browse.loadingBody')}</p>
                 </div>
               </section>
             ) : (
               <section className="relative w-full overflow-hidden bg-light-surface-container-lowest border-b border-light-outline-variant pt-8 pb-6 md:pt-12 md:pb-8">
                 <div className="max-w-[1280px] mx-auto px-gutter-md md:px-page-margin flex flex-col items-center text-center gap-4 py-10">
-                  <p className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide">Neighborhood directory</p>
-                  <h1 className="font-headline text-headline-lg text-light-on-surface">No real neighbors yet</h1>
+                  <p className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide">{t('browse.emptyKicker')}</p>
+                  <h1 className="font-headline text-headline-lg text-light-on-surface">{t('browse.emptyTitle')}</h1>
                   <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
-                    Be the first neighbor. Share when you are free for coffee, walks, or conversation.
+                    {t('browse.emptyBody')}
                   </p>
                   <button
                     type="button"
                     onClick={onOpenPostModal}
                     className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <span className="font-label text-label-lg">Be the first</span>
+                    <span className="font-label text-label-lg">{t('browse.beFirst')}</span>
                   </button>
                 </div>
               </section>

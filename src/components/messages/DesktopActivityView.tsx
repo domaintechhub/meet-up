@@ -1034,7 +1034,7 @@ export const DesktopActivityView: React.FC<DesktopActivityViewProps> = ({
         <div className="px-5 py-3 border-b border-[#EFEFEF] flex items-center justify-between gap-4 shrink-0 bg-white">
           <div className="flex items-center gap-4 min-w-0">
             <h1 className="font-sans text-[24px] leading-[30px] font-bold tracking-[-0.025em] text-[#111827] shrink-0">
-              {section === 'chats' ? 'Chats' : t('activity.title')}
+              {section === 'chats' ? t('activity.chats') : t('activity.title')}
             </h1>
 
             <div

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ChevronRight, Coffee, MapPin, Trees, Users } from 'lucide-react';
 import { IMAGES } from '../assets/images';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { getCitySlugByNeighborhood } from '../data/menuPages';
 import { KENYA_NEIGHBORHOODS, Neighbor, OpenTable } from '../data/neighbors';
 import { ExploreAndFormatsSection } from './home/ExploreAndFormatsSection';
@@ -85,6 +85,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
   const { dataSaver } = usePreferences();
+  const t = useT();
   const prefersReducedMotion = Boolean(systemReducedMotion) || mqReducedMotion || dataSaver;
 
   return (
@@ -194,9 +195,9 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
       <section className="max-w-[1280px] w-full mx-auto px-gutter-md md:px-page-margin flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <p className="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">Local areas</p>
+            <p className="font-mono text-mono-sm text-light-tertiary uppercase tracking-wider">{t('home.pickNeighborhoodKicker')}</p>
             <h2 className="font-headline text-[32px] leading-[38px] md:text-[40px] md:leading-[46px] text-light-on-surface">
-              Pick a neighborhood
+              {t('home.pickNeighborhoodTitle')}
             </h2>
           </div>
           <button
@@ -204,7 +205,7 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
             onClick={() => navigate('/cities')}
             className="min-h-[44px] inline-flex items-center gap-1 px-4 py-2 rounded-full border border-light-outline-variant hover:border-light-primary font-label text-label-md text-light-on-surface cursor-pointer"
           >
-            <span>All cities &amp; neighborhoods</span>
+            <span>{t('home.allCitiesNeighborhoods')}</span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
@@ -237,12 +238,12 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
           className="rounded-2xl bg-[#141A15] text-[#F7F6F2] p-8 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center overflow-hidden"
         >
           <div className="md:col-span-7 flex flex-col gap-3">
-            <p className="font-mono text-mono-sm text-white/75 uppercase tracking-wider">Share your free hours</p>
+            <p className="font-mono text-mono-sm text-white/75 uppercase tracking-wider">{t('home.shareHoursKicker')}</p>
             <h2 className="font-headline text-[30px] leading-[36px] md:text-[38px] md:leading-[44px] text-balance">
-              Let neighbors know when you are free for chai or a walk.
+              {t('home.shareHoursTitle')}
             </h2>
             <p className="font-body text-body-lg text-white/85 text-pretty max-w-xl">
-              Always free to post. Only your first name, neighborhood, and availability show on your card.
+              {t('home.shareHoursBody')}
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
@@ -250,14 +251,14 @@ export const HomeShowcaseSections: React.FC<HomeShowcaseSectionsProps> = ({
                 onClick={onNavigatePost}
                 className="min-h-[48px] px-6 py-3 rounded-lg bg-[#2E7D32] hover:bg-[#256629] text-white font-label text-label-lg cursor-pointer transition-colors"
               >
-                Post your details
+                {t('hero.postYourDetails')}
               </button>
               <button
                 type="button"
                 onClick={onNavigateOpenTables}
                 className="min-h-[48px] px-5 py-3 rounded-lg border border-white/25 hover:border-white/50 text-white font-label text-label-lg cursor-pointer transition-colors"
               >
-                Explore open tables
+                {t('home.exploreOpenTables')}
               </button>
             </div>
           </div>

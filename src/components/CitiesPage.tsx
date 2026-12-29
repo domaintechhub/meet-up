@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, MapPin } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { Neighbor, OpenTable } from '../data/neighbors';
 import { CITY_GUIDES } from '../data/menuPages';
 import { HeroShowcaseCarousel, type CarouselSlide } from './HeroShowcaseCarousel';
@@ -68,6 +69,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({
   onReportPlace,
 }) => {
   const navigate = useNavigate();
+  const t = useT();
   const [selectedCity, setSelectedCity] = useState<(typeof CITY_TABS)[number]>('All');
 
   const allCityCards = useMemo<CityCardItem[]>(() => {
@@ -256,9 +258,9 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({
         openTables={tables}
         slides={heroCitySlides}
         kicker={heroKicker}
-        titleLine1="Kenyan cities."
-        titleLine2="Real neighborhoods."
-        primaryCtaLabel="Explore all cities"
+        titleLine1={t('cities.heroTitleLine1')}
+        titleLine2={t('cities.heroTitleLine2')}
+        primaryCtaLabel={t('cities.exploreAll')}
         onPrimaryCta={() => {
           document.getElementById('city-directory')?.scrollIntoView({ behavior: 'smooth' });
         }}
@@ -286,10 +288,10 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({
             Nairobi · Mombasa · Kisumu · Nakuru · Eldoret · Thika · Nanyuki
           </p>
           <h2 className="font-headline text-headline-lg-mobile md:text-[42px] md:leading-[48px] text-light-on-surface text-balance">
-            Kenyan Cities &amp; Neighborhoods
+            {t('cities.sectionTitle')}
           </h2>
           <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-            Grouped by county, city, and neighborhood with live venue counts sorted from small cafes to large open-air spaces.
+            {t('cities.sectionSubtitle')}
           </p>
         </div>
 
@@ -306,7 +308,7 @@ export const CitiesPage: React.FC<CitiesPageProps> = ({
                   : 'bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant hover:border-light-primary'
               }`}
             >
-              {city}
+              {city === 'All' ? t('cities.allTab') : city}
             </button>
           ))}
         </div>

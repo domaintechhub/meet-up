@@ -325,7 +325,7 @@ export default function App() {
   const [adminCheckedUserId, setAdminCheckedUserId] = useState<string | null>(null);
   const [adminCheckIssue, setAdminCheckIssue] = useState(false);
   const [syncIssue, setSyncIssue] = useState(false);
-  const [syncLoading, setSyncLoading] = useState(false);
+  const [syncLoading, setSyncLoading] = useState(() => dataService.isBackendEnabled() && Boolean(supabase));
   const [, setSyncReady] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const unreadMessagesCount = useUnreadMessagesCount(user?.id);
@@ -368,6 +368,12 @@ export default function App() {
   useEffect(() => {
     return dataService.subscribeNeighbors((nextNeighbors) => {
       setNeighbors(nextNeighbors);
+    });
+  }, []);
+
+  useEffect(() => {
+    return dataService.subscribeOpenTables((nextTables) => {
+      setOpenTables(nextTables);
     });
   }, []);
 
@@ -2190,7 +2196,14 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="/settings" element={<SettingsPage onNotify={addToast} />} />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <SettingsPage onNotify={addToast} />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/safety" element={<SafetyPage />} />

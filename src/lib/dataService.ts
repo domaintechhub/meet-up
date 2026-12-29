@@ -501,7 +501,7 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
     topics: neighbor.topics,
     next_time: neighbor.nextTime,
     next_time_iso: nextTimeIso,
-    default_spot: neighbor.defaultSpot,
+    default_spot: neighbor.defaultSpot?.trim() || null,
     open_times: neighbor.openTimes,
     availability: neighbor.availability ?? {
       mode: 'slots',
@@ -509,7 +509,7 @@ function mapNeighborToRow(neighbor: Neighbor, userId: string) {
       timezone: 'Africa/Nairobi',
       slots: [],
     },
-    favorite_spots: neighbor.favoriteSpots,
+    favorite_spots: Array.isArray(neighbor.favoriteSpots) ? neighbor.favoriteSpots : [],
   };
 }
 
@@ -547,7 +547,7 @@ function mapRowToNeighbor(row: Record<string, unknown>, userId: string | null): 
     topics: Array.isArray(row.topics) ? (row.topics as string[]) : [],
     nextTimeIso,
     nextTime: isFlexible ? 'Flexible, ask me' : formatRelativeSlot(nextTimeIso),
-    defaultSpot: String(row.default_spot || neighborhood),
+    defaultSpot: typeof row.default_spot === 'string' ? row.default_spot : '',
     openTimes: Array.isArray(row.open_times) ? (row.open_times as OpenTimeSlot[]) : [],
     availability: rawAvailability,
     favoriteSpots: Array.isArray(row.favorite_spots) ? (row.favorite_spots as LocalSpot[]) : [],
@@ -750,6 +750,9 @@ let lastSyncSnapshot: SupabaseHydrationSnapshot | null = null;
 let syncedNeighborsStore: Neighbor[] | null = null;
 let neighborsSyncVersion = 0;
 const neighborsStoreListeners = new Set<(neighbors: Neighbor[]) => void>();
+let syncedOpenTablesStore: OpenTable[] | null = null;
+let openTablesSyncVersion = 0;
+const openTablesStoreListeners = new Set<(tables: OpenTable[]) => void>();
 const SYNC_MIN_INTERVAL_MS = 3000;
 
 export function subscribeNeighbors(listener: (neighbors: Neighbor[]) => void): () => void {
@@ -761,6 +764,19 @@ export function subscribeNeighbors(listener: (neighbors: Neighbor[]) => void): (
 
 function emitNeighborsStore(items: Neighbor[]): void {
   for (const listener of neighborsStoreListeners) {
+    listener(items);
+  }
+}
+
+export function subscribeOpenTables(listener: (tables: OpenTable[]) => void): () => void {
+  openTablesStoreListeners.add(listener);
+  return () => {
+    openTablesStoreListeners.delete(listener);
+  };
+}
+
+function emitOpenTablesStore(items: OpenTable[]): void {
+  for (const listener of openTablesStoreListeners) {
     listener(items);
   }
 }
@@ -778,11 +794,34 @@ function setSyncedNeighbors(items: Neighbor[]): Neighbor[] {
   return normalized;
 }
 
+function setSyncedOpenTables(items: OpenTable[]): OpenTable[] {
+  const deleted = new Set(getDeletedTableIds());
+  const includeSamples = shouldIncludeSampleContent();
+  const normalized = dedupeById(items.map((t) => withFreshTableStatus(normalizeStoredOpenTable(t)))).filter(
+    (t) =>
+      !deleted.has(t.id) &&
+      (includeSamples || !isSampleTable(t)) &&
+      !isNonVenuePlaceholder(t.placeName),
+  );
+  syncedOpenTablesStore = normalized;
+  if (lastSyncSnapshot) {
+    lastSyncSnapshot = { ...lastSyncSnapshot, openTables: normalized };
+  }
+  return normalized;
+}
+
 export function clearSyncedNeighborsStore(): void {
   syncedNeighborsStore = null;
   lastSyncSnapshot = null;
   lastSyncFinishedAt = 0;
   neighborsSyncVersion += 1;
+}
+
+export function clearSyncedOpenTablesStore(): void {
+  syncedOpenTablesStore = null;
+  lastSyncSnapshot = null;
+  lastSyncFinishedAt = 0;
+  openTablesSyncVersion += 1;
 }
 
 export async function syncAllFromSupabase(options: SyncAllFromSupabaseOptions = {}): Promise<SupabaseHydrationSnapshot | null> {
@@ -826,15 +865,21 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
   const onlyTable = options.onlyTable;
   if (!supabase || !isSupabaseConfigured) return null;
 
-  const sessionUser = await getAuthenticatedSessionUser();
-  const userId = sessionUser?.id ?? null;
-
   const needNeighbors = !onlyTable || onlyTable === 'neighbors';
   const needOpenTables = !onlyTable || onlyTable === 'open_tables';
 
   const client = supabase;
 
   const syncVersionAtStart = neighborsSyncVersion;
+  const tablesSyncVersionAtStart = openTablesSyncVersion;
+  let userId: string | null = null;
+
+  // Start public directory reads in parallel with auth verification so /tables
+  // and /browse never stall or drop results while auth state settles.
+  const sessionUserPromise = getAuthenticatedSessionUser().then((sessionUser) => {
+    userId = sessionUser?.id ?? null;
+    return sessionUser;
+  });
 
   const commitSyncedNeighbors = (items: Neighbor[], requestsForContacts: MeetupRequest[]): Neighbor[] => {
     const stripped = stripUnauthorizedContacts(items, requestsForContacts);
@@ -846,17 +891,17 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
     return stored;
   };
 
-  const applyNeighborsReadResult = (res: SupabaseReadResult): Neighbor[] | null => {
+  const applyNeighborsReadResult = (res: SupabaseReadResult, resolvedUserId: string | null): Neighbor[] | null => {
     if (res.error || !Array.isArray(res.data)) return null;
     if (syncVersionAtStart !== neighborsSyncVersion) return getNeighbors();
 
     const mappedNeighbors = res.data.map((row) =>
-      mapRowToNeighbor(row as Record<string, unknown>, userId),
+      mapRowToNeighbor(row as Record<string, unknown>, resolvedUserId),
     );
     const unwantedOwnNeighbors = mappedNeighbors.filter(
       (n) => n.isOwnPost && isUnwantedBrandArtifact(n),
     );
-    if (unwantedOwnNeighbors.length > 0 && userId) {
+    if (unwantedOwnNeighbors.length > 0 && resolvedUserId) {
       void supabase!
         .from('neighbors')
         .delete()
@@ -864,13 +909,15 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
           'id',
           unwantedOwnNeighbors.map((n) => n.id),
         )
-        .eq('user_id', userId);
+        .eq('user_id', resolvedUserId);
     }
     const remoteNeighbors = mappedNeighbors.filter(
       (n) => !isUnwantedBrandArtifact(n) && !isPrivateHomeNeighbor(n),
     );
-    const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
-    writeStorage(STORAGE_KEYS.neighbors, ownRemote);
+    if (resolvedUserId) {
+      const ownRemote = remoteNeighbors.filter((n) => n.isOwnPost);
+      writeStorage(STORAGE_KEYS.neighbors, ownRemote);
+    }
     const includeSamples = shouldIncludeSampleContent();
     const realRemoteNeighbors = remoteNeighbors.filter((n) => includeSamples || !isSampleNeighbor(n));
     const fullSyncedNeighbors = dedupeById([
@@ -879,14 +926,37 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
     ]);
     return commitSyncedNeighbors(
       fullSyncedNeighbors,
-      userId ? [...getSentRequests(), ...getIncomingRequests()] : [],
+      resolvedUserId ? [...getSentRequests(), ...getIncomingRequests()] : [],
     );
   };
 
-  let neighbors = getNeighbors();
-  let neighborsUpdatedFromRemote = false;
+  const applyOpenTablesReadResult = (res: SupabaseReadResult, resolvedUserId: string | null): OpenTable[] | null => {
+    if (res.error || !Array.isArray(res.data)) return null;
+    if (tablesSyncVersionAtStart !== openTablesSyncVersion) return getOpenTables();
 
-  const [neighborsRes, tablesRes] = (await Promise.all([
+    const remoteTables = res.data
+      .map((row) => withFreshTableStatus(mapRowToOpenTable(row as Record<string, unknown>, resolvedUserId)))
+      .filter((t) => !isUnwantedBrandArtifact(t) && !isNonVenuePlaceholder(t.placeName));
+    if (resolvedUserId) {
+      const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
+      writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
+    }
+    const includeSamples = shouldIncludeSampleContent();
+    const realRemoteTables = remoteTables.filter((t) => includeSamples || !isSampleTable(t));
+    const fullSyncedTables = dedupeById([
+      ...realRemoteTables,
+      ...(includeSamples ? SEED_OPEN_TABLES : []),
+    ]);
+    const stored = setSyncedOpenTables(fullSyncedTables);
+    emitOpenTablesStore(stored);
+    return stored;
+  };
+
+  let neighbors = getNeighbors();
+  let openTables = getOpenTables();
+
+  const [, neighborsRes, tablesRes] = (await Promise.all([
+    sessionUserPromise,
     needNeighbors
       ? supabaseRequest<SupabaseReadResult>('sync:neighbors', (signal) =>
           abortable(
@@ -894,10 +964,9 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
             signal,
           ) as PromiseLike<SupabaseReadResult>,
         ).then((res) => {
-          const applied = applyNeighborsReadResult(res);
+          const applied = applyNeighborsReadResult(res, userId);
           if (applied !== null) {
             neighbors = applied;
-            neighborsUpdatedFromRemote = true;
           }
           return res;
         })
@@ -908,27 +977,29 @@ async function syncAllFromSupabaseInner(options: SyncAllFromSupabaseOptions = {}
             client.from('open_tables').select(OPEN_TABLE_PUBLIC_COLUMNS).order('created_at', { ascending: false }),
             signal,
           ) as PromiseLike<SupabaseReadResult>,
-        )
+        ).then((res) => {
+          const applied = applyOpenTablesReadResult(res, userId);
+          if (applied !== null) {
+            openTables = applied;
+          }
+          return res;
+        })
       : Promise.resolve({ data: null, error: null }),
-  ])) as [SupabaseReadResult, SupabaseReadResult];
+  ])) as [unknown, SupabaseReadResult, SupabaseReadResult];
 
-  if (!neighborsUpdatedFromRemote && !neighborsRes.error && Array.isArray(neighborsRes.data)) {
-    const applied = applyNeighborsReadResult(neighborsRes);
+  // Re-apply with finalized userId so isOwnPost/isOwnTable and own-only caches are always exact.
+  if (!neighborsRes.error && Array.isArray(neighborsRes.data)) {
+    const applied = applyNeighborsReadResult(neighborsRes, userId);
     if (applied !== null) {
       neighbors = applied;
     }
   }
 
-  let openTables = getOpenTables();
   if (!tablesRes.error && Array.isArray(tablesRes.data)) {
-    const remoteTables = tablesRes.data
-      .map((row) => withFreshTableStatus(mapRowToOpenTable(row as Record<string, unknown>, userId)))
-      .filter((t) => !isUnwantedBrandArtifact(t) && !isNonVenuePlaceholder(t.placeName));
-    const ownRemoteTables = remoteTables.filter((t) => t.isOwnTable);
-    writeStorage(STORAGE_KEYS.openTables, ownRemoteTables);
-    const includeSamples = shouldIncludeSampleContent();
-    const realRemoteTables = remoteTables.filter((t) => includeSamples || !isSampleTable(t));
-    openTables = dedupeById([...realRemoteTables, ...(includeSamples ? SEED_OPEN_TABLES : [])]);
+    const applied = applyOpenTablesReadResult(tablesRes, userId);
+    if (applied !== null) {
+      openTables = applied;
+    }
   }
 
   // If no user is signed in, clear user-owned private lists and strip contacts
@@ -1581,8 +1652,9 @@ export function getOpenTables(): OpenTable[] {
   const stored = readStoredOpenTables()
     .map((t) => withFreshTableStatus(t))
     .filter((t) => (includeSamples || !isSampleTable(t)) && !isNonVenuePlaceholder(t.placeName));
+  const synced = syncedOpenTablesStore ?? [];
   const samples = includeSamples ? SEED_OPEN_TABLES : [];
-  return dedupeById([...stored, ...samples]).filter(
+  return dedupeById([...stored, ...synced, ...samples]).filter(
     (t) =>
       !deleted.has(t.id) &&
       (includeSamples || !isSampleTable(t)) &&
@@ -1609,8 +1681,15 @@ export async function createOpenTable(table: OpenTable): Promise<OpenTable[]> {
   if (deleted.includes(record.id)) {
     writeDeletedTableIds(deleted.filter((id) => id !== record.id));
   }
+  openTablesSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedOpenTablesStore !== null) {
+    setSyncedOpenTables([record, ...syncedOpenTablesStore.filter((t) => t.id !== record.id)]);
+  }
+  const nextTables = getOpenTables();
+  emitOpenTablesStore(nextTables);
   emitLocalDataChanged();
-  return getOpenTables();
+  return nextTables;
 }
 
 export async function updateOpenTable(
@@ -1658,8 +1737,17 @@ export async function updateOpenTable(
     nextStored = seedMatch ? [{ ...seedMatch, ...updates }, ...stored] : stored;
   }
   writeStoredOpenTables(nextStored);
+  openTablesSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedOpenTablesStore !== null) {
+    setSyncedOpenTables(
+      syncedOpenTablesStore.map((t) => (t.id === tableId ? { ...t, ...updates } : t)),
+    );
+  }
+  const nextTables = getOpenTables();
+  emitOpenTablesStore(nextTables);
   emitLocalDataChanged();
-  return getOpenTables();
+  return nextTables;
 }
 
 export async function deleteOpenTable(tableId: string): Promise<OpenTable[]> {
@@ -1680,8 +1768,15 @@ export async function deleteOpenTable(tableId: string): Promise<OpenTable[]> {
   if (SEED_OPEN_TABLES.some((t) => t.id === tableId)) {
     writeDeletedTableIds([...getDeletedTableIds(), tableId]);
   }
+  openTablesSyncVersion += 1;
+  lastSyncFinishedAt = 0;
+  if (syncedOpenTablesStore !== null) {
+    setSyncedOpenTables(syncedOpenTablesStore.filter((t) => t.id !== tableId));
+  }
+  const nextTables = getOpenTables();
+  emitOpenTablesStore(nextTables);
   emitLocalDataChanged();
-  return getOpenTables();
+  return nextTables;
 }
 
 export function getJoinedTableIds(): string[] {
@@ -2428,12 +2523,15 @@ export function setAcceptedPlacesPrivacyNotice(): void {
 export function resetAllDemoData() {
   clearAllDemoStorage();
   clearSyncedNeighborsStore();
+  clearSyncedOpenTablesStore();
   const nextNeighbors = getNeighbors();
+  const nextOpenTables = getOpenTables();
   emitNeighborsStore(nextNeighbors);
+  emitOpenTablesStore(nextOpenTables);
   emitLocalDataChanged();
   return {
     neighbors: nextNeighbors,
-    openTables: getOpenTables(),
+    openTables: nextOpenTables,
     joinedTableIds: [] as string[],
     waitlistTableIds: [] as string[],
     sentRequests: [] as MeetupRequest[],

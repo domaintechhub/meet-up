@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { IMAGES } from '../assets/images';
 import { OpenTable } from '../data/neighbors';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import {
   getHonestPlaceDescription,
   getHonestVenueAlt,
@@ -220,6 +220,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
   onOpenHostModal,
 }) => {
   const { dataSaver } = usePreferences();
+  const t = useT();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [flipState, setFlipState] = useState<FlipState | null>(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -316,10 +317,10 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
               className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] font-medium text-white tracking-tight"
               data-design-text-token="display-lg"
             >
-              Open Tables
+              {t('tables.heroTitle')}
             </h1>
             <p className="font-body text-body-lg text-white/90 max-w-xl text-pretty">
-              Explore welcoming cafes, forest walks, book tables, and neighborhood hangouts across Kenya, or share a table of your own.
+              {t('tables.heroEmptyBody')}
             </p>
             <button
               type="button"
@@ -327,7 +328,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
               className="mt-1 min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#231917] hover:bg-light-surface-container-low font-label text-label-lg cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Share a place or table</span>
+              <span>{t('tables.sharePlaceOrTable')}</span>
             </button>
           </div>
           <div className="md:col-span-5">
@@ -389,7 +390,7 @@ export const OpenTablesJournalHero: React.FC<OpenTablesJournalHeroProps> = ({
             className="font-headline text-[34px] leading-[40px] md:text-[46px] md:leading-[52px] font-medium text-white tracking-tight"
             data-design-text-token="display-lg"
           >
-            Open Tables
+            {t('tables.heroTitle')}
           </h1>
           <div className="flex items-center gap-2 font-mono text-mono-sm text-white/75 tabular-nums">
             <BookOpen className="w-[15px] h-[15px]" aria-hidden="true" />

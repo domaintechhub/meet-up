@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useT } from '../contexts/AppPreferencesContext';
 import { useAuth } from '../contexts/AuthContext';
 import { KENYA_NEIGHBORHOODS, Neighbor } from '../data/neighbors';
 import {
@@ -156,6 +157,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
   onUpdateNeighbor,
 }) => {
   const { user } = useAuth();
+  const t = useT();
   const userId = user?.id ?? null;
   const isMobile = useIsMobile();
   const isEditing = Boolean(editingNeighbor);
@@ -812,15 +814,17 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
           topics: mappedTopics,
           nextTimeIso: summary.nextTimeIso,
           nextTime: summary.nextTime,
-          defaultSpot: displaySpot || neighborhood,
+          defaultSpot: displaySpot,
           openTimes: summary.openTimes,
           availability: structuredAvailability,
-          favoriteSpots: [
-            {
-              name: displaySpot || `${neighborhood} Spot`,
-              address: `${neighborhood} • Preferred local spot`,
-            },
-          ],
+          favoriteSpots: displaySpot
+            ? [
+                {
+                  name: displaySpot,
+                  address: neighborhood,
+                },
+              ]
+            : [],
           contactEmail: contactCheck.kind === 'email' ? contactCheck.normalized : undefined,
           contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
         });
@@ -863,15 +867,17 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
         topics: mappedTopics,
         nextTimeIso: summary.nextTimeIso,
         nextTime: summary.nextTime,
-        defaultSpot: displaySpot || neighborhood,
+        defaultSpot: displaySpot,
         openTimes: summary.openTimes,
         availability: structuredAvailability,
-        favoriteSpots: [
-          {
-            name: displaySpot || `${neighborhood} Spot`,
-            address: `${neighborhood} • Preferred local spot`,
-          },
-        ],
+        favoriteSpots: displaySpot
+          ? [
+              {
+                name: displaySpot,
+                address: neighborhood,
+              },
+            ]
+          : [],
         isOwnPost: true,
         contactEmail: contactCheck.kind === 'email' ? contactCheck.normalized : undefined,
         contactPhone: contactCheck.kind === 'phone' ? contactCheck.normalized : undefined,
@@ -1089,7 +1095,7 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
             className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 -ml-3 font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary rounded-full cursor-pointer"
           >
             <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-            <span data-design-text-token="label-lg">Back to all neighbors</span>
+            <span data-design-text-token="label-lg">{t('person.backToNeighbors')}</span>
           </button>
         </div>
 
@@ -1099,17 +1105,17 @@ export const PostDetails: React.FC<PostDetailsProps> = ({
             data-design-text-token="headline-lg"
           >
             {isEditing
-              ? 'Edit your neighbor card'
+              ? t('post.titleEdit')
               : publishedCard
-                ? 'Your neighbor card is live'
-                : 'Share your details to meet up nearby'}
+                ? t('post.titlePublished')
+                : t('post.titleNew')}
           </h1>
           <p className="font-body text-body-md md:text-body-lg text-light-on-surface-variant text-pretty" data-design-text-token="body-lg">
             {isEditing
-              ? 'Update your photo, interests, open hours, favorite spot, or private reply contact.'
+              ? t('post.subtitleEdit')
               : publishedCard
-                ? `Neighbors in ${publishedCard.neighborhood} can now send you a meetup note. Share your card or explore who is free today.`
-                : 'Tell neighbors across Kenya what you are into and when you are free. Your contact info stays private until you accept a meetup note.'}
+                ? t('post.subtitlePublished', { neighborhood: publishedCard.neighborhood })
+                : t('post.subtitleNew')}
           </p>
         </div>
       </div>

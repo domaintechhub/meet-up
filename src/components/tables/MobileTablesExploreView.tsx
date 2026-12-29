@@ -23,7 +23,7 @@ import { useFollowupData } from '../../hooks/useFollowupData';
 import { computeTrustSummary, shouldShowAverageRating } from '../../lib/followupService';
 import { formatProximityLabel } from '../../lib/geo';
 import { formatKesFee } from '../../lib/i18n';
-import { usePreferences } from '../../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../../contexts/AppPreferencesContext';
 import { getHonestVenueAlt, isOsmSuggestedPlace } from '../../lib/placeInfo';
 import { isTableEnded } from '../../lib/dates';
 import { SafeImage } from '../SafeImage';
@@ -368,6 +368,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
   onOpenMap,
   onOpenHostModal,
 }) => {
+  const t = useT();
   const [searchSheetOpen, setSearchSheetOpen] = useState(false);
   const [draftQuery, setDraftQuery] = useState(searchQuery);
   const pillsScrollRef = useRef<HTMLDivElement>(null);
@@ -570,22 +571,20 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
             <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
               <RefreshCw className="w-8 h-8 text-[#1B4D26] animate-spin" aria-hidden="true" />
               <h2 className="font-title text-[18px] font-semibold text-[#222222]">
-                Loading open tables…
+                {t('tables.loadingTitle')}
               </h2>
               <p className="font-body text-[14px] text-[#717171] max-w-xs">
-                Checking public meetups and cafes across Kenya.
+                {t('tables.loadingBody')}
               </p>
             </section>
           ) : syncIssue && allTables.length === 0 ? (
             <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
               <WifiOff className="w-9 h-9 text-[#8B4513]" aria-hidden="true" />
               <h2 className="font-title text-[18px] font-semibold text-[#222222]">
-                Having trouble loading tables
+                {t('tables.errorTitle')}
               </h2>
               <p className="font-body text-[14px] text-[#717171] max-w-xs">
-                {effectiveHasFilters
-                  ? "We couldn't reach ThirdPlace right now. Retry loading tables, or clear your filters."
-                  : "We couldn't reach ThirdPlace right now. Check your connection and retry."}
+                {effectiveHasFilters ? t('tables.errorBodyFiltered') : t('tables.errorBody')}
               </p>
               <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
                 {onRetrySync && (
@@ -595,7 +594,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                     className="min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-title text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
                   >
                     <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                    <span>Retry</span>
+                    <span>{t('places.retry')}</span>
                   </button>
                 )}
                 {effectiveHasFilters && (
@@ -604,7 +603,7 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                     onClick={onResetFilters}
                     className="min-h-[44px] px-5 rounded-full border border-[#D4D4D0] bg-white text-[#222222] font-title text-[14px] font-semibold cursor-pointer"
                   >
-                    Clear filters
+                    {t('browse.clearFilters')}
                   </button>
                 )}
               </div>
@@ -613,10 +612,10 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
             <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
               <Coffee className="w-9 h-9 text-[#1B4D26]" aria-hidden="true" />
               <h2 className="font-title text-[18px] font-semibold text-[#222222]">
-                No open tables yet
+                {t('tables.emptyTitle')}
               </h2>
               <p className="font-body text-[14px] text-[#717171] max-w-xs">
-                No public meetups are listed right now. Host the first table at a local cafe or park.
+                {t('tables.emptyBody')}
               </p>
               <button
                 type="button"
@@ -624,24 +623,24 @@ export const MobileTablesExploreView: React.FC<MobileTablesExploreViewProps> = (
                 className="mt-2 min-h-[44px] px-5 rounded-full bg-[#1B4D26] text-white font-title text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Host a table</span>
+                <span>{t('tables.hostTable')}</span>
               </button>
             </section>
           ) : (
             <section className="px-5 py-14 flex flex-col items-center text-center gap-3">
               <Search className="w-9 h-9 text-[#A8A8A4]" aria-hidden="true" />
               <h2 className="font-title text-[18px] font-semibold text-[#222222]">
-                No matching tables found
+                {t('tables.noMatchTitle')}
               </h2>
               <p className="font-body text-[14px] text-[#717171] max-w-xs">
-                Try clearing your filters or pick another category to see open tables across Kenya.
+                {t('tables.noMatchBody')}
               </p>
               <button
                 type="button"
                 onClick={onResetFilters}
                 className="mt-2 min-h-[44px] px-5 rounded-full bg-[#222222] text-white font-title text-[14px] font-semibold cursor-pointer"
               >
-                Clear filters
+                {t('browse.clearFilters')}
               </button>
             </section>
           )

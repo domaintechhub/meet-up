@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { usePreferences } from '../contexts/AppPreferencesContext';
+import { usePreferences, useT } from '../contexts/AppPreferencesContext';
 import { Neighbor } from '../data/neighbors';
 import { SafeImage } from './SafeImage';
 
@@ -47,6 +47,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
   onQuickFilter,
 }) => {
   const { dataSaver } = usePreferences();
+  const t = useT();
   const dataSaverRef = useRef(dataSaver);
   dataSaverRef.current = dataSaver;
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -210,23 +211,23 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
           className="font-mono text-mono-sm text-light-on-surface-variant tracking-wide"
           data-design-text-token="mono-sm"
         >
-          Neighborhood directory · Nairobi, Mombasa &amp; Kisumu
+          {t('browse.heroKicker')}
         </p>
 
         <h1
           className="font-headline text-[36px] leading-[42px] md:text-[56px] md:leading-[62px] font-medium tracking-tight text-light-on-surface text-balance max-w-4xl"
           data-design-text-token="display-lg"
         >
-          Neighbors,{' '}
-          <span className="italic font-normal text-light-on-surface-variant">with room</span>{' '}
-          to meet.
+          {t('browse.heroTitleStart')}{' '}
+          <span className="italic font-normal text-light-on-surface-variant">{t('browse.heroTitleEmphasis')}</span>{' '}
+          {t('browse.heroTitleEnd')}
         </h1>
 
         <p
           className="font-body text-body-md md:text-body-lg text-light-on-surface-variant max-w-xl text-pretty"
           data-design-text-token="body-lg"
         >
-          Browse who is free around Kenya this week for pour-over coffee, spiced chai, Karura walks, or Bao games, or post your own card so neighbors can say jambo.
+          {t('browse.heroSubtitle')}
         </p>
 
         {/* Primary & Secondary Action Buttons */}
@@ -237,7 +238,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
             className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] px-3 sm:px-5 py-2.5 rounded-full bg-light-on-surface text-light-surface-container-lowest hover:bg-light-primary transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <span className="font-label text-label-md sm:text-label-lg" data-design-text-token="label-lg">
-              Post your details
+              {t('hero.postYourDetails')}
             </span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -248,7 +249,7 @@ export const BrowseRibbonHero: React.FC<BrowseRibbonHeroProps> = ({
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 sm:px-5 py-2.5 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:border-light-outline hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
           >
             <span className="font-label text-label-md sm:text-label-lg" data-design-text-token="label-lg">
-              Browse directory
+              {t('browse.browseDirectory')}
             </span>
           </button>
         </div>

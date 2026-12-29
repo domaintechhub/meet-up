@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Copy, Mail } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { IMAGES } from '../assets/images';
 import { SafeImage } from './SafeImage';
 import { isValidEmail } from '../lib/validation';
@@ -141,6 +142,7 @@ const DOCK_SECTIONS = [
 ] as const;
 
 export const ContactPage: React.FC = () => {
+  const t = useT();
   const prefersReducedMotion = useReducedMotion();
 
   const [activeDockId, setActiveDockId] = useState<string>('contact-overview');
@@ -274,10 +276,10 @@ export const ContactPage: React.FC = () => {
               className="font-title font-medium tracking-[-0.035em] text-[#2B2E1E] text-balance"
               style={{ fontSize: 'clamp(2.5rem, 5.4vw, 4.5rem)', lineHeight: 1.03 }}
             >
-              Contact &amp; Support
+              {t('contact.titleLine1')}
               <span className="flex flex-wrap items-center gap-3 mt-1">
                 <SquiggleArrowSvg className="w-12 sm:w-16 h-8 sm:h-10 text-[#5E6342] shrink-0" />
-                <span>for ThirdPlace</span>
+                <span>{t('contact.titleLine2')}</span>
                 <AsteriskMedallionSvg className="w-10 h-10 sm:w-12 sm:h-12 shrink-0" />
               </span>
             </h1>
@@ -285,7 +287,7 @@ export const ContactPage: React.FC = () => {
 
           <div className="lg:col-span-4 flex flex-col justify-between gap-5 pt-2">
             <p className="font-body text-body-md text-[#4C503B] leading-relaxed">
-              Need help, want to ask a question, report a safety issue, request data access or deletion, or correct your profile? Reach out directly.
+              {t('contact.subtitle')}
             </p>
             <button
               type="button"
@@ -294,7 +296,7 @@ export const ContactPage: React.FC = () => {
               className="min-h-[40px] inline-flex items-center gap-2 text-[#3C4128] hover:text-[#5E6342] font-label text-label-md w-fit cursor-pointer"
             >
               <ArrowDown className="w-4 h-4" aria-hidden="true" />
-              <span>Explore help topics</span>
+              <span>{t('contact.exploreTopics')}</span>
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Copy, Mail, RotateCcw } from 'lucide-react';
+import { useT } from '../contexts/AppPreferencesContext';
 import { IMAGES } from '../assets/images';
 import { SafeImage } from './SafeImage';
 import {
@@ -229,6 +230,7 @@ const RHYTHM_ITEMS: RhythmItem[] = [
 ];
 
 export const AboutPage: React.FC = () => {
+  const t = useT();
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
 
@@ -334,13 +336,13 @@ export const AboutPage: React.FC = () => {
       <section className="bg-[#FAF7F2] pt-10 md:pt-16">
         <div className="max-w-[1280px] mx-auto px-4 md:px-page-margin pb-8 md:pb-12">
           <p className="font-mono text-mono-sm text-[#81543C] tracking-wide mb-3">
-            About ThirdPlace Kenya
+            {t('about.kicker')}
           </p>
           <h1
             className="font-title font-normal tracking-[-0.025em] text-[#39251F] max-w-4xl text-balance"
             style={{ fontSize: 'clamp(2.15rem, 4.3vw, 3.65rem)', lineHeight: 1.12 }}
           >
-            Welcome to <span className="text-[#81543C]">ThirdPlace Kenya</span>, a warm neighborhood directory for coffee, chai, walks, and public meetups.
+            {t('about.titleBefore')} <span className="text-[#81543C]">{t('about.titleBrand')}</span>{t('about.titleAfter')}
           </h1>
 
           <div className="mt-8 md:mt-10 pt-5 border-t border-[#E9DDC9] flex flex-wrap items-center gap-5">
@@ -349,7 +351,7 @@ export const AboutPage: React.FC = () => {
               className="min-h-[44px] inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#81543C] text-white hover:bg-[#6A432F] transition-colors font-label text-label-md whitespace-nowrap shrink-0"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              <span>Browse neighbors</span>
+              <span>{t('browse.loadingTitle')}</span>
             </Link>
             <button
               type="button"
@@ -358,7 +360,7 @@ export const AboutPage: React.FC = () => {
               className="min-h-[44px] inline-flex items-center gap-2 px-2 py-2 text-[#39251F] hover:text-[#81543C] transition-colors font-label text-label-md whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowDown className="w-4 h-4 text-[#81543C]" aria-hidden="true" />
-              <span>Discover how it works</span>
+              <span>{t('about.howItWorks')}</span>
             </button>
           </div>
         </div>
